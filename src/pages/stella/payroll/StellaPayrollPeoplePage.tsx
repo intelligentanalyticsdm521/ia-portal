@@ -187,8 +187,9 @@ export function PersonWindow({ workerId, onClose, onSaved, startOnDetails, focus
     } catch (e) { setNote({ tone: "bad", text: apiErrorMessage(e) }); }
     finally { setBusy(false); }
   };
+  const [earlierSaved, setEarlierSaved] = useState<string | null>(null);
   const saveOpening = async () => {
-    setBusy(true); setNote(null);
+    setBusy(true); setNote(null); setEarlierSaved(null);
     try {
       const body: Record<string, unknown> = { tax_year: data?.setup?.year };
       for (const [k] of OPENING_FIELDS) {
@@ -198,6 +199,10 @@ export function PersonWindow({ workerId, onClose, onSaved, startOnDetails, focus
       }
       await put(`/ledger/payroll/stella/people/${encodeURIComponent(workerId)}/ytd`, body);
       setNote({ tone: "ok", text: "Saved. IDA counts this pay in the year's wage bases and on the W-2." });
+      // Feedback where the press happened (Codex r8): the sticky bar says what was saved, in view on a phone too.
+      const dollars = (k: string) => `$${Number(opening[k] || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      const fn = data?.person?.first_name;
+      setEarlierSaved(`Saved ${fn ? `${fn}'s` : "their"} earlier pay: ${dollars("gross_wages")} gross, ${dollars("federal_income_tax")} federal, ${dollars("social_security_tax")} Social Security, ${dollars("medicare_tax")} Medicare.`);
       await load();
     } catch (e) { setNote({ tone: "bad", text: apiErrorMessage(e) }); }
     finally { setBusy(false); }
@@ -338,15 +343,15 @@ export function PersonWindow({ workerId, onClose, onSaved, startOnDetails, focus
                       <div key={g.title} style={{ display: "flex", flexDirection: "column", gap: 2 }} data-opening-group={g.title}>
                         <div style={{ fontSize: 11, fontWeight: 700, color: P.ink, padding: "4px 0 2px", borderBottom: `1px solid ${P.line}` }}>{g.title} <span style={{ fontWeight: 400, color: P.muted }}>{g.words}</span></div>
                         {g.fields.map(([k, t, help]) => (
-                          <label key={k} style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) 112px", alignItems: "center", gap: 8 }} data-opening-row={k} title={help || undefined}>
+                          <label key={k} style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) 112px", alignItems: "center", gap: 8, ...(earlierSaved && (opening[k] ?? "") !== "" ? { borderRadius: 6, boxShadow: `0 0 0 2px ${P.stella}`, background: "#fdf2f8" } : {}) }} data-opening-row={k} data-opening-saved={earlierSaved && (opening[k] ?? "") !== "" ? "1" : undefined} title={help || undefined}>
                             <span style={{ ...label, lineHeight: 1.2 }}>{t}{help && <span id={`opening-help-${k}`} style={{ display: "block", fontSize: 10, color: P.muted, fontWeight: 400 }} data-opening-help={k}>{help}</span>}</span>
-                            <input inputMode="decimal" style={{ ...input, padding: "3px 6px", textAlign: "right" }} value={opening[k] || ""} onChange={(e) => setOpening((o) => ({ ...o, [k]: e.target.value }))} data-opening={k} aria-describedby={help ? `opening-help-${k}` : undefined} />
+                            <input inputMode="decimal" style={{ ...input, padding: "3px 6px", textAlign: "right" }} value={opening[k] || ""} onChange={(e) => { setEarlierSaved(null); setOpening((o) => ({ ...o, [k]: e.target.value })); }} data-opening={k} aria-describedby={help ? `opening-help-${k}` : undefined} />
                           </label>
                         ))}
                       </div>
                     ))}
                   </div>
-                  <div style={{ position: "sticky", bottom: 0, background: "#fff", padding: "6px 0", borderTop: `1px solid ${P.line}`, zIndex: 1 }} data-earlier-save-bar><button type="button" style={btn("primary", busy)} disabled={busy} onClick={saveOpening} data-tour="payroll-person-earlier-save">Save earlier pay</button></div>
+                  <div style={{ position: "sticky", bottom: 0, background: "#fff", padding: "6px 0", borderTop: `1px solid ${P.line}`, zIndex: 1 }} data-earlier-save-bar>{earlierSaved && <div role="status" style={{ fontSize: 12, fontWeight: 600, color: "#047857", marginBottom: 6 }} data-earlier-saved>{earlierSaved}</div>}<button type="button" style={btn("primary", busy)} disabled={busy} onClick={saveOpening} data-tour="payroll-person-earlier-save">Save earlier pay</button></div>
                   <div style={faint}>Only if {p.first_name} was paid in {su.year} before STELLA Payroll (another payroll or by hand): the totals from that payroll's report. The boxes sit in one grid: the name of each on the left, the amount beside it; each says what a blank one means.</div>
                   {su.ytd && <div style={faint}>Year to date before the next payday: social security wages {money(su.ytd.social_security_wages)}, Medicare wages {money(su.ytd.medicare_wages)}, FUTA wages {money(su.ytd.futa_wages)}, Iowa unemployment wages {money(su.ytd.iowa_unemployment_wages)}.</div>}
                 </div>

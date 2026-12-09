@@ -25,3 +25,12 @@ test("r8-3: Pay earlier this year puts the grid first, Save always in view, expl
   const grid = PEOPLE.indexOf("data-opening-grid"), save = PEOPLE.indexOf("data-earlier-save-bar"), why = PEOPLE.indexOf("Only if {p.first_name} was paid in");
   assert.ok(grid > 0 && grid < save && save < why, "grid, then Save, then the explanation");
 });
+
+test("r8-4: Save earlier pay confirms beside the sticky Save bar and rings the saved rows", () => {
+  assert.ok(PEOPLE.includes("setEarlierSaved(`Saved ${fn ?"));
+  assert.ok(PEOPLE.includes("data-earlier-saved>{earlierSaved}"));
+  assert.ok(PEOPLE.indexOf("data-earlier-save-bar") < PEOPLE.indexOf("data-earlier-saved>"), "message sits inside the save bar");
+  assert.ok(PEOPLE.includes('data-opening-saved={earlierSaved &&'));
+  assert.ok(PEOPLE.includes("boxShadow: `0 0 0 2px ${P.stella}`"));
+  assert.ok(PEOPLE.includes("gross, ${dollars(\"federal_income_tax\")} federal"));
+});
