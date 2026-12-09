@@ -295,6 +295,26 @@ export function PerformanceCache() {
       {/* How big the home page is, beside the speed results (the number the Pages list shows). */}
       <HomePageSize siteId={activeSiteId} domain={selectedSite.primaryDomain ?? null} snapshot={latestSnapshot} />
 
+      {/* Phone (Codex r4, 9 Dec 2026): one compact summary card, then everything else behind More detail. */}
+      {phone && (
+        <div data-testid="speed-summary-card" style={{ border: '1px solid #E2E8F0', borderRadius: 8, padding: '10px 12px', marginBottom: 10, background: '#fff' }}>
+          <div style={{ fontSize: 12, fontWeight: 700, color: '#0B1C24', marginBottom: 6 }}>
+            Mobile score {mobileScore != null ? mobileScore : 'n/a'}{desktopScore != null ? ` · Desktop ${desktopScore}` : ''}
+          </div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+            {metricsSummary.map((m) => {
+              const off = m.key === 'inp' && skipInp;
+              const col = cwvColor(m.key, off ? null : m.value);
+              return (
+                <span key={m.key} data-testid={`speed-chip-${m.key}`} style={{ fontSize: 11, fontWeight: 600, padding: '3px 9px', borderRadius: 99, background: `${col}20`, color: col }}>
+                  {m.label} {off ? 'n/a' : formatMetric(m.key, m.value)}
+                </span>
+              );
+            })}
+          </div>
+        </div>
+      )}
+      <MoreDetailWrap phone={phone}>
       {/* Real visitors (Chrome field data from the stored speed tests) */}
       <RealVisitorVitals siteId={activeSiteId} />
 
@@ -475,6 +495,8 @@ export function PerformanceCache() {
           )}
         </Card>
       </div>
+
+      </MoreDetailWrap>
 
       {/* ── Modal: Full Details ────────────────────────────────────────── */}
       <DetailsModal
@@ -769,5 +791,16 @@ export function RealVisitorVitals({ siteId }: { siteId: string | null | undefine
         {show('cls', 'Cumulative Layout Shift')}
       </div>
     </div>
+  );
+}
+
+/** On a phone everything below the summary card sits behind one More detail pane; wider screens show it all. */
+function MoreDetailWrap({ phone, children }: { phone: boolean; children: React.ReactNode }) {
+  if (!phone) return <>{children}</>;
+  return (
+    <details data-testid="speed-all-detail">
+      <summary style={{ fontSize: 13, fontWeight: 600, color: '#0B1C24', cursor: 'pointer', minHeight: 44, display: 'flex', alignItems: 'center' }}>▸ More detail: scores, trend, tips and cache</summary>
+      <div style={{ paddingTop: 8 }}>{children}</div>
+    </details>
   );
 }

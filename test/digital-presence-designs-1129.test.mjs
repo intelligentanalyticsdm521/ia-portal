@@ -71,7 +71,7 @@ describe("RR-a4 ARION dashboard: four tabs, one site picker, plain words", () =>
   });
   // Gate D: the Dashboard's features before (review/1117 b3bc2bc0) and where each is now.
   const DASH_PARITY = [
-    ["Engagement alerts call-out", "kept, above the tabs", () => has(DASH, '<EngagementAlertCallout platform="arion" />')],
+    ["Engagement alerts call-out", "kept, above the tabs", () => has(DASH, '<EngagementAlertCallout platform="arion" onSetupCount={setSetupCount} />')],
     ["Creative Studio this week call-out", "kept, above the tabs", () => has(DASH, '<BrandActivityCallout variant="week"')],
     ["No ARION sites found", "kept", () => has(DASH, 'title="No ARION sites found"')],
     ["Insights at a glance: Trend score, band, sparkline, Open Insights, ARGUS", "Overview tab", () => /data-arion-dash-pane="overview"[\s\S]{0,200}<ArionIAInsightsGlance/.test(read(DASH)) && has(DASH, 'to="/app/services/arion_ia_insights_health"') && has(DASH, 'to="/app/services/argus_health"') && has(DASH, "<Sparkline")],
@@ -164,7 +164,7 @@ describe("RR-a5 + PBP-54 Social Hub: its own limits, real tabs, Approvals with i
     ["Approvals (a link dressed as a tab)", "header button with its count (RR-a5.3)", () => has(HUB, "to={APPROVALS_ROUTE}") && APPROVALS_ROUTE === "/app/services/spark_approvals"],
     ["SPARK usage chips", "replaced by the page's own limits (RR-a5.1)", () => has(HUB, "meters={<SocialLimitsChip />}")],
     ["Phone: Open this on a tablet or computer", "opens on a phone (PBP-27); the list opens first on a phone", () => phoneStopForPage("my_brand_calendar") === null && has(HUB, 'setView(hasCalendar && !isPhone ? "calendar" : "list")')],
-    ["The list on a phone", "DataTable's cards with every column (PBP-27)", () => has(HUB, "<DataTable columns={POST_PHONE_COLUMNS} rows={posts}") && ['header: "Body", phone: "title"', 'header: "Status", phone: "status"', 'header: "When", phone: "line"', 'header: "Platforms", phone: "line"', 'header: "Why it failed", phone: "status"'].every((k) => has(HUB, k))],
+    ["The list on a phone", "one compact row per post (words, status, when, why it failed); a tap opens the full post window (Codex r4 9 Dec; platforms and the rest are in the window)", () => has(HUB, "data-social-list-row") && has(HUB, "onClick={() => onRowClick(p)}") && has(HUB, "error_reason")],
   ];
   for (const [what, now, check] of HUB_PARITY) test(`Gate D, Social Hub: ${what} -> ${now}`, () => assert.ok(check(), what));
   test("a post's window follows the record-window rule (as Invoices): danger left asks first, one accent, status in the header", () => {

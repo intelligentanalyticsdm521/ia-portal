@@ -402,6 +402,35 @@ export function PostsHub({ siteId, domain }: { siteId: string; domain: string | 
         {shown.length === 0 ? (
           <p style={{ fontSize: 14 }}>{view === 'trash' ? 'The trash is empty.' : view === 'scheduled' && !typed.trim() && !landingFilter ? 'No posts are scheduled on this website.' : data?.posts.length ? 'No post matches.' : 'No posts yet.'}</p>
         ) : (
+          phoneList ? (
+          <ul data-testid="posts-cards" style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 8 }}>
+            {shown.map((p) => {
+              const s = statusOf(p);
+              const url = liveUrl(p);
+              return (
+                <li key={p.postId} data-testid="post-row" style={{ border: '1px solid #E2E8F0', borderRadius: 10, padding: '10px 12px', background: '#fff' }}>
+                  {p.trashed ? <strong style={{ fontSize: 14 }}>{p.title}</strong> : <button type="button" data-testid="post-title" onClick={() => setReading(p)} style={{ background: 'none', border: 'none', padding: 0, color: '#0369A1', fontWeight: 600, cursor: 'pointer', textAlign: 'left', fontSize: 14 }}>{p.title}</button>}
+                  {p.source === 'wordpress' && <span style={{ ...hint, marginLeft: 6 }}>(from WordPress)</span>}
+                  <div style={{ fontSize: 12, margin: '4px 0 8px', color: '#475569' }}>
+                    <span style={{ color: s.tone, fontWeight: 600 }}>{s.word}</span>{' · '}{longDay(p.publishedAt) || '--'}
+                  </div>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                    {p.trashed
+                      ? <button type="button" style={small} disabled={busy === p.postId} onClick={() => void trash(p, false)}>Restore</button>
+                      : (
+                        <>
+                          <button type="button" style={small} data-testid="post-edit" title="Open the post's body in Website Studio" onClick={() => editBody(String(p.postId))}>Edit</button>
+                          <button type="button" style={small} data-testid="post-details" title="Title, address, date, picture, categories, tags and search words" onClick={() => setEditing(p)}>Details</button>
+                          {url && <a style={{ ...small, textDecoration: 'none' }} href={url} target="_blank" rel="noreferrer">View</a>}
+                          <button type="button" style={small} disabled={busy === p.postId} onClick={() => void trash(p, true)}>Trash</button>
+                        </>
+                      )}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+          ) : (
           <div className="wpp-scroll">
           <table className="data-table wpp-table" data-testid="posts-table">
             <thead><tr><th>Title</th><th>Landing page</th><th>Categories</th><th>Status</th><th title="Our SEO check, out of 100">SEO</th><th>Date</th><th><span className="wpp-sr">Actions</span></th></tr></thead>
@@ -439,6 +468,7 @@ export function PostsHub({ siteId, domain }: { siteId: string; domain: string | 
             </tbody>
           </table>
           </div>
+          )
         )}
       </Card>
 

@@ -1,3 +1,4 @@
+import { menuOpensOn } from "../lib/menuOpensOn";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { CONSULTING_CLIENT_V2, LEADGEN_LOCKED_KEYS } from '../config/featureFlags';
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
@@ -686,7 +687,11 @@ export function AppShell() {
             onReports={() => { setMobileNavOpen(false); setQuickAddOpen(false); setReportsOpen(true); }}
             onQuickAdd={() => { setMobileNavOpen(false); setReportsOpen(false); setQuickAddOpen(true); }}
             onAsk={() => { setMobileNavOpen(false); setReportsOpen(false); setQuickAddOpen(false); openAskArgus(); }}
-            onMenu={() => (mobileNavOpen ? closeNav() : setMobileNavOpen(true))}
+            onMenu={() => {
+              if (mobileNavOpen) { closeNav(); return; }
+              setActiveProduct((cur) => menuOpensOn<ProductKey>(cur, lastProduct, (k) => !!SUB_NAV_CONFIGS[k]));
+              setMobileNavOpen(true);
+            }}
             menuOpen={mobileNavOpen}
           />
           <QuickAddSheet open={quickAddOpen} onClose={() => setQuickAddOpen(false)} currentProduct={tabProduct ?? ""} />
