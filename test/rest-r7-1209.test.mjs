@@ -49,3 +49,24 @@ test("the Insights hint says Tap on a phone and Click on desktop, never a fixed 
   assert.doesNotMatch(bi, /"Click a bar or slice/);
   assert.doesNotMatch(bi, /"Click a number for its trend"/);
 });
+
+// -- search: say so when nothing holds every word ----------------------------------------------------------------
+import { noMatchAllLine, wordsIn } from "../src/lib/searchMatch.ts";
+
+test("the no-match-all line names every typed word and the word the closest results hold", () => {
+  assert.equal(noMatchAllLine(["visual", "analytics"], ["analytics"]), "Nothing matches both 'visual' and 'analytics'. Closest matches for 'analytics':");
+  assert.equal(noMatchAllLine(["a", "b", "c"], ["b", "c"]), "Nothing matches all of 'a', 'b' and 'c'. Closest matches for 'b' and 'c':");
+  assert.equal(noMatchAllLine(["analytics"], ["analytics"]), null, "one word: nothing to say");
+  assert.equal(noMatchAllLine(["visual", "analytics"], []), null, "no partial rows: the empty state speaks");
+  assert.deepEqual(wordsIn("Reading your Analytics", ["visual", "analytics"]), ["analytics"]);
+});
+
+test("the search box draws that line above the results and each partial row names its word", () => {
+  const s = read("src/components/GlobalSearch.tsx");
+  assert.match(s, /noMatchAllLine\(words, closestWords\)/);
+  assert.match(s, /strongResults\.length === 0 && help\.groups\.length === 0 && helpStrong\.length === 0/);
+  assert.match(s, /data-search-no-all/);
+  assert.ok(s.indexOf("data-search-no-all") < s.indexOf("data-search-best-block"), "above the results");
+  assert.match(s, /data-search-matched-word/, "How To rows name their word");
+  assert.match(read("src/lib/searchMatch.ts"), /where: `name, only "/, "page rows say which word they matched");
+});
