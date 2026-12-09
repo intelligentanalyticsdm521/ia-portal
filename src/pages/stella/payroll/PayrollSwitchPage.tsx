@@ -17,7 +17,7 @@ import { stellaPayrollChanged } from "../../../hooks/useStellaPayroll";
 import { StellaShell } from "../StellaShell";
 import { EarlierPayDrawer } from "./EarlierPayDrawer";
 import { IadmModal } from "../../../components/IadmModal";
-import { PAYROLL_WORDS as W, PAYROLL_ROUTES } from "../../../lib/stellaPayroll";
+import { PAYROLL_WORDS as W, PAYROLL_ROUTES, NEED_LEGEND, needStatusWord } from "../../../lib/stellaPayroll";
 import { PLAN_WORDS as PW, type SwitchData, type SwitchPerson } from "../../../lib/stellaPayrollPlans";
 import { P, card, h3, faint, btn, pill, Notice, PayrollFooter, GetPayrollHelp, PlanPill } from "./PayrollParts";
 
@@ -118,13 +118,14 @@ export function PayrollSwitchPage() {
               </div>
               <div style={card} data-tour="payroll-switch-needs">
                 <div style={h3}>{data.needs_title}</div>
+                <div style={faint} data-need-legend>{NEED_LEGEND}</div>
                 {data.needs.map((n, i) => (
                   <Fragment key={n.key}>
                   {n.group_words && n.group_words !== data.needs[i - 1]?.group_words && <div style={{ fontSize: 11, fontWeight: 700, color: P.muted, textTransform: "uppercase", letterSpacing: 0.4, padding: "10px 0 2px" }} data-switch-need-group={n.group}>{n.group_words}</div>}
                   <div style={{ padding: "9px 0", borderTop: `1px solid ${P.line}` }} data-switch-need={n.key} data-status={n.status} data-group={n.group}>
                     <div style={{ display: "flex", gap: 8, alignItems: "flex-start", justifyContent: "space-between", flexWrap: "wrap" }}>
                       <b style={{ fontSize: 13, color: P.ink, flex: "1 1 220px" }}>{n.title}{n.group_words && <span style={{ fontWeight: 400, color: P.muted }} data-switch-need-tag> · {n.group_words}</span>}</b>
-                      <span style={pill(n.status === "read" ? "ok" : n.status === "unreadable" ? "bad" : "warn")}>{n.status_words}</span>
+                      <span style={pill(n.status === "read" ? "ok" : n.group === "optional" ? "plain" : "warn")} data-need-word={needStatusWord(n)}>{needStatusWord(n)}</span>
                     </div>
                     <div style={{ fontSize: 12, color: P.muted, marginTop: 2 }}>
                       {n.words}{" "}

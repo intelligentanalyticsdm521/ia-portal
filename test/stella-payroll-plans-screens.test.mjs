@@ -225,7 +225,7 @@ test("part 6: on Authority step 5 Yes opens the guided switch; file drop (field 
   assert.match(SWITCH, /upload<SwitchData>\("\/ledger\/payroll\/stella\/switch\/files", fd\)/);
   assert.match(SWITCH, /accept="\.csv,\.pdf,text\/csv,application\/pdf"/);
   assert.match(SWITCH, /send<SwitchData>\("PUT", "\/ledger\/payroll\/stella\/switch", \{ provider: e\.target\.value \}\)/);
-  for (const w of ["data.drop.title", "data.drop.words", "data.drop.button", "data.needs_title", "n.status_words", "data.found_label", "data.found.people.map", "data.found.tax_history.words", "data.answer_label", "data.save_label", "q.saw_words", "q.options.map", "q.next_words", "data.locked_words"]) assert.ok(SWITCH.includes(w), w);
+  for (const w of ["data.drop.title", "data.drop.words", "data.drop.button", "data.needs_title", "needStatusWord(n)", "data.found_label", "data.found.people.map", "data.found.tax_history.words", "data.answer_label", "data.save_label", "q.saw_words", "q.options.map", "q.next_words", "data.locked_words"]) assert.ok(SWITCH.includes(w), w);
   assert.match(SWITCH, /send<SwitchData>\("POST", "\/ledger\/payroll\/stella\/switch\/answers", \{ key: q\.key, answer: choice \}\)/);
   assert.match(SWITCH, /send<SwitchData>\("POST", "\/ledger\/payroll\/stella\/switch\/save", \{\}\)/);
   assert.match(SWITCH, /\{PW\.nextQuestion\}/); assert.equal(PLAN_WORDS.nextQuestion, "Next question");
