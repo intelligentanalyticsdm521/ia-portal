@@ -181,6 +181,8 @@ export interface SubNavGroup {
    * the section's Overview).
    */
   landingRoute?: string;
+  /** A row for the phone / tablet menu sheet only (the desktop menu already reaches it through its section's header). */
+  menuOnly?: boolean;
 }
 
 export interface SubNavConfig {
@@ -389,6 +391,15 @@ const ARION_NAV: SubNavConfig = {
         // command center. A permanent "Get Started" nav entry was clutter once
         // onboarding completed.
         { key: "arion_dashboard", label: "Dashboard", route: "/app/services/arion_dashboard" },
+      ],
+    },
+    {
+      // Phone menu: Hosting's Overview as a row of its own, so "how many websites do I host" is Menu, Digital
+      // Presence, Hosting overview (Codex phone regrade, 9 Dec 2026: Hosting > Overview took one tap more than its par).
+      // A section header in the menu sheet only opens its list (Brandon, 11 Nov 2026), so the row sits beside Dashboard.
+      label: "", menuOnly: true,
+      items: [
+        { key: "arion_hosting_overview", label: "Hosting overview", route: "/app/services/arion_hosting_overview" },
       ],
     },
     {
@@ -2069,6 +2080,7 @@ export function SubNav({ config, inMenu = false }: SubNavProps) {
       {/* Scrollable nav groups */}
       <nav className="flex-1 overflow-y-auto px-2 py-2" data-tour="sub-nav">
         {config.groups.map((group, gi) => {
+          if (group.menuOnly && !inMenu) return null;
           const sid = group.sectionId;
           const isExpanded = groupIsExpanded(group, { hasSectionIds, activeSection, expanded, index: gi });
           const hasActiveItem = group.items.some(item => location.pathname.startsWith(item.route.split("?")[0]));

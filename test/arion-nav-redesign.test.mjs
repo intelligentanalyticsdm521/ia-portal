@@ -82,7 +82,8 @@ describe("1. the rail is the scope's ARION navigation", () => {
   const labels = (label) => (section(label)?.items || []).map((i) => i.label);
 
   test("the sections, in order", () => {
-    assert.deepEqual(ARION.groups.map((g) => g.label), [
+    // The desktop menu's sections: a menuOnly row (Hosting overview, phone menu sheet only, 9 Dec 2026) is not a section.
+    assert.deepEqual(ARION.groups.filter((g) => !g.menuOnly).map((g) => g.label), [
       // 23 Oct 2026 (Brandon: "Nothing is 'on it's own'"): the one-row Workflows section is gone.
       // 23 Oct 2026 (IA Insights redesign): the IA Insights section was the "Insights" row under Dashboard.
       // 1 Nov 2026 (IA Insights BI, approved): Insights is the last section again, a dropdown.

@@ -976,6 +976,8 @@ body {
   .spark-usage-strip { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
   .spark-usage-strip > .spark-usage-pill { justify-content: flex-start; min-width: 0; }
   .spark-usage-strip__plan { grid-column: 1 / -1; text-align: right; }
+  /* Social Hub's "Posts this month (Dec 1-9)" names its range, so it takes its own row instead of cutting the count off. */
+  .spark-usage-strip > .spark-usage-pill[data-usage-meter="posts"] { grid-column: 1 / -1; }
   /* In a column the title's 14rem flex-basis would be a HEIGHT; size it by its content. */
   .spark-page-header > .min-w-0 { flex: none; }
 }

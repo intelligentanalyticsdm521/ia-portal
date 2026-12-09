@@ -142,7 +142,7 @@ describe("RR-a5 + PBP-54 Social Hub: its own limits, real tabs, Approvals with i
     const cal = hub.slice(hub.indexOf("const calendarPane = ("), hub.indexOf("const postsPane = ("));
     assert.ok(!cal.includes("statusFilterRow"), "the Calendar has no filter row");
     assert.match(hub, /for \(const p of posts\) \{\n\s+const dt = p\.scheduled_for \|\| p\.published_at;/, "the calendar's days hold every post");
-    assert.ok(hub.includes('const listed = hubTab === "posts" ? filtered : posts;'));
+    assert.ok(hub.includes('const listed = hubTab === "posts" ? (showEarlier ? filtered : filtered.filter((p) => isThisMonthOrLater(postDate(p)))) : posts;'));
   });
   // Gate D: Social Hub's features before and where each is now.
   const HUB_PARITY = [

@@ -19,6 +19,8 @@ export interface SocialMeter {
   /** null = the plan has no number for it. */
   limit: number | null;
   hover: string;
+  /** The days a count covers, named beside it ("Dec 1–9"): the posts meter only. */
+  range?: string;
 }
 
 export const SOCIAL_LIMITS_HREF = planPricingHref("arion");
@@ -32,7 +34,7 @@ export function planNumber(limit: unknown): number | null {
 }
 
 /** The meters to show, in order; one that was not read is left out. PURE. */
-export function socialMeters(r: { networksUsed: number | null; networksLimit: unknown; postsUsed: number | null; postsLimit: unknown }): SocialMeter[] {
+export function socialMeters(r: { networksUsed: number | null; networksLimit: unknown; postsUsed: number | null; postsLimit: unknown }, now: number = Date.now()): SocialMeter[] {
   const out: SocialMeter[] = [];
   if (r.networksUsed != null) {
     const limit = planNumber(r.networksLimit);
@@ -46,13 +48,37 @@ export function socialMeters(r: { networksUsed: number | null; networksLimit: un
   if (r.postsUsed != null) {
     const limit = planNumber(r.postsLimit);
     out.push({
-      key: "posts", label: POSTS_LABEL, used: r.postsUsed, limit,
+      // The counted range is named (Codex phone regrade, 9 Dec 2026): "Posts this month (Dec 1-9)" over the 0.
+      key: "posts", label: POSTS_LABEL, range: monthRangeShort(now), used: r.postsUsed, limit,
       hover: limit == null
-        ? `${r.postsUsed} social post${r.postsUsed === 1 ? "" : "s"} made this month. Your plan has no monthly limit.`
-        : `${r.postsUsed} of the ${limit} social posts a month your plan includes.`,
+        ? `${r.postsUsed} social post${r.postsUsed === 1 ? "" : "s"} made ${monthRangeLong(now)}. Your plan has no monthly limit.`
+        : `${r.postsUsed} of the ${limit} social posts a month your plan includes (counted ${monthRangeLong(now)}).`,
     });
   }
   return out;
+}
+
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+/** "Dec 1–9": the days the "Posts this month" count covers (the 1st to today, UTC like monthStartYmd). PURE. */
+export function monthRangeShort(now: number = Date.now()): string {
+  const d = new Date(now);
+  const m = MONTHS[d.getUTCMonth()].slice(0, 3);
+  return d.getUTCDate() === 1 ? `${m} 1` : `${m} 1–${d.getUTCDate()}`;
+}
+
+/** "December 1–9": the same range in full. PURE. */
+export function monthRangeLong(now: number = Date.now()): string {
+  const d = new Date(now);
+  const m = MONTHS[d.getUTCMonth()];
+  return d.getUTCDate() === 1 ? `${m} 1` : `${m} 1–${d.getUTCDate()}`;
+}
+
+/** True when a date is on or after the 1st of this month (UTC): the posts the default list keeps; earlier ones sit behind "Show earlier". PURE. */
+export function isThisMonthOrLater(date: string | null | undefined, now: number = Date.now()): boolean {
+  const t = Date.parse(String(date || ""));
+  if (!Number.isFinite(t)) return true;
+  return t >= Date.parse(`${monthStartYmd(now)}T00:00:00Z`);
 }
 
 /** The 1st of this month (UTC), as LUMEN's posts list reads it (?from=YYYY-MM-DD). PURE. */
