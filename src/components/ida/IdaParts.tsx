@@ -147,7 +147,7 @@ export function RouteBlock({ hops, onOpen }: { hops: RouteHop[]; onOpen?: (href:
   // Every product it went to, a look-up too (the mockup's STELLA "Done" card beside the work).
   return (
     <div className="flex flex-col gap-1.5" data-ida-route="sent">
-      <span className={ROUTE_HEAD}>{hops.length > 1 ? `${IDA_NAME} split this into ${hops.length} jobs` : `${IDA_NAME} sent this to`}</span>
+      <span className={ROUTE_HEAD}>{hops.length > 1 ? `${IDA_NAME} split this into ${hops.length} steps` : `${IDA_NAME} sent this to`}</span>
       {hops.map((h) => <TaskCard key={`${h.product}:${h.what}`} hop={h} onOpen={onOpen} />)}
     </div>
   );

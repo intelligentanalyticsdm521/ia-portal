@@ -23,7 +23,7 @@
 import { useState } from "react";
 import type { BrandKit } from "../../lib/brandKit";
 import { pagePathOf } from "../compile";
-import { SEARCH_DESCRIPTION_MAX, SEARCH_TITLE_MAX, cleanAddress, counter, createPage, startingFields, suggestSearchDescription, suggestSearchTitle, addressFor, type NewPageFields } from "../newPage";
+import { SEARCH_DESCRIPTION_MAX, SEARCH_TITLE_MAX, cleanAddress, counter, createPage, startingFields, suggestSearchDescription, suggestSearchTitle, addressFor, addressTakenNote, type NewPageFields } from "../newPage";
 import type { DesignSite, ImageValue } from "../schema";
 import { regionsFor, siteParts, type PartKind } from "../siteParts";
 import type { StudioTemplate } from "../studioTemplates";
@@ -72,6 +72,8 @@ export function NewPageDialog(p: NewPageDialogProps) {
   const d = counter(f.searchDescription, SEARCH_DESCRIPTION_MAX);
   const host = (p.domain || p.site.origin || business.toLowerCase().replace(/[^a-z0-9]+/g, "") + ".com").replace(/^https?:\/\//, "").replace(/\/+$/, "");
   const home = !!f.makeHome;
+  // The address came from the name and another page has it: say what this one will use and why.
+  const taken = !home && !own.address ? addressTakenNote(p.site, f.name, f.parent ?? "") : null;
   const create = (from: DesignSite | null) => { if (!f.name.trim() || p.busy) return; p.onCreate(createPage(p.site, f, from), { fields: f, from }); };
   // What the rules would give a new page today (named in the Header and footer box).
   const byRules = regionsFor(p.site, { id: "__new__" });
@@ -104,7 +106,7 @@ export function NewPageDialog(p: NewPageDialogProps) {
             </label>
             <label style={label}>Address
               <input data-testid="ds-new-page-address" style={field} disabled={home} value={home ? "/" : `/${f.address}`} onChange={(e) => { setOwn((o) => ({ ...o, address: true })); const v = cleanAddress(e.target.value); setF((x) => ({ ...x, address: v })); }} />
-              <span style={{ fontSize: 11, color: "#64748B", fontWeight: 400 }}>{home ? "The home page is at /." : "Filled from the name; change it if you like."}</span>
+              <span data-testid="ds-new-page-address-hint" style={{ fontSize: 11, color: taken ? "#92400E" : "#64748B", fontWeight: taken ? 600 : 400 }}>{home ? "The home page is at /." : taken ?? "Filled from the name; change it if you like."}</span>
             </label>
             <label style={{ ...label, display: "flex", gap: 8, alignItems: "flex-start", fontWeight: 400 }}>
               <input type="checkbox" data-testid="ds-new-page-home" checked={home} onChange={(e) => { const v = e.target.checked; setF((x) => ({ ...x, makeHome: v })); }} style={{ marginTop: 3 }} />

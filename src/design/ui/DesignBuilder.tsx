@@ -17,7 +17,7 @@
  * Add template" sit on the page. The right panel is Content | Style |
  * Advanced for every widget, column and section.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useLocation } from "react-router-dom";
 import { builderProduct, type BuilderProduct } from "../../lib/builderProduct";
@@ -26,6 +26,7 @@ import { AskIdaButton, IDA_ACTION } from "../../builder/AskIdaButton";
 import { IDA_DARK, IdaOrb } from "../../components/ida/IdaParts";
 import type { BrandKit } from "../../lib/brandKit";
 import { compilePage, pagePathOf, previewHtml } from "../compile";
+import { markDraftLinks } from "../draftLinks";
 import { brandChecks } from "../brandChecks";
 import { socialChecks, type PlanItem } from "../social";
 import { effectCosts, weightReadout } from "../effects";
@@ -354,6 +355,10 @@ export interface DesignBuilderProps {
    * only after Publish). blocks: the button is held too. null: nothing in the way.
    */
   applyReason?: (site: DesignSite, page: number) => { words: string; blocks: boolean } | null;
+  /** The step beside a held final action (Codex 9 Dec 2026 r3: "No host yet" with no way to ask for one), drawn after the reason while it blocks. */
+  applyHelp?: ReactNode;
+  /** The addresses of pages that are only drafts (never live yet): the preview's menu draws a link to one as a draft. */
+  draftPaths?: (site: DesignSite) => string[];
   /** Said, and the final action held, while it runs ("Publishing…"). */
   applyBusy?: string;
   /** The business's booking page, for the templates' Book now buttons. */
@@ -842,6 +847,9 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
   const studioWeb = mode === "website" && !!(props.onEditPart || props.part);
   // The guide's outline and the sample cards' categories reach the preview only (never a saved or published page).
   const megaOpen = menuRow && menuRow.widgetId === selected ? menuRow : null;
+  const draftFn = props.draftPaths;
+  const draftKey = site && draftFn ? draftFn(site).join("|") : "";
+  const drafts = useMemo(() => (draftKey ? draftKey.split("|") : []), [draftKey]);
   const previewExtras = useMemo(() => {
     const base = guideFor ? { ...(props.extras ?? {}), postsGuide: { widgetId: guideFor, focus: guidePreview.focus, categories: guidePreview.categories } } : props.extras;
     return megaOpen ? { ...(base ?? {}), megaOpen } : base;
@@ -894,8 +902,8 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
       if (plainView) return `<!doctype html><meta charset="utf-8"><pre style="margin:0;padding:24px;font:14px/1.6 ui-monospace,Consolas,monospace;white-space:pre-wrap">${(sampleNames ? fillPreview(email.text, props.previewSample) : email.text).split(UNSUBSCRIBE_TOKEN).join("(your unsubscribe link)").replace(/&/g, "&amp;").replace(/</g, "&lt;")}</pre>`;
       return inboxPreview(email.html, inbox, { dark: darkPreview, sample: props.previewSample, fill: sampleNames }).html;
     }
-    return compiled ? previewHtml(compiled) : "";
-  }, [compiled, email, inbox, darkPreview, plainView, props.previewSample, sampleNames]);
+    return compiled ? markDraftLinks(previewHtml(compiled), drafts) : "";
+  }, [compiled, email, inbox, darkPreview, plainView, props.previewSample, sampleNames, drafts]);
   /* The canvas frame's own page (D-DOC-STUDIO-SCROLL-JUMPS): `frameSrc` is what
      the iframe was LOADED with and changes only when there is no page to write
      into; `shownRef` is what is on it now; `liveSrc` is the latest work. */
@@ -1650,6 +1658,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
         {isPage && <button type="button" style={ghost} onClick={printPdf}>Print / Save as PDF</button>}
         {sendTestButton}
         {props.onApply && applyReason && <span data-testid="ds-apply-reason" role="status" style={{ fontSize: 12, fontWeight: 600, color: "#FCD34D" }}>{applyReason.words}</span>}
+        {props.onApply && applyReason?.blocks && props.applyHelp}
         {props.onApply && <button type="button" style={gold} onClick={apply} data-testid="ds-apply" data-tour="ds-apply" title={props.applyTitle} disabled={applying || !!applyReason?.blocks} aria-busy={applying || undefined}>{applying && props.applyBusy ? props.applyBusy : props.applyLabel ?? "Use these changes"}</button>}
         {props.publishUrl && !isPage && !isCanvas && <button type="button" style={gold} onClick={publish}>Publish to dev folder</button>}
         {isCanvas && exportsFor && (

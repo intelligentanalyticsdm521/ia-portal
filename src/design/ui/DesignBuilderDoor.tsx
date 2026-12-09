@@ -27,6 +27,8 @@
  * is. A post's body is saved to the post (arion-api PUT /posts/:id/design).
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ConsultingAsk } from "../../arion/components/Ui";
+import { pagePathOf } from "../compile";
 import { createPortal } from "react-dom";
 import { OVER_DESIGN_BUILDER_Z } from "./layers";
 import { useBrandKit } from "../../brand/BrandKitProvider";
@@ -429,6 +431,8 @@ export function DesignBuilderDoor({ media, siteKey, siteId, env = "production", 
       const problem = id ? planPagePublish(phase.real, live, id, new Date().toISOString()).problem : null;
       return problem && /^Publish your home page/.test(problem) ? { words: "Publish the home page first", blocks: false } : null;
     },
+    // Links to these pages are drawn as drafts in the preview's menu (they are not in the live menu until published).
+    draftPaths: (s: DesignSite) => (live && !part ? s.pages.flatMap((p, i) => (pageStateAt(s, i, live) === "draft" ? [pagePathOf(p, i)] : [])) : []),
     publishStatus: (s: DesignSite, idx: number) => {
       if (!live) return null;
       const st = part
@@ -494,6 +498,8 @@ export function DesignBuilderDoor({ media, siteKey, siteId, env = "production", 
           applyBusy={draftPublish ? "Publishing…" : undefined}
           publishStatus={draftPublish?.publishStatus}
           applyReason={draftPublish?.applyReason}
+          draftPaths={draftPublish?.draftPaths}
+          applyHelp={draftPublish && noHost ? <ConsultingAsk serviceType="IT & Hosting Management" triggerPage="website-studio-no-host" testId="ds-apply-host-ask" floating style={{ background: "transparent", color: "#FCD34D", border: "1px solid #FCD34D", borderRadius: 8, padding: "6px 10px", fontSize: 12, fontWeight: 600, cursor: "pointer" }} /> : undefined}
           onSaveTemplate={saveAsTemplate}
           account={phase.onAccount && ref ? { id: target.kind === "post" ? target.id : ref.siteId, save, where: target.kind === "post" ? "This post's body is kept on your business's account: it saves there as you work." : env === "staging" ? "Your staging website is kept on your business's account: it saves there as you work." : "Your website is kept on your business's account: it saves there as you work. Save draft keeps your changes off the live website until you press Publish." } : null}
           versions={phase.onAccount && !declined.current ? versions : null}

@@ -42,6 +42,22 @@ export function addressFor(site: DesignSite, name: string, parent = ""): string 
   return slug;
 }
 
+/**
+ * When the address made from the name is already another page's, what the page will use instead and why (Codex 9 Dec 2026 r3:
+ * "Fall Aeration Special" silently got /fall-aeration-special-2/). null when the made address is free, or no name yet. PURE.
+ */
+export function addressTakenNote(site: DesignSite, name: string, parent = ""): string | null {
+  if (!name.trim()) return null;
+  const used = addressFor(site, name, parent);
+  const pre = parentAddress(site, parent);
+  const base = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "page";
+  const wanted = pre ? `${pre}/${base}` : base;
+  if (used === wanted) return null;
+  const i = site.pages.findIndex((p, k) => pagePathOf(p, k) === `/${wanted}/`);
+  const owner = i >= 0 ? (site.pages[i].title || "another page") : "another page";
+  return `/${wanted} is already ${owner}'s address, so this page will use /${used}.`;
+}
+
 /** A parent page's address without slashes ("services"; the home page and none: ""). */
 export function parentAddress(site: DesignSite, parent: string): string {
   const i = parent ? site.pages.findIndex((p) => p.id === parent) : -1;
