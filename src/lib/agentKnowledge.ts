@@ -697,6 +697,17 @@ export function nextMonth(now: Date = new Date()): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
 }
 
+/**
+ * The month the Plan tab opens on: the one the link names (?month=YYYY-MM) when it is this month or later, else next month.
+ * (9 Dec 2026, Codex r7 content-plan-pieces: Needs you said "ARION is planning December 2026" and its link opened January
+ * 2027 with "Nothing is planned yet", because the tab always opened on next month.) PURE.
+ */
+export function planMonthFromSearch(search: string, now: Date = new Date()): string {
+  const m = /(?:^|[?&])month=(\d{4}-(?:0[1-9]|1[0-2]))(?:&|$)/.exec(String(search || ""));
+  const thisMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+  return m && m[1] >= thisMonth ? m[1] : nextMonth(now);
+}
+
 /** "November 2026" */
 export function monthWords(month: string): string {
   const m = /^(\d{4})-(\d{2})$/.exec(month);

@@ -114,12 +114,12 @@ export function HeaderBar() {
           <button
             type="button"
             onClick={() => setSearchOpen(true)}
-            className="hidden md:inline-flex items-center gap-2 rounded-md border border-white/20 bg-white/5 px-3 py-1.5 text-xs text-white/70 hover:bg-white/10 hover:text-white transition-colors"
+            className="hidden md:inline-flex shrink-0 items-center gap-2 rounded-md border border-white/20 bg-white/5 px-3 py-1.5 max-desk:px-2 text-xs text-white/70 hover:bg-white/10 hover:text-white transition-colors"
             aria-label="Search"
           >
             <Search className="h-3.5 w-3.5" />
-            <span>Search…</span>
-            <kbd className="hidden lg:inline-block text-[10px] font-mono bg-white/10 px-1 py-0.5 rounded">⌘K</kbd>
+            <span className="max-desk:sr-only">Search…</span>
+            <kbd className="hidden desk:inline-block text-[10px] font-mono bg-white/10 px-1 py-0.5 rounded">⌘K</kbd>
           </button>
           {/* A phone's Search (IDA apps, 11 Nov 2026): the tab bar's Search slot became Reports,
               so search is an icon here, the same search. */}
