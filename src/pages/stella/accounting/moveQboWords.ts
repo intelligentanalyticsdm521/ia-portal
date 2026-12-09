@@ -108,6 +108,23 @@ export function qboFileSteps(start: string, scope: MoveScope): QboFileStep[] {
   return scope === "oliver" ? all.filter((f) => ["customers", "products", "open_invoices"].includes(f.kind)) : all;
 }
 
+/** What a file name says it is, per file kind (lower case, words split on - and _). */
+const FILE_NAME_WORDS: Record<string, string[]> = {
+  accounts: ["account list", "chart of accounts"], customers: ["customer"], vendors: ["vendor"], products: ["product", "service list"],
+  open_invoices: ["open invoice"], unpaid_bills: ["unpaid bill"], trial_balance: ["trial balance"], ten99: ["1099"], invoice_list: ["invoice list"],
+};
+
+/** Which of the file kinds already have a dropped file (by the name it carries); each one gets its tick in the checklist. */
+export function tickedKinds(fileNames: string[]): Set<string> {
+  const names = fileNames.map((n) => n.toLowerCase().replace(/[_\-.]+/g, " "));
+  const out = new Set<string>();
+  for (const [kind, words] of Object.entries(FILE_NAME_WORDS)) if (names.some((n) => words.some((x) => n.includes(x)))) out.add(kind);
+  return out;
+}
+
+/** The line above the Connect and Upload tiles when Connect QuickBooks is not turned on for this business: both ways stay visible. */
+export const QBO_CONNECT_OFF = "Not turned on for your business yet. Upload the files below instead.";
+
 /** "Copy steps": the list as plain text for the clipboard. */
 export function copyStepsText(start: string, scope: MoveScope): string {
   return qboFileSteps(start, scope).map((f, i) => `${i + 1}. ${f.report}${f.note ? ` ${f.note}` : ""}: ${f.path} (${f.when})`).join("\n");

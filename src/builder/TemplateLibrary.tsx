@@ -475,6 +475,7 @@ function Card({ entry, selected, tabIndex, onGesture, show, cache }: {
         <span className="tl-badge">{entry.purpose}</span>
         <span className="tl-title">{entry.title}</span>
         <span className="tl-one">{one}</span>
+        {entry.note && <span className="tl-one" data-testid="tl-note">{entry.note}</span>}
       </span>
     </button>
   );

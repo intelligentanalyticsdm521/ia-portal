@@ -29,7 +29,7 @@ import { apiErrorMessage } from "../../lib/apiErrorMessage";
 import type { CampaignJourney } from "../../lib/campaignListRow";
 import {
   LIFECYCLE_WORDS, lifecycleOf, lifecycleBadgeClass, lifecycleActions, usedByText, rateText, sendDayText,
-  sendSourceText, sendTitle, versionsLine, copyNote, revisionLine, totalsTiles, deliveryNote,
+  sendSourceText, sendTitle, versionsLine, copyNote, revisionLine, totalsTiles, deliveryNote, OPENS_NOT_TRACKED_NOTE,
   type Lifecycle, type SendRow, type RevisionRow, type CampaignTotals,
 } from "../../lib/campaignWindow";
 
@@ -265,6 +265,7 @@ export function SparkCampaignWindow({ campaignId, open, onClose, onEdit, onChang
                   <div key={tile.label} className="rounded-lg border border-slate-200 bg-white px-3 py-2" title={tile.hint}>
                     <div className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">{tile.label}</div>
                     <div className="text-lg font-semibold text-slate-900">{tile.value}</div>
+                    {tile.caption && <div className="text-[10px] leading-tight text-amber-800" data-zero-caption>{tile.caption}</div>}
                   </div>
                 ))}
               </div>
@@ -278,7 +279,7 @@ export function SparkCampaignWindow({ campaignId, open, onClose, onEdit, onChang
                 </div>
               )}
               {t.sent > 0 && t.tracked === 0 && (
-                <p className="text-xs text-amber-700">These emails carried no open or click tracking, so opens and clicks cannot be known for them.</p>
+                <p className="text-xs text-amber-700">{OPENS_NOT_TRACKED_NOTE}</p>
               )}
               <p className="text-xs text-slate-500">
                 {sends == null ? "Reading the sends…" : sends.length ? `${sends.length} ${sends.length === 1 ? "send" : "sends"}. See each one in Sends.` : "Not sent yet."}

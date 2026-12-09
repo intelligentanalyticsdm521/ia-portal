@@ -239,6 +239,18 @@ export function isHomeownerLead(l: FitLeadFields): boolean {
   return k !== "" && k !== "business";
 }
 
+/**
+ * The lead's type, shown beside "Is it a fit?", and why a lead with no verdict has none (Codex nov r2, why-this-lead-score:
+ * "this lead's type is not explicitly identified there"). type is null while the lead's kind is not set.
+ */
+export function fitLeadType(l: FitLeadFields): { type: "Homeowner" | "Business" | null; why: string | null } {
+  if (isHomeownerLead(l)) return { type: "Homeowner", why: "This lead is a Homeowner. Fit is checked for business leads with a website, so a Homeowner gets no verdict." };
+  const hasSite = String(l.domain ?? "").trim() !== "";
+  const kind = String(l.kind ?? "").trim() !== "" ? "Business" : null;
+  if (hasSite) return { type: kind, why: null };
+  return { type: kind, why: `${kind ? "This lead is a Business" : "This lead"} with no website on file. Fit is read from the website, so there is no verdict until one is added.` };
+}
+
 /** Fit is checked for business leads with a website only. */
 export function canCheckFit(l: FitLeadFields): boolean {
   return !isHomeownerLead(l) && String(l.domain ?? "").trim() !== "";
