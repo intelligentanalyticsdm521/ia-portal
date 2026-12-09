@@ -251,7 +251,7 @@ describe("RR-a2 Posts: the first post in one click, More, Back", () => {
     ["Create your blog page (the guide)", "kept as Let me choose the look", () => has(POSTS, "void startBlogPage();")],
     ["See plans on a plan with no blog page", "kept", () => /limit === 0\n\s+\? <a className="abtn abtn-sky" href="\/app\/settings\/plan-pricing">See plans<\/a>/.test(read(POSTS))],
     ["The guide: four steps, Use all my suggestions, Create blog page, Back to your post, Fine-tune", "kept", () => ["guide-use-all", "guide-create", "guide-back-to-post", "guide-fine-tune"].every((t) => has(GUIDE, `data-testid="${t}"`))],
-    ["Newsletter's + New post (?newpost=newsletter)", "kept", () => has(POSTS, "params.get('newpost') !== 'newsletter'")],
+    ["Newsletter's + New post (?newpost=newsletter)", "kept", () => has(POSTS, "np !== 'newsletter' && np !== 'blog'")],
   ];
   for (const [what, now, check] of POSTS_PARITY) test(`Gate D, Posts: ${what} -> ${now}`, () => assert.ok(check(), what));
 });

@@ -194,13 +194,14 @@ export function PostsHub({ siteId, domain }: { siteId: string; domain: string | 
      opens + New post on the Newsletters page; no landing page yet: the "Create your blog page first" popup. */
   const [setupLanding, setSetupLanding] = useState<string | null>(null);
   useEffect(() => {
-    if (!data || params.get('newpost') !== 'newsletter') return;
+    const np = params.get('newpost');
+    if (!data || (np !== 'newsletter' && np !== 'blog')) return;
     // 17 Nov 2026 walk: the page first mounts on the site that was selected before, then on the site the link
     // names. Acting on the first mount used up the link there and the new mount showed the list, not + New post.
     const forSite = params.get('siteId');
     if (forSite && forSite.toLowerCase() !== String(siteId).toLowerCase()) return;
     const want = params.get('landing');
-    const nl = data.landings.find((l) => (want ? String(l.landingId).toLowerCase() === want.toLowerCase() : l.kind === 'newsletter'));
+    const nl = data.landings.find((l) => (want ? String(l.landingId).toLowerCase() === want.toLowerCase() : l.kind === (np === 'blog' ? 'blog' : 'newsletter')));
     const next = new URLSearchParams(params); next.delete('newpost'); next.delete('landing');
     setParams(next, { replace: true });
     if (!data.landings.length) { setNeedLanding(true); return; }
