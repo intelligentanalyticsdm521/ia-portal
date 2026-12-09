@@ -90,7 +90,8 @@ export function DoText({ text: raw }: { text: string }) {
         const m = LIST.exec(l);
         if (!l.trim()) return <span key={i} className="block h-2" />;
         return m
-          ? <span key={i} className="mt-0.5 flex gap-1.5"><span className="w-5 flex-shrink-0 text-right">{m[1]}</span><span className="min-w-0 flex-1">{m[2]}</span></span>
+          // A line that carries its own number after the list's ("1. 1. Of the three ...") shows one number (Codex r11 write-this-months-posts).
+          ? <span key={i} className="mt-0.5 flex gap-1.5"><span className="w-5 flex-shrink-0 text-right">{m[1]}</span><span className="min-w-0 flex-1">{/^\d{1,3}[.)]/.test(m[1]) ? m[2].replace(/^\d{1,3}[.)]\s+/, "") : m[2]}</span></span>
           : <span key={i} className="block">{l}</span>;
       })}
     </span>
@@ -165,7 +166,7 @@ export function PermissionCard({ request, answered = null, busy = false, onChoos
             </details>
           ))}
           <button type="button" className="text-[12px] font-semibold text-slate-900 underline" onClick={() => setOpenGroups(allOpen ? new Set() : new Set(split.groups.map((_, i) => i)))} data-do-groups-all>
-            {allOpen ? "Close every day" : "Open every day"}
+            {split.groups.every((g) => /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun)/.test(g.title)) ? (allOpen ? "Close every day" : "Open every day") : (allOpen ? "Close all" : "Open all")}
           </button>
         </div>
       )}

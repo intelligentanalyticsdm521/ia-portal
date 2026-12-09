@@ -349,7 +349,7 @@ export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onS
             )}
             <div className="mt-3 flex flex-wrap justify-center gap-1.5">
               {doEmptyStarts(entry?.name || null).map((q) => (
-                <button key={q.label} type="button" onClick={() => void send(q.text)} className="rounded-full border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500">{q.label}</button>
+                <button key={q.label} type="button" onClick={() => (q.fill ? fillBox(q.fill) : void send(q.text))} className="rounded-full border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500" data-do-start={q.fill ? "fill" : "send"}>{q.label}</button>
               ))}
             </div>
           </div>

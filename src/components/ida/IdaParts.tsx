@@ -12,7 +12,7 @@ import { Link } from "react-router-dom";
 import { productColor } from "../../config/productTheme";
 import { IDA_NAME, ROUTING_EMPTY, ROUTING_FOOT, ROUTING_LIVE, ROUTING_TITLE } from "../../lib/askIda";
 import {
-  PRODUCT_NAMES, STATUS_SHORT, STATUS_WORDS, askedProducts, routeHeading,
+  PRODUCT_NAMES, hopStatusWords, hopWords, askedProducts, routeHeading,
   type ChatRouting, type RouteHop, type RoutedProduct,
 } from "../../lib/idaRouting";
 
@@ -110,7 +110,7 @@ function StatusPill({ hop }: { hop: RouteHop }) {
       style={waiting ? { background: IDA_DARK } : undefined}
       data-ida-status={hop.status}
     >
-      {STATUS_WORDS[hop.status]}
+      {hopStatusWords(hop)}
     </span>
   );
 }
@@ -170,7 +170,7 @@ export function RoutingColumn({ routing }: { routing: ChatRouting | null }) {
             const body = (
               <span>
                 <b className="block text-[13px] text-white">{PRODUCT_NAMES[h.product]}</b>
-                <small className="text-[#AEB8D6]">{h.what} &middot; {STATUS_SHORT[h.status]}</small>
+                <small className="text-[#AEB8D6]">{hopWords(h)}</small>
               </span>
             );
             return (

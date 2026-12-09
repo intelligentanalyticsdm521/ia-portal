@@ -31,6 +31,7 @@
 // kept ("Nothing was started" never sits beside a written piece); a new piece names its plan day with Change the date.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AlertCircle, Check, Loader2 } from "lucide-react";
+import { Link } from "react-router-dom";
 import { useAgentKnowledge } from "../../../hooks/useAgentKnowledge";
 import { usePreviewSources } from "../../../hooks/usePreviewSources";
 import { apiErrorMessage } from "../../../lib/apiErrorMessage";
@@ -38,7 +39,7 @@ import { arionRewritePath, tellBody } from "../../../lib/draftPreview";
 import { draftNumbers } from "../../../lib/chatPreview";
 import {
   CONTENT_CHANGED, actionDoneWords, actionErrorWords, actionIsFresh, actionLineNow, answerSavedWords, askingOrder, mergeAnswers, movedIso, needsPress, notNowWords,
-  plannedAtOf, pressWords, rowStateWords, usedWords, writeResultNow, writeSplit, writingRows, bodyMark, rewriteOutcome, SAME_WORDS_LINE,
+  plannedAtOf, pressWords, rowStateWords, usedWords, writeResultNow, writeSplit, writingRows, bodyMark, rewriteOutcome, SAME_WORDS_LINE, OFFER_FIX_LABEL, OFFER_FIX_ROUTE, OFFER_FIX_WORDS, offerFixOf,
 } from "../../../lib/contentState";
 import { OWNER_WORDS, ownerPieceStep, questionWords, rewriteWaitWords } from "../../../lib/ownerWords";
 import { writeOrder } from "../../../lib/contentPlanChat";
@@ -365,7 +366,7 @@ export function ContentActionCard(p: ContentActionProps) {
       {stillWriting && gaveUp && <p className="text-[11px] text-amber-800" data-content-still-writing>ARION is still on it. This card shows each piece when it's done; Needs you has it too.</p>}
       {rewriting.length > 0 && !gaveUp && (
         <p className="flex items-center gap-1.5 text-[12px] text-slate-700" role="status" data-content-rewriting>
-          <Loader2 className="h-3.5 w-3.5 animate-spin text-sky-700" aria-hidden />{OWNER_WORDS.rewriting}{seconds ? ` (${seconds} s)` : ""}... {rewriteWaitWords(seconds)}
+          <Loader2 className="h-3.5 w-3.5 animate-spin text-sky-700" aria-hidden />{OWNER_WORDS.rewriting} {rewriteWaitWords(seconds)}
         </p>
       )}
       {p.change && <p className="text-[11px] text-slate-600">Your words: "{p.change}"</p>}
@@ -387,6 +388,10 @@ export function ContentActionCard(p: ContentActionProps) {
           {rewriteOutcome(marks[i.item_id], i.draft_body) === "same"
             ? <p className="text-[11px] text-amber-800" data-content-same-words>{i.error ? `${i.error} ` : ""}{SAME_WORDS_LINE}</p>
             : <p className="text-[11px] text-emerald-800" data-content-used>{usedWords(i)}</p>}
+          {/* A note left out because it was an offer that is not an allowed one: where to allow it (Codex r11 notes-then-answers). */}
+          {rewriteOutcome(marks[i.item_id], i.draft_body) !== "same" && offerFixOf(i.draft_left_out) && (
+            <p className="text-[11px] text-slate-700" data-content-offer-fix>{OFFER_FIX_WORDS} <Link to={OFFER_FIX_ROUTE} className="font-semibold text-sky-700 underline" data-content-offer-fix-link>{OFFER_FIX_LABEL}</Link></p>
+          )}
           <ArticleBody md={i.draft_body} />
         </section>
       ))}

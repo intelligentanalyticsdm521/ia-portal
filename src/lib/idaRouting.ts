@@ -175,6 +175,20 @@ export const STATUS_SHORT: Readonly<Record<RouteStatus, string>> = Object.freeze
   declined: "you said no",
 });
 
+/**
+ * How a step reads in "How IDA did this" and "Where this went" (Codex r8 chase-late-invoices: "Open Reminders . Done" did not
+ * say what it did): a look-up that finished says it looked and changed nothing; any other step keeps its words. PURE.
+ */
+export function hopWords(h: Pick<RouteHop, "what" | "status" | "lookup">): string {
+  if (h.lookup && h.status === "done") return `${h.what.replace(/^Open /, "Looked at ")} · looked it up, nothing was changed`;
+  return `${h.what} · ${STATUS_SHORT[h.status]}`;
+}
+
+/** The pill on a product's card: a finished look-up says "Looked, nothing changed" rather than "Done". PURE. */
+export function hopStatusWords(h: Pick<RouteHop, "status" | "lookup">): string {
+  return h.lookup && h.status === "done" ? "Looked, nothing changed" : STATUS_WORDS[h.status];
+}
+
 export interface RouteHop {
   product: RoutedProduct;
   /** What went there, in the server's words (the card's title, the done summary, the link's label). */
