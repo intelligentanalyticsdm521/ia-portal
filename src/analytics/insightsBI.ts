@@ -1382,7 +1382,9 @@ export function productScores(m: ProductInsightsModel, a: BIAddress): ProductSco
   if (ar && !out.some((x) => x.product === "argus")) out.push({ product: "argus", label: "ARGUS", score: ar.score, prior: ar.prior, movementPct: null, href: href("argus") });
   for (const o of m.others || []) {
     if (!isBIProduct(o.product) || out.some((x) => x.product === o.product)) continue;
-    out.push({ product: o.product, label: o.name, score: null, movementPct: null, href: href(o.product) });
+    // STELLA's score is the one Home and its own Insights show (insightsData.stellaProductScore), when the model carries it.
+    const ps = o.product === "stella" ? m.productScores?.stella : undefined;
+    out.push({ product: o.product, label: o.name, score: ps?.score ?? null, prior: ps?.prior ?? null, movementPct: null, href: href(o.product) });
   }
   return out;
 }

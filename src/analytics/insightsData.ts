@@ -265,6 +265,20 @@ export function oliverData(
 
 // ── STELLA ──────────────────────────────────────────────────────────────────
 
+// ONE source for the product scores (Codex rest r6, product-scores-agree): Home's At a glance chips, the Automations
+// Insights Score by product, each product's Insights hero and tile read their numbers here: the Business Pulse roll-up
+// (businessPulseFor) and STELLA's own score (stellaProductScore). No screen computes a score of its own
+// (test/rest-r6-1209.test.mjs walks them).
+
+/** The Business Pulse roll-up: ARION, SPARK, OLIVER and ARGUS scores, each with last month's. */
+export const businessPulseFor = demoBusinessPulse;
+
+/** STELLA's score and last month's, the platform tile of its own Insights page. null/null when the books have nothing to score yet. */
+export function stellaProductScore(detail: DetailPayload | undefined): { score: number | null; prior: number | null } {
+  const t = stellaData(detail).tiles.find((x) => x.key === "platform");
+  return { score: t?.score ?? null, prior: t?.prior ?? null };
+}
+
 /**
  * STELLA, exactly like the other products (7 Dec 2026): its statements from /ledger/insights-detail, with the five
  * numbers they carry month by month scored by the same engine (stellaDashboards buildStellaDashboards), the same
@@ -317,6 +331,8 @@ export function argusData(opts: {
   sparkPayload: MetricsPayload | null;
   oliverPayload: MetricsPayload | null;
   others: ProductInsightsModel[];
+  /** STELLA's score (stellaProductScore), so Score by product shows the number Home shows. */
+  stellaScore?: { score: number | null; prior: number | null } | null;
   sample?: boolean;
   now?: Date;
 }): ProductInsightsData & { hasNumbers: boolean } {
@@ -342,6 +358,7 @@ export function argusData(opts: {
     spark: { score: pulse.components.spark, prior: pulse.componentPriors.spark },
     oliver: { score: pulse.components.oliver, prior: pulse.componentPriors.oliver },
     argus: { score: pulse.argus.score, prior: pulse.argus.prior },
+    ...(opts.stellaScore ? { stella: opts.stellaScore } : {}),
   };
   const hasNumbers = sample || [opts.arionPayload, opts.sparkPayload, opts.oliverPayload].some(hasAnyNumber);
   return { ...data, hasNumbers };

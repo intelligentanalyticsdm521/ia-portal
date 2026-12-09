@@ -39,6 +39,13 @@ import { IA_CORE_BLUE, PLATFORM_BLUE, PLATFORM_BLUE_MID, PRODUCT_COLORS } from "
 
 /** The most rows one heading shows before "Show N more". */
 export const SEARCH_GROUP_CAP = 5;
+/** A heading with this many rows or fewer shows them all: "Show 3 more" for three hidden rows is friction (Codex rest r6). */
+export const SEARCH_GROUP_ALL_UNTIL = 8;
+
+/** How many rows a heading of `total` shows: all of them up to 8, else 5 until "Show N more" is pressed. PURE. */
+export function visibleRows(total: number, expanded: boolean): number {
+  return expanded || total <= SEARCH_GROUP_ALL_UNTIL ? total : SEARCH_GROUP_CAP;
+}
 
 interface SearchableRoute {
   key: string;
@@ -312,7 +319,7 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
   useEffect(() => { setOpenGroups({}); }, [query]);
   const capped = (key: string, nodes: ReactNode[]) => {
-    const shown = openGroups[key] ? nodes : nodes.slice(0, SEARCH_GROUP_CAP);
+    const shown = nodes.slice(0, visibleRows(nodes.length, !!openGroups[key]));
     const more = nodes.length - shown.length;
     return (<>
       {shown}

@@ -373,7 +373,7 @@ describe("(e) ARGUS Score by product shows each product's Score, the number Home
     assert.match(PRODUCT_SCORE_HELP, /the same number Home shows: half its Trends score and half its Intelligence score/);
   });
   test("Home's cards read the same roll-up", () => {
-    assert.match(read("src/pages/command/CommandDashboard.tsx"), /const bp = demoBusinessPulse\(activeTenantId, \{ arionPayload, sparkPayload, oliverPayload \}\);/);
+    assert.match(read("src/pages/command/CommandDashboard.tsx"), /const bp = businessPulseFor\(activeTenantId, \{ arionPayload, sparkPayload, oliverPayload \}\);/);
     assert.match(read(DATA_TS), /const pulse = demoBusinessPulse\(seed, \{ arionPayload: opts\.arionPayload, sparkPayload: opts\.sparkPayload, oliverPayload: opts\.oliverPayload, sample \}\);/);
   });
 });
