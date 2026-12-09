@@ -4,6 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { callCountWords } from "../src/lib/callList.ts";
+import { WAITING_CONVERSATIONS_PATH, WAITING_INQUIRIES_PATH, conversationRows, inquiryRows, mergeWaiting, waitingWords } from "../src/lib/waitingOnReply.ts";
 import { primaryPills, waitingLeadIds, WAITING_PILL, WEBSITE_SOURCE_KEYS, websiteInquiryCounts } from "../src/lib/leadInboxView.ts";
 import { pickerPeople, recentPeopleWords, dealMadeWords, RECENT_PEOPLE_COUNT } from "../src/lib/salesBoard.ts";
 import { groupRecipientLists, isArgusMadeList } from "../src/lib/campaignAudience.ts";
@@ -54,7 +55,8 @@ test("2 the waiting leads are the ones with an unread conversation, once each", 
 test("2 the Lead Inbox asks the list for those leads (?ids=) and the page says so when nobody waits", () => {
   const page = src("src/pages/spark/SparkLeadInboxPage.tsx");
   assert.match(page, /qs\.set\("ids", waitingIds\.length \? waitingIds\.join\(","\) : "0"\)/);
-  assert.match(page, /\/api\/v1\/conversations\/inbox\?unread=1&limit=100/);
+  assert.match(page, /WAITING_CONVERSATIONS_PATH/);
+  assert.match(page, /WAITING_INQUIRIES_PATH/);
   assert.match(page, /waitingOnly \? WAITING_NONE_WORDS/);
 });
 
@@ -147,5 +149,32 @@ test("Gate B: the How Tos and Tours carry the new words", () => {
   assert.match(src("src/help/howto/pipeline-deals.ts"), /eight people added most recently/);
   assert.match(src("src/help/howto/pipeline-deals.ts"), /Last call line/);
   assert.match(src("src/help/howto/email-campaign.ts"), /Smart audiences/);
-  assert.match(src("src/journeys/content/sparkPages.ts"), /Waiting on your reply, shows who wrote/);
+  assert.match(src("src/journeys/content/sparkPages.ts"), /Waiting on your reply, shows who has not had your answer/);
+});
+
+test("follow-up 1: one rule for who is waiting: an unread conversation OR an unanswered website inquiry, same leads on Home and the Lead Inbox", () => {
+  assert.equal(WAITING_INQUIRIES_PATH, "/api/v1/leads?awaiting_reply=1&limit=100");
+  assert.equal(WAITING_CONVERSATIONS_PATH, "/api/v1/conversations/inbox?unread=1&limit=100");
+  const convs = [{ key: "chat:1", who: "Sam", preview: null, channel: "web_chat", unread: true, lead_id: 11573, last_activity_at: "2026-12-08T10:00:00Z" },
+    { key: "chat:2", who: "Dana", preview: null, channel: "web_chat", unread: false, lead_id: 11230, last_activity_at: "2026-12-07T10:00:00Z" }];
+  const inquiries = [{ id: 11573, first_name: "Sam", last_name: "Test", intake_message: "Please call me", created_at: "2026-12-01T10:00:00Z" },
+    { id: 13709, business_name: "Bea Booked", intake_message: "Please call me", created_at: "2026-10-20T18:39:00Z" }];
+  const ids = waitingLeadIds(convs, inquiries);
+  assert.deepEqual(ids, [11573, 13709], "a lead in both is counted once; a read conversation alone is not waiting");
+  const rows = mergeWaiting(conversationRows(convs), inquiryRows(inquiries));
+  const homeLeads = rows.filter((r) => r.leadId).map((r) => r.leadId).sort();
+  assert.deepEqual(homeLeads, [...ids].sort(), "Home's rows are the Lead Inbox's leads");
+  assert.equal(rows.length, 2);
+  assert.equal(rows[0].who, "Bea Booked", "the one waiting longest first");
+  assert.deepEqual(waitingWords(rows), { title: "2 people are waiting on your reply", words: "1 in Conversations, 1 in your Lead Inbox" });
+  assert.match(src("src/components/WaitingOnReply.tsx"), /WAITING_INQUIRIES_PATH/);
+  assert.match(src("src/pages/spark/SparkLeadInboxPage.tsx"), /waitingLeadIds\(conv, inq\)/);
+});
+
+test("follow-up 2: the Lead Inbox opens on Waiting on your reply when somebody waits, on All when nobody does", () => {
+  const page = src("src/pages/spark/SparkLeadInboxPage.tsx");
+  assert.match(page, /if \(ids\.length > 0\) setWaitingOnly\(true\)/);
+  assert.match(page, /if \(!ready \|\| !waitingReady\) return;/, "the first list waits for the first look, so it never flashes All");
+  assert.match(page, /const \[waitingOnly, setWaitingOnly\] = useState\(false\)/, "All is the start, and Waiting only when the count is above 0");
+  assert.match(page, /openedOnce\.current/, "only once: the owner's own pill choice stays");
 });

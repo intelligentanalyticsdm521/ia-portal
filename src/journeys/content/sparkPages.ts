@@ -756,7 +756,7 @@ export const SPARK_PAGES: PageContentMap = {
       {
         title: "Hot, Warm, Cold, and Filters",
         body:
-          "The first pill, Waiting on your reply, shows who wrote to you and has not had an answer, with how many. The others show hot, warm, cold and Website inquiries. Search finds a business, domain or email. Filters opens the rest and says how many are set. Export downloads the leads you see as a spreadsheet.",
+          "The first pill, Waiting on your reply, shows who has not had your answer, with how many; the inbox opens on it when anyone waits. The others show hot, warm, cold and Website inquiries. Search finds a business, domain or email. Filters opens the rest. Export downloads the leads you see as a spreadsheet.",
         targetSelector: "[data-tour='lead-band-pills'], [data-tour='lead-filters'], [data-tour='lead-tab-inbox']",
         placement: "bottom",
       },

@@ -41,8 +41,9 @@ import { TOUR_TARGET_EVENT, currentTourTarget, type TourTargetDetail } from "../
 import {
   LEAD_INBOX_WORDS, LEAD_SETTINGS_TABS, PAGE_TABS, filtersButtonWords, headerFromLeadSort, hiddenFilterCount,
   coldLeadsLine, isSettingsTab, leadSortFromHeader, primaryPills, settingsTabForSelector, summaryParts, summaryTone, wantsFiltersPanel,
-  WEBSITE_INQUIRY_PILL, websiteInquiryCounts, WAITING_PILL, WAITING_NONE_WORDS, waitingLeadIds,
+  WEBSITE_INQUIRY_PILL, websiteInquiryCounts, WAITING_PILL, WAITING_NONE_WORDS,
 } from "../../lib/leadInboxView";
+import { WAITING_CONVERSATIONS_PATH, WAITING_INQUIRIES_PATH, waitingLeadIds } from "../../lib/waitingOnReply";
 import {
   Sparkles, MoreVertical, Search, X, CheckCircle2, Bell, ShieldCheck, ShieldX,
   ShieldAlert, ArrowUpDown, Plus, ShieldOff, Trash2, Pencil, MapPin, HelpCircle,
@@ -722,6 +723,8 @@ function LeadInboxTab() {
   // (text, website chat, voicemail), read from the Conversations inbox and asked of the list with ?ids=.
   const [waitingOnly, setWaitingOnly] = useState(false);
   const [waitingIds, setWaitingIds] = useState<number[]>([]);
+  const openedOnce = useRef(false);
+  const [waitingReady, setWaitingReady] = useState(false);
   // 8 Dec 2026 (Brandon, Q12): new leads the plan still allows this month, from the real allowance (GET /usage lead_gen).
   const [leftThisMonth, setLeftThisMonth] = useState<number | null>(null);
   // 20 Oct 2026: the customer-lifecycle stage (Lead, Prospect ...), and the
@@ -817,17 +820,22 @@ function LeadInboxTab() {
   }, [tierFilter, verifiedFilter, sourceFilter, sourceKeysByLabel, stageFilter, flaggedOnly, fitFilter, websiteOnly, websiteInquiries, waitingOnly, waitingIds]);
 
   // Who is waiting (a source that fails leaves the pill at 0 and never breaks the list).
+  // ONE rule with Home's Needs you line (lib/waitingOnReply.ts): an unread conversation, or a website inquiry nobody answered.
   const loadWaiting = useCallback(async () => {
     if (!ready) return;
-    try {
-      const r = await get<{ data?: Array<{ unread?: boolean; lead_id?: number | null }> }>("/api/v1/conversations/inbox?unread=1&limit=100");
-      setWaitingIds(waitingLeadIds(r?.data));
-    } catch { setWaitingIds([]); }
+    const [conv, inq] = await Promise.all([
+      get<{ data?: Array<{ unread?: boolean; lead_id?: number | null }> }>(WAITING_CONVERSATIONS_PATH).then((r) => r?.data || [], () => []),
+      get<{ data?: Array<{ id?: number | null }> }>(WAITING_INQUIRIES_PATH).then((r) => r?.data || [], () => []),
+    ]);
+    const ids = waitingLeadIds(conv, inq);
+    setWaitingIds(ids);
+    // Opens on Waiting on your reply when somebody waits, on All when nobody does. Once: after that the owner's pill stays.
+    if (!openedOnce.current) { openedOnce.current = true; if (ids.length > 0) setWaitingOnly(true); setWaitingReady(true); }
   }, [get, ready]);
   useEffect(() => { void loadWaiting(); }, [loadWaiting]);
 
   const load = useCallback(async () => {
-    if (!ready) return;
+    if (!ready || !waitingReady) return; // the first list waits for the first look at who is waiting, so it opens on the right pill
     setLoading(true);
     setError(null);
     try {
@@ -849,7 +857,7 @@ function LeadInboxTab() {
     } finally {
       setLoading(false);
     }
-  }, [get, ready, page, filterParams, sortMode]);
+  }, [get, ready, waitingReady, page, filterParams, sortMode]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;

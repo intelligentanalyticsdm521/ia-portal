@@ -88,18 +88,11 @@ export function primaryPills(
 /** Waiting on your reply (Brandon, 8 Dec 2026, Q5; the Lead Inbox's own view of it, 9 Dec): the leads with a message nobody has read yet. */
 export const WAITING_PILL = "waiting";
 export const WAITING_PILL_LABEL = "Waiting on your reply";
-export const WAITING_PILL_HOVER = "People who wrote to you (text, website chat or voicemail) and have not had an answer from you yet. The same people Home lists under Needs you.";
+export const WAITING_PILL_HOVER = "People who wrote to you (text, website chat or voicemail), and website inquiries nobody has answered yet. The same people Home lists under Needs you.";
 export const WAITING_NONE_WORDS = "Nobody in your Lead Inbox is waiting on your reply. New messages show here.";
 
-/** The leads with an unread conversation, from the Conversations inbox rows: whole lead ids, once each. PURE. */
-export function waitingLeadIds(rows: Array<{ unread?: boolean; lead_id?: number | null }> | null | undefined): number[] {
-  const out: number[] = [];
-  for (const r of rows || []) {
-    const id = Number(r?.lead_id);
-    if (r?.unread && Number.isInteger(id) && id > 0 && !out.includes(id)) out.push(id);
-  }
-  return out;
-}
+/** Who is waiting is ONE rule, shared with Home's Needs you line: lib/waitingOnReply.ts. */
+export { waitingLeadIds } from "./waitingOnReply";
 
 /** The pill's key, label and hover. Website inquiries are the people who came to the owner's own website (a form, a chat, a landing page). */
 export const WEBSITE_INQUIRY_PILL = "website";
