@@ -301,7 +301,7 @@ describe("PBP-27 phone: card rows for What IDA may do and What IDA did; Social H
   });
   test("What IDA did: DataTable's phone cards (What IDA did, When, Allowed by)", () => {
     const p = read(IDA);
-    assert.match(p, /if \(isPhone\) return <div data-ida-history data-ida-history-cards><DataTable columns=\{HISTORY_COLUMNS\}/);
+    assert.match(p, /isPhone && <div data-ida-history data-ida-history-cards><DataTable columns=\{HISTORY_COLUMNS\}/);
     assert.match(p, /\{ key: "what", header: "What IDA did", phone: "title"/);
     assert.match(p, /<td className="py-2 pr-3 text-slate-900">\{historyWhat\(r\)\}<\/td>/, "the table says the same words");
   });
@@ -368,7 +368,7 @@ describe("phone notes: Map a property and the Insights tile names at 390", () =>
   test("an Insights tile's name takes up to two lines on a phone; wider screens keep one line", () => {
     const b = read("src/components/insights/InsightsBI.tsx");
     assert.ok(b.includes('const nameCls = phone ? "col-span-2 line-clamp-2 [overflow-wrap:anywhere] text-[11.5px] leading-4" : "col-span-2 truncate text-[11.5px]";'));
-    assert.ok(b.includes('${phone ? "min-h-[76px] grid-rows-[auto_1fr_16px]" : "h-[76px] grid-rows-[16px_1fr_16px]"}'));
+    assert.ok(b.includes('"min-h-[76px] grid-rows-[auto_1fr_16px]"') && b.includes('"h-[76px] grid-rows-[16px_1fr_16px]"'), "the tile sizes stay; a band of averaged cards adds one 14 px row for what they average (Rest r2)");
     // PBP-26 (29 Nov 2026): the tile shows its name for its number (kpiTileName), in the same two-line span.
     assert.ok(b.includes("<span className={nameCls} style={{ color: SLATE }}>{name}</span>"));
   });

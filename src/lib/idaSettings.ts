@@ -387,6 +387,33 @@ export function readHistory(body: unknown): IdaHistoryRow[] {
   return out;
 }
 
+/** One page of What IDA did: the rows, whether older ones are left, and the cursor to ask for them (Rest r2, 9 Dec 2026). PURE. */
+export interface IdaHistoryPage { rows: IdaHistoryRow[]; hasMore: boolean; next: string | null }
+export function readHistoryPage(body: unknown): IdaHistoryPage {
+  const d = isRec(body) && "data" in body ? (body as Rec).data : body;
+  const more = isRec(d) && d.hasMore === true;
+  return { rows: readHistory(body), hasMore: more, next: more ? s(isRec(d) ? d.next : "") || null : null };
+}
+
+/** The filters above the list (the same row as the workflow history: Search, What happened, From day, To day). */
+export interface IdaHistoryFilter { text: string; failedOnly: boolean; from: string; to: string }
+export const NO_IDA_HISTORY_FILTER: IdaHistoryFilter = { text: "", failedOnly: false, from: "", to: "" };
+export const historyFiltering = (f: IdaHistoryFilter) => f.text.trim() !== "" || f.failedOnly || f.from !== "" || f.to !== "";
+/** "2026-11-06" -> the instant that day starts on this person's clock. */
+const dayStart = (ymd: string): Date | null => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd);
+  return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : null;
+};
+/** The filters as the query LUMEN reads: From day starts that day, To day runs to the end of that day. PURE. */
+export function historyQueryFor(f: IdaHistoryFilter, before: string | null = null): { before: string | null; from: string | null; to: string | null; failedOnly: boolean; q: string } {
+  const from = dayStart(f.from);
+  const to = dayStart(f.to);
+  if (to) to.setDate(to.getDate() + 1);
+  return { before, from: from ? from.toISOString() : null, to: to ? to.toISOString() : null, failedOnly: f.failedOnly, q: f.text.trim() };
+}
+export const HISTORY_NONE_WORDS = "Nothing matches. Change or clear the search.";
+export const HISTORY_END_WORDS = "That is everything IDA has done for you.";
+
 /** "Today 9:12", "Yesterday", "Nov 9". PURE. */
 export function whenWords(iso: string | null, now: Date = new Date()): string {
   if (!iso) return "";
@@ -396,7 +423,7 @@ export function whenWords(iso: string | null, now: Date = new Date()): string {
   const y = new Date(now); y.setDate(now.getDate() - 1);
   if (day(d) === day(now)) return `Today ${d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}`;
   if (day(d) === day(y)) return "Yesterday";
-  return d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  return d.toLocaleDateString("en-US", d.getFullYear() === now.getFullYear() ? { month: "short", day: "numeric" } : { month: "short", day: "numeric", year: "numeric" });
 }
 
 /**

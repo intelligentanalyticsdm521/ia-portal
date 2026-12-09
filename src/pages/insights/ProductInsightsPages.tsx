@@ -42,6 +42,7 @@ import { STELLA_RASPBERRY, STELLA_PETAL } from "../stella/StellaShell";
 import { currentMonth } from "../stella/stellaReportExports";
 import { useSettledInput } from "../../hooks/useSettledInput";
 import { isCompleteMonth } from "../../lib/settledInput";
+import { readStellaPeriod, saveStellaPeriod, searchWithPeriod } from "../../lib/stellaPeriod";
 import { useStellaApi } from "../../hooks/useStellaApi";
 import { IDA_MANAGERS_ENABLED } from "../../config/featureFlags";
 import { trendReport, type TrendPayload } from "../../lib/profitPlan";
@@ -284,8 +285,16 @@ export function StellaIAInsights() {
   const address = useBIAddress("stella");
   const navigate = useNavigate();
   const { pathname, search } = useLocation();
-  const month = address.keep?.month || currentMonth();
-  const basis: Basis = address.keep?.basis === "accrual" ? "accrual" : "cash";
+  // The month and basis picked here stay picked on the other Insights screens (Overview, Reports, Trends open without a query).
+  const kept = readStellaPeriod(typeof sessionStorage === "undefined" ? null : sessionStorage, null);
+  const month = address.keep?.month || kept?.month || currentMonth();
+  const basis: Basis = (address.keep?.month ? address.keep?.basis : address.keep?.basis || kept?.basis) === "accrual" ? "accrual" : "cash";
+  useEffect(() => {
+    const store = typeof sessionStorage === "undefined" ? null : sessionStorage;
+    if (address.keep?.month) { saveStellaPeriod(store, null, { month: address.keep.month, basis: address.keep.basis === "accrual" ? "accrual" : "cash" }); return; }
+    const next = searchWithPeriod(search, readStellaPeriod(store, null));
+    if (next) navigate(`${pathname}?${next}`, { replace: true });
+  }, [address.keep?.month, address.keep?.basis, search, pathname, navigate]);
   const state = useProductInsightsPayload("stella", { month, basis });
   const period = state.status === "ready" ? state.payload.period : undefined;
   // Unit Economics' first section: the Profit Analyst's profit per hour of work by kind of job (Ultra only, 17 Nov 2026).

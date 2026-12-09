@@ -293,7 +293,7 @@ describe("(c) whole numbers for counts, and a size reads its latest month", () =
   test("drawn: SPARK Trends tiles hold no decimal count", () => {
     const s = sparkData(SPARK, { demo: false, seed: SEED, arionPayload: null, oliverPayload: null });
     const html = draw(s, at("spark", "trends"));
-    const counts = [...html.matchAll(/data-bi-kpi="(contacts_total|emails_sent|leads_new)"[\s\S]*?<span[^>]*>[^<]*<\/span><span[^>]*>([^<]*)<\/span>/g)].map((x) => x[2]);
+    const counts = [...html.matchAll(/data-bi-kpi="(contacts_total|emails_sent|leads_new)"[\s\S]*?<span[^>]*>[^<]*<\/span>(?:<span[^>]*data-bi-kpi-note[^>]*>[^<]*<\/span>)?<span[^>]*>([^<]*)<\/span>/g)].map((x) => x[2]);
     assert.ok(counts.length >= 2, `the count tiles are drawn: ${counts}`);
     for (const c of counts) assert.match(c, /^[\d,]+$/, c);
   });

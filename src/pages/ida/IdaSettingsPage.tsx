@@ -53,7 +53,8 @@ import {
   AGENTS_PAGE_INTRO, BRIEF_LINE, BRIEF_OPEN_WORDS, BRIEF_TITLE, COMING_WORDS, HISTORY_EMPTY_WORDS, IDA_AGENTS, IDA_AGENT_LINE, IDA_AGENT_NAME,
   IDA_PLAN_WORDS, IDA_PRODUCT_NAME, IDA_SEES_WORDS, IDA_SETTINGS_CRUMB, IDA_TALKS_WORDS, IDA_VOICE_WORDS, IN_ASK_IDA_WORDS,
   NO_JOBS_WORDS, USAGE_FREE_WORDS, USAGE_FULL_RULE, idaPageLabel, idaTabFrom, jobsWords, readHistory, whenWords,
-  historyWords, type IdaAgent, type IdaHistoryRow, type IdaTab,
+  historyWords, readHistoryPage, historyQueryFor, historyFiltering, NO_IDA_HISTORY_FILTER, HISTORY_NONE_WORDS, HISTORY_END_WORDS,
+  type IdaAgent, type IdaHistoryFilter, type IdaHistoryRow, type IdaTab,
 } from "../../lib/idaSettings";
 import { AGENT_FEATURE_KEY, YOUR_BUSINESS_ROUTE, agentOfJobView, agentRow, roleCards, waitingByJob, type AgentKey, type JobView, type NeedsSource, type TeamEmployee } from "../../lib/team";
 import { ROLE_NAV, roleNavOf, roleNavRoute } from "../../lib/agentNav";
@@ -336,39 +337,95 @@ const HISTORY_COLUMNS: Column<IdaHistoryRow>[] = [
 
 function IdaHistoryPage({ api, enabled, offWords = null }: { api: Pick<ArgusDoApi, "history"> & { ready?: boolean }; enabled: boolean | null; offWords?: string | null }) {
   const [rows, setRows] = useState<IdaHistoryRow[] | null>(null);
+  const [more, setMore] = useState<{ has: boolean; next: string | null }>({ has: false, next: null });
+  const [moreBusy, setMoreBusy] = useState(false);
   const { isPhone } = useBreakpoint();
   const [error, setError] = useState<string | null>(null);
+  const [filter, setFilter] = useState<IdaHistoryFilter>(NO_IDA_HISTORY_FILTER);
+  // The words are asked for once typing pauses; the other filters at once.
+  const [asked, setAsked] = useState<IdaHistoryFilter>(NO_IDA_HISTORY_FILTER);
+  useEffect(() => {
+    const id = window.setTimeout(() => setAsked(filter), filter.text === asked.text ? 0 : 350);
+    return () => window.clearTimeout(id);
+  }, [filter]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (enabled !== true || api.ready === false) return;
     let gone = false;
-    api.history().then((b) => { if (!gone) setRows(readHistory(b)); }, (err) => { if (!gone) setError(doFailure(err).words); });
+    api.history(historyQueryFor(asked)).then((b) => {
+      if (gone) return;
+      const p = readHistoryPage(b);
+      setRows(p.rows); setMore({ has: p.hasMore, next: p.next }); setError(null);
+    }, (err) => { if (!gone) setError(doFailure(err).words); });
     return () => { gone = true; };
-  }, [api, enabled]);
+  }, [api, enabled, asked]);
+  const loadOlder = () => {
+    if (!more.next || moreBusy) return;
+    setMoreBusy(true);
+    api.history(historyQueryFor(asked, more.next)).then((b) => {
+      const p = readHistoryPage(b);
+      setRows((cur) => { const have = new Set((cur || []).map((r) => r.id)); return [...(cur || []), ...p.rows.filter((r) => !have.has(r.id))]; });
+      setMore({ has: p.hasMore, next: p.next });
+    }, (err) => setError(doFailure(err).words)).finally(() => setMoreBusy(false));
+  };
   if (enabled === false) return <p className={`rounded px-3 py-2 text-sm ring-1 ${TONE.warn.box} ${TONE.warn.ring}`} role="status">{offWords || DO_OFF_WORDS}</p>;
   if (error) return <p className={`rounded px-3 py-2 text-sm ring-1 ${TONE.bad.box} ${TONE.bad.ring}`} role="alert">{error}</p>;
   if (!rows) return <p className="text-sm text-slate-500" role="status">Loading...</p>;
-  if (rows.length === 0) return <p className="text-sm text-slate-600" data-ida-history-empty>{HISTORY_EMPTY_WORDS}</p>;
-  if (isPhone) return <div data-ida-history data-ida-history-cards><DataTable columns={HISTORY_COLUMNS} rows={rows} rowKey={(r) => r.id} /></div>;
+  const filtering = historyFiltering(filter);
+  if (rows.length === 0 && !filtering && !historyFiltering(asked)) return <p className="text-sm text-slate-600" data-ida-history-empty>{HISTORY_EMPTY_WORDS}</p>;
+  const field = "rounded border border-slate-300 px-2 py-1 text-xs text-slate-900";
   return (
-    <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white" data-ida-history>
-      <table className="w-full min-w-[520px] border-collapse text-sm">
-        <thead>
-          <tr className="text-left text-[11px] font-semibold text-slate-500">
-            <th scope="col" className="py-1.5 pl-3.5 pr-3">When</th>
-            <th scope="col" className="py-1.5 pr-3">What IDA did</th>
-            <th scope="col" className="py-1.5 pr-3">Allowed by</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r) => (
-            <tr key={r.id} className="border-t border-slate-100" data-ida-history-row>
-              <td className="py-2 pl-3.5 pr-3 whitespace-nowrap text-slate-700">{whenWords(r.at)}</td>
-              <td className="py-2 pr-3 text-slate-900">{historyWhat(r)}</td>
-              <td className="py-2 pr-3 text-[13px] text-slate-600">{r.allowedBy}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+    <div className="flex flex-col gap-3" data-ida-history-page>
+      <div className="flex flex-wrap items-end gap-2 text-xs" data-ida-history-filter>
+        <label className="flex min-w-[10rem] flex-1 flex-col gap-0.5 text-slate-600">Search
+          <input type="search" value={filter.text} onChange={(e) => setFilter((f) => ({ ...f, text: e.target.value }))} placeholder="What IDA did" className={field} data-ida-history-search />
+        </label>
+        <label className="flex flex-col gap-0.5 text-slate-600">What happened
+          <select value={filter.failedOnly ? "failed" : ""} onChange={(e) => setFilter((f) => ({ ...f, failedOnly: e.target.value === "failed" }))} className={field} data-ida-history-status>
+            <option value="">All</option>
+            <option value="failed">Failed only</option>
+          </select>
+        </label>
+        <label className="flex flex-col gap-0.5 text-slate-600">From day
+          <input type="date" value={filter.from} onChange={(e) => setFilter((f) => ({ ...f, from: e.target.value }))} className={field} data-ida-history-from />
+        </label>
+        <label className="flex flex-col gap-0.5 text-slate-600">To day
+          <input type="date" value={filter.to} onChange={(e) => setFilter((f) => ({ ...f, to: e.target.value }))} className={field} data-ida-history-to />
+        </label>
+        {filtering && <button type="button" onClick={() => setFilter(NO_IDA_HISTORY_FILTER)} className="rounded border border-slate-300 px-2 py-1 font-semibold text-slate-700" data-ida-history-clear>Clear</button>}
+      </div>
+      {rows.length === 0 && <p className="text-sm text-slate-600" data-ida-history-none>{HISTORY_NONE_WORDS}</p>}
+      {rows.length > 0 && isPhone && <div data-ida-history data-ida-history-cards><DataTable columns={HISTORY_COLUMNS} rows={rows} rowKey={(r) => r.id} /></div>}
+      {rows.length > 0 && !isPhone && (
+        <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white" data-ida-history>
+          <table className="w-full min-w-[520px] border-collapse text-sm">
+            <thead>
+              <tr className="text-left text-[11px] font-semibold text-slate-500">
+                <th scope="col" className="py-1.5 pl-3.5 pr-3">When</th>
+                <th scope="col" className="py-1.5 pr-3">What IDA did</th>
+                <th scope="col" className="py-1.5 pr-3">Allowed by</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.id} className="border-t border-slate-100" data-ida-history-row>
+                  <td className="py-2 pl-3.5 pr-3 whitespace-nowrap text-slate-700">{whenWords(r.at)}</td>
+                  <td className="py-2 pr-3 text-slate-900">{historyWhat(r)}</td>
+                  <td className="py-2 pr-3 text-[13px] text-slate-600">{r.allowedBy}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {rows.length > 0 && (
+        <div className="flex justify-center">
+          {more.has ? (
+            <button type="button" disabled={moreBusy} onClick={loadOlder} className="rounded border border-slate-300 bg-white px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-50" data-ida-history-older>{moreBusy ? "Loading..." : "Load older"}</button>
+          ) : (
+            <p className="text-[11px] text-slate-500" data-ida-history-end>{HISTORY_END_WORDS}</p>
+          )}
+        </div>
+      )}
     </div>
   );
 }

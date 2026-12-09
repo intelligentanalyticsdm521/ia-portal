@@ -116,10 +116,11 @@ export const TOPIC: HelpTopic = {
     {
       heading: "Steps: see everything IDA did and who allowed it (What IDA did)",
       open: { label: "Open What IDA did", route: "/app/services/argus_settings?view=ida&tab=log" },
-      asks: ["what did ida do", "where is ida's history", "who allowed ida to send that", "where is what ida did", "see a log of ida actions", "ida activity log", "record of everything ida has done", "when what ida did and allowed by columns", "what does undone mean on what ida did", "nothing yet on what ida did", "last 50 things ida did", "take back something listed in what ida did"],
+      asks: ["what did ida do", "where is ida's history", "who allowed ida to send that", "where is what ida did", "see a log of ida actions", "ida activity log", "record of everything ida has done", "when what ida did and allowed by columns", "what does undone mean on what ida did", "nothing yet on what ida did", "last 50 things ida did", "take back something listed in what ida did", "find an older thing ida did", "search what ida did", "show only what failed on what ida did", "filter what ida did by date", "what ida did in november", "load older on what ida did"],
       steps: [
         "Open Settings (the gear) → IDA → What IDA did.",
-        "The table has When, What IDA did and Allowed by: the last 50 pieces of work IDA did for your business, each with the product it was in and what allowed it. On a phone each one is a card: what IDA did, then When and Allowed by.",
+        "The table has When, What IDA did and Allowed by: the newest 50 pieces of work IDA did for your business, each with the product it was in and what allowed it. On a phone each one is a card: what IDA did, then When and Allowed by.",
+        "To reach an older one, press Load older under the table: it adds the next 50. Or narrow the list above it: type in Search (it looks in what IDA did and what allowed it), set What happened to Failed only to see just the work that did not work, or pick From day and To day (one day is the same day in both). Clear puts the whole list back.",
         "Work that was taken back says Undone, and work that could not be done says Not done.",
         "Empty? It says Nothing yet. When IDA does work for you, it shows here with what allowed it.",
         "To take one back while it still can be, open the chat it happened in and press Undo on its card. What each agent's job did is on that job's History tab.",
