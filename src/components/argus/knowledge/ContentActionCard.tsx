@@ -40,7 +40,7 @@ import {
   CONTENT_CHANGED, actionDoneWords, actionErrorWords, actionIsFresh, actionLineNow, answerSavedWords, askingOrder, mergeAnswers, movedIso, needsPress, notNowWords,
   plannedAtOf, pressWords, rowStateWords, usedWords, writeResultNow, writeSplit, writingRows, bodyMark, rewriteOutcome, SAME_WORDS_LINE,
 } from "../../../lib/contentState";
-import { OWNER_WORDS, ownerPieceStep, questionWords } from "../../../lib/ownerWords";
+import { OWNER_WORDS, ownerPieceStep, questionWords, rewriteWaitWords } from "../../../lib/ownerWords";
 import { writeOrder } from "../../../lib/contentPlanChat";
 import { formatInZone, type PlanItem } from "../../../lib/agentKnowledge";
 import type { ContentActionKind } from "../../../lib/argusDo";
@@ -359,7 +359,7 @@ export function ContentActionCard(p: ContentActionProps) {
       {stillWriting && gaveUp && <p className="text-[11px] text-amber-800" data-content-still-writing>ARION is still on it. This card shows each piece when it's done; Needs you has it too.</p>}
       {rewriting.length > 0 && !gaveUp && (
         <p className="flex items-center gap-1.5 text-[12px] text-slate-700" role="status" data-content-rewriting>
-          <Loader2 className="h-3.5 w-3.5 animate-spin text-sky-700" aria-hidden />{OWNER_WORDS.rewriting}{seconds ? ` (${seconds} s)` : ""}... It shows here when it's done.
+          <Loader2 className="h-3.5 w-3.5 animate-spin text-sky-700" aria-hidden />{OWNER_WORDS.rewriting}{seconds ? ` (${seconds} s)` : ""}... {rewriteWaitWords(seconds)}
         </p>
       )}
       {p.change && <p className="text-[11px] text-slate-600">Your words: "{p.change}"</p>}

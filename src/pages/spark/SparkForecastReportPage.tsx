@@ -23,7 +23,7 @@ import { PLATFORM_BLUE_80, PRODUCT_COLORS } from "../../config/productTheme";
 import { getForecast } from "../../lib/salesApi";
 import { money, openStages, type SalesStage } from "../../lib/salesBoard";
 import {
-  DATE_RANGES, FORECAST_WORDS as W, chartMonths, dateRange, monthLabel, rateWords, type ForecastFilters, type SalesForecast,
+  DATE_RANGES, FORECAST_WORDS as W, chartMonths, dateRange, datesFromSearch, monthLabel, rateWords, type ForecastFilters, type SalesForecast,
 } from "../../lib/salesForecast";
 import { AUTHORITY_KEYS } from "../../lib/salesAuthority";
 
@@ -70,7 +70,7 @@ export function SparkForecastReportPage() {
 
   const [pipelines, setPipelines] = useState<Pipeline[]>([]);
   const [stages, setStages] = useState<SalesStage[]>([]);
-  const [range, setRange] = useState("next90");
+  const [range, setRange] = useState(() => (typeof window === "undefined" ? "next90" : datesFromSearch(window.location.search)));
   const [pipelineId, setPipelineId] = useState<string>(() => (typeof window === "undefined" ? "" : new URLSearchParams(window.location.search).get("pipeline_id") || ""));
   const [rep, setRep] = useState("");
   const [stageId, setStageId] = useState("");

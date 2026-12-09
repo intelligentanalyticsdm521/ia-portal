@@ -51,6 +51,8 @@ export interface EventPresentation {
 interface Props {
   /** Filter — comma-separated kinds, e.g. "job,booking". Empty = all. */
   kinds?: string;
+  /** A day (YYYY-MM-DD) to open on first draw: its month shows with that day's calendar open. */
+  initialDay?: string | null;
   /** Optional className for outer wrapper. */
   className?: string;
   /** OLIVER multi-location: scope to one location_id. "all"/undefined = business-wide (unchanged). */
@@ -128,13 +130,17 @@ function addDays(d: Date, n: number) {
   return r;
 }
 
-export function UnifiedCalendarGrid({ kinds, className, locationId, onDropJob, reloadKey, renderDayBody, present, onEventClick, openCountOf, onMonthShown }: Props) {
+export function UnifiedCalendarGrid({ kinds, className, locationId, onDropJob, reloadKey, renderDayBody, present, onEventClick, openCountOf, onMonthShown, initialDay }: Props) {
   const { get, ready } = useOliverApi();
-  const [cursor, setCursor] = useState(() => startOfMonth(new Date()));
+  // A day asked for in the address (?day=YYYY-MM-DD, IDA's "Open Tuesday Dec 15 on the Schedule"): its month, with
+  // that day's own calendar open, so every job of the day shows (Ask IDA pass 5, Codex 8 Dec 2026: Tuesday's 8 jobs
+  // showed as 3 and "+5 more" in the month).
+  const startDay = initialDay && /^\d{4}-\d{2}-\d{2}$/.test(initialDay) ? initialDay : null;
+  const [cursor, setCursor] = useState(() => startOfMonth(startDay ? new Date(`${startDay}T12:00:00`) : new Date()));
   const [events, setEvents] = useState<UnifiedEvent[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [openDay, setOpenDay] = useState<string | null>(null);
+  const [openDay, setOpenDay] = useState<string | null>(startDay);
   const [dragOverDay, setDragOverDay] = useState<string | null>(null);
   const [dropping, setDropping] = useState(false);
 

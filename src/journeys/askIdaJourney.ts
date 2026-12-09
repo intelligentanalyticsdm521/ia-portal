@@ -56,7 +56,7 @@ export const ASK_IDA_STEPS: JourneyStep[] = [
     keywords: ["ask ida", "chat bubble", "ask a question", "ask argus", "where is the chat", "open the chat", "amber number on ask ida", "small chat"],
     explain: {
       title: "Ask IDA: the bubble at the bottom right",
-      body: "Ask IDA is on every page, in a corner the page keeps clear. The amber number on it counts everything waiting for your OK. Press it and the bigger panel opens on the right; the page narrows beside it, so nothing is covered. Ask where something is or how it works, in your own words, or ask IDA to do something. IDA Basic answers and guides for free; IDA Advanced does the work and uses your AI usage, and IDA asks before it sends, posts or charges anything. On a phone, the Ask IDA tab at the bottom opens the chat as the whole screen, with the same number.",
+      body: "Ask IDA is on every page, in a corner the page keeps clear. The amber number on it counts everything waiting for your OK. Press it and the bigger panel opens on the right; the page narrows beside it, so nothing is covered. Ask where something is or how it works, in your own words, or ask IDA to do something. IDA Basic answers and guides for free; IDA Advanced does the work and uses your AI usage, and IDA asks before it sends, posts or changes anything. On a phone, the Ask IDA tab at the bottom opens the chat as the whole screen, with the same number.",
       targetSelector: '[data-tour="ask-argus-bubble"]',
       placement: "left",
     },
@@ -161,7 +161,7 @@ export const ASK_IDA_STEPS: JourneyStep[] = [
       },
       {
         title: "Ask here",
-        body: "Type what you want to know or have done, then press the arrow. The quick asks above the box, like Who owes me money?, send their words. IDA asks before it sends, posts or charges anything.",
+        body: "Type what you want to know or have done, then press the arrow. The quick asks above the box, like Who owes me money?, send their words. IDA asks before it sends, posts or changes anything.",
         targetSelector: '[data-tour="argus-do-message"], [data-tour="argus-message"]',
         placement: "top",
       },

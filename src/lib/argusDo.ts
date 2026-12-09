@@ -820,7 +820,7 @@ export function typedCardAnswer(text: string): "allow_once" | "no" | null {
   return null;
 }
 // No model or plan names here (Brandon 20 Nov 2026: "It just uses IDA and they get the model they pay for.").
-export const DO_INTRO = "Ask about your business, or ask me to do something. I wait for your OK before I send, post or charge anything.";
+export const DO_INTRO = "Ask about your business, or ask me to do something. I wait for your OK before I send, post or change anything.";
 export const DO_BUSY_WORDS = "IDA is working on it...";
 /** The examples from the approved scope (the forecast, increasing sales, the late invoices). */
 export const DO_STARTS: ReadonlyArray<string> = Object.freeze([

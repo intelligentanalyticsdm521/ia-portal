@@ -34,7 +34,7 @@ export const BUBBLE_PLACEHOLDER = "Ask where something is, or how it works";
 /** A question about Ask IDA or the bubble itself (the old names still find it). */
 const ABOUT = /\b(ask ida|ask argus|chat bubble|this chat|argus ai)\b/i;
 export const ABOUT_WORDS =
-  `Ask IDA is this chat, on every page: the bubble at the bottom right, the side panel, or the full page (Ask IDA, at the top of the left rail). IDA Basic answers where things are and how they work, and questions about your own setup (your call list, your workflows, your leads, your plan), for free: no AI usage. For AI work (research with sources, or writing a post, a campaign or a reply), IDA Advanced does it on ${ARGUS_AI_TITLE}, or the AI inside the builder that does the job. Those use your AI usage.`;
+  `Ask IDA is this chat, on every page: the bubble at the bottom right, the side panel, or the full page (Ask IDA, at the top of the left rail). IDA Basic answers where things are and how they work, and questions about your own setup (your call list, your workflows, your leads, your plan), for free: no AI usage. For AI work (research with sources, or writing a post, a campaign or a reply), IDA Advanced does it on ${ARGUS_AI_TITLE}, or the AI inside the builder that does the job. Those use your AI usage. Anything that sends, posts or changes something waits for your OK on a card first, and IDA never charges a card.`;
 
 /** No free answer: said plainly, with ARGUS AI, the walkthroughs and the team. */
 export const NOT_HERE_WORDS =

@@ -56,6 +56,9 @@ export const TOOL_PRODUCT: Readonly<Record<string, RoutedProduct>> = Object.free
   jobs_week: "oliver",
   find_customer: "oliver",
   spending: "stella",
+  // ask-ida-pass4-1208 added LUMEN's tax_rates reader (STELLA's Sales tax list); its twin here (Ask IDA pass 5: the twin
+  // test "D. the sizes and the words" was red on main since).
+  tax_rates: "stella",
   leads_summary: "spark",
   bank_inbox: "stella",
   month_close_readiness: "stella",

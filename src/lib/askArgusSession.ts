@@ -25,7 +25,7 @@
 // PURE: no React (hooks/useAskArgusChats.ts subscribes), so tests drive it directly.
 import { OPEN_CHAT_PREFIX } from "./askArgusOpenChat";
 import {
-  EMPTY_STATE, LOAD_FAILED_WORDS, firstLoad, createChatSaver, isEmptyState, mergeStates, newId, notSavedWords,
+  EMPTY_STATE, LOAD_FAILED_WORDS, firstLoad, createChatSaver, isEmptyState, mergeStates, newId, notSavedWords, withoutMisfiledHistory,
   type AskArgusState, type ChatCache, type ChatSaver, type ChatStoreApi, type StorageLike, type Timers,
 } from "./askArgus";
 
@@ -119,7 +119,8 @@ export function createChatSession(opts: {
       void firstLoad(api, opts.cache).then((r) => {
         // Anything said before the server answered stays, merged by id into the server's copy.
         const before = snap.state;
-        const state = isEmptyState(before) ? r.state : mergeStates(before, r.state);
+        // A chat wrongly filed as "Ask IDA history" (a conversation newer than 9 Nov 2026) leaves the list (Ask IDA pass 5).
+        const state = withoutMisfiledHistory(isEmptyState(before) ? r.state : mergeStates(before, r.state));
         saver = createChatSaver({
           api, cache: opts.cache, version: r.version, initial: r.saveNow || state !== r.state ? null : r.state,
           ...(opts.timers ? { timers: opts.timers } : {}), ...(opts.delayMs !== undefined ? { delayMs: opts.delayMs } : {}),
