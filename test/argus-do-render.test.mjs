@@ -514,7 +514,7 @@ describe("F. Settings > IDA > What IDA may do", () => {
     assert.equal(row(m.host, "draft").querySelector("[data-rule-seg]").getAttribute("aria-label"), "What IDA may do: Write drafts in any product (nothing is sent)");
     assert.equal(text(m.host.querySelector("[data-owner-always]")), "Always asks the owner, whatever is set: users and sign-in, deleting data, paying out of the bank, plans and billing.");
     // The agents' counts say what is coming.
-    assert.match(text(m.host.querySelector('[data-ida-product="arion"] [data-ida-product-words]')), /^4 things IDA can do, 1 on Always, \d+ coming$/);  // 22 Nov 2026: + Plan a month of posts (content.plan_month)
+    assert.match(text(m.host.querySelector('[data-ida-product="arion"] [data-ida-product-words]')), /^5 things IDA can do, 1 on Always, \d+ coming$/);  // 22 Nov 2026: + Plan a month of posts (content.plan_month). 9 Dec 2026: 5, + Post your words to social now (social.post_now, LUMEN's line, copied into the Portal registry by c0597e18)
     assert.equal(text(m.host.querySelector('[data-ida-product="forge"] [data-ida-product-words]')), "0 things IDA can do, 0 on Always, 1 coming");
   });
   test("F2 Coming lines have no switch; a guarded line says it always asks; a new server line shows in its area", async () => {

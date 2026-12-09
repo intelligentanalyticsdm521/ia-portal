@@ -41,7 +41,9 @@ test("1. no CRM & Marketing or Consulting stop is a centred card that says nothi
   // Every other Tour: no NEW silent centred stop (61 on 29 Nov 2026, page welcomes in Settings, OLIVER, ARION, STELLA, Start).
   const others = ALL_JOURNEYS.filter((j) => !["spark", "consulting"].includes(j.product))
     .flatMap((j) => journeyToTour(j).steps).filter((s) => centred(s) && !s.whenMissing);
-  assert.ok(others.length <= 61, `${others.length} silent centred stops elsewhere`);
+  // 9 Dec 2026: 62. The one added since is the page welcome of "Several sign-ins in one browser" (8 Dec 2026, approved
+  // mockup, Settings): a welcome card is centred by design and tourNoRingNote says nothing for a welcome (test 2).
+  assert.ok(others.length <= 62, `${others.length} silent centred stops elsewhere`);
 });
 
 test("2. tourNoRingNote: own words on a fallback or with no ring, the isn't-visible line otherwise, nothing for a welcome", () => {
