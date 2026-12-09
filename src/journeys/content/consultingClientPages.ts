@@ -53,7 +53,7 @@ export const CONSULTING_CLIENT_V2_STEPS: JourneyStep[] = [
   step("consulting_client_home", "Home", "/app/consulting/home", "Consulting Home: what needs you first",
     "Where Consulting opens: Needs you (reviews, files waiting on you and forms to fill in, each answerable right here), What we're working on, and Coming up for the next 12 weeks.", {
       onPage: [
-        { title: "Needs you", body: "Everything that is your turn. A review has Approve and Request changes right on the line; a form says Continue; a file says Review.", targetSelector: '[data-tour="consulting-home-needs-you"]', whenMissing: "Needs you shows here when something is your turn." },
+        { title: "Needs you", body: "Two counts at the top, Needs you and Coming up, each open their list below. Needs you is everything that is your turn. A review has Approve and Request changes right on the line; a form says Continue; a file says Review.", targetSelector: '[data-tour="consulting-home-needs-you"]', whenMissing: "Needs you shows here when something is your turn." },
         { title: "What we're working on", body: "Your requests that are moving on our side. Press one to open it.", targetSelector: '[data-tour="consulting-home-working"]' },
         { title: "Coming up", body: "Step dates, your project's target date and scheduled calls for the next 12 weeks.", targetSelector: '[data-tour="consulting-home-coming-up"]' },
         { title: "Book a discovery call", body: "To start a new project or add Build Your Brand.", targetSelector: '[data-tour="consulting-book-call"]' },

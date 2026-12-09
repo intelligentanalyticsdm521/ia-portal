@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useAppState } from "../app/AppState";
-import { CommandDashboard, HomeInvoicingStrip } from "./command/CommandDashboard";
+import { CommandDashboard, HomeAtAGlance } from "./command/CommandDashboard";
 import { CommandCalendar } from "./command/CommandCalendar";
 import { CommandAlerts } from "./command/CommandAlerts";
 import { greetingFor } from "../lib/greeting";
@@ -38,20 +38,11 @@ export function OverviewPage() {
               <span className="font-medium">{active?.tenant?.tenantFullName || active?.tenant?.tenantName || "your business"}</span>.
             </p>
           </div>
-          <div className="flex flex-col items-end gap-1 text-xs text-gray-500">
-            <div>{new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric", year: "numeric" })}</div>
-            {/* Codex rest r4 (product-scores-agree): the product score cards sit far down Home; one jump to them. */}
-            {tab === "dashboard" && (
-              <a href="#home-product-scores" data-home-scores-jump className="font-medium text-[#EF6C33] hover:underline"
-                onClick={(e) => { e.preventDefault(); document.getElementById("home-product-scores")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>
-                Product scores ↓
-              </a>
-            )}
-          </div>
+          <div className="text-xs text-gray-500">{new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric", year: "numeric" })}</div>
         </div>
       </section>
 
-      <HomeInvoicingStrip />
+      <HomeAtAGlance />
       {argusDoOn && <ArgusDailySummary api={argusDoApi} />}
       <WaitingOnReplyNeedsYou />
       <TimeOffNeedsYou />

@@ -18,6 +18,9 @@ import { WalkthroughPanel } from "../../components/walkthroughs/WalkthroughPanel
 import { BRAND } from "../../config/brand";
 import { money2 } from "../../lib/oliverDashboard";
 import { noScoreNeeds, noScoreWhy } from "../../lib/noScoreWhy";
+import { readStellaPeriod } from "../../lib/stellaPeriod";
+import { currentMonth } from "../stella/stellaReportExports";
+import { stellaData } from "../../analytics/insightsData";
 
 // Each card pulls one piece of data; failures degrade gracefully (card shows "—").
 interface OliverDashboardToday {
@@ -42,29 +45,6 @@ interface OliverBillingFacts { outstanding: number; draft_count: number; open_co
 interface SparkNpsSummary { nps: number; total: number; }
 interface SparkGrowth { growth_velocity_score: number; new_contacts: number; deals_won: number; }
 
-interface PulseData {
-  pulse: number | null;
-  previous_pulse: number | null;
-  active_subscribed?: string[];
-  active_with_data?: string[];
-  // v7 — 6 components (was 3). STELLA/FORGE may stay null but the type
-  // must surface them so the platform-api payload doesn't get truncated
-  // at the TypeScript boundary.
-  components: {
-    arion: number | null;
-    spark: number | null;
-    oliver: number | null;
-    argus: number | null;
-    stella: number | null;
-    forge: number | null;
-  };
-}
-
-interface PulseBanner {
-  severity: "info" | "warn" | "error";
-  message: string;
-}
-
 export function CommandDashboard() {
   const { activeTenantId } = useAppState();
   const { enabledServices } = useEnabledServices();
@@ -82,27 +62,6 @@ export function CommandDashboard() {
   // Distinguishes 'still loading' from 'we asked and it failed'. Without it a
   // dead feed shows 'Loading focus items…' forever.
   const [oliverFailed, setOliverFailed] = useState(false);
-
-  // v13.0 (2026-07-25) — scores come from the SAME client-side roll-up the
-  // Health pages compute (healthSummary.demoBusinessPulse), so the home strip
-  // can never disagree with the Health/Trends pages it links to. Reverts to
-  // the platform-api /argus/business-pulse endpoint once the monthly snapshot
-  // jobs land. Sparkline history returns with the snapshot jobs too.
-  const arionPayload = useArionInsightsPayload();
-  const sparkPayload = useProductInsightsPayload("spark").payload;
-  const oliverPayload = useProductInsightsPayload("oliver").payload;
-  const pulse = useMemo<PulseData | null>(() => {
-    if (!activeTenantId) return null;
-    const bp = demoBusinessPulse(activeTenantId, { arionPayload, sparkPayload, oliverPayload });
-    return {
-      pulse: bp.pulse,
-      previous_pulse: bp.prior,
-      components: {
-        arion: bp.components.arion, spark: bp.components.spark, oliver: bp.components.oliver,
-        argus: bp.argus.score, stella: null, forge: null,
-      },
-    };
-  }, [activeTenantId, arionPayload, sparkPayload, oliverPayload]);
 
   // 15 Nov 2026 (Command Center load review): the four figure calls run side by
   // side instead of one after another (they waited on each other: about 3 s for
@@ -163,9 +122,6 @@ export function CommandDashboard() {
 
       {/* Onboarding V3 Phase 3 — personalized "do your first X" task list. */}
       <WalkthroughPanel variant="dashboard" />
-
-      {/* v6.10 — IA Insights cross-product strip */}
-      <IAInsightsStrip pulse={pulse} banners={[]} arionHist={[]} sparkHist={[]} oliverHist={[]} />
 
       {/* Codex phone round 2 (9 Dec 2026): the four OLIVER measures (late invoices, new requests, drafts, what
           customers owe) sat under the setup cards, the Walkthrough panel and the Insights strip. On a phone only,
@@ -254,41 +210,7 @@ export function invoicingStripItems(
   ];
 }
 
-/** Codex r4 (9 Dec 2026, what-needs-me-today): the invoicing attention numbers as one compact strip right under the Home greeting,
- *  each linking to its list. It reads its own two figures, so it sits above the cards and tabs. */
-export function HomeInvoicingStrip() {
-  const { enabledServices } = useEnabledServices();
-  const oliver = useOliverApi();
-  const has = enabledServices.has("oliver_dashboard") || enabledServices.has("oliver_jobs");
-  const [today, setToday] = useState<OliverDashboardToday | null>(null);
-  const [billing, setBilling] = useState<OliverBillingFacts | null>(null);
-  useEffect(() => {
-    if (!has || !oliver.ready) return;
-    void oliver.get<OliverDashboardToday>("/dashboard/today").then(setToday).catch(() => undefined);
-    void oliver.get<OliverBillingFacts>("/overview/billing").then(setBilling).catch(() => undefined);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [has, oliver.ready]);
-  if (!has) return null;
-  return <InvoicingStrip today={today} billing={billing} />;
-}
-
-function InvoicingStrip({ today, billing }: { today: Parameters<typeof invoicingStripItems>[0]; billing: Parameters<typeof invoicingStripItems>[1] }) {
-  return (
-    <div data-home-invoicing-strip className="order-[-2] iadm-card md:order-none" role="group" aria-label="What needs you today">
-      <div className="iadm-card-body flex flex-wrap items-stretch gap-x-6 gap-y-2 py-2.5">
-        <span className="self-center text-xs font-semibold uppercase text-gray-500">Needs you today</span>
-        {invoicingStripItems(today, billing).map((i) => (
-          <Link key={i.key} to={i.href} data-home-strip-item={i.key} className="flex items-baseline gap-2 no-underline hover:underline">
-            <span className={`text-lg font-semibold ${i.hot ? "text-rose-600" : "text-gray-900"}`}>{i.value}</span>
-            <span className="text-sm text-gray-700">{i.label}</span>
-            {i.hint && <span className="text-xs text-gray-500">{i.hint}</span>}
-          </Link>
-        ))}
-      </div>
-    </div>
-  );
-}
-
+/** Codex phone round 2 (9 Dec 2026): one plain line saying why owed and late differ, both totals to the cent. */
 export function owedVsLateLine(owed: number | null | undefined, late: number | null | undefined): string {
   return `${money2(owed)} owed in all; ${money2(late)} of it is past due.`;
 }
@@ -312,101 +234,88 @@ function Card({ label, value, accent = "gray", href, hint, phoneFirst }: { label
   );
 }
 
-// ─ v6.10 — Cross-product IA Insights strip ────────────────────────────────
-function IAInsightsStrip({
-  pulse,
-  banners,
-  arionHist,
-  sparkHist,
-  oliverHist,
-}: {
-  pulse: PulseData | null;
-  banners: PulseBanner[];
-  arionHist: Array<{ period_end: string; score: number }>;
-  sparkHist: Array<{ period_end: string; score: number }>;
-  oliverHist: Array<{ period_end: string; score: number }>;
-}) {
-  function bandColor(s: number | null) {
-    if (s == null) return "#94A3B8";
-    if (s >= 70) return "#16A34A";
-    if (s >= 50) return "#EAB308";
-    return "#DC2626";
-  }
-  function delta(curr: number | null, prev: number | null): number | null {
-    if (curr == null || prev == null) return null;
-    return curr - prev;
-  }
-  const pulseScore = pulse?.pulse ?? null;
-  const pulseDelta = delta(pulseScore, pulse?.previous_pulse ?? null);
+// ─ Codex rest r5 (product-scores-agree): ONE "At a glance" row under the greeting ──────────────────────────────
+// The product score chips (each linking to its Insights) and the invoicing numbers that need the owner, in one
+// card. It is a row on a wide screen and wraps to a column on a narrow one; nothing is pinned over anything.
+export interface ScoreChip { key: string; label: string; score: number | null; href: string; why: string | null }
+
+/** The score chips, in the order Home has always shown them. PURE: the roll-up's numbers in, the chips out. */
+export function scoreChips(
+  pulse: { pulse: number | null; components: Record<"arion" | "spark" | "oliver" | "argus", number | null> } | null,
+  stella: { show: boolean; score: number | null } = { show: false, score: null },
+): ScoreChip[] {
+  const c = pulse?.components;
+  const chip = (key: string, label: string, score: number | null | undefined, href: string): ScoreChip => ({ key, label, score: score ?? null, href, why: score == null ? noScoreWhy(key) : null });
+  return [
+    chip("pulse", "Pulse", pulse?.pulse, "/app/services/argus_health"),
+    chip("arion", "ARION", c?.arion, "/app/services/arion_ia_insights_health"),
+    chip("spark", "SPARK", c?.spark, "/app/services/spark_ia_insights_health"),
+    chip("oliver", "OLIVER", c?.oliver, "/app/services/oliver_ia_insights_health"),
+    ...(stella.show ? [chip("stella", "STELLA", stella.score, "/app/services/stella_ia_insights_trends")] : []),
+    chip("argus", "ARGUS", c?.argus, "/app/services/argus_health"),
+  ];
+}
+
+function scoreColor(s: number | null): string {
+  if (s == null) return "#94A3B8";
+  if (s >= 70) return "#16A34A";
+  if (s >= 50) return "#CA8A04";
+  return "#DC2626";
+}
+
+/** The same client-side roll-up the Health pages compute, so a chip can never disagree with the page it links to. */
+function useHomePulse() {
+  const { activeTenantId } = useAppState();
+  const arionPayload = useArionInsightsPayload();
+  const sparkPayload = useProductInsightsPayload("spark").payload;
+  const oliverPayload = useProductInsightsPayload("oliver").payload;
+  return useMemo(() => {
+    if (!activeTenantId) return null;
+    const bp = demoBusinessPulse(activeTenantId, { arionPayload, sparkPayload, oliverPayload });
+    return { pulse: bp.pulse, components: { arion: bp.components.arion, spark: bp.components.spark, oliver: bp.components.oliver, argus: bp.argus.score } };
+  }, [activeTenantId, arionPayload, sparkPayload, oliverPayload]);
+}
+
+export function HomeAtAGlance() {
+  const { enabledServices } = useEnabledServices();
+  const oliver = useOliverApi();
+  const pulse = useHomePulse();
+  const hasOliver = enabledServices.has("oliver_dashboard") || enabledServices.has("oliver_jobs");
+  const [today, setToday] = useState<OliverDashboardToday | null>(null);
+  const [billing, setBilling] = useState<OliverBillingFacts | null>(null);
+  useEffect(() => {
+    if (!hasOliver || !oliver.ready) return;
+    void oliver.get<OliverDashboardToday>("/dashboard/today").then(setToday).catch(() => undefined);
+    void oliver.get<OliverBillingFacts>("/overview/billing").then(setBilling).catch(() => undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hasOliver, oliver.ready]);
+  const hasStella = enabledServices.has("stella_dashboard") || enabledServices.has("stella_ledger");
+  // STELLA's own score, the one its Insights hero shows (Codex rest r5: the chip must not say "no score" beside a score).
+  const [stellaScore, setStellaScore] = useState<number | null>(null);
+  const chips = scoreChips(pulse, { show: hasStella, score: stellaScore });
   return (
-    <div className="iadm-card" id="home-product-scores">
-      <div className="iadm-card-body p-3">
-        <div className="flex items-center justify-between mb-3">
-          <div className="flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-[#EF6C33]" />
-            <span className="font-semibold text-slate-900 text-sm">{BRAND.platformShortName} Insights: Business Health</span>
-          </div>
-          <Link to="/app/services/argus_health" className="text-xs text-[#EF6C33] hover:underline flex items-center gap-0.5">
-            ARGUS Insights <ArrowUpRight className="h-3 w-3" />
-          </Link>
+    <div data-home-at-a-glance className="order-[-2] iadm-card md:order-none" role="group" aria-label="At a glance">
+      <div className="iadm-card-body flex flex-col gap-2 py-2.5 lg:flex-row lg:items-center lg:gap-6">
+        <span className="text-xs font-semibold uppercase text-gray-500">At a glance</span>
+        <div className="flex flex-wrap items-center gap-2" data-home-score-chips aria-label="Product scores">
+          {chips.map((c) => (
+            <Link key={c.key} to={c.href} data-home-score-chip={c.key} title={c.why || undefined}
+              className="inline-flex items-baseline gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs no-underline hover:bg-slate-50">
+              <span className="font-semibold text-slate-600">{c.label}</span>
+              <span className="text-sm font-bold tabular-nums" style={{ color: scoreColor(c.score) }}>{c.score ?? "-"}</span>
+              {c.score == null && <span className="text-[10px] text-slate-500">{noScoreNeeds(c.key)}</span>}
+            </Link>
+          ))}
         </div>
-        <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
-          <Link to="/app/services/argus_health" className="rounded-lg border border-slate-200 bg-gradient-to-br from-emerald-50 to-white p-3 hover:border-emerald-300">
-            <div className="text-[10px] uppercase font-semibold text-slate-500 tracking-wide mb-1">Business Pulse</div>
-            <div className="flex items-baseline gap-2">
-              <div className="text-2xl font-bold tabular-nums" style={{ color: bandColor(pulseScore) }}>
-                {pulseScore ?? "—"}
-              </div>
-              {pulseDelta != null && (
-                <div className={`text-[10px] ${pulseDelta > 0 ? "text-emerald-600" : pulseDelta < 0 ? "text-red-600" : "text-slate-400"}`}>
-                  {pulseDelta > 0 ? `+${pulseDelta}` : pulseDelta} vs prior
-                </div>
-              )}
-            </div>
-            <div className="text-[9px] text-slate-400 mt-0.5">ARGUS composite across active products</div>
-          </Link>
-          {/* v13.0 — these are the PLATFORM scores (50/50 Trend + Intelligence),
-              the same numbers the Health pages show. */}
-          <ProductScoreCard
-            label="ARION Score" product="arion"
-            score={pulse?.components.arion ?? null}
-            history={arionHist}
-            bandColor={bandColor(pulse?.components.arion ?? null)}
-            href="/app/services/arion_ia_insights_health"
-          />
-          <ProductScoreCard
-            label="SPARK Score" product="spark"
-            score={pulse?.components.spark ?? null}
-            history={sparkHist}
-            bandColor={bandColor(pulse?.components.spark ?? null)}
-            href="/app/services/spark_ia_insights_health"
-          />
-          <ProductScoreCard
-            label="OLIVER Score" product="oliver"
-            score={pulse?.components.oliver ?? null}
-            history={oliverHist}
-            bandColor={bandColor(pulse?.components.oliver ?? null)}
-            href="/app/services/oliver_ia_insights_health"
-          />
-          {/* v7 — ARGUS card. STELLA/FORGE intentionally hidden when null
-              to avoid clutter; render when scoring lands. */}
-          <ProductScoreCard
-            label="ARGUS Score" product="argus"
-            score={pulse?.components.argus ?? null}
-            history={[]}
-            bandColor={bandColor(pulse?.components.argus ?? null)}
-            href="/app/services/argus_health"
-          />
-        </div>
-        {/* v7 — surface the API banners[] so users see WHY a component is
-            still dashes (e.g. "ARION is active but has not emitted a
-            Platform Pulse yet"). Falls back to empty when caches are warm. */}
-        {banners.length > 0 && (
-          <div className="mt-3 space-y-1">
-            {banners.map((b, i) => (
-              <div key={i} className="text-[11px] text-slate-500 bg-slate-50 border border-slate-200 rounded px-2 py-1">
-                {b.message}
-              </div>
+        {hasStella && <StellaScoreReader onScore={setStellaScore} />}
+        {hasOliver && (
+          <div className="flex flex-wrap items-baseline gap-x-5 gap-y-1" data-home-invoicing-strip role="group" aria-label="What needs you today">
+            {invoicingStripItems(today, billing).map((i) => (
+              <Link key={i.key} to={i.href} data-home-strip-item={i.key} className="flex items-baseline gap-1.5 no-underline hover:underline">
+                <span className={`text-base font-semibold ${i.hot ? "text-rose-600" : "text-gray-900"}`}>{i.value}</span>
+                <span className="text-sm text-gray-700">{i.label}</span>
+                {i.hint && <span className="text-xs text-gray-500">{i.hint}</span>}
+              </Link>
             ))}
           </div>
         )}
@@ -415,27 +324,15 @@ function IAInsightsStrip({
   );
 }
 
-function ProductScoreCard({
-  label, score, history, bandColor, href, product,
-}: {
-  label: string; product: string; score: number | null;
-  history: Array<{ period_end: string; score: number }>;
-  bandColor: string; href: string;
-}) {
-  return (
-    <Link to={href} className="rounded-lg border border-slate-200 bg-white p-3 hover:bg-slate-50">
-      <div className="text-[10px] uppercase font-semibold text-slate-500 tracking-wide mb-1">{label}</div>
-      <div className="flex items-center gap-2">
-        <div className="text-2xl font-bold tabular-nums" style={{ color: bandColor }}>
-          {score ?? "—"}
-        </div>
-        {history.length > 1 && (
-          <Sparkline data={history} color={bandColor} width={80} height={24} showBands={false} />
-        )}
-      </div>
-      <div className="text-[9px] text-slate-400 mt-0.5" title={score == null ? noScoreWhy(product) : undefined}>
-        {score != null ? "This month · matches the Health page" : `No score yet. ${noScoreNeeds(product)}`}
-      </div>
-    </Link>
-  );
+/** Reads STELLA's score the way its Insights page does (same payload, same scoring) and hands it to the chip. Draws nothing. */
+function StellaScoreReader({ onScore }: { onScore: (s: number | null) => void }) {
+  const kept = readStellaPeriod(typeof sessionStorage === "undefined" ? null : sessionStorage, null);
+  const state = useProductInsightsPayload("stella", { month: kept?.month || currentMonth(), basis: kept?.basis || "cash" });
+  const detail = state.status === "ready" ? state.payload?.detail : undefined;
+  useEffect(() => {
+    if (state.status !== "ready") return;
+    const platform = stellaData(detail).tiles.find((x) => x.key === "platform");
+    onScore(platform?.score ?? null);
+  }, [state.status, detail, onScore]);
+  return null;
 }

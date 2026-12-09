@@ -6,7 +6,7 @@
 // (F-120) handles dynamic help with records and actions.
 //
 // IadmModal at size="nav" (560×50vh) per F-107.
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Search } from "lucide-react";
 import { IadmModal } from "./IadmModal";
@@ -36,6 +36,9 @@ import { useHelpTree } from "../help/useHelpTree";
 import { docRoute } from "../help/helpDocs";
 import { launchJourneyStep, type RunScope } from "./walkthroughs/walkthroughLaunchBus";
 import { IA_CORE_BLUE, PLATFORM_BLUE, PLATFORM_BLUE_MID, PRODUCT_COLORS } from "../config/productTheme";
+
+/** The most rows one heading shows before "Show N more". */
+export const SEARCH_GROUP_CAP = 5;
 
 interface SearchableRoute {
   key: string;
@@ -255,14 +258,15 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
   };
 
   const Hl = ({ text }: { text: string }) => (<>{highlightParts(text, words).map((p, k) => p.hit ? <mark key={k} className="rounded bg-amber-200 px-0.5 text-slate-900">{p.text}</mark> : <span key={k}>{p.text}</span>)}</>);
-  const pageRow = (r: SearchableRoute & { why?: MatchWhy | null }, i: number) => (
+  const pageRow = (r: SearchableRoute & { why?: MatchWhy | null }, i: number, best = false) => (
     <button
       key={r.key}
       type="button"
       onClick={() => { navigate(r.route); onClose(); }}
       onMouseEnter={() => setSelectedIdx(i)}
-      className={`w-full text-left px-3 py-2 rounded-md flex items-center gap-3 ${i === selectedIdx ? "bg-slate-100" : "hover:bg-slate-50"}`}
+      className={`w-full text-left px-3 py-2 rounded-md flex items-center gap-3 ${best ? "border border-amber-300 bg-amber-50" : i === selectedIdx ? "bg-slate-100" : "hover:bg-slate-50"}`}
       data-search-page={r.key}
+      {...(best ? { "data-search-best": r.key } : {})}
     >
       <span className="inline-block h-2 w-2 rounded-full flex-shrink-0" style={{ background: productAccent[r.product] || PLATFORM_BLUE_MID }} />
       <div className="min-w-0 flex-1">
@@ -289,6 +293,41 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
         </div>
       </div>
   );
+
+  const groupRow = (g: HelpTreeGroup, best = false) => (
+    <div key={`g:${g.key}`} className={`px-3 py-2 rounded-md flex items-center gap-3 ${best ? "border border-amber-300 bg-amber-50" : "hover:bg-slate-50"}`} data-search-walk={g.key} {...(best ? { "data-search-best": g.key } : {})}>
+      <div className="min-w-0 flex-1">
+        <div className="text-sm font-medium text-slate-900 truncate"><Hl text={g.label} /></div>
+        <div className="text-[11px] text-slate-500 truncate">Full walkthrough. Matched in its name: <Hl text={`${g.label} ${g.tagline}`.trim()} /></div>
+      </div>
+      <div className="flex items-center gap-1 flex-shrink-0">
+        <button type="button" className={walkBtn} onClick={() => run(g.tourStepId, "explain")}>Tour</button>
+        <button type="button" className={walkBtn} disabled={!g.selfStepId} onClick={() => run(g.selfStepId, "doIt")}>Self Guided</button>
+        <button type="button" className={walkBtn} onClick={() => { onClose(); navigate(docRoute(g.key)); }}>Read it</button>
+      </div>
+    </div>
+  );
+
+  // Each heading holds at most 5 rows; "Show N more" opens the rest (Codex rest r5, search-for-grants-help).
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
+  useEffect(() => { setOpenGroups({}); }, [query]);
+  const capped = (key: string, nodes: ReactNode[]) => {
+    const shown = openGroups[key] ? nodes : nodes.slice(0, SEARCH_GROUP_CAP);
+    const more = nodes.length - shown.length;
+    return (<>
+      {shown}
+      {more > 0 && <button type="button" data-search-show-more={key} className="mx-3 my-1 rounded border border-slate-300 px-2 py-1 text-xs text-slate-700 hover:bg-slate-100" onClick={() => setOpenGroups((o) => ({ ...o, [key]: true }))}>Show {more} more</button>}
+    </>);
+  };
+  // The best match: the first page that matches every word, else the first walkthrough or section that does. It is
+  // drawn on top, highlighted, and not repeated in the list below it.
+  type Best = { kind: "page"; row: SearchableRoute & { why?: MatchWhy | null } } | { kind: "group"; group: HelpTreeGroup } | { kind: "section"; group: HelpTreeGroup; section: HelpTreeSection; why: HelpMatchWhy };
+  const best: Best | null = !query.trim() ? null : strongResults[0] ? { kind: "page", row: strongResults[0] } : help.groups[0] ? { kind: "group", group: help.groups[0] } : helpStrong[0] ? { kind: "section", ...helpStrong[0] } : null;
+  const allRest: Array<{ node: ReactNode }> = [
+    ...strongResults.slice(best?.kind === "page" ? 1 : 0).map((r, i) => ({ node: pageRow(r, i + (best?.kind === "page" ? 1 : 0)) })),
+    ...help.groups.slice(best?.kind === "group" ? 1 : 0).map((g) => ({ node: groupRow(g) })),
+    ...helpStrong.slice(best?.kind === "section" ? 1 : 0).map(({ group: g, section: s, why }) => ({ node: sectionRow(g, s, why) })),
+  ];
 
   return (
     <IadmModal
@@ -318,40 +357,28 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
               No matching routes. Try Ask IDA for help finding what you need.
             </div>
           )}
-          {(strongResults.length + help.groups.length + helpStrong.length) > 0 && (
+          {best && (
+            <div className="mb-2" data-search-best-block>
+              <div className={headCls}>Best match</div>
+              {best.kind === "page" ? pageRow(best.row, 0, true) : best.kind === "group" ? groupRow(best.group, true) : sectionRow(best.group, best.section, best.why)}
+            </div>
+          )}
+          {allRest.length > 0 && (
             <div data-search-all>
               <div className={headCls}>Matches all your words</div>
-              {strongResults.map((r, i) => pageRow(r, i))}
-              {(help.groups.length + helpStrong.length) > 0 && (
-                <div className="mt-1" data-search-help>
-                {help.groups.map((g) => (
-                  <div key={`g:${g.key}`} className="px-3 py-2 rounded-md flex items-center gap-3 hover:bg-slate-50" data-search-walk={g.key}>
-                    <div className="min-w-0 flex-1">
-                      <div className="text-sm font-medium text-slate-900 truncate"><Hl text={g.label} /></div>
-                      <div className="text-[11px] text-slate-500 truncate">Full walkthrough. Matched in its name: <Hl text={`${g.label} ${g.tagline}`.trim()} /></div>
-                    </div>
-                    <div className="flex items-center gap-1 flex-shrink-0">
-                      <button type="button" className={walkBtn} onClick={() => run(g.tourStepId, "explain")}>Tour</button>
-                      <button type="button" className={walkBtn} disabled={!g.selfStepId} onClick={() => run(g.selfStepId, "doIt")}>Self Guided</button>
-                      <button type="button" className={walkBtn} onClick={() => { onClose(); navigate(docRoute(g.key)); }}>Read it</button>
-                    </div>
-                  </div>
-                ))}
-                {helpStrong.map(({ group: g, section: s, why }) => sectionRow(g, s, why))}
-                </div>
-              )}
+              <div data-search-help>{capped("all", allRest.map((x) => x.node))}</div>
             </div>
           )}
           {weakResults.length > 0 && (
             <div className="mt-2 border-t border-slate-100 pt-2" data-search-partial>
               <div className={headCls}>Partial matches (only {partialWords.map((w) => `"${w}"`).join(", ")})</div>
-              {weakResults.map((r, i) => pageRow(r, strongResults.length + i))}
+              {capped("partial", weakResults.map((r, i) => pageRow(r, strongResults.length + i)))}
             </div>
           )}
           {helpWeak.length > 0 && (
             <div className="mt-2 border-t border-slate-100 pt-2" data-search-help-other>
               <div className={headCls}>Only mentioned in a How To</div>
-              {helpWeak.map(({ group: g, section: s, why }) => sectionRow(g, s, why))}
+              {capped("mention", helpWeak.map(({ group: g, section: s, why }) => sectionRow(g, s, why)))}
             </div>
           )}
         </div>

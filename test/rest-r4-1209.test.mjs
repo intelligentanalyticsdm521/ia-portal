@@ -54,13 +54,9 @@ test("a product with no score says why and what makes it score", () => {
   if (tile) assert.match(tile.none, /bank lines/);
 });
 
-test("Home's score cards and the Insights hero use those words; Home has a jump to the scores", () => {
+test("Home's score chips and the Insights hero use those words", () => {
   const dash = read("src/pages/command/CommandDashboard.tsx");
-  assert.match(dash, /No score yet\. \$\{noScoreNeeds\(product\)\}/);
-  assert.match(dash, /id="home-product-scores"/);
-  const home = read("src/pages/OverviewPage.tsx");
-  assert.match(home, /data-home-scores-jump/);
-  assert.match(home, /#home-product-scores/);
+  assert.match(dash, /noScoreNeeds\(c\.key\)/);
   const bi = read("src/components/insights/InsightsBI.tsx");
   assert.match(bi, /No score yet\. \$\{t\.hero\.none/);
   assert.match(bi, /none: noScoreNeeds\(m\.product\)/);
