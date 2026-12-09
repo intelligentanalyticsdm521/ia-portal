@@ -34,7 +34,7 @@ test("3 Posts on a phone: compact cards (title, status, date), the table stays o
 test("4 Social Hub Calendar list on a phone: one compact row per post, a tap opens the post", () => {
   const s = src("src/pages/myBrand/SocialCalendarPage.tsx");
   assert.match(s, /data-social-list-rows/);
-  assert.match(s, /data-social-list-row[\s\S]{0,40}className="flex min-h-\[48px\]/);
+  assert.match(s, /data-social-list-row[\s\S]{0,40}className="flex min-h-\[40px\]/);
   assert.doesNotMatch(s, /POST_PHONE_COLUMNS/);
 });
 

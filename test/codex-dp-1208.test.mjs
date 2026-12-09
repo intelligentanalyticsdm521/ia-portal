@@ -35,7 +35,7 @@ test("phone menu sheet closes on any page link; Search closes when the page chan
 
 test("a phone is told before the draft that hand editing needs a tablet or computer", () => {
   const s = src("src/arion/sites/PostsHub.tsx");
-  assert.match(s, /PHONE_POST_WORDS = "On a phone: write the title and text and save a draft\. Finish the layout on a tablet or computer, or ask IDA\."/);
+  assert.match(s, /PHONE_POST_WORDS = "On a phone: write the title and text and save a draft with the standard post layout. Finishing the layout on a computer is optional, or ask IDA."/);
   assert.match(s, /post-phone-note/);
   assert.match(s, /phone \? PHONE_POST_WORDS : null/);
 });

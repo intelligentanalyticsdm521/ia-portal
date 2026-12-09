@@ -37,6 +37,10 @@
 // connected page. Switch off: the page is as before.
 
 import { useCallback, useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { useSparkApi } from "../../hooks/useSparkApi";
+import { monthStartYmd } from "../../lib/socialLimits";
+import { channelPostsFrom, postHref, postsOnChannel, postsWithNoNetwork, type ChannelPost } from "../../lib/socialChannelPosts";
 import { Plug, Unplug, AlertTriangle, RefreshCcw, Lock, ShieldCheck, Loader2 } from "lucide-react";
 import { useAccessToken } from "../../auth/useAccessToken";
 import { BRAND } from "../../config/brand";
@@ -178,6 +182,18 @@ export function SocialChannelsPage() {
   // catalog's `needs`. LUMEN refuses POST /social-accounts on the same key.
   const gate = useFeatureGate();
   const [connections, setConnections] = useState<SocialConnection[]>([]);
+  // This month's posts, so each channel lists its own as rows that open the post (Codex phone r7, 9 Dec 2026).
+  const sparkApi = useSparkApi();
+  const [monthPosts, setMonthPosts] = useState<ChannelPost[]>([]);
+  useEffect(() => {
+    if (!sparkApi.ready) return;
+    let live = true;
+    const d = new Date();
+    const end = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).toISOString().slice(0, 10);
+    sparkApi.get<unknown>(`/api/v1/my-brand/social/posts?${new URLSearchParams({ from: monthStartYmd(), to: end })}`)
+      .then((r) => { if (live) setMonthPosts(channelPostsFrom(r)); }, () => { /* the rows are additive */ });
+    return () => { live = false; };
+  }, [sparkApi.ready]); // eslint-disable-line react-hooks/exhaustive-deps
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   // 3.9 plan limits (MOCKUP_PLAN_LIMITS_2026-11-16 section 2): the room for one more network, and
@@ -501,6 +517,7 @@ export function SocialChannelsPage() {
                 pageNames={canChoose && activePages.length > 1 ? activePages.map((c) => c.display_name || c.account_username || c.external_account_id) : undefined}
                 onChangePages={canChoose ? () => changePages(def.key) : undefined}
                 changeBusy={changeBusy === def.key}
+                posts={postsOnChannel(monthPosts, def.key)}
               />
             );
           })}
@@ -516,6 +533,13 @@ export function SocialChannelsPage() {
           onClose={() => setPick(null)}
           onSaved={() => { load(); }}
         />
+      )}
+
+      {postsWithNoNetwork(monthPosts).length > 0 && (
+        <div className="rounded-xl border border-slate-200 bg-white p-4" data-channel-no-network>
+          <div className="text-sm font-semibold text-slate-900">Posts with no network picked</div>
+          <ChannelPostRows posts={postsWithNoNetwork(monthPosts)} bare />
+        </div>
       )}
 
       <ApprovalWorkflowToggle />
@@ -653,6 +677,31 @@ function ApprovalWorkflowToggle() {
   );
 }
 
+/** This month's posts on a channel as rows that open the post (the Hub opens it from ?post=). */
+export function ChannelPostRows({ posts, bare = false }: { posts: ChannelPost[]; bare?: boolean }) {
+  const shown = posts.slice(0, 5);
+  return (
+    <div className={bare ? "mt-2" : "mb-4"} data-channel-posts>
+      {!bare && <div className="mb-1 text-xs font-semibold text-slate-700">Posts this month ({posts.length})</div>}
+      {posts.length === 0 ? (
+        <div className="text-[11px] text-slate-500" data-channel-posts-empty>No posts this month.</div>
+      ) : (
+        <ul className="divide-y divide-slate-200 rounded-lg border border-slate-200">
+          {shown.map((p) => (
+            <li key={p.id}>
+              <Link to={postHref(p.id)} data-channel-post className="flex min-h-[40px] items-center gap-2 px-2.5 py-1 text-left">
+                <span className="min-w-0 flex-1 truncate text-sm text-slate-900">{p.body || "(no body)"}</span>
+                <span className="flex-shrink-0 rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold capitalize text-slate-700">{p.status === "published" ? "Posted" : p.status.replace(/_/g, " ")}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+      {posts.length > shown.length && <div className="mt-1 text-[11px] text-slate-500">{posts.length - shown.length} more in Social Hub.</div>}
+    </div>
+  );
+}
+
 interface ChannelCardProps {
   def: PlatformDef;
   connection: SocialConnection | null;
@@ -673,9 +722,11 @@ interface ChannelCardProps {
   /** The small "Use a different ... account" link under Connect / Reconnect. */
   switchLabel?: string;
   onSwitchAccount?: () => void;
+  /** This month's posts on this channel: rows that open the post. */
+  posts?: ChannelPost[];
 }
 
-export function ChannelCard({ def, connection, busy, disconnectBusy, onConnect, onDisconnect, locked = false, comingSoon, needs = "a higher plan", pageNames, onChangePages, changeBusy = false, switchLabel, onSwitchAccount }: ChannelCardProps) {
+export function ChannelCard({ def, connection, busy, disconnectBusy, onConnect, onDisconnect, locked = false, comingSoon, needs = "a higher plan", pageNames, onChangePages, changeBusy = false, switchLabel, onSwitchAccount, posts }: ChannelCardProps) {
   const state: "none" | "active" | "expired" =
     !connection ? "none" :
     connection.status === "active" ? "active" :
@@ -726,6 +777,8 @@ export function ChannelCard({ def, connection, busy, disconnectBusy, onConnect, 
           )}
         </dl>
       )}
+
+      {posts && <ChannelPostRows posts={posts} />}
 
       <div className="mt-auto flex items-center gap-2">
         {comingSoon && state === "none" && (

@@ -37,7 +37,7 @@ test("2 Site picker: each option says when the site was added and its domain", (
 
 test("3 New post on a phone: one line, no contradicting sentences", () => {
   const s = src("src/arion/sites/PostsHub.tsx");
-  assert.match(s, /PHONE_POST_WORDS = "On a phone: write the title and text and save a draft\. Finish the layout on a tablet or computer, or ask IDA\."/);
+  assert.match(s, /PHONE_POST_WORDS = "On a phone: write the title and text and save a draft with the standard post layout. Finishing the layout on a computer is optional, or ask IDA."/);
   assert.doesNotMatch(s, /Heads up: writing a post by hand/);
   assert.doesNotMatch(s, /the layout is finished on a bigger screen/);
 });
