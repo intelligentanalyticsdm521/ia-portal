@@ -461,10 +461,11 @@ export interface SavedAnswer {
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 /** The lines under "Saved." Says only what the server said it made. */
-export function savedLines(s: AddCustomerState, answer: SavedAnswer): string[] {
+export function savedLines(s: AddCustomerState, answer: SavedAnswer & { used_details?: string[] }): string[] {
   const sum = answer.summary || {};
   if (s.type === "individual") {
     const lines = [answer.used_existing || answer.promoted ? "The record you already had (no second one was made)" : "1 person"];
+    if (answer.used_details?.length) lines.push(...answer.used_details);
     if (sum.locations) lines.push("1 address (their one location)");
     return lines;
   }
@@ -525,6 +526,29 @@ export function savedOpenLink(door: AddDoor, answer: Pick<SavedAnswer, "kind" | 
   if (door.product === "oliver" && /^[0-9a-f-]{36}$/i.test(uuid)) return { label, to: `/app/services/oliver_contacts?focus=${uuid}` };
   const id = Number(answer.contact_id);
   return id > 0 ? { label, to: `/app/services/spark_contacts?contactId=${id}` } : null;
+}
+
+/**
+ * Codex r7 (9 Dec 2026): the Saved box after a same-email one-press save shows the person's details right there, so the
+ * owner need not open the record to check: name, email, phone, and what the press added. PURE.
+ */
+export function usedDetailsLines(
+  match: { name?: string | null; email?: string | null; phone?: string | null },
+  s: Pick<AddCustomerState, "person">,
+): string[] {
+  const typedPhone = (s.person.phones || []).map((p) => t(p.value)).find(Boolean) || "";
+  const typedEmail = (s.person.emails || []).map((p) => t(p.value)).find(Boolean) || "";
+  const added: string[] = [];
+  const havePhone = t(match.phone);
+  if (typedPhone && !havePhone) added.push(`phone ${displayPhone(typedPhone)}`);
+  if (typedEmail && !t(match.email)) added.push(`email ${typedEmail}`);
+  const phone = havePhone || typedPhone;
+  return [
+    `Name: ${t(match.name) || "not given"}`,
+    `Email: ${t(match.email) || typedEmail || "not given"}`,
+    `Phone: ${phone ? displayPhone(phone) : "not given"}`,
+    added.length ? `Added now: ${added.join(", ")}` : "Added now: nothing new, they already had everything you typed",
+  ];
 }
 
 /**

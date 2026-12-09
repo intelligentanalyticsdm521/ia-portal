@@ -51,7 +51,7 @@ import { OliverExtras } from "./OliverExtras";
 import {
   ADD_DOORS, BUSINESS_POINT_LABELS, ROLE_OPTIONS, OLD_ADD_FORMS_KEPT,
   initialAddState, saveProblems, toSaveBody, matchKey, worthChecking, recordName,
-  savedLines, savedSentence, typedNote, savedNextSteps, savedOpenLink, usedRecordFor, apiRefusal, mainContactUnknown,
+  savedLines, savedSentence, typedNote, savedNextSteps, savedOpenLink, usedRecordFor, usedDetailsLines, apiRefusal, mainContactUnknown,
   type AddDoorKey, type AddCustomerState, type CompanyRoleChoice, type CustomerKind, type SavedAnswer,
 } from "../../lib/customers/addCustomerModel";
 import {
@@ -65,6 +65,8 @@ const ACCENT_BG = { spark: "#FDEDE8", oliver: "#E8F3F8" } as const;
 
 /** What a door gets back: the record, by both products' ids. */
 export interface AddedCustomer extends SavedAnswer {
+  /** Codex r7: the details shown in the Saved box after a same-email one-press save. */
+  used_details?: string[];
   /** The name the drawer saved ("Northgate Property Management", "Dana Whitfield"). */
   name: string;
   type: CustomerKind;
@@ -201,7 +203,9 @@ export function AddCustomerDrawer({ open, door: doorKey, onClose, onCreated, see
       // Codex r4: a person who is also a contact at a business and was made a homeowner customer too.
       const asHomeowner = found.some((m) => isBusinessContact(m, product) && live[matchId(m)] === "use");
       const usedRec = usedRecordFor(r.data, recordName(s), found, live as Record<string, string>, matchId);
-      const added: AddedCustomer = { ...usedRec.answer, name: usedRec.name, type: s.type, as_homeowner: asHomeowner };
+      const usedMatch = found.find((m) => live[matchId(m)] === "use" && m.kind === "person");
+      const usedDetails = usedMatch && !oliver && savesOnPress(usedMatch, "use") ? usedDetailsLines(usedMatch, s) : undefined;
+      const added: AddedCustomer = { ...usedRec.answer, name: usedRec.name, type: s.type, as_homeowner: asHomeowner, used_details: usedDetails };
       // 8 Dec 2026 (Brandon, Q4): the note typed on New contact is saved with the record, to the same
       // notes the contact's Notes tab reads. A refused note never undoes the save: the owner is told.
       const noteText = !oliver ? typedNote(s) : "";

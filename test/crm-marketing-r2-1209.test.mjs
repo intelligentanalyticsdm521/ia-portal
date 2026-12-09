@@ -32,7 +32,7 @@ test("1 Call list rows are compact: one-line cells, so all seven are on one scre
   assert.match(page, /data-call-compact/);
   assert.match(page, /flex flex-nowrap whitespace-nowrap|flex-nowrap items-center gap-x-1\.5 whitespace-nowrap/);
   assert.match(page, /data-call-outcomes/);
-  assert.match(page, /flex flex-nowrap gap-1 whitespace-nowrap/);
+  assert.match(page, /hidden flex-nowrap gap-1 whitespace-nowrap 2xl:flex/);
   assert.match(page, /px-3 py-1\.5/);
 });
 

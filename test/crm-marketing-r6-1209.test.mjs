@@ -53,13 +53,13 @@ test("r6 follow-up-a-lead: Home's Newest lead waiting has Log a call, opening th
   assert.match(d, /\/api\/v1\/deals\/leads\//);
 });
 
-test("r6 call-list: seven or more rows open as a summary line, five rows and Show N more", () => {
-  const rows = Array.from({ length: 9 }, (_, i) => ({ task_id: i, kind: "contact", contact_id: i, name: `P${i}`, why_now: null }));
+test("r6 call-list: more than ten rows open as a summary line, ten rows and Show N more (ten or fewer show whole since r7)", () => {
+  const rows = Array.from({ length: 13 }, (_, i) => ({ task_id: i, kind: "contact", contact_id: i, name: `P${i}`, why_now: null }));
   const c = callRowsToShow(rows, false);
-  assert.equal(c.rows.length, 5); assert.equal(c.hidden, 4);
-  assert.equal(callRowsToShow(rows, true).rows.length, 9);
-  assert.equal(callRowsToShow(rows.slice(0, 6), false).hidden, 0);
-  assert.match(callSummaryLine(rows), /^9 calls to make\. First: P0/);
+  assert.equal(c.rows.length, 10); assert.equal(c.hidden, 3);
+  assert.equal(callRowsToShow(rows, true).rows.length, 13);
+  assert.equal(callRowsToShow(rows.slice(0, 10), false).hidden, 0);
+  assert.match(callSummaryLine(rows), /^13 calls to make\. First: P0/);
   assert.equal(callSummaryLine([]), "");
   const page = src("src/pages/spark/SparkCallListPage.tsx");
   assert.match(page, /data-call-summary/);

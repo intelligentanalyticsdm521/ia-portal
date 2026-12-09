@@ -496,11 +496,11 @@ export function telHref(phone: string | null | undefined): string | null {
   return /\d{3,}/.test(digits) ? `tel:${digits}` : null;
 }
 
-/** With this many rows or more the list opens on the first few (Codex r6, 9 Dec 2026). */
-export const CALL_COLLAPSE_AT = 7;
-export const CALL_FIRST_ROWS = 5;
+/** With this many rows or more the list opens on the first ten behind "Show N more"; ten or fewer show whole (Codex r7, 9 Dec 2026). */
+export const CALL_COLLAPSE_AT = 11;
+export const CALL_FIRST_ROWS = 10;
 
-/** The rows to draw: all of them, or the first five behind "Show N more" when there are seven or more. PURE. */
+/** The rows to draw: all of them, or the first ten behind "Show N more" when there are more than ten. PURE. */
 export function callRowsToShow<T>(rows: T[], showAll: boolean): { rows: T[]; hidden: number } {
   if (showAll || rows.length < CALL_COLLAPSE_AT) return { rows, hidden: 0 };
   return { rows: rows.slice(0, CALL_FIRST_ROWS), hidden: rows.length - CALL_FIRST_ROWS };
@@ -513,4 +513,23 @@ export function callSummaryLine(rows: CallTask[], now: number = Date.now()): str
   const who = t.name || (t.kind === "lead" ? `Lead ${t.lead_id}` : `Contact ${t.contact_id}`);
   const why = whyNowWords(t.why_now, now);
   return `${rows.length} ${rows.length === 1 ? "call" : "calls"} to make. First: ${who}${why ? `, ${why}` : ""}.`;
+}
+
+/**
+ * The Details of one call (Codex r7, Gate D): everything a one-line row (or a phone card) does not carry, with its label.
+ * Only what the call has; a field with nothing is left out. PURE.
+ */
+export function callDetailRows(t: CallTask): Array<{ label: string; value: string }> {
+  const out: Array<{ label: string; value: string }> = [];
+  const add = (label: string, value: string | null | undefined) => { const v = String(value ?? "").trim(); if (v) out.push({ label, value: v }); };
+  add("Why now", whyNowWords(t.why_now));
+  add("Business", t.business);
+  add("Tags", (t.tags || []).join(", "));
+  add("Note", t.last_note?.text);
+  add("Email", t.email);
+  add("Lifecycle status", t.lifecycle_stage ? stageLabel(t.lifecycle_stage) : "");
+  add("From", [t.workflow?.label || t.flow_name || "", t.source?.label || ""].filter(Boolean).join(" · "));
+  add("Call", t.title);
+  add("Priority", [t.priority ? priorityWords(t.priority) : "", t.status === "in_progress" ? "Message left" : ""].filter(Boolean).join(" · "));
+  return out;
 }
