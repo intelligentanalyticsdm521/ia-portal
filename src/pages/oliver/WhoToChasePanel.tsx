@@ -18,7 +18,11 @@
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowLeft } from "lucide-react";
-import { DataTable, FilterBar, Button, type Column } from "../../components/oliver/ui";
+import { DataTable, FilterBar, Button, Pager, type Column } from "../../components/oliver/ui";
+import { sortRows, type SortState } from "../../components/oliver/ui/DataTable";
+
+/** Customers per page on Who to chase. */
+export const CHASE_PAGE_SIZE = 10;
 import { ReportButton } from "../../components/insights/ReportButton";
 import type { DetailPayload } from "../../analytics/detail";
 import type { OwedCustomer, OwedPayload } from "../../analytics/liveReceivables";
@@ -47,6 +51,10 @@ export function WhoToChasePanel({ api, onBack, onOpenRow, detail }: Props) {
   const [err, setErr] = useState<string | null>(null);
   const [filter, setFilter] = useState<ChaseFilter>("all");
   const [search, setSearch] = useState("");
+  // Codex r3 (9 Dec 2026, check-owed-total): the table pages at 10 rows (sorted over ALL rows first), the total above it.
+  const [sort, setSort] = useState<SortState>({ key: "owed", direction: "desc" });
+  const [page, setPage] = useState(1);
+  useEffect(() => { setPage(1); }, [filter, search, sort]);
 
   const load = useCallback(async () => {
     setLoading(true); setErr(null);
@@ -111,6 +119,8 @@ export function WhoToChasePanel({ api, onBack, onOpenRow, detail }: Props) {
     },
   ];
 
+  const pagedRows = useMemo(() => sortRows(rows, columns, sort).slice((page - 1) * CHASE_PAGE_SIZE, page * CHASE_PAGE_SIZE), [rows, columns, sort, page]);
+
   return (
     <div data-testid="who-to-chase" data-tour="chase-list">
       {/* Back: TOP-LEFT, first in the row, one level (convention_back_button_top_left). */}
@@ -148,6 +158,14 @@ export function WhoToChasePanel({ api, onBack, onOpenRow, detail }: Props) {
         </div>
       )}
 
+      {!loading && (
+        /* Codex phone round 2 (9 Dec 2026, who-to-chase layout): the owed total stays pinned at the top of the page
+           while the list scrolls (sticky inside the page's own scroller). */
+        <div className="sticky top-0 z-10 -mx-1 mb-2 border-b border-slate-200 bg-[#F2F6F9] px-1 py-1.5 text-xs font-semibold text-[#334155]" data-chase-shown>
+          {rows.length} customer{rows.length === 1 ? "" : "s"} · {fmtMoney(shownOwed)} owed · {fmtMoney(shownLate)} late
+        </div>
+      )}
+
       <FilterBar
         pills={CHASE_FILTERS.map((f) => ({ key: f.key, label: f.label, count: counts[f.key], title: f.title }))}
         activePill={filter}
@@ -159,26 +177,22 @@ export function WhoToChasePanel({ api, onBack, onOpenRow, detail }: Props) {
         searchDataTour="chase-search"
       />
 
-      {!loading && (
-        /* Codex phone round 2 (9 Dec 2026, who-to-chase layout): the owed total stays pinned at the top of the page
-           while the list scrolls (sticky inside the page's own scroller). */
-        <div className="sticky top-0 z-10 -mx-1 mb-2 border-b border-slate-200 bg-[#F2F6F9] px-1 py-1.5 text-xs font-semibold text-[#334155]" data-chase-shown>
-          {rows.length} customer{rows.length === 1 ? "" : "s"} · {fmtMoney(shownOwed)} owed · {fmtMoney(shownLate)} late
-        </div>
-      )}
-
       {loading ? (
         <div style={{ fontSize: 13, color: "#5A7A8A" }}>Adding up what each customer owes…</div>
       ) : (
+        <>
         <DataTable
-          rows={rows}
+          rows={pagedRows}
           columns={columns}
           rowKey={(c) => c.key}
           onRowClick={(c) => onOpenRow(c)}
-          initialSort={{ key: "owed", direction: "desc" }}
+          sort={sort}
+          onSortChange={setSort}
           emptyMessage={customers.length ? "Nobody matches this filter." : "Nobody owes you anything right now."}
           rowAttrs={(c) => ({ "data-tour": "chase-row", "data-chase-row": c.key, title: `Open ${c.label}: their invoices, what is outstanding and a reminder` })}
         />
+        <Pager page={page} total={rows.length} perPage={CHASE_PAGE_SIZE} onPage={setPage} prevTitle="The customers owed more" nextTitle="The next customers" testId="who-to-chase-pager" />
+        </>
       )}
     </div>
   );

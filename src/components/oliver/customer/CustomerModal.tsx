@@ -63,7 +63,7 @@ import type { Proposal } from "../../../pages/oliver/OliverProposalsPage";
 // All / Paid / Drafts and a search on its Invoices tab, says "Company (Person)",
 // and its footer offers Send a reminder (asked first) like every record window.
 import {
-  INVOICE_FILTERS, passesInvoiceFilter, matchesInvoiceSearch, invoiceFilterSummary, customerWindowTitle,
+  INVOICE_FILTERS, passesInvoiceFilter, matchesInvoiceSearch, invoiceFilterSummary, splitInvoiceGroups, customerWindowTitle,
   isLateRow, orderOwedFirst, customerOwedLine, type InvoiceFilter,
 } from "../../../lib/oliver/customerInvoiceFilter";
 import { invoiceStatusWord } from "../../../lib/invoiceList";
@@ -299,6 +299,8 @@ export function CustomerModal({
   /** The Invoices tab's filter and search (7 Dec 2026). */
   const [invoiceFilter, setInvoiceFilter] = useState<InvoiceFilter>(initialInvoiceFilter || "all");
   const [invoiceSearch, setInvoiceSearch] = useState("");
+  /** The All view's folded groups that are open (Unpaid is always shown). */
+  const [openInvGroups, setOpenInvGroups] = useState<Set<string>>(new Set());
   /** Send a reminder: asked first, never sent on one press. */
   const [ask, setAsk] = useState<ConfirmAsk | null>(null);
   const [reminding, setReminding] = useState(false);
@@ -544,7 +546,7 @@ export function CustomerModal({
   };
   const askReminder = () => setAsk({
     title: "Send a payment reminder?",
-    body: `${detail ? contactName(detail) : "This customer"}: ${lateRows.length} late invoice${lateRows.length === 1 ? "" : "s"} (${fmtMoney(invSummary.late)}): ${lateRows.map((i) => i.invoice_number).join(", ")}. Each one is emailed${detail?.email ? ` to ${detail.email}` : ""} with its pay link. Nothing else changes.`,
+    body: `${detail ? contactName(detail) : "This customer"}: ${lateRows.length} late invoice${lateRows.length === 1 ? "" : "s"} (${fmtMoney(invSummary.late)}): ${lateRows.map((i) => i.invoice_number).join(", ")}. Each one is emailed${detail?.email ? ` to ${detail.email}` : ""} with its pay link. This covers only the late invoices; they owe ${fmtMoney(invSummary.owed)} in all, so ${fmtMoney(Math.max(0, invSummary.owed - invSummary.late))} of it is not late and is not mentioned. Nothing else changes.`,
     confirmLabel: lateRows.length === 1 ? "Yes, send the reminder" : `Yes, send ${lateRows.length} reminders`,
     onConfirm: () => { void sendReminders(); },
   });
@@ -1042,8 +1044,10 @@ export function CustomerModal({
                 </div>
                 {/* The base list structure (DataTable): a table on desktop, one card per invoice on a phone
                     (D-CODEX-CUSTOMER-WINDOW-INVOICES-PHONE, 7 Dec 2026). */}
+                {(() => {
+                  const table = (rows: typeof shownInvoices) => (
                 <DataTable
-                  rows={shownInvoices}
+                  rows={rows}
                   rowKey={(i) => i.invoice_id}
                   onRowClick={(i) => setOpenDoc({ kind: "invoice", id: i.invoice_id })}
                   rowAttrs={(i) => ({ "data-customer-invoice-row": i.invoice_id })}
@@ -1079,6 +1083,32 @@ export function CustomerModal({
                     ) },
                   ]}
                 />
+                  );
+                  if (invoiceFilter !== "all") return table(shownInvoices);
+                  const g = splitInvoiceGroups(shownInvoices);
+                  const group = (key: "paid" | "other", label: string, rows: typeof shownInvoices, total: string) => rows.length === 0 ? null : (
+                    <div key={key} data-invoice-group={key} style={{ marginTop: 10 }}>
+                      <button type="button" aria-expanded={openInvGroups.has(key)} data-invoice-group-toggle={key}
+                        onClick={() => setOpenInvGroups((s) => { const n = new Set(s); if (n.has(key)) n.delete(key); else n.add(key); return n; })}
+                        style={{ width: "100%", textAlign: "left", padding: "8px 10px", border: "1px solid rgba(45,156,219,0.22)", borderRadius: 6, background: "#F2F6F9", fontSize: 13, fontWeight: 600, cursor: "pointer" }}>
+                        {openInvGroups.has(key) ? "▾" : "▸"} {label} ({rows.length}){total ? ` · ${total}` : ""}
+                      </button>
+                      {openInvGroups.has(key) && <div style={{ marginTop: 6 }}>{table(rows)}</div>}
+                    </div>
+                  );
+                  return (
+                    <>
+                      <div data-invoice-group="unpaid">
+                        <div data-invoice-group-head="unpaid" style={{ fontSize: 13, fontWeight: 600, marginBottom: 6 }}>
+                          Unpaid ({g.unpaid.length}) · {fmtMoney(g.unpaidTotal)} owed
+                        </div>
+                        {g.unpaid.length ? table(g.unpaid) : <div style={{ fontSize: 12, color: "#5A7A8A" }}>Nothing unpaid.</div>}
+                      </div>
+                      {group("paid", "Paid", g.paid, `${fmtMoney(g.paidTotal)} paid`)}
+                      {group("other", "Drafts and other", g.other, "")}
+                    </>
+                  );
+                })()}
               </>
             )
           )}

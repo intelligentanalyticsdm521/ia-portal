@@ -116,13 +116,31 @@ interface LocationHit {
   customer: PickedCustomer;
 }
 
+const inlineInputS: React.CSSProperties = { padding: "6px 8px", fontSize: 12, border: "1px solid rgba(45,156,219,0.28)", borderRadius: 6, background: "#fff", minWidth: 0 };
+
 export function CustomerLocationPicker({
   value, onChange, multi = false, lockedCustomer = null,
   scope = "all", showSummary = true, onCreateCustomer, createDoor, onLocationsLoaded, customerOnly = false,
 }: CustomerLocationPickerProps) {
   const [adding, setAdding] = useState(false);
-  const { get, ready } = useSparkApi();
+  const { get, post, ready } = useSparkApi();
   const customer = lockedCustomer ?? value.customer;
+  // Codex r3 (9 Dec 2026, add-homeowner-then-quote): a customer with no service address gets it added right here.
+  const [siteTick, setSiteTick] = useState(0);
+  const [newSite, setNewSite] = useState({ street: "", city: "", state: "", zip: "" });
+  const [savingSite, setSavingSite] = useState(false);
+  async function addServiceAddress() {
+    if (!customer || !newSite.street.trim()) return;
+    setSavingSite(true); setErr(null);
+    try {
+      await post(`/api/v1/customers/${customer.kind}/${customer.id}/locations`, {
+        name: "Service address", address_line1: newSite.street.trim(), city: newSite.city.trim() || null,
+        state: newSite.state.trim() || null, postal_code: newSite.zip.trim() || null, is_default: true,
+      });
+      setNewSite({ street: "", city: "", state: "", zip: "" });
+      setSiteTick((n) => n + 1);
+    } catch (e) { setErr((e as Error).message); } finally { setSavingSite(false); }
+  }
 
   // ── the search half ──────────────────────────────────────────────────────
   const [typed, setTyped] = useState("");
@@ -221,7 +239,7 @@ export function CustomerLocationPicker({
     // onLocationsLoaded deliberately not a dependency — a caller that passes an
     // inline arrow would re-fetch on every render of its parent.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [customerId, get, ready]);
+  }, [customerId, get, ready, siteTick]);
 
   // Preselect only when the answer is not a guess: one location, or a flagged
   // default. Several with no default leaves the pane empty and the user picks.
@@ -420,8 +438,20 @@ export function CustomerLocationPicker({
           <p style={{ fontSize: 11, color: "#5A7A8A", margin: 0 }}>
             {locations.length === 1
               ? `One location: ${locations[0].name}.`
-              : "No locations on this customer yet: add one from their record to put the work at an address."}
+              : "No service address on this customer yet. Add it here to put the work at an address."}
           </p>
+        )}
+        {customer && !forced && !loadingSites && !customerOnly && locations.length === 0 && (
+          <div data-testid="inline-service-address" style={{ display: "grid", gridTemplateColumns: "2fr 1.4fr 0.6fr 0.8fr auto", gap: 6, alignItems: "center" }}>
+            <input aria-label="Street" placeholder="Street" value={newSite.street} onChange={(e) => setNewSite((s) => ({ ...s, street: e.target.value }))} style={inlineInputS} />
+            <input aria-label="City" placeholder="City" value={newSite.city} onChange={(e) => setNewSite((s) => ({ ...s, city: e.target.value }))} style={inlineInputS} />
+            <input aria-label="State" placeholder="State" value={newSite.state} onChange={(e) => setNewSite((s) => ({ ...s, state: e.target.value }))} style={inlineInputS} />
+            <input aria-label="ZIP" placeholder="ZIP" value={newSite.zip} onChange={(e) => setNewSite((s) => ({ ...s, zip: e.target.value }))} style={inlineInputS} />
+            <button type="button" data-testid="inline-service-address-save" disabled={savingSite || !newSite.street.trim()} onClick={() => void addServiceAddress()}
+              style={{ padding: "6px 10px", fontSize: 12, fontWeight: 600, borderRadius: 6, border: "none", color: "#fff", background: brandColor("#0C4A60"), opacity: savingSite || !newSite.street.trim() ? 0.5 : 1 }}>
+              {savingSite ? "Adding…" : "Add address"}
+            </button>
+          </div>
         )}
       </div>
 

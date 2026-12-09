@@ -65,7 +65,7 @@ const PARITY = [
   ["Schedule job", "saves start and end on the job", /scheduled_start: slot\.startUtc,\s*scheduled_end: slot\.endUtc,/, ["schedule", /scheduled_start: slot\.startUtc,\s*scheduled_end: slot\.endUtc,/], "port"],
   ["Schedule job", "says what booking moved (job to Scheduled, customer's status)", /lifecycleMoveWords\(saved\?\.lifecycle_move/, ["schedule", /lifecycleMoveWords\(saved\?\.lifecycle_move/], "port"],
   ["Schedule job", "busy while saving (Moving…)", /"Moving…"/, ["schedule", /"Moving…"/], "port"],
-  ["Schedule job", "times from /schedule/slots (the booking page's engine) with the browser's offset", /\/schedule\/slots\?date=\$\{ymd\(d\)\}&duration_minutes=\$\{duration\}&tz_offset=/, ["picker", /\/schedule\/slots\?date=\$\{ymd\(d\)\}&duration_minutes=\$\{duration\}&tz_offset=/], "port"],
+  ["Schedule job", "times from /schedule/slots (the booking page's engine) with the browser's offset", /\/schedule\/slots\?date=\$\{ymd\(d\)\}&duration_minutes=\$\{duration\}&tz_offset=/, ["picker", /fetchDayAvailability\(get, d, duration\)/], "port"],
   ["Schedule job", "the customer is told the time (was forced; now a tick, on by default)", /the customer gets an email with the/, ["schedule", /useState\(true\)[\s\S]*Email the customer the \{isMove \? "new " : ""\}time/], "port"],
 
   // ── New job: Scheduled start / end (CreatePanels JobCreatePanel) ──

@@ -71,7 +71,7 @@ test("Who to chase opens the customer window on Invoices, one list of every invo
   assert.match(page, /initialSection="invoices"\s+initialInvoiceFilter="all"/);
   assert.match(page, /lead=\{\s*<button type="button" data-tour="oliver-who-to-chase" onClick=\{openChase\}/);
   const panel = read("src/pages/oliver/WhoToChasePanel.tsx");
-  assert.match(panel, /initialSort=\{\{ key: "owed", direction: "desc" \}\}/);
+  assert.match(panel, /useState<SortState>\(\{ key: "owed", direction: "desc" \}\)/);
   assert.match(panel, /api\.get<OwedPayload \| \{ data: OwedPayload \}>\("\/invoices\/owed"\)/);
 });
 

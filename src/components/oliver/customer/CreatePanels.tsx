@@ -88,7 +88,7 @@ function WhereFor({
     <div className="card" data-testid="where-for">
       <div className="card-ttl">{title}</div>
       <div className="card-sub" style={{ marginBottom: 10 }}>
-        The site this is for. A customer with one location fills itself in, and never asks. No location yet? Cancel, open Overview and add the service address under Locations, then start the quote again.
+        The site this is for. A customer with one location fills itself in, and never asks. No location yet? Type the service address in the boxes that appear and press Add address.
       </div>
       <CustomerLocationPicker
         lockedCustomer={{ kind: subject.kind, id: subject.id, name: customerName || "This customer", oliverContactId: null }}

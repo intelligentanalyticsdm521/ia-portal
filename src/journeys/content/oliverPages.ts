@@ -472,7 +472,7 @@ export const OLIVER_PAGES: PageContentMap = {
       {
         title: "The hand-off: from yes to job and invoice",
         body:
-          "Open a quote from the list: the Customer card at the top says who it is for (name, company, email, phone, service address). A draft has Send to customer. A sent one has Mark accepted, for when they say yes by phone or email (or they accept online). An accepted one names its job and has View job, Schedule it (the same calendar as Schedule job) and Convert to invoice.",
+          "Open a quote from the list: the Customer card at the top says who it is for (name, company, email, phone, service address). A draft has Send to customer. A sent one has Mark accepted, for when they say yes by phone or email (or they accept online); a sent one past its Valid until date shows Expired, with Extend 30 days and Mark accepted anyway. The Sent quotes list opens on the newest 10 with the cursor in search; Show more adds ten. An accepted one names its job and has View job, Schedule it (the same calendar as Schedule job) and Convert to invoice.",
       },
     ],
     doIt: [
@@ -570,7 +570,7 @@ export const OLIVER_PAGES: PageContentMap = {
       {
         title: "Who to chase",
         body:
-          "Who owes you money, one row per customer, most owed first: total owed, the late part, how late the oldest is, and the invoice number (or how many). Click a customer to open their window on the invoices they still owe; Send a reminder there asks before anything is emailed.",
+          "Who owes you money, one row per customer, most owed first: total owed, the late part, how late the oldest is, and the invoice number (or how many). Click a customer to open their window on the invoices they still owe (Unpaid with its total first, Paid folded below); Send a reminder there asks before anything is emailed. The total sits above the table and the table pages ten at a time.",
         targetSelector: '[data-tour="oliver-who-to-chase"]',
         placement: "bottom",
       },
@@ -632,7 +632,7 @@ export const OLIVER_PAGES: PageContentMap = {
         advance: "next",
         waitForMs: 1500,
         title: "One row per customer",
-        body: "Most owed first. The total stays pinned at the top as you scroll. Narrow it to Late, or Over 30 days late (chase these today), or search a customer or invoice number. Click Next.",
+        body: "Most owed first. The total is at the top, above the filters, and the table pages ten customers at a time. Narrow it to Late, or Over 30 days late (chase these today), or search a customer or invoice number. Click Next.",
         placement: "bottom",
       },
       {

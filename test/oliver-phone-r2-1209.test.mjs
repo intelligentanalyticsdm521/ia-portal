@@ -149,5 +149,5 @@ test("New job: Create job stays in view, says what an unscheduled job is, and a 
   const sp = read("src/components/oliver/scheduling/SlotPicker.tsx");
   assert.match(sp, /data-slot-picker-next-open/);
   assert.match(sp, /Next open days:/);
-  assert.match(sp, /A typed time is not checked against your open times\./);
+  assert.match(sp, /A typed time is checked against your bookings and working hours\./);
 });

@@ -4,7 +4,7 @@
 // pills with counts on the left, one search box on the right, anything more
 // behind a "Filters" button. `leading` is a first pill group before the status
 // pills (SPARK Campaigns' Email / SMS); `FilterPills` is one group on its own.
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 
 export interface FilterPill {
   key: string;
@@ -61,13 +61,17 @@ interface Props {
   /** Guided-tour hooks on the status pills and the search box. */
   pillsDataTour?: string;
   searchDataTour?: string;
+  /** Bump this number to put the cursor in the search box (Codex r3: Sent quotes opens with search ready). */
+  focusSearchSignal?: number;
 }
 
 export function FilterBar({
   pills, activePill, onPillChange,
   search, onSearchChange, searchPlaceholder = "Search…",
-  rightSlot, leading, pillsDataTour, searchDataTour,
+  rightSlot, leading, pillsDataTour, searchDataTour, focusSearchSignal,
 }: Props) {
+  const searchRef = useRef<HTMLInputElement>(null);
+  useEffect(() => { if (focusSearchSignal) searchRef.current?.focus(); }, [focusSearchSignal]);
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 14, flexWrap: "wrap" }}>
       {leading}
@@ -78,6 +82,7 @@ export function FilterBar({
       {onSearchChange && (
         <input
           type="search"
+          ref={searchRef}
           value={search ?? ""}
           onChange={(e) => onSearchChange(e.target.value)}
           placeholder={searchPlaceholder}

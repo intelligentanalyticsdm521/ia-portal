@@ -21,6 +21,7 @@ import {
 import { brandColor } from "../../config/brand";
 import { formatBusinessDate, formatDeadlineDay } from "../../lib/businessDates";
 import { useBusinessTimeZone } from "../../hooks/useBusinessTimeZone";
+import { EXTEND_QUOTE_DAYS, isPastValid, shownStatus } from "../../lib/oliver/quoteValidity";
 
 interface QuoteRow {
   id: string;
@@ -273,7 +274,7 @@ export function OliverQuotesPage({ embedded = false, createSignal = 0, createCar
       header: "Status",
       sortable: true,
       sortAccessor: (r) => r.status,
-      render: (r) => <StatusBadge status={r.status} />,
+      render: (r) => <StatusBadge status={shownStatus(r.status, r.validUntil)} />,
     },
     {
       key: "validUntil",
@@ -668,6 +669,13 @@ export function QuoteDetailDrawer({ quoteId, onClose, onChanged, api }: { quoteI
     catch (e) { setErr((e as Error).message); }
     finally { setBusy(null); }
   }
+  // Codex money-loop r3 (9 Dec 2026): a sent quote past its valid-until date is Expired; it can be extended or accepted anyway.
+  async function extend() {
+    setBusy("extend"); setErr(null);
+    try { await api.post(`/quotes/${q!.quote_id}/extend`, { days: EXTEND_QUOTE_DAYS }); await reload(); onChanged(); }
+    catch (e) { setErr((e as Error).message); }
+    finally { setBusy(null); }
+  }
   async function convert() {
     setBusy("convert"); setErr(null);
     try { await api.post(`/quotes/${q!.quote_id}/convert-to-invoice`); await reload(); onChanged(); }
@@ -813,10 +821,16 @@ export function QuoteDetailDrawer({ quoteId, onClose, onChanged, api }: { quoteI
           <div className="flex-1" />
           <Button variant="ghost" loading={busy === "duplicate"} onClick={duplicate}>Duplicate</Button>
           {q.status === "draft" && <Button variant="primary" loading={busy === "send"} onClick={send}>Send to customer</Button>}
+          {q.status === "sent" && isPastValid(q.status, q.valid_until) && (
+            <Button variant="secondary" loading={busy === "extend"} onClick={extend} data-quote-extend
+              title="Give this quote a new valid-until date, 30 days from today">
+              Extend {EXTEND_QUOTE_DAYS} days
+            </Button>
+          )}
           {q.status === "sent" && (
             <Button variant="primary" loading={busy === "accept"} onClick={markAccepted}
               title="Record that the customer accepted: use this when they said yes by phone or email">
-              Mark accepted
+              {isPastValid(q.status, q.valid_until) ? "Mark accepted anyway" : "Mark accepted"}
             </Button>
           )}
           {q.status === "accepted" && q.job && (
@@ -893,10 +907,12 @@ export function QuoteDetailDrawer({ quoteId, onClose, onChanged, api }: { quoteI
 
       {err && <div className="mb-4 rounded-lg bg-red-50 ring-1 ring-red-200 px-4 py-2 text-sm text-red-800">{err}</div>}
       <div className="flex items-center gap-2 mb-5">
-        <StatusBadge status={q.status} size="md" />
+        <StatusBadge status={shownStatus(q.status, q.valid_until)} size="md" />
         {q.sent_at && <span className="text-sm text-slate-500">Sent {fmtDate(q.sent_at)}</span>}
         {q.accepted_at && <span className="text-sm text-emerald-700">Accepted {fmtDate(q.accepted_at)}</span>}
-        {q.valid_until && <span className="text-sm text-slate-500">Valid until {fmtDay(q.valid_until)}</span>}
+        {q.valid_until && <span className={`text-sm ${isPastValid(q.status, q.valid_until) ? "text-red-600 font-semibold" : "text-slate-500"}`} data-quote-valid-until>
+          {isPastValid(q.status, q.valid_until) ? `Expired ${fmtDay(q.valid_until)}: the customer can no longer accept it online` : `Valid until ${fmtDay(q.valid_until)}`}
+        </span>}
       </div>
 
       <div className="rounded-xl bg-slate-50 ring-1 ring-gray-200 p-4 mb-5 text-sm">

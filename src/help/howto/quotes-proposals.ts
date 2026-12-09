@@ -64,7 +64,7 @@ export const TOPIC: HelpTopic = {
         "take a line off a quote i am making",
       ],
       steps: [
-        "Open Invoicing & Administration → Billing → Quotes & Proposals and click Create a quote.",
+        "Open Invoicing & Administration → Billing → Quotes & Proposals and click Create a quote. If the customer you pick has no service address yet, boxes for Street, City, State and ZIP appear: fill them in and press Add address, and the quote carries on at that address.",
         "Keep Quote a customer and type in the Customer box: a name, an email, a company or an address. Pick them from the results, or click + New customer to add one and come back with them picked. A customer with several locations asks which one. Or click From an existing job and pick the job.",
         "Optional: pick a saved quote under Start from template (optional).",
         "Set Valid until (optional).",
@@ -155,7 +155,7 @@ export const TOPIC: HelpTopic = {
       ],
       steps: [
         "Click the quote in the list to open it. The Customer card at the top says who it is for: name, company, email, phone and the service address, above the line items.",
-        "If they said yes by phone or email, click Mark accepted. If they accepted online, it already shows Accepted.",
+        "If they said yes by phone or email, click Mark accepted. If they accepted online, it already shows Accepted. A quote still marked Sent after its Valid until date shows Expired: open it and click Extend 30 days to give it a new date, or Mark accepted anyway if the customer said yes after it lapsed.",
         "Once accepted, the card says which job it became (JOB- and a number). Click View job to open that job, or Schedule it to put it on the calendar now: the scheduler opens on this week; pick a day, then a time under Available times, keep or untick Email the customer the time, and click Confirm this time.",
         "Click Convert to invoice to bill it.",
       ],
@@ -436,7 +436,7 @@ export const TOPIC: HelpTopic = {
         "pull back a proposal i sent",
       ],
       steps: [
-        "Open Invoicing & Administration → Billing → Quotes & Proposals. Next to Type, pick All, Quotes or Proposals (it stays picked when you change the status; Sent quotes, the first button in the row, shows only quotes you sent that have no answer yet, in one press), and use the status box (All statuses, Drafts, Sent, Viewed, Accepted, Declined), or use Search documents.",
+        "Open Invoicing & Administration → Billing → Quotes & Proposals. Next to Type, pick All, Quotes or Proposals (it stays picked when you change the status; Sent quotes, the first button in the row, shows only quotes you sent that have no answer yet, in one press, and opens with the cursor in the search box on the newest 10; press Show more for ten more), and use the status box (All statuses, Drafts, Sent, Viewed, Accepted, Declined), or use Search documents.",
         "A quote: click it to open it. Duplicate copies it into a new draft. Delete (bottom left) asks you to confirm, then hides it from the list.",
         "A proposal: use the buttons at the end of its row. On a draft nobody has been sent, the button says Delete: it comes off the list for good and cannot be undone. On one that was sent or signed, it says Archive: it comes off the list, it is kept in your records as what you offered, and the customer's link stops working. Keep it backs out.",
         "Edit on a proposal's row opens it in the builder. A draft carries on where you left off; a sent one stays exactly as the customer has it until you send an update.",

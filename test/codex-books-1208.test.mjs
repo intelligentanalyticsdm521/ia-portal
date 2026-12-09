@@ -83,7 +83,7 @@ test("who is owed most: Billing Overview links to the per-customer view; the lat
 
 test("a person's record says whose contact they are; the quote form says how to add an address", () => {
   assert.match(src("src/components/oliver/customer/CustomerModal.tsx"), /`Contact at \$\{detail\.person_company\}`/);
-  assert.match(src("src/components/oliver/customer/CreatePanels.tsx"), /No location yet\? Cancel, open Overview/);
+  assert.match(src("src/components/oliver/customer/CreatePanels.tsx"), /No location yet\? Type the service address in the boxes that appear and press Add address/);
 });
 
 // ── Round 4 ──
