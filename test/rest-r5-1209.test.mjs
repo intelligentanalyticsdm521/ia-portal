@@ -57,7 +57,7 @@ test("a month picked at 1 mo is still in the address when 3 mo is pressed, and b
 test("Search shows at most 5 rows under a heading with Show N more, and puts the best match on top", () => {
   const s = read("src/components/GlobalSearch.tsx");
   assert.match(s, /SEARCH_GROUP_CAP = 5;/);
-  assert.match(s, /nodes\.slice\(0, SEARCH_GROUP_CAP\)/);
+  assert.match(s, /visibleRows\(nodes\.length/);
   assert.match(s, /Show \{more\} more/);
   assert.match(s, /data-search-show-more/);
   assert.match(s, />Best match</);

@@ -43,6 +43,7 @@ import { currentMonth } from "../stella/stellaReportExports";
 import { useSettledInput } from "../../hooks/useSettledInput";
 import { isCompleteMonth } from "../../lib/settledInput";
 import { readStellaPeriod, saveStellaPeriod, searchWithPeriod } from "../../lib/stellaPeriod";
+import { useStellaScore } from "../../hooks/useStellaScore";
 import { useStellaApi } from "../../hooks/useStellaApi";
 import { IDA_MANAGERS_ENABLED } from "../../config/featureFlags";
 import { trendReport, type TrendPayload } from "../../lib/profitPlan";
@@ -246,20 +247,20 @@ function StellaPeriodControls({ month, basis, onChange }: { month: string; basis
   // A typed year is not an answer until it is whole: "2025" must not ask for 0002, 0020 and 0202 first.
   const monthProps = useSettledInput(month, (m) => onChange(m, basis), (r) => isCompleteMonth(r, { maxMonth: currentMonth() }));
   return (
-    <div data-tour="stella-report-period" className="stella-no-print flex flex-wrap items-center gap-3 rounded-[10px] border border-slate-200 bg-white px-3 py-1.5">
+    <div data-tour="stella-report-period" className="stella-no-print flex flex-shrink-0 items-center gap-2 border-l border-slate-200 pl-2">
       <label className="flex items-center gap-2 text-xs font-semibold text-slate-700">
         Month
         <input
           type="month" max={currentMonth()}
           {...monthProps}
           aria-label="Month the reports end on"
-          style={{ padding: "6px 10px", fontSize: 12, border: `1px solid ${STELLA_PETAL}`, borderRadius: 6, color: "#0B1C24" }}
+          style={{ padding: "3px 8px", fontSize: 12, border: `1px solid ${STELLA_PETAL}`, borderRadius: 6, color: "#0B1C24" }}
         />
       </label>
       <div role="group" aria-label="Basis" style={{ display: "inline-flex", border: `1px solid ${STELLA_PETAL}`, borderRadius: 8, overflow: "hidden" }}>
         {(["cash", "accrual"] as Basis[]).map((b) => (
           <button key={b} type="button" aria-pressed={b === basis} onClick={() => onChange(month, b)}
-            style={{ padding: "6px 14px", fontSize: 12, fontWeight: b === basis ? 700 : 500, border: 0, cursor: "pointer", background: b === basis ? STELLA_RASPBERRY : "#fff", color: b === basis ? "#fff" : "#5A7A8A" }}>
+            style={{ padding: "4px 10px", fontSize: 12, fontWeight: b === basis ? 700 : 500, border: 0, cursor: "pointer", background: b === basis ? STELLA_RASPBERRY : "#fff", color: b === basis ? "#fff" : "#5A7A8A" }}>
             {b === "cash" ? "Cash basis" : "Accrual basis"}
           </button>
         ))}
@@ -359,6 +360,7 @@ export function ArgusIAInsights() {
   const spark = useProductInsightsPayload("spark");
   const oliver = useProductInsightsPayload("oliver");
   const stella = useProductInsightsPayload("stella");
+  const stellaScore = useStellaScore(!productOff(products, "stella"));
   const demo = insightsDemoAllowed();
   const seed = activeTenantId || "argus";
   // The seeded series only behind the dev-only flag, and only when no product has numbers (as SPARK's sample).
@@ -374,8 +376,8 @@ export function ArgusIAInsights() {
     const o = (oliver.payload || sample) && !productOff(products, "oliver") ? oliverData(oliver.payload, { demo: sample, seed, arionPayload, sparkPayload: spark.payload }) : null;
     if (o) others.push(o.model);
     if (stella.payload?.detail && !productOff(products, "stella")) others.push(stellaData(stella.payload.detail).model);
-    return argusData({ seed, arionPayload, sparkPayload: spark.payload, oliverPayload: oliver.payload, others, sample });
-  }, [seed, arionPayload, spark.payload, oliver.payload, stella.payload, products, demo, sample]);
+    return argusData({ seed, arionPayload, sparkPayload: spark.payload, oliverPayload: oliver.payload, others, stellaScore: stellaScore.ready ? stellaScore : null, sample });
+  }, [seed, arionPayload, spark.payload, oliver.payload, stella.payload, stellaScore.ready, stellaScore.score, stellaScore.prior, products, demo, sample]);
 
   if (spark.status === "loading" || oliver.status === "loading") return <Page><InsightsLoading /></Page>;
   if (!data.hasNumbers) {

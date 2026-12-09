@@ -6,7 +6,6 @@ import { useEnabledServices } from "../../hooks/useEnabledServices";
 import { useOliverApi } from "../../hooks/useOliverApi";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import { Sparkline } from "../../components/iainsights/Sparkline";
-import { demoBusinessPulse } from "../../analytics/healthSummary";
 import { useArionInsightsPayload } from "../../hooks/useArionInsightsPayload";
 import { useProductInsightsPayload } from "../../hooks/useProductInsightsPayload";
 import { GetStartedCard } from "../../components/command/GetStartedCard";
@@ -18,9 +17,8 @@ import { WalkthroughPanel } from "../../components/walkthroughs/WalkthroughPanel
 import { BRAND } from "../../config/brand";
 import { money2 } from "../../lib/oliverDashboard";
 import { noScoreNeeds, noScoreWhy } from "../../lib/noScoreWhy";
-import { readStellaPeriod } from "../../lib/stellaPeriod";
-import { currentMonth } from "../stella/stellaReportExports";
-import { stellaData } from "../../analytics/insightsData";
+import { businessPulseFor } from "../../analytics/insightsData";
+import { useStellaScore } from "../../hooks/useStellaScore";
 
 // Each card pulls one piece of data; failures degrade gracefully (card shows "—").
 interface OliverDashboardToday {
@@ -271,7 +269,7 @@ function useHomePulse() {
   const oliverPayload = useProductInsightsPayload("oliver").payload;
   return useMemo(() => {
     if (!activeTenantId) return null;
-    const bp = demoBusinessPulse(activeTenantId, { arionPayload, sparkPayload, oliverPayload });
+    const bp = businessPulseFor(activeTenantId, { arionPayload, sparkPayload, oliverPayload });
     return { pulse: bp.pulse, components: { arion: bp.components.arion, spark: bp.components.spark, oliver: bp.components.oliver, argus: bp.argus.score } };
   }, [activeTenantId, arionPayload, sparkPayload, oliverPayload]);
 }
@@ -290,9 +288,9 @@ export function HomeAtAGlance() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hasOliver, oliver.ready]);
   const hasStella = enabledServices.has("stella_dashboard") || enabledServices.has("stella_ledger");
-  // STELLA's own score, the one its Insights hero shows (Codex rest r5: the chip must not say "no score" beside a score).
-  const [stellaScore, setStellaScore] = useState<number | null>(null);
-  const chips = scoreChips(pulse, { show: hasStella, score: stellaScore });
+  // STELLA's own score, the one its Insights hero and Automations > Insights > Score by product show (one source: useStellaScore).
+  const stellaScore = useStellaScore(hasStella);
+  const chips = scoreChips(pulse, { show: hasStella, score: stellaScore.score });
   return (
     <div data-home-at-a-glance className="order-[-2] iadm-card md:order-none" role="group" aria-label="At a glance">
       <div className="iadm-card-body flex flex-col gap-2 py-2.5 lg:flex-row lg:items-center lg:gap-6">
@@ -307,7 +305,6 @@ export function HomeAtAGlance() {
             </Link>
           ))}
         </div>
-        {hasStella && <StellaScoreReader onScore={setStellaScore} />}
         {hasOliver && (
           <div className="flex flex-wrap items-baseline gap-x-5 gap-y-1" data-home-invoicing-strip role="group" aria-label="What needs you today">
             {invoicingStripItems(today, billing).map((i) => (
@@ -322,17 +319,4 @@ export function HomeAtAGlance() {
       </div>
     </div>
   );
-}
-
-/** Reads STELLA's score the way its Insights page does (same payload, same scoring) and hands it to the chip. Draws nothing. */
-function StellaScoreReader({ onScore }: { onScore: (s: number | null) => void }) {
-  const kept = readStellaPeriod(typeof sessionStorage === "undefined" ? null : sessionStorage, null);
-  const state = useProductInsightsPayload("stella", { month: kept?.month || currentMonth(), basis: kept?.basis || "cash" });
-  const detail = state.status === "ready" ? state.payload?.detail : undefined;
-  useEffect(() => {
-    if (state.status !== "ready") return;
-    const platform = stellaData(detail).tiles.find((x) => x.key === "platform");
-    onScore(platform?.score ?? null);
-  }, [state.status, detail, onScore]);
-  return null;
 }

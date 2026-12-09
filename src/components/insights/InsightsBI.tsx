@@ -1165,6 +1165,7 @@ function DashboardPage({ data, a, answers, mode, width, sample, controls, overvi
           </>
         )}
         <Seg label="Date range" value={a.range} onPick={(r) => navigate(biHref({ ...a, range: r }), { replace: true })} options={RANGES.map((r) => ({ v: r, label: RANGE_SHORT[r] }))} tour="insights-range" />
+        {controls && <div className="flex flex-shrink-0 items-center" data-bi-controls>{controls}</div>}
         <Seg label="Compare to" value={a.compare} onPick={(c) => navigate(biHref({ ...a, compare: c }), { replace: true })} options={cmpOpts} />
         <span className="h-[22px] w-px flex-shrink-0 bg-slate-200" />
         {chip ? (
@@ -1183,7 +1184,6 @@ function DashboardPage({ data, a, answers, mode, width, sample, controls, overvi
         <span className="flex-1" />
         {changed && <Link to={biHref({ ...a, range: 3, compare: "prev", sel: undefined, fa: undefined, fb: undefined })} replace className="inline-flex h-7 flex-shrink-0 items-center rounded-lg border bg-white px-2.5 text-[12px] text-slate-700" style={{ borderColor: LINE }}>Reset</Link>}
       </div>
-      {controls && <div className="flex-shrink-0" data-bi-controls>{controls}</div>}
 
       {/* KPI band */}
       <KpiBand tiles={tiles} a={a} color={P.line} mode={mode} month={a.range === 1 && shownDps[0] ? monthsBack(shownDps[0].series.length, m.monthLabels).long[shownDps[0].series.length - 1 - lag] || null : null} />
@@ -1379,6 +1379,7 @@ function TablePage({ data, a, answers, mode, extras, controls, reportActions }: 
             </select>
           )}
           {hasSeries && <Seg label="Date range" value={a.range} onPick={(r) => navigate(biHref({ ...a, range: r }), { replace: true })} options={RANGES.map((r) => ({ v: r, label: RANGE_SHORT[r] }))} />}
+          {controls && <div className="flex flex-shrink-0 items-center" data-bi-controls>{controls}</div>}
           {mode === "phone" && view === "table" && (
             // A phone has no column headers to click, so the same sort is a picker (D-PHONE390-STELLAREPORTS).
             <select value={srt ? `${srt.k}|${srt.dir}` : ""} aria-label="Sort the rows" data-bi-table-sort
@@ -1545,7 +1546,6 @@ function TablePage({ data, a, answers, mode, extras, controls, reportActions }: 
         {/* A report with its own exports (STELLA: CSV, Excel, PDF, Print from the books) does not get a second Export button. */}
         {csv && !(report && reportActions) && <button type="button" onClick={exportCsv} className="inline-flex h-8 items-center rounded-lg px-3 text-[13px] font-semibold text-white" style={{ background: ACCENT }} data-tour="insights-export" data-bi-export>Export CSV</button>}
       </div>
-      {controls && <div className="flex-shrink-0" data-bi-controls>{controls}</div>}
       <div className={desk ? "grid min-h-0 flex-1 gap-2.5" : "flex flex-col gap-2.5"} style={desk ? { gridTemplateColumns: "236px minmax(0, 1fr)" } : undefined}>
         {/* Codex money-loop r3 (9 Dec 2026, see-profit): on a narrow screen the open report is the main view; the picker is one tap away, not a screen of its own above it. */}
         {desk || !report ? list : (
