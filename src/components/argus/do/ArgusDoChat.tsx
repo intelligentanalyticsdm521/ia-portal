@@ -51,7 +51,7 @@ import { warmIdaBasic, type Turn } from "../../../lib/idaBasic/engine";
 import type { ChatMessage } from "../../../lib/askArgus";
 import { helpExcerptsFor, helpQueryOf } from "../../../lib/idaHelpContext";
 import {
-  DO_BUSY_WORDS, DO_CHANGE_PLACEHOLDER, basicTurnsSince, DO_INTRO, DO_PAGE_STARTS, PLAN_SOCIAL_START, doEmptyStarts, doRoute, typedCardAnswer,
+  DO_BUSY_WORDS, DO_CHANGE_PLACEHOLDER, basicTurnsSince, collapseRepeatedShows, DO_INTRO, DO_PAGE_STARTS, PLAN_SOCIAL_START, doEmptyStarts, doRoute, typedCardAnswer,
   type ArgusDoApi, type PermissionChoice, type SchedulePicked,
 } from "../../../lib/argusDo";
 import { launchHelpTopic, launchJourneyStep, type HelpMode, type TopicMode } from "../../walkthroughs/walkthroughLaunchBus";
@@ -323,7 +323,7 @@ export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onS
             </div>
           </div>
         )}
-        {state.entries.map((e) => {
+        {collapseRepeatedShows(state.entries).map((e) => {
           if (e.from === "you") {
             return (
               <div key={e.id} className="flex justify-end" data-do-you>

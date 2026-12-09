@@ -103,7 +103,7 @@ export function ProductChip({ product }: { product: RoutedProduct }) {
 }
 
 function StatusPill({ hop }: { hop: RouteHop }) {
-  const waiting = hop.status === "waiting";
+  const waiting = hop.status === "waiting" || hop.status === "asking";
   return (
     <span
       className={`rounded-full px-2 py-px text-[11px] font-semibold ${waiting ? "text-white" : "bg-slate-100 text-slate-900"}`}

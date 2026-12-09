@@ -57,6 +57,8 @@ export interface PermissionRequest {
    * null: IDA asked in this chat.
    */
   askedBy: string | null;
+  /** Over an Always rule's per-day limit: the limit, this request's day count, how many are on the card and how many were already done today. */
+  over?: { limit: number; size: number; onCard: number; before: number };
   /** A website change (PLAN_IDA_WORK 7.6): drawn as the mockup's change card (lib/idaWebsiteChanges.ts). */
   website?: WebsiteCard;
   /**
@@ -129,7 +131,7 @@ export type Part =
   | { type: "permission"; request: PermissionRequest }
   | { type: "steps"; items: Array<{ label: string; state: StepState }> }
   /** kind (LUMEN since 16 Nov 2026): the rule it ran under ("Rules IDA followed"). */
-  | { type: "done"; summary: string; links: DoLink[]; undo: { actionId: string; until: string | null; untilText?: string | null } | null; ok: boolean; kind?: string; publish?: WebsitePublish }
+  | { type: "done"; summary: string; links: DoLink[]; undo: { actionId: string; until: string | null; untilText?: string | null } | null; ok: boolean; kind?: string; started?: boolean; publish?: WebsitePublish }
   | { type: "refused"; text: string }
   | { type: "card"; card: PlaybookCard }
   /** One question with answer chips (the Social plan chat, 16 Nov 2026): a chip sends its words; Skip says skip. */
@@ -306,6 +308,7 @@ export function readPermissionRequest(v: unknown): PermissionRequest | null {
     alwaysLabel: strOrNull(v.alwaysLabel),
     limit: isRec(v.limit) ? v.limit : null,
     askedBy: strOrNull(v.askedBy),
+    ...(isRec(v.over) && [v.over.limit, v.over.size, v.over.onCard, v.over.before].every((n) => typeof n === "number" && Number.isFinite(n)) ? { over: { limit: v.over.limit as number, size: v.over.size as number, onCard: v.over.onCard as number, before: v.over.before as number } } : {}),
     ...(readWebsiteCard(v.website) ? { website: readWebsiteCard(v.website)! } : {}),
     // Only an EMPTY schedule pick is read: a day or time sent already filled in is never shown as chosen.
     ...(isRec(v.pick) && v.pick.kind === "schedule" ? { pick: { kind: "schedule" as const, label: str(v.pick.label) || "Write next week's drafts on", day: null, time: null } } : {}),
@@ -457,6 +460,8 @@ export function readPart(v: unknown): Part | null {
         // A failed action is never shown as Done (dev click 6 Nov 2026); only an explicit false is a failure.
         ok: v.ok !== false,
         ...(str(v.kind) ? { kind: str(v.kind) } : {}),
+        // Asked and still running (the month plan): "Started", not "Done" (Ask IDA pass 6).
+        ...(v.ok !== false && v.started === true ? { started: true } : {}),
         // 7.6: an approved website change the Portal publishes now (only for an answer that just came back).
         ...(v.ok !== false && readWebsitePublish(v.publish) ? { publish: readWebsitePublish(v.publish)! } : {}),
       };
@@ -1210,4 +1215,30 @@ export const DO_GONE_WORDS = "This chat's conversation with IDA can't be opened 
 export const CARD_LINES_SHOWN = 5;
 export function shownBullets(bullets: ReadonlyArray<string>, all: boolean): string[] {
   return all || bullets.length <= CARD_LINES_SHOWN + 1 ? [...bullets] : bullets.slice(0, CARD_LINES_SHOWN);
+}
+
+/**
+ * Each piece is drawn once in a conversation, in its latest card (Ask IDA pass 6, Codex r10 notes-then-answers: "the draft
+ * appeared twice in the chat"). A "show" card draws the pieces it names live from ARION, so an earlier show card for pieces a
+ * LATER show card of the same kind (the full article or the small list) also names is the same work twice: it is replaced
+ * by one line that says where the latest one is. Cards that carry a press or a result (approve, answer, write...) are never
+ * touched. PURE: the entries are returned as they are, except those parts.
+ */
+export function collapseRepeatedShows<E extends { from: string; parts?: readonly Part[] }>(entries: readonly E[]): E[] {
+  type Show = Extract<Part, { type: "content_action" }>;
+  const at: Array<{ e: number; p: number; part: Show }> = [];
+  entries.forEach((e, ei) => {
+    if (e.from !== "argus" || !e.parts) return;
+    e.parts.forEach((p, pi) => { if (p.type === "content_action" && p.action === "show" && p.items.length) at.push({ e: ei, p: pi, part: p }); });
+  });
+  const gone = new Set<string>();
+  at.forEach((a, i) => {
+    const later = at.slice(i + 1).filter((b) => !!b.part.list === !!a.part.list);
+    const later_items = new Set(later.flatMap((b) => b.part.items));
+    if (a.part.items.every((id) => later_items.has(id))) gone.add(`${a.e}:${a.p}`);
+  });
+  if (!gone.size) return entries as E[];
+  return entries.map((e, ei) => (e.from === "argus" && e.parts && e.parts.some((_, pi) => gone.has(`${ei}:${pi}`))
+    ? { ...e, parts: e.parts.map((p, pi): Part => (gone.has(`${ei}:${pi}`) ? { type: "text", text: "This piece is shown again further down, as it stands now. It is drawn once, in its latest card." } : p)) }
+    : e));
 }
