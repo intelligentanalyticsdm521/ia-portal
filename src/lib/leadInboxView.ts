@@ -52,6 +52,7 @@ export function primaryPills(
   showIntel: boolean,
   counts: BandCounts | null,
   inquiries?: { count: number } | null,
+  waiting?: { count: number } | null,
 ): Array<{ key: string; label: string; count?: number; title?: string }> {
   // 8 Dec 2026 (Brandon, Q10 / Codex 6): with `inquiries` given the row also carries the hover words (Cold is a SCORE:
   // under 55, never "untouched for 90 days") and a "Website inquiries" pill, apart from the B2B prospects IDA found.
@@ -65,8 +66,10 @@ export function primaryPills(
   const inquiry = extras && inquiries && inquiries.count > 0
     ? [{ key: WEBSITE_INQUIRY_PILL, label: WEBSITE_INQUIRIES_LABEL, count: inquiries.count, title: WEBSITE_INQUIRIES_HOVER }]
     : [];
+  // 9 Dec 2026 (Codex SPARK r2, Q5): "Waiting on your reply" is the FIRST pill, always with its number (0 says "nobody").
+  const waitingPill = waiting ? [{ key: WAITING_PILL, label: WAITING_PILL_LABEL, count: waiting.count, title: WAITING_PILL_HOVER }] : [];
   if (showIntel) {
-    return [...(["all", "hot", "warm", "cold"] as const).map((k) => ({
+    return [...waitingPill, ...(["all", "hot", "warm", "cold"] as const).map((k) => ({
       key: k,
       label: k === "all" ? "All" : k[0].toUpperCase() + k.slice(1),
       ...(counts ? { count: counts[k] } : {}),
@@ -74,6 +77,7 @@ export function primaryPills(
     })), ...inquiry];
   }
   return [
+    ...waitingPill,
     { key: "all", label: "All" },
     { key: "true", label: "Verified" },
     { key: "false", label: "Not verified" },
@@ -81,13 +85,22 @@ export function primaryPills(
   ];
 }
 
+/** Waiting on your reply (Brandon, 8 Dec 2026, Q5; the Lead Inbox's own view of it, 9 Dec): the leads with a message nobody has read yet. */
+export const WAITING_PILL = "waiting";
+export const WAITING_PILL_LABEL = "Waiting on your reply";
+export const WAITING_PILL_HOVER = "People who wrote to you (text, website chat or voicemail), and website inquiries nobody has answered yet. The same people Home lists under Needs you.";
+export const WAITING_NONE_WORDS = "Nobody in your Lead Inbox is waiting on your reply. New messages show here.";
+
+/** Who is waiting is ONE rule, shared with Home's Needs you line: lib/waitingOnReply.ts. */
+export { waitingLeadIds } from "./waitingOnReply";
+
 /** The pill's key, label and hover. Website inquiries are the people who came to the owner's own website (a form, a chat, a landing page). */
 export const WEBSITE_INQUIRY_PILL = "website";
 export const WEBSITE_INQUIRIES_LABEL = "Website inquiries";
 export const WEBSITE_INQUIRIES_HOVER = "People who contacted you through your own website: forms, chat and landing pages. The businesses IDA found for you are not in this view.";
 
 /** The raw lead sources that are the owner's own website. PURE. */
-export const WEBSITE_SOURCE_KEYS: readonly string[] = Object.freeze(["web_chat", "arion_form", "spark_form", "landing_page"]);
+export const WEBSITE_SOURCE_KEYS: readonly string[] = Object.freeze(["web_chat", "arion_form", "spark_form", "landing_page", "website_form"]);
 export const isWebsiteSourceKey = (k: string): boolean => WEBSITE_SOURCE_KEYS.includes(String(k || "").toLowerCase());
 
 /** The website source keys present in the inbox's per-source counts, and how many leads they hold. PURE. */

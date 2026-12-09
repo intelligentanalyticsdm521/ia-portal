@@ -94,6 +94,28 @@ export const SALES_WORDS = Object.freeze({
   proposalMoved: "They were moved from your Lead Inbox to your contacts so the proposal can go to them.",
 });
 
+/** The picker opens on the people added most recently, not the whole list (Codex SPARK r2, 9 Dec 2026). */
+export const RECENT_PEOPLE_COUNT = 8;
+
+/** With nothing typed: the newest few (leads and contacts together, newest first). With a search: everyone found. PURE. */
+export function pickerPeople<T extends { at?: string | null }>(people: T[], query: string): { shown: T[]; recent: boolean; more: number } {
+  if (query.trim()) return { shown: people, recent: false, more: 0 };
+  const t = (p: T) => (p.at ? Date.parse(p.at) || 0 : 0);
+  const sorted = [...people].sort((a, b) => t(b) - t(a));
+  const shown = sorted.slice(0, RECENT_PEOPLE_COUNT);
+  return { shown, recent: true, more: Math.max(0, sorted.length - shown.length) };
+}
+
+/** The line over the recent list. */
+export function recentPeopleWords(more: number): string {
+  return more > 0 ? `Most recent ${RECENT_PEOPLE_COUNT}. Type a name or email to find any of the other ${more}.` : "Most recent. Type a name or email to search.";
+}
+
+/** What shows after a deal is made: where it is, so it is not hunted for on the board. */
+export function dealMadeWords(title: string, stageName: string): string {
+  return `Made the deal "${title || "New deal"}"${stageName ? ` in ${stageName}` : ""}. It is highlighted on the board.`;
+}
+
 /** The refusal a page shows when LUMEN refuses a new pipeline (its own words). */
 export function pipelineRefusalWords(body: unknown): string | null {
   if (!body || typeof body !== "object") return null;

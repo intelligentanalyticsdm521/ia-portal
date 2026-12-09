@@ -7,7 +7,7 @@ import { useOliverApi } from "../hooks/useOliverApi";
 import { useSparkApi } from "../hooks/useSparkApi";
 import { useEnabledServices } from "../hooks/useEnabledServices";
 import {
-  WAITING_ROUTE, WAITING_TITLE, conversationRows, mergeWaiting, requestRows, waitingWords, type WaitingRow,
+  WAITING_CONVERSATIONS_PATH, WAITING_INQUIRIES_PATH, WAITING_ROUTE, WAITING_TITLE, conversationRows, inquiryRows, type InquiryLead, mergeWaiting, requestRows, waitingWords, type WaitingRow,
 } from "../lib/waitingOnReply";
 
 interface Waiting { rows: WaitingRow[]; loaded: boolean }
@@ -19,6 +19,7 @@ export function useWaitingOnReply(): Waiting {
   const { enabledServices } = useEnabledServices();
   const hasOliver = enabledServices.has("oliver_service_requests") || enabledServices.has("oliver_dashboard") || enabledServices.has("oliver_jobs");
   const hasSpark = enabledServices.has("spark_conversations");
+  const hasInbox = enabledServices.has("spark_lead_inbox");
   const [state, setState] = useState<Waiting>({ rows: [], loaded: false });
   useEffect(() => {
     let live = true;
@@ -26,8 +27,12 @@ export function useWaitingOnReply(): Waiting {
       const lists: WaitingRow[][] = [];
       const jobs: Promise<void>[] = [];
       if (hasSpark && spark.ready) {
-        jobs.push(spark.get<{ data?: Parameters<typeof conversationRows>[0] }>("/api/v1/conversations/inbox?unread=1&limit=50")
+        jobs.push(spark.get<{ data?: Parameters<typeof conversationRows>[0] }>(WAITING_CONVERSATIONS_PATH)
           .then((r) => { lists.push(conversationRows(r?.data)); }, () => { /* leaves Conversations out */ }));
+      }
+      if (hasInbox && spark.ready) {
+        jobs.push(spark.get<{ data?: InquiryLead[] }>(WAITING_INQUIRIES_PATH)
+          .then((r) => { lists.push(inquiryRows(r?.data)); }, () => { /* leaves the Lead Inbox out */ }));
       }
       if (hasOliver && oliver.ready) {
         jobs.push(Promise.all([
@@ -40,7 +45,7 @@ export function useWaitingOnReply(): Waiting {
     })();
     return () => { live = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hasSpark, hasOliver, spark.ready, oliver.ready]);
+  }, [hasSpark, hasInbox, hasOliver, spark.ready, oliver.ready]);
   return state;
 }
 
@@ -97,7 +102,7 @@ export default function WaitingOnReplyPage() {
                       <span className="block truncate text-xs text-slate-600">{r.what}</span>
                     </span>
                     <span className="flex items-center gap-2 text-xs text-slate-500">
-                      <span className="rounded-full bg-slate-100 px-2 py-0.5 font-semibold text-slate-700">{r.from === "conversation" ? "Conversations" : "Service Requests"}</span>
+                      <span className="rounded-full bg-slate-100 px-2 py-0.5 font-semibold text-slate-700">{r.from === "conversation" ? "Conversations" : r.from === "inquiry" ? "Lead Inbox" : "Service Requests"}</span>
                       <span>{ago(r.when)}</span>
                       <span className="font-semibold text-slate-800">Reply</span>
                     </span>

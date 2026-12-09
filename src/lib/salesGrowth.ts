@@ -83,6 +83,16 @@ export function callLine(outcome: string, nextStep?: string | null): string {
   return nextStep ? `${o}. Next: ${nextStep}` : o;
 }
 
+/** The last call on top of the call form (Codex SPARK r2, 9 Dec 2026): "Last call: Connected, Dec 8. Next: Follow up next week", or null with none. */
+export function lastCallWords(calls: Array<{ outcome: string; next_step?: string | null; created_at: string }> | null | undefined): string | null {
+  const c = (calls || [])[0];
+  if (!c) return null;
+  const t = Date.parse(c.created_at);
+  const day = Number.isFinite(t) ? new Date(t).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "";
+  const o = CALL_OUTCOMES.find((x) => x.key === c.outcome)?.label || c.outcome;
+  return `Last call: ${o}${day ? `, ${day}` : ""}.${c.next_step ? ` Next: ${c.next_step}` : ""}`;
+}
+
 /** The badge on a deal made from OLIVER history, or null. */
 export function growthBadge(kind: string | null | undefined): string | null {
   if (kind === "renewal") return GROWTH_WORDS.renewalBadge;

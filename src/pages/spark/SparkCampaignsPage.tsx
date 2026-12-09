@@ -429,7 +429,7 @@ export function SparkCampaignsPage() {
             columns={columns}
             rowKey={(c) => String(c.id)}
             onRowClick={openRow}
-            sort={sort}
+            sort={effectiveSort}
             onSortChange={setSort}
             emptyMessage="No campaigns match these filters."
             rowAttrs={(c) => ({

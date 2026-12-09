@@ -43,3 +43,31 @@ export function allCustomersSendQuestion(count: number | null): string {
 export function isAllCustomersSegment(seg: { name?: string | null } | null | undefined): boolean {
   return String(seg?.name || "").trim().toLowerCase() === ALL_CUSTOMERS_NAME.toLowerCase();
 }
+
+// ── The Recipients box's order (Codex SPARK r2, 9 Dec 2026) ──────────────────────────────────────────
+// All customers was one option among a hundred dated ARGUS lists. The box now reads: the smart audience on
+// top, the owner's own lists, then the lists ARGUS made (dated, so the same name can repeat dozens of times:
+// only the newest of each name is offered, plus the one already picked).
+
+/** A list ARGUS made for a send ("ARGUS: Customers 2026-12-09"). */
+export function isArgusMadeList(name: string | null | undefined): boolean {
+  return /^argus\s*:/i.test(String(name || "").trim());
+}
+
+export interface RecipientListLike { id: number; name: string; created_at?: string | null }
+
+/** The Recipients box's groups: the owner's own lists, and the newest list of each name ARGUS made. PURE. */
+export function groupRecipientLists<T extends RecipientListLike>(lists: T[], pickedId?: number | "" | null): { own: T[]; argus: T[]; hidden: number } {
+  const at = (l: T) => (l.created_at ? Date.parse(l.created_at) || 0 : 0);
+  const own = lists.filter((l) => !isArgusMadeList(l.name)).sort((a, b) => a.name.localeCompare(b.name));
+  const made = lists.filter((l) => isArgusMadeList(l.name)).sort((a, b) => at(b) - at(a) || b.id - a.id);
+  const seen = new Set<string>();
+  const argus: T[] = [];
+  for (const l of made) {
+    const k = l.name.trim().toLowerCase();
+    if (seen.has(k) && l.id !== pickedId) continue;
+    seen.add(k);
+    argus.push(l);
+  }
+  return { own, argus, hidden: made.length - argus.length };
+}

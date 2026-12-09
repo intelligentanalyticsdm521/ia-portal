@@ -50,7 +50,7 @@ test("Lead Inbox: every column, in order, with Fit right after Score", () => {
   // Score and Fit are Pro and up, the same rule (meta.lead_intelligence).
   assert.match(COLS, /\.\.\.\(showIntel \? \[\s*\{\s*key: "score", header: "Score", sortable: true/);
   assert.match(COLS, /key: "fit", header: "Fit", sortable: true/);
-  assert.match(INBOX, /emptyMessage=\{leads\.length === 0 \? LEAD_INBOX_WORDS\.noMatch/, "a filter with no rows: one grey line");
+  assert.match(INBOX, /emptyMessage=\{leads\.length === 0 \? \(waitingOnly \? WAITING_NONE_WORDS : LEAD_INBOX_WORDS\.noMatch\)/, "a filter with no rows: one grey line");
 });
 
 test("Lead Inbox: every row action is still in the row menu and the phone sheet, plus Check fit", () => {
@@ -68,7 +68,7 @@ test("Lead Inbox: every row action is still in the row menu and the phone sheet,
 });
 
 test("Lead Inbox: every chip row, every sort, and the bulk bar's buttons are still there, plus Fit", () => {
-  assert.match(INBOX, /pills=\{primaryPills\(showIntel, counts, websiteInquiries\)\}/, "Hot / Warm / Cold (All / Verified / Not verified without scoring)");
+  assert.match(INBOX, /pills=\{primaryPills\(showIntel, counts, websiteInquiries, \{ count: waitingIds\.length \}\)\}/, "Hot / Warm / Cold (All / Verified / Not verified without scoring)");
   for (const words of ["Show</span>", "Verified only", "Failed verification", "Source</span>", "All sources", "Lifecycle status</span>", "Any lifecycle status", "Flagged for review"]) {
     assert.ok(INBOX.includes(words), `chip: ${words}`);
   }

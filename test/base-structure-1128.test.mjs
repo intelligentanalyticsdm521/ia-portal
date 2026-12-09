@@ -74,7 +74,7 @@ test("BASE-7: Campaigns sorts by Name, Status and Last sent; the whole list is s
   assert.ok(page.includes('const effectiveSort: SortState = sort ?? (status === "sent" ? { key: "lastSent", direction: "desc" } : null);'), "Sent opens newest first");
   assert.ok(page.includes("const sortedRows = pinFirst(sortRows(shownRows, columns, effectiveSort),"), "the page sorts every matching campaign");
   assert.ok(page.indexOf("sortRows(shownRows, columns, effectiveSort)") < page.indexOf("pageSlice(sortedRows, page, perPage)"), "sort, then cut the page");
-  assert.match(page, /sort=\{sort\}\s*onSortChange=\{setSort\}/, "the table draws the arrows the page holds");
+  assert.match(page, /sort=\{effectiveSort\}\s*onSortChange=\{setSort\}/, "the table draws the arrows the page holds, Last sent newest first on the Sent pill too (Codex r2, 9 Dec)");
   assert.equal(CAMPAIGN_PAGE_SIZE, 25);
   const dt = read(`${UI}/DataTable.tsx`);
   assert.match(dt, /const sortedRows = useMemo\(\(\) => \(held \? rows : sortRows\(rows, columns, sort\)\)/, "a held sort leaves the rows as given");

@@ -314,6 +314,23 @@ export function dueBucketMatch(due: DueFilter, iso: string | null | undefined, n
   return t >= today && t < endOfWeek;
 }
 
+/** The Call list heading, by due status (Codex r2, 9 Dec 2026): "7 calls overdue, none due today" instead of "7 calls to make"
+ *  beside Today (0) and Overdue (7). Counts open calls only; a call with no due date counts as waiting with no date. */
+export function callCountWords(dues: Array<string | null | undefined>, now: number = Date.now()): string {
+  const n = dues.length;
+  if (n === 0) return "No calls to make";
+  const overdue = dues.filter((d) => dueBucketMatch("overdue", d, now)).length;
+  const today = dues.filter((d) => dueBucketMatch("today", d, now)).length;
+  const later = n - overdue - today;
+  const plural = (k: number) => `${k} call${k === 1 ? "" : "s"}`;
+  const parts: string[] = [];
+  if (overdue) parts.push(`${plural(overdue)} overdue`);
+  parts.push(today ? `${today} due today` : "none due today");
+  if (later) parts.push(`${later} later`);
+  if (!overdue && today) return `${plural(today)} due today${later ? `, ${later} later` : ""}`;
+  return parts.join(", ");
+}
+
 type Dim = keyof CallFilters;
 
 function matches(r: CallTask, f: CallFilters, skip: Dim | null, now: number): boolean {

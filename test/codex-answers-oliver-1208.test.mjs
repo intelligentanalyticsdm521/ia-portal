@@ -64,7 +64,8 @@ test("Q5: Home shows the line beside the other Needs you card, and its route is 
   assert.match(src("src/App.tsx"), new RegExp(`path="waiting-on-reply"`));
   assert.equal(WAITING_ROUTE, "/app/waiting-on-reply");
   const c = src("src/components/WaitingOnReply.tsx");
-  assert.match(c, /\/api\/v1\/conversations\/inbox\?unread=1/);
+  assert.match(c, /WAITING_CONVERSATIONS_PATH/);
+  assert.match(c, /WAITING_INQUIRIES_PATH/);
   assert.match(c, /\/jobs\?status=inquiry/);
   assert.match(c, /\/booking\/pending/);
 });

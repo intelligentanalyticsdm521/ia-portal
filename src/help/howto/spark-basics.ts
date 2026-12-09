@@ -295,7 +295,7 @@ export const TOPIC: HelpTopic = {
       open: { label: "Open Conversations", route: "/app/services/spark_conversations" },
       steps: [
         "Open CRM & Marketing → Outreach → Conversations. Every text, call, voicemail and website chat lands here, including the ones that have not become a lead.",
-        "Narrow the list with Unread only, Taken by someone, or the kind (texts, Website chats, Calls & voicemails), or type a number, a name or words they said in Search. Show older loads more.",
+        "The line under Conversations says how many are waiting on your reply. Narrow the list with Waiting on your reply (the ones you have not read yet), Taken by someone, or the kind (texts, Website chats, Calls & voicemails), or type a number, a name or words they said in Search. Show older loads more.",
         "On a phone the kinds and filters wrap onto a second row, so Calls & voicemails is always in view.",
         "Click a conversation on the left to read it. They said shows their words.",
         "Type under Type your reply and click Send. A conversation that is closed says there is nowhere to reply.",
