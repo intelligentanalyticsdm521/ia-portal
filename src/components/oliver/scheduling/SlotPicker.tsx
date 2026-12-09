@@ -245,6 +245,25 @@ export function SlotPicker({
     problems: typedCheck?.problems ?? [], anyway, fullJobs: typedFullJobs,
   });
 
+  // Codex r8: changing the date is ONE tap on the week strip. The typed time moves to that day (same clock time and length);
+  // with nothing typed yet the day's open times open.
+  function pickStripDay(d: Date) {
+    cal.setDay(d);
+    if (typedStart) {
+      const s = new Date(typedStart);
+      if (!Number.isNaN(s.getTime())) {
+        const ns = new Date(d.getFullYear(), d.getMonth(), d.getDate(), s.getHours(), s.getMinutes());
+        const e = typedEnd ? new Date(typedEnd) : null;
+        const ne = e && !Number.isNaN(e.getTime()) ? new Date(+ns + (+e - +s)) : null;
+        applyTyped(localInput(ns.toISOString()), ne ? localInput(ne.toISOString()) : "");
+        return;
+      }
+    }
+    setShowWeek(true);
+  }
+  // The strip follows a day typed into Start.
+  useEffect(() => { if (compact && typedRange && !sameDay(typedRange.start, cal.day)) cal.setDay(typedRange.start); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [typedDayKey]);
+
   return (
     <div className="grid gap-3" data-slot-picker>
       {showDuration && !compact && (
@@ -266,10 +285,10 @@ export function SlotPicker({
       )}
 
       {(!typed || (compact && showWeek)) && (
-        <div className="grid gap-3" style={compact ? { order: 3 } : undefined}>
+        <div className="grid gap-3" style={compact ? { order: 4 } : undefined}>
           {/* The calendar card: the booking page's, opening on the week (shared
               with book.getida.ai and the customer app). */}
-          <SchedulingCalendar
+          {!compact && <SchedulingCalendar
             cal={cal}
             // Codex desktop r2 (9 Dec 2026): a time picked on another day does not stay in "Picked:" when the day
             // changes (it said Thu 7:30 AM with Friday selected). A typed time is the owner's own and stays.
@@ -280,9 +299,9 @@ export function SlotPicker({
             }}
             today={today}
             disabled={disabled}
-          />
+          />}
 
-          {view === "week" && cal.visible.some((d) => overlapDayLine(d)) && (
+          {!compact && view === "week" && cal.visible.some((d) => overlapDayLine(d)) && (
             <div className="grid gap-0.5 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900" data-slot-picker-overlaps>
               {cal.visible.map((d) => { const line = overlapDayLine(d); return line ? (
                 <div key={ymd(d)}><b>{shortDay(d)}, {d.toLocaleDateString("en-US", { month: "short", day: "numeric" })}:</b> {line}</div>
@@ -436,6 +455,33 @@ export function SlotPicker({
         </div>
       )}
 
+      {compact && (
+        <div className="flex items-stretch gap-1" style={{ order: 2 }} data-slot-picker-week-strip>
+          <button type="button" aria-label="Previous week" disabled={disabled} onClick={() => cal.step(-1)}
+            className="rounded-md border border-slate-300 bg-white px-2 text-sm hover:bg-slate-50">‹</button>
+          <div className="grid flex-1 grid-cols-7 gap-1">
+            {cal.visible.map((d) => {
+              const r0 = cache[key(d)];
+              const open = r0 && r0 !== "error" ? openCountOfDay(r0) : null;
+              const jobs = r0 && r0 !== "error" && r0.bookings ? r0.bookings.map((x, i) => ({ id: String(i), kind: "job", start: x.startUtc, end: x.endUtc, title: x.label })) : [];
+              const ov = overlapCountOfDay(jobs);
+              const sel = sameDay(d, cal.day);
+              const word = open === null ? (r0 === "error" ? "?" : "…") : dayCountText(open, ov, open === 0 ? "full" : `${open} open`);
+              return (
+                <button key={ymd(d)} type="button" disabled={disabled || d < today} data-slot-picker-strip-day={ymd(d)} aria-pressed={sel}
+                  onClick={() => pickStripDay(d)}
+                  className={`min-h-[44px] rounded-md border px-1 py-1 text-center text-[10px] leading-tight ${sel ? "border-[#1A7DB5] bg-[#1A7DB5] text-white" : "border-slate-300 bg-white text-slate-800 hover:bg-slate-50"} ${d < today ? "opacity-40" : ""}`}>
+                  <div className="text-[11px] font-bold">{shortDay(d)} {d.getDate()}</div>
+                  <div>{word}</div>
+                </button>
+              );
+            })}
+          </div>
+          <button type="button" aria-label="Next week" disabled={disabled} onClick={() => cal.step(1)}
+            className="rounded-md border border-slate-300 bg-white px-2 text-sm hover:bg-slate-50">›</button>
+        </div>
+      )}
+
       {typed && (
         <div className={compact ? "flex flex-wrap items-end gap-2" : "grid gap-2 sm:grid-cols-2"} style={compact ? { order: 1 } : undefined} data-slot-picker-typed>
           {compact && showDuration && (
@@ -462,13 +508,13 @@ export function SlotPicker({
           {compact && (
             <button type="button" data-slot-picker-see-week disabled={disabled} onClick={() => setShowWeek((v) => !v)}
               className="min-h-[34px] rounded-md border border-slate-300 bg-white px-3 text-xs font-semibold text-[#1A7DB5] hover:bg-slate-50">
-              {showWeek ? "Hide the week" : "See the week"}
+              {showWeek ? "Hide times" : "See open times"}
             </button>
           )}
         </div>
       )}
 
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs" style={compact ? { order: 2 } : undefined} data-slot-picker-picked>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs" style={compact ? { order: 3 } : undefined} data-slot-picker-picked>
         {typed && allowTypedTime ? (
           <span className={`font-semibold ${status.tone === "error" ? "text-red-700" : status.tone === "hold" ? "text-amber-800" : status.tone === "ok" ? "text-slate-900" : "text-slate-500"}`}
             data-slot-picker-typed-status data-typed-tone={status.tone}>

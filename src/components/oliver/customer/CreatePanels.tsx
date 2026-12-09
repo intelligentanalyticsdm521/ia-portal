@@ -22,6 +22,8 @@ import { useOliverLocations } from "../../../hooks/useOliverLocations";
 // (`useOliverLocations` above is the branch; they are different things and
 // oliver's schema keeps them apart for exactly this reason.)
 import { CustomerLocationPicker } from "../../customers/CustomerLocationPicker";
+import { useSparkApi } from "../../../hooks/useSparkApi";
+import { mainLocationId, formatLocationAddress, type CustomerLocation } from "../../../lib/customerModel";
 import { apiErrorMessage } from "../../../lib/apiErrorMessage";
 import { brandColor } from "../../../config/brand";
 // The ONE scheduling picker (7 Dec 2026): New job's time is picked the way the
@@ -101,6 +103,52 @@ function WhereFor({
   );
 }
 
+/**
+ * WHERE a new JOB is, as one line (Codex money-loop r8, 9 Dec 2026: an extra location pane). The customer's main location is
+ * already chosen (one location, or the flagged default, else the first); with several the others are chips, one tap to switch.
+ * A customer with no location yet falls back to the full pane, where the address is typed in.
+ */
+function JobWhere({ subject, customerName, value, onChange }: { subject: PanelSubject; customerName?: string; value: string[]; onChange: (ids: string[]) => void }) {
+  const { get, ready } = useSparkApi();
+  const [locs, setLocs] = useState<CustomerLocation[] | null>(null);
+  useEffect(() => {
+    if (!ready) return;
+    let live = true;
+    get<{ data: CustomerLocation[] }>(`/api/v1/customers/${subject.kind}/${subject.id}/locations`)
+      .then((r) => { if (live) setLocs((r.data || []).filter((l) => !l.is_archived)); })
+      .catch(() => { if (live) setLocs([]); });
+    return () => { live = false; };
+  }, [get, ready, subject.kind, subject.id]);
+  useEffect(() => {
+    if (!locs?.length || value.length) return;
+    const main = mainLocationId(locs);
+    if (main) onChange([main]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [locs]);
+  if (locs === null) return <div className="card" data-testid="where-for" style={{ fontSize: 12, color: "#5A7A8A" }}>Loading the customer's location…</div>;
+  if (locs.length === 0) return <WhereFor subject={subject} customerName={customerName} value={value} onChange={onChange} />;
+  const chosen = locs.find((l) => l.location_id === value[0]) || locs[0];
+  return (
+    <div className="card" data-testid="where-for" data-job-where style={{ padding: "8px 12px" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", fontSize: 12 }}>
+        <span style={{ ...labelS, margin: 0 }}>Where</span>
+        {locs.length === 1 ? (
+          <span data-job-where-one><strong>{chosen.name}</strong> <span style={{ color: "#5A7A8A" }}>{formatLocationAddress(chosen)}</span></span>
+        ) : locs.map((l) => {
+          const on = l.location_id === chosen.location_id;
+          return (
+            <button key={l.location_id} type="button" data-job-where-chip={on ? "on" : "off"} aria-pressed={on} onClick={() => onChange([l.location_id])}
+              title={formatLocationAddress(l)}
+              style={{ border: `1px solid ${on ? "#1A7DB5" : "#CBD5E1"}`, background: on ? "#1A7DB5" : "#fff", color: on ? "#fff" : "#0B1C24", borderRadius: 999, padding: "5px 12px", fontSize: 12, fontWeight: 600, cursor: "pointer", minHeight: 32 }}>
+              {formatLocationAddress(l) || l.name}{l.location_id === mainLocationId(locs) ? " (main)" : ""}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 const inputS: React.CSSProperties = {
   width: "100%", padding: "7px 10px", fontSize: 12,
   border: "1px solid rgba(45,156,219,0.28)", borderRadius: 6, background: "#fff",
@@ -150,7 +198,7 @@ export function JobCreatePanel({
   /** Optional prefill from external launcher (e.g. Day View click-to-schedule).
    *  Both fields are local-time `YYYY-MM-DDTHH:MM` strings ready to drop into
    *  the datetime-local input. */
-  prefillJob?: { scheduled_start?: string; scheduled_end?: string };
+  prefillJob?: { scheduled_start?: string; scheduled_end?: string; service_address_id?: string | null };
 }) {
   const [recurring, setRecurring] = useState(false);
   const [title, setTitle] = useState("");
@@ -166,7 +214,7 @@ export function JobCreatePanel({
   const locationBody = loc.multi && locationId ? { location_id: locationId } : {};
   // The customer's SITE. One per job (spec section 7 point 4: "a job = one
   // location"), and the server resolves the bill-to from it exactly once.
-  const [serviceLocationIds, setServiceLocationIds] = useState<string[]>([]);
+  const [serviceLocationIds, setServiceLocationIds] = useState<string[]>(prefillJob?.service_address_id ? [prefillJob.service_address_id] : []);
   const serviceLocationBody = serviceLocationIds[0] ? { service_address_id: serviceLocationIds[0] } : {};
   const [scheduledStart, setScheduledStart] = useState(prefillJob?.scheduled_start || "");
   const [scheduledEnd, setScheduledEnd] = useState(prefillJob?.scheduled_end || "");
@@ -418,7 +466,7 @@ export function JobCreatePanel({
       {topSlot}
       {backLink(onCancel, "jobs")}
       <ErrBox msg={err} />
-      <WhereFor subject={subject} customerName={customerName} value={serviceLocationIds} onChange={setServiceLocationIds} />
+      <JobWhere subject={subject} customerName={customerName} value={serviceLocationIds} onChange={setServiceLocationIds} />
 
       <div className="card">
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
