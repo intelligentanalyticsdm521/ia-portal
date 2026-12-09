@@ -144,7 +144,8 @@ test("the first draft, the notes box and the questions are three tabs (the draft
   const box = readFileSync(new URL("../src/components/argus/knowledge/ContentPlanChatCard.tsx", import.meta.url), "utf8");
   assert.match(box, /useState<"draft" \| "notes" \| "questions">\(folded \? "questions" : "draft"\)/);
   assert.match(box, /<section aria-label=\{OWNER_WORDS\.draftHead\} hidden=\{tab !== "draft"\} data-plan-first-draft>/);
-  assert.match(box, /<label className="block" hidden=\{tab !== "notes"\} data-plan-notes>/);
+  // A display class would show a hidden tab: the class follows the tab too (clicked on review: the notes box showed under Questions).
+  assert.match(box, /<label className=\{tab === "notes" \? "block" : "hidden"\} hidden=\{tab !== "notes"\} data-plan-notes>/);
   assert.match(box, /<div hidden=\{tab !== "questions"\} data-plan-question-list>/);
   assert.match(box, /`3\. \$\{OWNER_WORDS\.questionsHead\} \(\$\{filled\} of \$\{qs\.length\}\)`/);
 });
