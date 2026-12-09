@@ -18,7 +18,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Loader2, X } from "lucide-react";
 import { apiErrorMessage } from "../../lib/apiErrorMessage";
 import { openAskArgus } from "../../lib/askArgusOpen";
-import { NETWORK_NAMES, bandWords, composerDraftOf, editSavedWords, editedTexts, firstLine, historyWords, rewriteAsk, rewriteUsageWords, type DraftDetail, type Fix, type Mark } from "../../lib/handoffBatches";
+import { NETWORK_NAMES, bandWords, composerDraftOf, whyWords, editSavedWords, editedTexts, firstLine, historyWords, rewriteAsk, rewriteUsageWords, type DraftDetail, type Fix, type Mark } from "../../lib/handoffBatches";
 import { SocialComposerModal } from "./SocialComposerModal";
 import { useMockupBrand } from "../../hooks/useMockupBrand";
 import type { DraftView } from "../../lib/draftPreview";
@@ -93,7 +93,8 @@ export function HandoffDraftPanel({ itemId, onClose, onChanged }: { itemId: stri
   const doneHere = d.fixesDone;
   const offered = new Set([...fixes.map((f) => f.key), ...doneHere]);
   const shown: Fix[] = [...fixes, ...doneHere.filter((k) => !fixes.some((f) => f.key === k)).map((k) => ({ key: k, heading: k === "avoid" ? "Take out Avoid List words" : k === "hashtags" ? "Hashtags" : k === "emoji" ? "Emoji" : k === "link" ? "Add your link" : k === "shorten" ? "Shorten for a network" : "Dashes to commas", before: "", after: "done", why: k }))];
-  const reasons = d.reasons.filter((r) => !r.network || r.network === net || Object.keys(d.texts).length === 1);
+  // One verdict, said once: the band for the whole draft (its worst network), and every network's reasons behind it.
+  const why = whyWords(d.band, d.reasons, { nets: Object.keys(d.texts).length });
   const waiting = d.state === "waiting";
   return (
     <Shell onClose={onClose} head={
@@ -128,11 +129,11 @@ export function HandoffDraftPanel({ itemId, onClose, onChanged }: { itemId: stri
             <span className="text-slate-500">· IDA brand check</span>
           </div>
           <div className="rounded-md bg-slate-50 p-2.5 text-[12.5px] text-slate-800" data-panel-why>
-            <b>Why?</b> {reasons.length ? reasons.map((r) => r.words).join(" · ") : "Sounds like your approved posts; nothing left to fix."}
+            <b>Why?</b> <span data-panel-why-lead>{why.lead}</span>{why.small && <span className="block text-[11.5px] text-slate-600" data-panel-why-small>{why.small}</span>}
             <p className="mt-1 text-[11px] text-slate-500">Scored by IDA's own brand check, from your Brand kit, your approved posts and your marks.</p>
           </div>
           <div className="flex flex-wrap items-center gap-2 text-[11px]">
-            <span className="text-slate-600">Is this on brand?</span>
+            <span className="text-slate-600">Your mark (IDA learns from it):</span>
             <span className="inline-flex overflow-hidden rounded-md border border-slate-300">
               <button type="button" disabled={busy} aria-pressed={d.mark === "on"} onClick={() => void mark(d.mark === "on" ? null : "on")} className={`px-2 py-0.5 font-semibold ${d.mark === "on" ? "bg-emerald-600 text-white" : "bg-white text-slate-700"}`} data-panel-mark-on>On brand</button>
               <button type="button" disabled={busy} aria-pressed={d.mark === "off"} onClick={() => void mark(d.mark === "off" ? null : "off")} className={`border-l border-slate-300 px-2 py-0.5 font-semibold ${d.mark === "off" ? "bg-rose-600 text-white" : "bg-white text-slate-700"}`} data-panel-mark-off>Off brand</button>

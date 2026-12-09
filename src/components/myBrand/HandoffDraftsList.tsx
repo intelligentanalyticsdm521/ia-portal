@@ -17,7 +17,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { Loader2 } from "lucide-react";
 import { apiErrorMessage } from "../../lib/apiErrorMessage";
 import {
-  FIT_FILTERS, MARK_REASONS, NETWORK_NAMES, brandChip, cardWhen, fixesWords, fromFilters, initialSelection, learnedLine, selectionWords, seriesOf, visibleRows,
+  FIT_FILTERS, MARK_REASONS, NETWORK_NAMES, brandChip, cardWhen, whyWords, fixesWords, fromFilters, initialSelection, learnedLine, selectionWords, seriesOf, visibleRows,
   type Batch, type DraftRow, type FitFilter, type FromFilter, type Mark,
 } from "../../lib/handoffBatches";
 import { useHandoffDrafts } from "../../hooks/useHandoffDrafts";
@@ -61,7 +61,7 @@ function Row({ row, selected, busy, onSelect, onMark, onOpen }: {
         </div>
         {why && (
           <div className="mt-2 rounded-md bg-slate-50 p-2 text-[12px] text-slate-800" data-handoff-why>
-            <p><b>{brandChip(null, row.band).split(" · ")[0]}</b> because: {row.reasons.length ? row.reasons.join(" · ") : "nothing stands out from your usual posts."}</p>
+            {(() => { const w = whyWords(row.band, row.reasonDetail ?? row.reasons.map((words) => ({ words })), { nets: row.networks.length }); return (<><p><b>{brandChip(null, row.band).split(" · ")[0]}</b> because: <span data-handoff-why-lead>{w.lead}</span></p>{w.small && <p className="text-[11px] text-slate-600" data-handoff-why-small>{w.small}</p>}</>); })()}
             {row.mark === "off" && (
               <div className="mt-1.5">
                 <p className="text-[11px] text-slate-600">Why is it off brand? (optional)</p>
