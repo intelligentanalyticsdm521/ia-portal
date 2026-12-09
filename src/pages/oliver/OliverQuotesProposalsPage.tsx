@@ -15,7 +15,7 @@ import { CreateProposalDrawer, ProposalDetailDrawer, type Proposal } from "./Oli
 import { useQuickAddParam } from "../../hooks/useQuickAddParam";
 import { quoteNumberOf, loadAllQuotes } from "../../lib/quoteNumber";
 import { amountWords } from "../../lib/proposalFlow/amountWords";
-import { shownStatus, statusGroupOf, QUOTE_STATUS_PILLS, noneWaitingLine } from "../../lib/oliver/quoteValidity";
+import { shownStatus, statusGroupOf, isSentUnanswered, QUOTE_STATUS_PILLS, noneWaitingLine } from "../../lib/oliver/quoteValidity";
 import { ProposalFlow } from "../../components/proposalFlow/ProposalFlow";
 // D-04 / D-14 row buttons and the confirm, shared with the OLIVER customer
 // window's Proposals tab (D-CUSTOMER-WINDOW-ROWS-DONT-OPEN, 18 Nov 2026).
@@ -212,7 +212,8 @@ export function OliverQuotesProposalsPage() {
     const visibleQuotes = qs.filter((q) => !childQuoteIds.has(q.id));
     let all = [...visibleQuotes, ...ps].sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""));
     if (kindFilter !== "all") all = all.filter((r) => r.kind === kindFilter);
-    if (statusFilter) all = all.filter((r) => statusGroupOf(r.status, r.validUntil) === statusFilter);
+    if (statusFilter === "sent") all = all.filter((r) => isSentUnanswered(r.status, r.validUntil));
+    else if (statusFilter) all = all.filter((r) => statusGroupOf(r.status, r.validUntil) === statusFilter);
     if (search.trim()) {
       const q = search.toLowerCase();
       all = all.filter((r) =>
@@ -266,6 +267,7 @@ export function OliverQuotesProposalsPage() {
       ...(kindFilter === "quote" ? [] : proposals.map((p) => statusGroupOf(p.status, null))),
     ];
     for (const g of pool) counts[g] = (counts[g] || 0) + 1;
+    counts.sent = (counts.waiting || 0) + (counts.expired || 0);
     return QUOTE_STATUS_PILLS.map((p) => ({ ...p, count: counts[p.key] || 0 }));
   }, [quotes, proposals, kindFilter]);
 
@@ -490,21 +492,21 @@ export function OliverQuotesProposalsPage() {
 
       {/* Founder sketch: the two big create cards, below the stats, above the list. */}
       <div style={{ display: "flex", flexWrap: "wrap", gap: 16, margin: "14px 0", justifyContent: "center" }}>
-        <button style={card} data-tour="oliver-quote-create" onClick={() => setCreateOpen("quote")}>
+        <button className="phone-create-card" style={card} data-tour="oliver-quote-create" onClick={() => setCreateOpen("quote")}>
           <span style={{ ...iconWrap, background: "#E8F3F8", color: "#1A7DB5" }}><FileText size={18} /></span>
           <span>
             <span style={{ display: "block", fontSize: 14, fontWeight: 700, color: "#0B1C24" }}>Create a quote</span>
-            <span style={{ display: "block", fontSize: 11.5, color: "#5A7A8A", marginTop: 3, lineHeight: 1.45 }}>
+            <span className="phone-hide" style={{ display: "block", fontSize: 11.5, color: "#5A7A8A", marginTop: 3, lineHeight: 1.45 }}>
               A price for a known job: line items and totals the customer can
               accept. Accepted quotes flow straight to a job and an invoice.
             </span>
           </span>
         </button>
-        <button style={card} data-tour="oliver-proposal-create" onClick={openProposalBuilder}>
+        <button className="phone-create-card" style={card} data-tour="oliver-proposal-create" onClick={openProposalBuilder}>
           <span style={{ ...iconWrap, background: "#F1EDFB", color: "#7C3AED" }}><ScrollText size={18} /></span>
           <span>
             <span style={{ display: "block", fontSize: 14, fontWeight: 700, color: "#0B1C24" }}>Create a proposal</span>
-            <span style={{ display: "block", fontSize: 11.5, color: "#5A7A8A", marginTop: 3, lineHeight: 1.45 }}>
+            <span className="phone-hide" style={{ display: "block", fontSize: 11.5, color: "#5A7A8A", marginTop: 3, lineHeight: 1.45 }}>
               A pitch document: written sections, services pulled from your
               catalog with their descriptions, tracked send and
               click-to-accept. Use it when you're selling the work, not just

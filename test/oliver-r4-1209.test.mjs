@@ -53,7 +53,7 @@ test("2. status filters: Waiting for answer / Expired / Accepted / Declined, exp
   assert.equal(statusGroupOf("expired", null, now), "expired");
   assert.equal(statusGroupOf("rejected", null, now), "declined");
   assert.equal(statusGroupOf("invoiced", null, now), "accepted");
-  assert.deepEqual(QUOTE_STATUS_PILLS.map((p) => p.label), ["Drafts", "Waiting for answer", "Expired", "Accepted", "Declined"]);
+  assert.deepEqual(QUOTE_STATUS_PILLS.map((p) => p.label), ["Drafts", "Sent", "Waiting for answer", "Expired", "Accepted", "Declined"]);
   assert.equal(noneWaitingLine(21), "None waiting. 21 expired. Extend one to send it again.");
   assert.equal(noneWaitingLine(0), "None waiting.");
   const p = src("src/pages/oliver/OliverQuotesProposalsPage.tsx");

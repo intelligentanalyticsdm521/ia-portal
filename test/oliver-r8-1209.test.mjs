@@ -19,7 +19,7 @@ test("2. New job's week is a one-row strip of 7 days (day, open count), one tap 
   assert.match(p, /data-slot-picker-week-strip/);
   assert.match(p, /grid-cols-7/);
   assert.match(p, /data-slot-picker-strip-day=\{ymd\(d\)\}/);
-  assert.match(p, /\{!compact && <SchedulingCalendar/);
+  assert.match(p, /\{!strip && <SchedulingCalendar/);
   assert.match(p, /function pickStripDay\(d: Date\)/);
   assert.match(p, /onClick=\{\(\) => pickStripDay\(d\)\}/);
   assert.match(p, /cal\.step\(-1\);? \}\}[\s\S]{0,200}Previous week/);

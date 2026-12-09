@@ -514,6 +514,8 @@ export function CustomerModal({
     ? [
         customerRecordType(detail.customer_kind, detail.person_company, viewAs),
         detail.customer_kind === "person" && detail.person_company && customerRecordType(detail.customer_kind, detail.person_company, viewAs) === "Business" ? `Contact at ${detail.person_company}` : null,
+        // Codex phone r8: a person opened as their own Homeowner record still says which business they work at.
+        detail.customer_kind === "person" && detail.person_company && customerRecordType(detail.customer_kind, detail.person_company, viewAs) === "Homeowner" ? `Works at ${detail.person_company}` : null,
         detail.email,
         detail.phone,
         locations.length ? `${locations.length} ${locations.length === 1 ? "location" : "locations"}` : null,

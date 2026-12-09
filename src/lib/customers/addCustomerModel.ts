@@ -527,7 +527,7 @@ export function savedNextSteps(door: AddDoor, answer: Pick<SavedAnswer, "legacy_
  * list for it. A person opens their contact (SPARK) or customer (OLIVER, when the writer made a customer); a business
  * opens its company. null when the writer returned no id to go to. PURE.
  */
-export function savedOpenLink(door: AddDoor, answer: Pick<SavedAnswer, "kind" | "account_id" | "contact_id" | "legacy_oliver_uuid" | "promoted">, name: string): { label: string; to: string } | null {
+export function savedOpenLink(door: AddDoor, answer: Pick<SavedAnswer, "kind" | "account_id" | "contact_id" | "legacy_oliver_uuid" | "promoted" | "as_homeowner">, name: string): { label: string; to: string } | null {
   const label = `Open ${String(name || "").trim() || "this record"}`;
   const uuid = String(answer.legacy_oliver_uuid || "").trim();
   if (answer.kind === "company") {
@@ -535,7 +535,7 @@ export function savedOpenLink(door: AddDoor, answer: Pick<SavedAnswer, "kind" | 
     if (!(id > 0)) return null;
     return { label, to: door.product === "oliver" ? `/app/services/oliver_contacts?customer=company:${id}` : `/app/services/spark_accounts?company=${id}` };
   }
-  if (door.product === "oliver" && /^[0-9a-f-]{36}$/i.test(uuid)) return { label, to: `/app/services/oliver_contacts?focus=${uuid}` };
+  if (door.product === "oliver" && /^[0-9a-f-]{36}$/i.test(uuid)) return { label, to: `/app/services/oliver_contacts?focus=${uuid}${answer.as_homeowner ? "&as=homeowner" : ""}` };
   const id = Number(answer.contact_id);
   return id > 0 ? { label, to: `/app/services/spark_contacts?contactId=${id}` } : null;
 }
