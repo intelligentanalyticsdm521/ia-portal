@@ -74,6 +74,17 @@ export function noCampaignsTitle(tab: "email" | "sms"): string {
   return tab === "email" ? "No email campaigns yet" : "No SMS campaigns yet";
 }
 
+/** The summary over the Sent list (Codex r5, 9 Dec 2026): the newest send, its numbers together. null when nothing was sent. PURE. */
+export function latestSendSummary<T extends { id?: number; name: string; nums: RowNumbers }>(rows: T[]): { id: number | null; text: string } | null {
+  const at = (r: T) => (r.nums.lastSentAt ? Date.parse(r.nums.lastSentAt) || 0 : 0);
+  const sent = rows.filter((r) => at(r) > 0);
+  if (!sent.length) return null;
+  const r = [...sent].sort((a, b) => at(b) - at(a))[0];
+  const date = new Date(at(r)).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  const n = r.nums;
+  return { id: r.id ?? null, text: `Newest send: ${r.name}, ${date}. ${n.sent.toLocaleString()} sent, ${n.opened.toLocaleString()} opened, ${n.clicked.toLocaleString()} clicked.` };
+}
+
 /** The pill Campaigns opens on: Sent when anything has been sent (newest first, no filter click), else All. */
 export function openingStatus(counts: Record<CampaignStatusFilter, number>): CampaignStatusFilter {
   return counts.sent > 0 ? "sent" : "all";

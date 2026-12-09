@@ -190,13 +190,18 @@ export function SparkCallListPage() {
         <>
         {/* D-PHONE390-CALLLIST (29 Nov 2026): ten drop-downs filled the first screen before the first person. On a
             phone they fold behind one Filters button (with the count of filters set); a computer shows them as before. */}
-        {isPhone && (
+        {/* Folded behind one Filters button on every screen (Codex r5, 9 Dec 2026): ten drop-downs pushed the first calls
+            below the fold at 800 px. The order line stays in view; the count of filters set is on the button. */}
+        <div className="flex flex-wrap items-center gap-3">
           <button type="button" onClick={() => setFiltersOpen((v) => !v)} aria-expanded={filtersOpen} aria-controls="call-filters-panel"
-            className="spark-btn spark-btn-secondary min-h-[44px]" data-call-filters-button>
+            className={`spark-btn spark-btn-secondary ${isPhone ? "min-h-[44px]" : ""}`} data-call-filters-button>
             {filtersButtonWords(filtersSet)} {filtersOpen ? "▴" : "▾"}
           </button>
-        )}
-        <div id="call-filters-panel" className={`flex flex-wrap items-end gap-3 ${isPhone ? "mt-2" : ""} ${isPhone && !filtersOpen ? "hidden" : ""}`} data-call-filters>
+          <p className="text-xs text-slate-600" data-call-order>
+            {sort === "today" ? CALL_TODAY_ORDER_WORDS : `Sorted by: ${CALL_SORTS.find((x) => x.key === sort)?.label.toLowerCase() || sort}.`}
+          </p>
+        </div>
+        <div id="call-filters-panel" className={`flex flex-wrap items-end gap-3 mt-2 ${!filtersOpen ? "hidden" : ""}`} data-call-filters>
           <FilterSelect label="Workflow" testId="workflow" value={filters.workflow} all={facets.totals.workflow} options={facets.workflow} onChange={(v) => setFilters({ workflow: v })} />
           <FilterSelect label="Source or saved search" testId="source" value={filters.source} all={facets.totals.source} options={facets.source} onChange={(v) => setFilters({ source: v })} />
           <FilterSelect label="Score" testId="band" value={filters.band} all={facets.totals.band} options={facets.band} onChange={(v) => setFilters({ band: v as CallFilters["band"] })} />
@@ -227,9 +232,6 @@ export function SparkCallListPage() {
               {CALL_SORTS.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
             </select>
           </label>
-          <p className="basis-full text-xs text-slate-600" data-call-order>
-            {sort === "today" ? CALL_TODAY_ORDER_WORDS : `Sorted by: ${CALL_SORTS.find((x) => x.key === sort)?.label.toLowerCase() || sort}.`}
-          </p>
           {filtersSet > 0 && (
             <button type="button" className="spark-btn spark-btn-sm spark-btn-secondary" onClick={() => setFilters({ ...NO_FILTERS })} data-call-clear>
               Clear filters
@@ -302,9 +304,9 @@ export function SparkCallListPage() {
             })}
           </ul>
         ) : (
-        <div className="overflow-x-auto rounded border border-slate-200 bg-white">
+        <div className="max-h-[calc(100vh-17rem)] overflow-auto rounded border border-slate-200 bg-white" data-call-scroll>
           <table className="w-full text-left text-sm" data-call-list data-call-compact>
-            <thead className="border-b border-slate-200 bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500">
+            <thead className="sticky top-0 z-10 border-b border-slate-200 bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500">
               <tr>
                 <th className="px-3 py-2">Who and why now</th>
                 <th className="px-3 py-2">Phone and email</th>

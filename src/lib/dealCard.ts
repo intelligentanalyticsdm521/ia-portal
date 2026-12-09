@@ -89,7 +89,7 @@ export function dealNextStep(deal: { proposal_id?: string | null }, quoteState?:
   switch (quoteState) {
     case "sent": return { action: "follow_up", label: "Follow up", why: "The proposal is sent and not opened yet." };
     case "opened":
-    case "viewed_again": return { action: "call", label: "Call", why: "They opened the proposal: a call now is the best time." };
+    case "viewed_again": return { action: "call", label: "Log a call", why: "They opened the proposal: a call now is the best time." };
     case "gone_quiet": return { action: "follow_up", label: "Follow up", why: "The proposal has gone quiet." };
     case "accepted": return { action: "won", label: "Mark won", why: "They signed the proposal." };
     case "declined": return { action: "lost", label: "Mark lost", why: "They said no to the proposal." };
@@ -111,7 +111,7 @@ export function dealActionLabel(key: DealActionKey, deal: { proposal_id?: string
     case "summarize": return "Summarize this deal";
     case "draft_email": return "Draft my next email";
     case "proposal": return deal.proposal_id ? "Open the proposal" : "Make a proposal";
-    case "call": return "Call";
+    case "call": return "Log a call";
     case "follow_up": return "Follow up";
     case "measure": return measureWords;
     case "booking_link": return "Booking link";

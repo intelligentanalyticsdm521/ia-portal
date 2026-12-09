@@ -116,6 +116,15 @@ export function dealMadeWords(title: string, stageName: string): string {
   return `Made the deal "${title || "New deal"}"${stageName ? ` in ${stageName}` : ""}. It is highlighted on the board.`;
 }
 
+/** The open deals a person already has, in words for the picker row: "1 open deal: Spring cleanup $1,200" (Codex r5). "" when none. PURE. */
+export function openDealsWords(deals: SalesDeal[], person: { kind: "lead" | "contact"; id: number }): string {
+  const mine = deals.filter((d) => d.status === "open"
+    && (person.kind === "contact" ? String(d.contact_id ?? "") === String(person.id) : String(d.lead_id ?? "") === String(person.id)));
+  if (!mine.length) return "";
+  const one = (d: SalesDeal) => `${d.title} ${money(d.value)}`;
+  return mine.length === 1 ? `1 open deal: ${one(mine[0])}` : `${mine.length} open deals: ${one(mine[0])} and ${mine.length - 1} more`;
+}
+
 /** A deal for someone still in the Lead Inbox: the board's "New leads" view (Codex r4, 9 Dec 2026). */
 export const isNewLeadDeal = (d: Pick<SalesDeal, "person_kind">): boolean => d.person_kind === "lead_inbox";
 

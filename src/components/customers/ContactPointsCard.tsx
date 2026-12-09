@@ -12,6 +12,7 @@ import { useSparkApi } from "../../hooks/useSparkApi";
 import { apiErrorMessage } from "../../lib/apiErrorMessage";
 import { brandColor } from "../../config/brand";
 import { ContactPointRows } from "./ContactPointRows";
+import { displayPhone } from "../../lib/formatPhone";
 import {
   printedRows, editFrom, putBody, editProblem, CARD_LABELS,
   type CardEdit, type CardKind, type SavedPoint,
@@ -112,7 +113,7 @@ export function ContactPointsCard({ customerKind, customerId, accent = brandColo
           {rows.map((r, i) => (
             <div key={`${r.kind}-${i}`} className="grid items-center gap-2 text-[12.5px]" style={{ gridTemplateColumns: "118px minmax(0,1fr) auto" }}>
               <span className="text-slate-500">{r.label}</span>
-              <span className="truncate text-slate-800">{r.value}</span>
+              <span className="truncate text-slate-800">{r.kind === "phone" ? displayPhone(r.value) : r.value}</span>
               {r.main ? <span className="whitespace-nowrap text-[11px] font-bold text-emerald-700">Main</span> : <span />}
             </div>
           ))}

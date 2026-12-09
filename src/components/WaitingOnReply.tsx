@@ -7,7 +7,7 @@ import { useOliverApi } from "../hooks/useOliverApi";
 import { useSparkApi } from "../hooks/useSparkApi";
 import { useEnabledServices } from "../hooks/useEnabledServices";
 import {
-  WAITING_CONVERSATIONS_PATH, WAITING_INQUIRIES_PATH, WAITING_ROUTE, WAITING_TITLE, conversationRows, inquiryRows, type InquiryLead, mergeWaiting, requestRows, waitingWords, type WaitingRow,
+  WAITING_CONVERSATIONS_PATH, WAITING_INQUIRIES_PATH, WAITING_ROUTE, WAITING_TITLE, conversationRows, inquiryRows, newestWaitingLead, type InquiryLead, mergeWaiting, requestRows, waitingWords, type WaitingRow,
 } from "../lib/waitingOnReply";
 
 interface Waiting { rows: WaitingRow[]; loaded: boolean }
@@ -54,6 +54,7 @@ export function WaitingOnReplyNeedsYou() {
   const { rows } = useWaitingOnReply();
   if (!rows.length) return null;
   const { title, words } = waitingWords(rows);
+  const newest = newestWaitingLead(rows);
   return (
     <section className="iadm-card" aria-label="Needs you" data-tour="home-needs-you-waiting-reply" data-testid="needs-you-waiting-reply">
       <div className="iadm-card-body flex flex-wrap items-center justify-between gap-3">
@@ -62,7 +63,12 @@ export function WaitingOnReplyNeedsYou() {
           <p className="mt-1 text-sm font-semibold text-slate-900">{title}</p>
           <p className="text-xs text-slate-600" data-needs-you-words>{words}</p>
         </div>
-        <Link to={WAITING_ROUTE} className="inline-flex items-center rounded-md bg-oliver-teal px-3 py-2 text-xs font-semibold text-white" data-tour="home-needs-you-waiting-reply-open">See who</Link>
+        <div className="flex flex-wrap items-center gap-2">
+          {newest && (
+            <Link to={newest.to} className="inline-flex items-center rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800" title={`Open ${newest.who}, the newest lead waiting for your reply`} data-testid="home-newest-lead-waiting">Newest lead waiting</Link>
+          )}
+          <Link to={WAITING_ROUTE} className="inline-flex items-center rounded-md bg-oliver-teal px-3 py-2 text-xs font-semibold text-white" data-tour="home-needs-you-waiting-reply-open">See who</Link>
+        </div>
       </div>
     </section>
   );

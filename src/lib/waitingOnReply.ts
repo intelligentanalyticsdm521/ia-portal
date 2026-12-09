@@ -48,6 +48,15 @@ export function conversationRows(rows: ConversationInboxRow[] | null | undefined
   }));
 }
 
+/** Home's "Newest lead waiting" link (Codex r5, 9 Dec 2026): the newest waiting row that is a Lead Inbox lead, and where it opens. PURE. */
+export function newestWaitingLead(rows: WaitingRow[]): { leadId: number; who: string; to: string } | null {
+  const at = (r: WaitingRow) => (r.when ? new Date(r.when).getTime() || 0 : 0);
+  const withLead = rows.filter((r) => r.leadId && r.leadId > 0);
+  if (!withLead.length) return null;
+  const r = [...withLead].sort((a, b) => at(b) - at(a))[0];
+  return { leadId: Number(r.leadId), who: r.who, to: `${WAITING_LEAD_INBOX_ROUTE}?lead=${r.leadId}` };
+}
+
 /** A website inquiry (source website_form) the business has not answered yet: LUMEN's ?awaiting_reply=1 rows. */
 export interface InquiryLead { id: number; first_name?: string | null; last_name?: string | null; business_name?: string | null; email?: string | null; intake_message?: string | null; created_at?: string | null }
 

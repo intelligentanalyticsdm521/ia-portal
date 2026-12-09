@@ -41,7 +41,7 @@ import { TOUR_TARGET_EVENT, currentTourTarget, type TourTargetDetail } from "../
 import {
   LEAD_INBOX_WORDS, LEAD_SETTINGS_TABS, PAGE_TABS, filtersButtonWords, headerFromLeadSort, hiddenFilterCount,
   coldLeadsLine, isSettingsTab, leadSortFromHeader, primaryPills, settingsTabForSelector, summaryParts, summaryTone, wantsFiltersPanel,
-  WEBSITE_INQUIRY_PILL, websiteInquiryCounts, WAITING_PILL, WAITING_NONE_WORDS,
+  WEBSITE_INQUIRY_PILL, websiteInquiryCounts, WAITING_PILL, WAITING_NONE_WORDS, foundWords,
 } from "../../lib/leadInboxView";
 import { WAITING_CONVERSATIONS_PATH, WAITING_INQUIRIES_PATH, waitingLeadIds } from "../../lib/waitingOnReply";
 import {
@@ -1344,7 +1344,7 @@ function LeadInboxTab() {
         </span>
       ),
     },
-    { key: "found", header: "Found", sortable: true, render: (l) => <span className="whitespace-nowrap text-[10px] text-slate-500">{new Date(l.created_at).toLocaleDateString()}</span> },
+    { key: "found", header: "Found", sortable: true, render: (l) => <span className="whitespace-nowrap text-[10px] text-slate-500" title={`Found ${new Date(l.created_at).toLocaleDateString()}`} data-lead-found>{foundWords(l.created_at)}</span> },
     { key: "verification", header: "Verified", sortable: true, phone: "hide", render: (l) => verifiedBadge(l) },
     {
       key: "actions", header: "Actions", align: "right", phone: "hide",

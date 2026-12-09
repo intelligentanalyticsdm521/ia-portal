@@ -73,6 +73,8 @@ export function DealOutreachDrawer({ api, target, initialTab = "call", onClose, 
   const [notes, setNotes] = useState("");
   const [nextStep, setNextStep] = useState("");
   const [callBackAt, setCallBackAt] = useState("");
+  // The call just logged: its row is ringed in the history so the owner sees it was written (Codex r5).
+  const [justLogged, setJustLogged] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
 
   // Follow up
@@ -112,7 +114,8 @@ export function DealOutreachDrawer({ api, target, initialTab = "call", onClose, 
       const words = r?.data?.deal_id ? W.logSaved : W.logSavedPerson;
       setNotice(words);
       onChanged?.(words);
-      await loadCalls();
+      const again = await get<{ data: CallsAnswer }>(`${base}/calls`).catch(() => null);
+      if (again?.data) { setCallInfo(again.data); setJustLogged(again.data.calls?.[0]?.id ?? null); }
     } catch (err) { setError(errorWords(err)); } finally { setSaving(false); }
   }
 
@@ -180,7 +183,7 @@ export function DealOutreachDrawer({ api, target, initialTab = "call", onClose, 
               <textarea className="spark-field-input" rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} data-call-notes />
             </div>
             <button onClick={() => void saveCall()} disabled={!outcome || saving} className="spark-btn spark-btn-primary" data-call-save>{W.saveCall}</button>
-            {notice && <p className="mt-2 text-xs text-emerald-800" role="status" data-outreach-notice>{notice}</p>}
+            {notice && <p className="mt-2 rounded bg-emerald-50 px-2 py-1 text-xs font-semibold text-emerald-900" role="status" data-outreach-notice>{notice}</p>}
             {error && <p className="mt-2 text-xs text-rose-700" role="alert" data-outreach-error>{error}</p>}
           </div>
 
@@ -189,7 +192,7 @@ export function DealOutreachDrawer({ api, target, initialTab = "call", onClose, 
             {!callInfo?.calls?.length ? <p className="text-xs text-slate-500">{W.noCalls}</p> : (
               <ul className="space-y-1" data-call-history>
                 {callInfo.calls.map((c) => (
-                  <li key={c.id} className="rounded border border-slate-100 px-2 py-1 text-xs text-slate-700" data-call-row={c.id}>
+                  <li key={c.id} className={`rounded border px-2 py-1 text-xs text-slate-700 ${justLogged === c.id ? "border-emerald-300 bg-emerald-50 ring-1 ring-emerald-200" : "border-slate-100"}`} data-call-row={c.id} data-call-just-logged={justLogged === c.id ? "1" : undefined} ref={justLogged === c.id ? (el) => { el?.scrollIntoView({ block: "nearest" }); } : undefined}>
                     <span className="font-medium">{callLine(c.outcome, c.next_step)}</span>
                     <span className="text-slate-400"> · {new Date(c.created_at).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}{c.rep ? ` · ${c.rep}` : ""}</span>
                     {c.notes && <div className="text-slate-500">{c.notes}</div>}

@@ -91,6 +91,19 @@ export const WAITING_PILL_LABEL = "Waiting on your reply";
 export const WAITING_PILL_HOVER = "People who wrote to you (text, website chat or voicemail), and website inquiries nobody has answered yet. The same people Home lists under Needs you.";
 export const WAITING_NONE_WORDS = "Nobody in your Lead Inbox is waiting on your reply. New messages show here.";
 
+/** "Found" in words (Codex r5, 9 Dec 2026): "today", "yesterday", "5 days ago", "3 weeks ago", "2 months ago". The date is the hover. PURE. */
+export function foundWords(iso: string | null | undefined, now: number = Date.now()): string {
+  const t = iso ? Date.parse(iso) : NaN;
+  if (!Number.isFinite(t)) return "";
+  const days = Math.floor((now - t) / 86400000);
+  if (days <= 0) return "today";
+  if (days === 1) return "yesterday";
+  if (days < 14) return `${days} days ago`;
+  if (days < 60) return `${Math.floor(days / 7)} weeks ago`;
+  const m = Math.floor(days / 30);
+  return m === 1 ? "1 month ago" : `${m} months ago`;
+}
+
 /** Who is waiting is ONE rule, shared with Home's Needs you line: lib/waitingOnReply.ts. */
 export { waitingLeadIds } from "./waitingOnReply";
 
