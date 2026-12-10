@@ -11,8 +11,12 @@ import { fileURLToPath } from "node:url";
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const PAGE = fs.readFileSync(path.join(ROOT, "src/pages/myBrand/SocialChannelsPage.tsx"), "utf8");
 
-test("Connect never builds a start address from the business id", () => {
-  assert.ok(!/start\?tenantId=/.test(PAGE), "SocialChannelsPage still opens /start?tenantId=");
+test("Connect builds a start address from the business id ONLY when platform-api has no start link (404)", () => {
+  const uses = PAGE.match(/start\?tenantId=/g) || [];
+  assert.equal(uses.length, 1, "one legacy start address, the deploy-order fallback");
+  const launch = PAGE.slice(PAGE.indexOf("function launchOAuthPopup("), PAGE.indexOf("const platformHeaders"));
+  assert.match(launch, /if \(res\.status === 404\) \{\s*popup\.location\.replace\(`\$\{platformBase\}\/social-oauth\/\$\{platform\}\/start\?tenantId=/,
+    "the legacy address is used only on a 404 from start-link");
 });
 
 test("Connect opens the window on the click, then asks the signed-in start-link", () => {

@@ -352,6 +352,15 @@ export function SocialChannelsPage() {
           method: "POST",
           headers: await platformHeaders(),
         });
+        // Deploy order (Gate E, 10 Dec 2026): a platform-api from before the start link answers 404
+        // here, and its /start still takes the business id, so Connect works whichever of the two
+        // ships first. A platform-api with the start link never answers 404 for these networks, and
+        // refuses a start without a ticket, so this opens nothing for anyone else. Remove once
+        // platform-api with POST /start-link is on production.
+        if (res.status === 404) {
+          popup.location.replace(`${platformBase}/social-oauth/${platform}/start?tenantId=${encodeURIComponent(activeTenantId || "")}`);
+          return;
+        }
         const body = await res.json().catch(() => ({}));
         const startPath = typeof body?.data?.path === "string" ? body.data.path : "";
         if (!res.ok || !startPath.startsWith("/api/v1/social-oauth/")) {
