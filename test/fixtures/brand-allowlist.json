@@ -16,7 +16,6 @@
   "src/builder/widgets/priceLine.ts": { "count": 1, "group": "c", "why": "widget category key (label via groupLabel)" },
   "src/builder/widgets/productCard.ts": { "count": 1, "group": "c", "why": "widget category key (label via groupLabel)" },
   "src/builder/widgets/totals.ts": { "count": 1, "group": "c", "why": "widget category key (label via groupLabel)" },
-  "src/components/consulting/OnboardingWizardModal.tsx": { "count": 5, "group": "d", "why": "send.ia-dm.com, the shared sender (5): not the platform sender domain field" },
   "src/design/samples/iaHome.ts": { "count": 8, "group": "b", "why": "IA's own website, rebuilt as a design sample" },
   "src/design/schema.ts": { "count": 1, "group": "c", "why": "JSON schema $id URL" },
   "src/lib/devBusinesses.ts": { "count": 1, "group": "b", "why": "dev fixture named after IA's own business" },

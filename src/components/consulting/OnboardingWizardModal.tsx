@@ -57,6 +57,9 @@ import { fetchArionSeoAddons, fetchHostingerExistingDomains, type ArionSeoAddonE
 import { SparkBodyEditor } from "../spark/SparkBodyEditor";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import { BRAND, IA_CONSULTING_BOOKING_URL } from "../../config/brand";
+
+/** The platform's shared sending subdomain, from the platform brand (never a literal domain). */
+const SHARED_SENDER_DOMAIN = `send.${BRAND.senderDomain}`;
 import { useAgencyName, fillAgency } from "../../lib/agencyName";
 
 const ARION_API_BASE_URL = (import.meta.env.VITE_ARION_API_BASE_URL as string)
@@ -3004,7 +3007,7 @@ function SparkWelcomeEmailSection({ v, setV, profile, owner, spark }: {
     const defaultSender = spark.senders.find((s) => s.is_default) || spark.senders[0];
     const defaultSig = spark.signatures.find((s) => s.is_default) || spark.signatures[0];
     const domain = spark.sender_mode === "ia_default"
-      ? "send.ia-dm.com"
+      ? SHARED_SENDER_DOMAIN
       : (spark.white_label_email.split("@")[1] || spark.sender_domain || "");
 
     const senderName = v.sender_name
@@ -3195,8 +3198,8 @@ function SparkSection({ v, setV, profile, owner, sparkTier }: {
     if (v.sender_mode === "white_label" && v.white_label_email.includes("@")) {
       const dom = v.white_label_email.split("@")[1] || "";
       if (dom && dom !== v.sender_domain) setV({ ...v, sender_domain: dom });
-    } else if (v.sender_mode === "ia_default" && v.sender_domain !== "send.ia-dm.com") {
-      setV({ ...v, sender_domain: "send.ia-dm.com" });
+    } else if (v.sender_mode === "ia_default" && v.sender_domain !== SHARED_SENDER_DOMAIN) {
+      setV({ ...v, sender_domain: SHARED_SENDER_DOMAIN });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [v.sender_mode, v.white_label_email]);
@@ -3258,7 +3261,7 @@ function SparkSection({ v, setV, profile, owner, sparkTier }: {
         {sectionHeader(1, "Sender mode", "Where do SPARK emails come from?")}
         <div className="grid grid-cols-2 gap-2">
           {([
-            { id: "ia_default", label: `Use ${BRAND.platformShortName}'s shared domain`, desc: "From: anything@send.ia-dm.com. Zero DNS setup. Fine for low-volume sends." },
+            { id: "ia_default", label: `Use ${BRAND.platformShortName}'s shared domain`, desc: `From: anything@${SHARED_SENDER_DOMAIN}. Zero DNS setup. Fine for low-volume sends.` },
             { id: "white_label", label: "Use my own domain (white-label)", desc: "From: hello@yourbusiness.com. Better deliverability. We help with DNS in step 2." },
           ] as const).map((opt) => (
             <button
@@ -3333,7 +3336,7 @@ function SparkSection({ v, setV, profile, owner, sparkTier }: {
                   onChange={(val) => setV({ ...v, senders: v.senders.map((row, i) => i === idx ? { ...row, local_part: val.toLowerCase().replace(/[^a-z0-9._+-]/g, "") } : row) })}
                   placeholder="welcome"
                 />
-                <div className="pb-2 text-[11px] text-slate-500 font-mono">@{v.sender_mode === "ia_default" ? "send.ia-dm.com" : (v.white_label_email.split("@")[1] || "yourbusiness.com")}</div>
+                <div className="pb-2 text-[11px] text-slate-500 font-mono">@{v.sender_mode === "ia_default" ? SHARED_SENDER_DOMAIN : (v.white_label_email.split("@")[1] || "yourbusiness.com")}</div>
                 <Field
                   label={idx === 0 ? "Display name" : ""}
                   value={s.display_name}
