@@ -115,7 +115,10 @@ export function useBusinessContact(): BusinessContact {
   const { activeTenantId } = useAppState();
   const { getToken, activeAccount } = useAccessToken();
   const tid = String(activeTenantId || "").toLowerCase();
-  const [contact, setContact] = useState<BusinessContact>(EMPTY);
+  // Kept WITH the business it was read for (code sweep 1210 S10): after an
+  // in-app business switch the previous business's phone, address and hours
+  // are never shown or saved, not even until the new read answers.
+  const [contact, setContact] = useState<{ tid: string; value: BusinessContact } | null>(null);
   useEffect(() => {
     if (!tid || !activeAccount) return;
     let alive = true;
@@ -128,10 +131,10 @@ export function useBusinessContact(): BusinessContact {
       })().catch(() => EMPTY);
       cache.set(tid, p);
     }
-    p.then((c) => { if (alive) setContact(c); });
+    p.then((c) => { if (alive) setContact({ tid, value: c }); });
     return () => { alive = false; };
   }, [tid, activeAccount, getToken]);
-  return contact;
+  return contact && contact.tid === tid ? contact.value : EMPTY;
 }
 
 const websiteCache = new Map<string, Promise<string | null>>();
@@ -167,7 +170,7 @@ export function useBusinessTagline(): string | null {
   const { activeTenantId } = useAppState();
   const { getToken, activeAccount } = useAccessToken();
   const tid = String(activeTenantId || "").toLowerCase();
-  const [tagline, setTagline] = useState<string | null>(null);
+  const [tagline, setTagline] = useState<{ tid: string; value: string | null } | null>(null);
   useEffect(() => {
     if (!tid || !activeAccount) return;
     let alive = true;
@@ -181,8 +184,8 @@ export function useBusinessTagline(): string | null {
       })().catch(() => null);
       taglineCache.set(tid, p);
     }
-    p.then((v) => { if (alive) setTagline(v); });
+    p.then((v) => { if (alive) setTagline({ tid, value: v }); });
     return () => { alive = false; };
   }, [tid, activeAccount, getToken]);
-  return tagline;
+  return tagline && tagline.tid === tid ? tagline.value : null;
 }
