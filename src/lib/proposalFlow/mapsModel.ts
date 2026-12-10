@@ -30,22 +30,11 @@ export function templateNeedsMaps(document: unknown): boolean {
   return QTY_MEASURED.test(text) || TOKEN_MEASURED.test(text);
 }
 
-/**
- * Does the saved map hold a measurement the template can use (Paved lot or Walks, square feet)? A map row can be saved with
- * no kept shape on it (Codex nov r4: Science Center read "Map saved 19 Nov" and then filled with no Walks or Paved lot).
- * An older server that does not send the two numbers = trusted as it was.
- */
-export function mapHasMeasurements(map: StartLocation["map"]): boolean {
-  if (!map?.has_map) return false;
-  if (typeof map.paved_lot !== "number" || typeof map.walks !== "number") return true;
-  return map.paved_lot > 0 || map.walks > 0;
-}
-
-/** The ticked locations with no saved map (or a saved map with nothing measured on it), in the order ticked. */
+/** The ticked locations with no saved map, in the order ticked. */
 export function locationsWithoutMap(locations: StartLocation[], ticked: string[]): StartLocation[] {
   const want = ticked.map((x) => String(x).toLowerCase());
   const byId = new Map(locations.map((l) => [String(l.location_id).toLowerCase(), l]));
-  return want.map((id) => byId.get(id)).filter((l): l is StartLocation => !!l && !mapHasMeasurements(l.map));
+  return want.map((id) => byId.get(id)).filter((l): l is StartLocation => !!l && !l.map?.has_map);
 }
 
 /**
@@ -64,7 +53,6 @@ export function locationsToReview(locations: StartLocation[], ticked: string[]):
 /** A location's Property Maps pill: a saved and reviewed map is ok; no map, or a map not reviewed yet, is a warning. */
 export function mapPill(map: StartLocation["map"]): { state: "saved" | "unreviewed" | "none"; tone: "ok" | "warn"; label: string } {
   if (!map?.has_map) return { state: "none", tone: "warn", label: map?.label || "No map yet" };
-  if (!mapHasMeasurements(map)) return { state: "none", tone: "warn", label: `${map.label || "Map saved"}, but nothing is measured on it` };
   if (map.reviewed === false) return { state: "unreviewed", tone: "warn", label: map.label || "Map saved, not reviewed yet" };
   return { state: "saved", tone: "ok", label: map.label || "Map saved" };
 }

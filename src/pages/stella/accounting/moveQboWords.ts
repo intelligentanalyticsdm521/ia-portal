@@ -134,14 +134,6 @@ export function groupFileSteps(steps: QboFileStep[]): Array<{ title: string; ste
   return [{ title: QBO_NEEDED, steps: need }, ...(opt.length ? [{ title: QBO_OPTIONAL, steps: opt }] : [])];
 }
 
-/** The one line over the file list: "7 needed · 2 if you use them", and how many needed ones are dropped once any is. */
-export function fileListSummary(steps: QboFileStep[], ticked: Set<string>): string {
-  const need = steps.filter((f) => !f.optional);
-  const opt = steps.length - need.length;
-  const got = need.filter((f) => ticked.has(f.kind)).length;
-  return `${need.length} needed${opt ? ` · ${opt} if you use ${opt === 1 ? "it" : "them"}` : ""}${got ? ` · ${got} of ${need.length} dropped` : ""}`;
-}
-
 /** "Copy steps": the list as plain text for the clipboard. */
 export function copyStepsText(start: string, scope: MoveScope): string {
   return qboFileSteps(start, scope).map((f, i) => `${i + 1}. ${f.report}${f.note ? ` ${f.note}` : ""}: ${f.path} (${f.when})`).join("\n");

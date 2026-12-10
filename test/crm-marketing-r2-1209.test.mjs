@@ -394,7 +394,7 @@ test("r5 see-who-opened: the Sent list has the newest send summarized on top; De
   assert.match(s.text, /^Newest send: Newest, Oct 22, 2026\. 10 sent, 2 opened, 1 clicked\.$/);
   assert.equal(latestSendSummary([rows[2]]), null);
   const note = deliveryNote({ people: 10, sent: 10, delivered: 0, bounced: 0, opened: 0, clicked: 0, unsubscribed: 0, tracked: 10, open_rate: 0, click_rate: 0 });
-  assert.match(note, /a 0 cannot tell unread from not delivered/);
+  assert.match(note, /does not change Opened or Clicked/);
   assert.equal(deliveryNote({ people: 10, sent: 10, delivered: 9, bounced: 1, opened: 0, clicked: 0, unsubscribed: 0, tracked: 10, open_rate: 0, click_rate: 0 }), null);
   assert.match(src("src/components/spark/SparkCampaignWindow.tsx"), /data-delivery-note/);
   assert.match(src("src/pages/spark/SparkCampaignsPage.tsx"), /data-latest-send/);
