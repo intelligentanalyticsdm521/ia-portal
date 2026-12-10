@@ -419,16 +419,24 @@ function posterPage(c: InfoCtx, f: DesignCardFields, v: Visual): TldrPage {
   else if (v === "diagram") widgets.push(move(head0("num", String(f.points.length), cx, cy + Math.round(d * 0.22), d, Math.round(d * 0.6), Math.round(d * 0.55), "@action", "center"), { in: "pop", after: 0.4 }));
   if (f.tag) widgets.push(move(para("tag", f.tag, x, topOf(c) + Math.round(7 * u), Math.round(50 * u), Math.round(5 * u), Math.round(3.2 * u), "@white", "left", { fontWeight: 800, textTransform: "uppercase", letterSpacing: Math.round(0.5 * u) }), { in: "fade", after: 0.2 }));
   const bottom = H - bottomOf(c) - Math.round(15 * u);
-  const fit = fitLines([wordsOf(f.headline, f.mark)], w, 5, (square ? 9.5 : 12) * u, 6.5 * u, c.widthOf);
   const pts = f.points.slice(0, 3);
-  const ptsH = Math.round(9 * u);
+  // One point a line under the bar, the room for all of them kept (click test 10 Dec 2026: three points on one line
+  // wrapped to two and ran into the business name).
+  const rowH = Math.round(4.6 * u);
+  const ptsH = Math.round(6 * u) + pts.length * rowH;
+  // The headline takes the room between the picture and the points: the largest size whose lines fit it.
+  const room = bottom - ptsH - Math.round(3 * u) - (cy + d + Math.round(3 * u));
+  let fit = fitLines([wordsOf(f.headline, f.mark)], w, 5, (square ? 9.5 : 12) * u, 6.5 * u, c.widthOf);
+  for (let top = (square ? 9.5 : 12) * u; fit.lines.length * fit.size > room && top > 4.5 * u; top -= 0.5 * u) {
+    fit = fitLines([wordsOf(f.headline, f.mark)], w, 5, top, Math.min(top, 4.5 * u), c.widthOf);
+  }
   const hh = Math.ceil(fit.lines.length * fit.size * 1.0);
   const y0 = Math.max(cy + d + Math.round(3 * u), bottom - ptsH - hh - Math.round(3 * u));
   const head = textRuns("hl", fit.lines, x, y0, fit.size, "@white", "@secondary", c.widthOf, () => ({ in: "rise", after: 0.5 }), 1.0, 900);
   widgets.push(...head.widgets);
   const py = y0 + head.h + Math.round(3 * u);
   widgets.push(move(shape("bar", "@secondary", x, py, Math.round(16 * u), Math.max(6, Math.round(1.1 * u))), { in: "wipe", after: 1.0 }));
-  widgets.push(move(para("pts", pts.join("  ·  "), x, py + Math.round(3 * u), w, Math.round(5 * u), Math.round(3.2 * u), "@white", "left", { fontWeight: 700, textTransform: "uppercase", letterSpacing: Math.round(0.25 * u) }), { in: "fade", after: 1.2 }));
+  pts.forEach((t, k) => widgets.push(move(para(`pt${k}`, t, x, py + Math.round(4 * u) + k * rowH, w, rowH, Math.round(3.2 * u), "@white", "left", { fontWeight: 700, textTransform: "uppercase", letterSpacing: Math.round(0.25 * u) }), { in: "fade", after: 1.2 + k * 0.15 })));
   widgets.push(...brandOf(c, true));
   return { title: "Bold poster", background: "@action", motion: { seconds: INFO_SECONDS }, widgets };
 }
@@ -445,7 +453,8 @@ function overlayPage(c: InfoCtx, f: DesignCardFields, v: Visual): TldrPage {
   widgets.push({ id: "fade", type: "shape", content: {}, options: { kind: "rect", fillType: "linear", fill: `rgba(${SHADE},0)`, fill2: `rgba(${SHADE},0.9)`, fillAngle: 180 }, frame: { x: 0, y: fadeY, w: W, h: H - fadeY } });
   if (f.tag) {
     const tw = Math.round(Math.min(60 * u, c.widthOf(f.tag.toUpperCase(), Math.round(2.8 * u), 700) + 8 * u));
-    widgets.push(move(shape("pill", "rgba(255,255,255,0.18)", x, topOf(c) + Math.round(7 * u), tw, Math.round(6.4 * u), "rect", Math.round(3.2 * u)), { in: "pop", after: 0.2 }));
+    // A dark pill, so the tag reads on a bright sky as well as a dark scene (click test 10 Dec 2026: white on white).
+    widgets.push(move(shape("pill", `rgba(${SHADE},0.62)`, x, topOf(c) + Math.round(7 * u), tw, Math.round(6.4 * u), "rect", Math.round(3.2 * u)), { in: "pop", after: 0.2 }));
     widgets.push(move(para("tag", f.tag, x, topOf(c) + Math.round(8.4 * u), tw, Math.round(4.2 * u), Math.round(2.8 * u), "#FFFFFF", "center", { fontWeight: 700, textTransform: "uppercase", letterSpacing: Math.round(0.35 * u) }), { in: "pop", after: 0.2 }));
   }
   if (v === "diagram") widgets.push(move(head0("big", String(f.points.length).padStart(2, "0"), Math.round(40 * u), topOf(c) + Math.round(14 * u), Math.round(54 * u), Math.round(40 * u), Math.round(36 * u), "#ffffff22"), { in: "fade", after: 0.2 }));
@@ -454,18 +463,26 @@ function overlayPage(c: InfoCtx, f: DesignCardFields, v: Visual): TldrPage {
   const chipH = Math.round(6.4 * u);
   const fit = fitLines([wordsOf(f.headline, f.mark)], w, 4, (v === "type" ? 10 : 8.4) * u, 5.4 * u, c.widthOf);
   const hh = Math.ceil(fit.lines.length * fit.size * 1.06);
-  const chipsY = bottom - chipH;
+  // The chips flow in rows: one that does not fit what is left of a row starts the next, never squeezed (click test
+  // 10 Dec 2026: a third chip wrapped to three lines past the card's edge).
+  const size = Math.round(2.7 * u), gap = Math.round(2 * u);
+  const placed: { t: string; x: number; row: number; w: number }[] = [];
+  let cx = x, row = 0;
+  pts.forEach((t) => {
+    const cw = Math.round(Math.min(w, c.widthOf(t, size, 600) + 6 * u));
+    if (cx > x && cx + cw > x + w) { row += 1; cx = x; }
+    placed.push({ t, x: cx, row, w: cw });
+    cx += cw + gap;
+  });
+  const rows = row + 1;
+  const chipsY = bottom - rows * chipH - (rows - 1) * gap;
   const y0 = chipsY - Math.round(4 * u) - hh;
   const head = textRuns("hl", fit.lines, x, y0, fit.size, "#FFFFFF", "@secondary", c.widthOf, () => ({ in: "rise", after: 0.4 }), 1.06);
   widgets.push(...head.widgets);
-  let cx = x;
-  const size = Math.round(2.7 * u);
-  pts.forEach((t, i) => {
-    const cw = Math.round(Math.min(w - (cx - x), c.widthOf(t, size, 600) + 6 * u));
-    if (cw < 8 * u) return;
-    widgets.push(move(shape(`c${i}`, "rgba(255,255,255,0.16)", cx, chipsY, cw, chipH, "rect", Math.round(chipH / 2)), { in: "pop", after: 1.0 + i * 0.25 }));
-    widgets.push(move(para(`c${i}t`, t, cx, chipsY + Math.round((chipH - size * 1.3) / 2), cw, Math.round(size * 1.4), size, "#FFFFFF", "center", { fontWeight: 600 }), { in: "pop", after: 1.0 + i * 0.25 }));
-    cx += cw + Math.round(2 * u);
+  placed.forEach((p, i) => {
+    const y = chipsY + p.row * (chipH + gap);
+    widgets.push(move(shape(`c${i}`, "rgba(255,255,255,0.16)", p.x, y, p.w, chipH, "rect", Math.round(chipH / 2)), { in: "pop", after: 1.0 + i * 0.25 }));
+    widgets.push(move(para(`c${i}t`, p.t, p.x, y + Math.round((chipH - size * 1.3) / 2), p.w, Math.round(size * 1.4), size, "#FFFFFF", "center", { fontWeight: 600 }), { in: "pop", after: 1.0 + i * 0.25 }));
   });
   widgets.push(...brandOf(c, true));
   return { title: "Full photo, overlay", background: DARK, motion: { seconds: INFO_SECONDS }, widgets };

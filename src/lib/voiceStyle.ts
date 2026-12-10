@@ -333,6 +333,18 @@ export const DESIGN_OF: Record<StyleKey, "tech" | "editorial" | "poster" | "over
 export const PICTURE_FRAME = "editorial" as const;
 
 const words = (t: unknown, n: number) => String(t ?? "").replace(/\s+/g, " ").trim().split(" ").filter(Boolean).slice(0, n).join(" ");
+const countWords = (t: string) => t.split(" ").filter(Boolean).length;
+/**
+ * A card's headline: whole lines only, never cut mid-sentence (click test 10 Dec 2026: "It keeps driveways and").
+ * Both lines when they fit in `n` words, else the first line alone, else the first line as it is (the template shrinks
+ * the type to fit). PURE.
+ */
+export function headlineOf(l1: unknown, l2: unknown, n = 12): string {
+  const a = words(l1, 99), b = words(l2, 99);
+  const both = `${a} ${b}`.trim();
+  if (countWords(both) <= n) return both;
+  return a || b;
+}
 
 /** The picture for a picture type in a round (rounds 1 and 3 share the first, round 2 the second), or null. PURE. */
 export function pictureFor(pictures: LookPictures | null, look: StyleKey, round: number): LookPicture | null {
@@ -377,7 +389,7 @@ export function lookCard(o: {
     visual = "diagram";
   }
   const blog = isBlogChannel(o.channel);
-  const headline = words(blog ? o.w.headline : `${o.w.l1 || ""} ${o.w.l2 || ""}`, 12);
+  const headline = blog ? headlineOf(o.w.headline, "", 14) : headlineOf(o.w.l1, o.w.l2);
   const tag = words(o.w.subject, 3) || undefined;
   const points = (o.w.points || []).filter(Boolean).slice(0, 3).map((t) => words(t, 6));
   if (!headline || points.length < 2) return { kind: "missing", why: "The words for this round did not fill the card." };

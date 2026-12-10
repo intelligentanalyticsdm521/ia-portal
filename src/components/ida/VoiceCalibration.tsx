@@ -70,8 +70,12 @@ export function VoiceCalibration({ home, onStep }: VoiceCalibrationProps) {
   const [flash, setFlash] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ text: string; err: boolean } | null>(null);
   const asked = useRef<Set<string>>(new Set());
+  // The step's top (its tabs and the "Saved" line): a save at the foot of a long topic scrolls back up to it, so the
+  // owner sees the topic saved and the next one open (click test 10 Dec 2026: nothing changed where they were looking).
+  const top = useRef<HTMLDivElement | null>(null);
 
-  const setStep = useCallback((s: StepKey) => { setStepState(s); setFlash(null); setMsg(null); onStep?.(s); }, [onStep]);
+  // A new step opens at its top (click test 10 Dec 2026: Continue at the foot of Results left the next step mid-page).
+  const setStep = useCallback((s: StepKey) => { setStepState(s); setFlash(null); setMsg(null); onStep?.(s); top.current?.scrollIntoView?.({ behavior: "smooth", block: "start" }); }, [onStep]);
 
   // -- load -----------------------------------------------------------------------------------------------------------
   const take = useCallback((v: View) => { setView(v); return v; }, []);
@@ -212,6 +216,7 @@ export function VoiceCalibration({ home, onStep }: VoiceCalibrationProps) {
         const settled = settledWords(setOf(v, ch), PART_WORDS[ch].noun);
         const then = next === "res" ? " Here are your results." : isDesignChannel(next.ch) && !isDesignChannel(ch) ? " Next: the design, around your top picture." : "";
         setFlash(`${d.skip ? "Skipped" : "Saved"}, you can stop here.${settled ? ` ${settled}` : ""}${then}`);
+        top.current?.scrollIntoView?.({ behavior: "smooth", block: "start" });
       }
       setMsg(null);
     } catch (e) {
@@ -256,7 +261,7 @@ export function VoiceCalibration({ home, onStep }: VoiceCalibrationProps) {
   if (!view || !iv) return <p className="text-sm text-rose-700" data-voice-cal role="alert">{err || "Your voice could not be loaded."}</p>;
 
   return (
-    <div className="flex flex-col gap-3 text-slate-900" data-voice-cal data-tour="voice-cal">
+    <div ref={top} className="flex scroll-mt-20 flex-col gap-3 text-slate-900" data-voice-cal data-tour="voice-cal">
       {/* the six steps */}
       <div className="hidden flex-wrap gap-1.5 min-[700px]:flex" role="list" data-tour="voice-steps">
         {STEPS.map((s, i) => (
@@ -271,14 +276,21 @@ export function VoiceCalibration({ home, onStep }: VoiceCalibrationProps) {
         <h2 className="text-lg font-bold" data-voice-step={step}>{STEPS[idx].title}</h2>
         <p className="text-[13px] text-slate-500">Step {idx + 1} of 6{STEP_SUB[step] ? ` · ${off ? "skipped" : STEP_SUB[step]}` : ""}</p>
       </div>
-      {err && <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700" role="alert">{err}</p>}
+      {/* A failed sample or picture request stops the asking (no retry loop); Try again clears it and asks once more
+          (click test 10 Dec 2026: a held call left the round saying "being written" with no way on). */}
+      {err && (
+        <div className="flex flex-wrap items-center gap-2.5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700" role="alert">
+          <span className="flex-1">{err}</span>
+          {rankStep && <button type="button" className="min-h-[44px] rounded-[10px] border border-rose-300 bg-white px-3.5 font-semibold text-rose-800" onClick={() => setErr(null)} data-voice-retry>Try again</button>}
+        </div>
+      )}
       {busy && <p className="rounded-lg bg-slate-100 px-3 py-2 text-sm text-slate-600" role="status" data-voice-busy>{busy}</p>}
 
       {step === "iv" && <InterviewStep iv={iv} q={q} setQ={setQ} ivSet={ivSet} toggleUnsure={toggleUnsure} avoidIn={avoidIn} setAvoidIn={setAvoidIn} across={view.choices.across} />}
       {rankStep && channel && (
         <RankStep view={view} step={rankStep} channel={channel} tab={tab} setTab={(t) => { setTabs((x) => ({ ...x, [rankStep]: t })); setFlash(null); setMsg(null); }}
           draftOf={draftOf} setDraft={setDraft} saveRound={saveRound} flash={flash} msg={msg} business={business} brand={brand} pictures={pictures} kit={kit}
-          setBlogOff={setBlogOff} />
+          setBlogOff={setBlogOff} held={!!err && !busy} />
       )}
       {step === "done" && <DoneStep view={view} home={home} goStep={go} rerun={rerun} setMix={setMix} flash={flash} />}
 
@@ -319,10 +331,13 @@ function InterviewStep({ iv, q, setQ, ivSet, toggleUnsure, avoidIn, setAvoidIn, 
   const addAvoid = () => { const w = avoidIn.trim(); if (w && !iv.avoid.includes(w)) ivSet({ avoid: [...iv.avoid, w] }); setAvoidIn(""); };
   let body: JSX.Element;
   if (id === "across") {
-    body = <div className={`flex flex-wrap gap-2 ${dim}`}>{across.map((w) => {
+    // Words carried in from the Brief that are not one of the chips are drawn as chips too, so they can be seen and
+    // dropped (click test 10 Dec 2026: two hidden Brief words blocked every pick with "Pick up to 3").
+    const words = [...across, ...iv.across.filter((w) => !across.includes(w))];
+    body = <div className={`flex flex-wrap gap-2 ${dim}`}>{words.map((w) => {
       const on = iv.across.includes(w);
       return <button key={w} type="button" aria-pressed={on} className={chip(on)} style={on ? { borderColor: UV, color: "#6a1fe0", background: "#f2eaff" } : undefined}
-        onClick={() => { if (on) ivSet({ across: iv.across.filter((x) => x !== w) }); else if (iv.across.length < 3) ivSet({ across: [...iv.across, w] }); else setNote("Pick up to 3. Tap one to drop it first."); }}>{w}</button>;
+        onClick={() => { if (on) { ivSet({ across: iv.across.filter((x) => x !== w) }); setNote(null); } else if (iv.across.length < 3) { ivSet({ across: [...iv.across, w] }); setNote(null); } else setNote("Pick up to 3. Tap one to drop it first."); }}>{w}</button>;
     })}</div>;
   } else if (id === "avoid") {
     body = <div className={dim}>
@@ -371,10 +386,11 @@ function InterviewStep({ iv, q, setQ, ivSet, toggleUnsure, avoidIn, setAvoidIn, 
         <IdaOrb size={26} />
         <p className="max-w-[72ch]">A few short questions so I write like you. Every one has "I'm not sure", and you can change any answer later in Settings.</p>
       </div>
-      <div className="mb-3 flex flex-wrap gap-1.5" role="group" aria-label="Questions" data-tour="voice-questions">
+      {/* One row of seven: it swipes on a narrow phone instead of wrapping (click test 10 Dec 2026, 390 wide). */}
+      <div className="-mx-1 mb-3 flex gap-1.5 overflow-x-auto px-1 pb-0.5" role="group" aria-label="Questions" data-tour="voice-questions">
         {QUESTIONS.map((x, i) => (
           <button key={x[0]} type="button" aria-current={i === q} aria-label={`Question ${i + 1}: ${x[1]}`} onClick={() => setQ(i)}
-            className={`h-11 min-w-[44px] rounded-full border font-semibold ${i < q ? "border-teal-700 text-teal-700" : "border-slate-300"}`}
+            className={`h-11 min-w-[44px] shrink-0 rounded-full border font-semibold ${i < q ? "border-teal-700 text-teal-700" : "border-slate-300"}`}
             style={i === q ? { background: MID, color: "#fff", borderColor: MID } : undefined}>{i + 1}</button>
         ))}
       </div>
@@ -396,11 +412,11 @@ function InterviewStep({ iv, q, setQ, ivSet, toggleUnsure, avoidIn, setAvoidIn, 
 
 // -- 2-5. ranking -----------------------------------------------------------------------------------------------------
 
-function RankStep({ view, step, channel, tab, setTab, draftOf, setDraft, saveRound, flash, msg, business, brand, setBlogOff, pictures, kit }: {
+function RankStep({ view, step, channel, tab, setTab, draftOf, setDraft, saveRound, flash, msg, business, brand, setBlogOff, pictures, kit, held }: {
   view: View; step: RankStepKey; channel: Channel; tab: TabSel; setTab: (t: TabSel) => void;
   draftOf: (ch: Channel, i: number) => Round; setDraft: (ch: Channel, i: number, f: (r: Round) => Round) => void;
   saveRound: (ch: Channel, i: number) => void; flash: string | null; msg: { text: string; err: boolean } | null;
-  business: string; brand: string; setBlogOff: (v: boolean) => void; pictures: LookPictures | null; kit: unknown;
+  business: string; brand: string; setBlogOff: (v: boolean) => void; pictures: LookPictures | null; kit: unknown; held: boolean;
 }) {
   const text = isTextChannel(channel);
   const design = isDesignChannel(channel);
@@ -428,18 +444,19 @@ function RankStep({ view, step, channel, tab, setTab, draftOf, setDraft, saveRou
   }
 
   const tabStrip = (
-    <div className="flex flex-wrap gap-1.5" role="tablist" aria-label={text ? "Topics" : "Rounds"} data-tour="voice-tabs">
+    // One row: on a phone it swipes sideways instead of wrapping to a second row (click test 10 Dec 2026, 390 wide).
+    <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5 min-[700px]:flex-wrap min-[700px]:overflow-visible" role="tablist" aria-label={text ? "Topics" : "Rounds"} data-tour="voice-tabs">
       {tabsOf(view, step).map((t) => {
         const sel = tab !== "res" && tab.ch === t.ch && tab.i === t.i;
         return (
-          <button key={`${t.ch}${t.i}`} type="button" role="tab" aria-selected={sel} onClick={() => setTab({ ch: t.ch, i: t.i })} className="min-h-[44px] rounded-full border px-3.5 text-[15px]"
+          <button key={`${t.ch}${t.i}`} type="button" role="tab" aria-selected={sel} onClick={() => setTab({ ch: t.ch, i: t.i })} className="min-h-[44px] shrink-0 whitespace-nowrap rounded-full border px-3.5 text-[15px]"
             style={sel ? { background: UV, borderColor: UV, color: "#fff", fontWeight: 600 } : { borderColor: "#d8dce7" }} data-voice-tab={`${t.ch}${t.i}`}>
             {isTextChannel(t.ch) ? <>{t.i + 1}<span className="hidden min-[700px]:inline">. {topics[t.i]?.short || "Topic"}</span></> : t.label}
             {t.saved && <span className={sel ? "font-bold" : "font-bold text-teal-700"}> &#10003;</span>}
           </button>
         );
       })}
-      <button type="button" role="tab" aria-selected={tab === "res"} onClick={() => setTab("res")} className="min-h-[44px] rounded-full border px-3.5 text-[15px]"
+      <button type="button" role="tab" aria-selected={tab === "res"} onClick={() => setTab("res")} className="min-h-[44px] shrink-0 whitespace-nowrap rounded-full border px-3.5 text-[15px]"
         style={tab === "res" ? { background: UV, borderColor: UV, color: "#fff", fontWeight: 600 } : { borderColor: "#d8dce7" }} data-tour="voice-results-tab">Results</button>
     </div>
   );
@@ -581,7 +598,7 @@ function RankStep({ view, step, channel, tab, setTab, draftOf, setDraft, saveRou
             {msg && <span className={`text-sm ${msg.err ? "text-orange-800" : "text-teal-700"}`} role="status">{msg.text}</span>}
           </div>
         </>
-      ) : <p className="text-sm text-slate-500">The samples for this {text ? "topic" : "round"} are being written...</p>)}
+      ) : <p className="text-sm text-slate-500">{held ? `The samples for this ${text ? "topic" : "round"} are not written yet: press Try again above.` : `The samples for this ${text ? "topic" : "round"} are being written...`}</p>)}
       {d.skip && msg && <p className={`text-sm ${msg.err ? "text-orange-800" : "text-teal-700"}`} role="status">{msg.text}</p>}
     </div>
   );

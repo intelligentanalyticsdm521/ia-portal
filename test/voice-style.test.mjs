@@ -15,7 +15,7 @@ import { execFileSync } from "node:child_process";
 import {
   STEPS, QUESTIONS, STYLE_KEYS, cardOrder, interviewFrom, stepDone, firstOpen, saveProblem, rankLabel, readLength, topPick,
   lookCard, pictureFor, pngOfRender, brandColour, setOf, tabsOf, firstOpenTab, settledWords, orderKeyOf, PICTURE_PART, DESIGN_OF,
-  STEP_PARTS, MIX_SHARES, mixLine, topPictureKey,
+  STEP_PARTS, MIX_SHARES, mixLine, topPictureKey, headlineOf,
 } from "../src/lib/voiceStyle.ts";
 import { tldrDeck } from "../src/design/samples/tldrTemplates.ts";
 import { IDA_PAGES, idaTabRoute } from "../src/lib/idaSettings.ts";
@@ -115,6 +115,36 @@ describe("2. the screen: 3 + 2 on a desktop, one swipe row on a phone (the appro
     for (const w of ["Redo this one", "Not a topic I'd post", "What would you post about instead? (optional)", "Save and skip", "Anything else? (optional)", "Rewritten from your redo", "We don't blog: skip this", "Lower average = more like you.", "Skipped topics never count as a preference.", "Saved" ]) assert.ok(COMP.includes(w), w);
     assert.match(COMP, /Ties are fine: give two the same number\. One sent back for a redo needs no rank\./);
     assert.match(COMP, /, you can stop here\./);
+  });
+  test("a save scrolls back to the step's tabs, where the Saved line and the next topic are", () => {
+    assert.match(COMP, /setFlash\(`\$\{d\.skip \? "Skipped" : "Saved"\}[^\n]*\n\s*top\.current\?\.scrollIntoView/);
+    assert.match(COMP, /<div ref=\{top\}[^>]*data-voice-cal/);
+  });
+  test("a held sample or picture request offers Try again; the round says it is not written yet", () => {
+    assert.match(COMP, /onClick=\{\(\) => setErr\(null\)\} data-voice-retry>Try again</);
+    assert.match(COMP, /held=\{!!err && !busy\}/);
+    assert.match(COMP, /are not written yet: press Try again above\./);
+  });
+  test("a card's headline is whole lines, never cut mid-sentence", () => {
+    assert.equal(headlineOf("We place stakes so plows see the edges.", "It keeps driveways and walkways marked for clearing."), "We place stakes so plows see the edges.");
+    assert.equal(headlineOf("One cracked vent boot.", "Not a new roof."), "One cracked vent boot. Not a new roof.");
+    const c = lookCard({ type: "service", key: "E", channel: "socialPicture", round: 0, w: { ...W, l1: "We place stakes so plows see the edges.", l2: "It keeps driveways and walkways marked for clearing." }, pictures: PICS, business: "B", kit: null });
+    assert.doesNotMatch(c.job.fields.headline, /\band$/);
+  });
+  test("the round tabs stay one row: a sideways swipe on a phone, never a second row", () => {
+    assert.match(COMP, /className="-mx-1 flex gap-1\.5 overflow-x-auto[^"]*" role="tablist"/);
+    assert.doesNotMatch(COMP, /className="flex flex-wrap gap-1\.5" role="tablist"/);
+    assert.equal((COMP.match(/min-h-\[44px\] shrink-0 whitespace-nowrap rounded-full/g) || []).length, 2, "each tab keeps its width");
+  });
+  test("the seven question numbers stay one row", () => {
+    assert.match(COMP, /className="-mx-1 mb-3 flex gap-1\.5 overflow-x-auto px-1 pb-0\.5" role="group" aria-label="Questions"/);
+    assert.match(COMP, /h-11 min-w-\[44px\] shrink-0 rounded-full/);
+  });
+  test("a new step opens at its top", () => {
+    assert.match(COMP, /const setStep = useCallback\(\(s: StepKey\) => \{[^\n]*top\.current\?\.scrollIntoView/);
+  });
+  test("Brief words outside the chips are drawn as chips, so they can be seen and dropped", () => {
+    assert.match(COMP, /const words = \[\.\.\.across, \.\.\.iv\.across\.filter\(\(w\) => !across\.includes\(w\)\)\];\s*body = <div[^>]*>\{words\.map\(/);
   });
   test("Done: Mix it up less / normal / more, saved as the owner's mix; the share in plain words", () => {
     assert.deepEqual(MIX_SHARES, { less: 0.08, normal: 0.17, more: 0.3 }, "LUMEN voiceBlock.MIX_SHARES");

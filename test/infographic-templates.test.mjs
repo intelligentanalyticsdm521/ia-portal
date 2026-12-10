@@ -329,3 +329,34 @@ test("ia-info-design: five designs that differ in ground, layout family and colo
   assert.ok(!one("tech", "type").widgets.some((w) => w.type === "image"));
   assert.equal(one("overlay", "diagram").widgets.find((w) => w.id === "bg").type, "shape", "no picture: the brand colour fades to dark");
 });
+
+test("ia-info-design poster: long points sit one a line above the business name, never over it", () => {
+  const c = { l: layOf("portrait"), business: "Summit Lawn & Landscape", widthOf: estimateWidth, logo: false, logoAspect: null };
+  const long = { ...CARD, design: "poster", visual: "photo", headline: "We place stakes so plows see the edges.", points: ["Marks driveway edges", "Guides plow blades", "Protects lawn edges"] };
+  const p = designPages(c, long)[0];
+  const brand = p.widgets.find((w) => w.id === "brand");
+  const pts = p.widgets.filter((w) => /^pt\d$/.test(w.id));
+  assert.equal(pts.length, 3, "one widget a point");
+  for (const w of pts) assert.ok(w.frame.y + w.frame.h <= brand.frame.y, `${w.id} ends at ${w.frame.y + w.frame.h}, the name starts at ${brand.frame.y}`);
+  const hl = p.widgets.filter((w) => w.id.startsWith("hl-"));
+  assert.ok(Math.max(...hl.map((w) => w.frame.y)) < pts[0].frame.y, "the headline above the points");
+});
+
+test("ia-info-design overlay: chips flow into rows inside the card, never squeezed past its edge", () => {
+  const c = { l: layOf("portrait"), business: "Your Business", widthOf: estimateWidth, logo: false, logoAspect: null };
+  const p = designPages(c, { ...CARD, design: "overlay", visual: "photo", points: ["Marks driveway edges", "Guides plow blades", "Protects lawn edges"] })[0];
+  const chips = p.widgets.filter((w) => /^c\d$/.test(w.id));
+  assert.equal(chips.length, 3, "every point has its chip");
+  const left = chips[0].frame.x;
+  for (const ch of chips) assert.ok(ch.frame.x + ch.frame.w <= c.l.W - left + 1, `${ch.id} inside the card`);
+  for (const ch of chips) {
+    const t = p.widgets.find((w) => w.id === `${ch.id}t`);
+    assert.ok(estimateWidth(t.content.body.replace(/<[^>]+>/g, ""), t.style.base.fontSize, 600) <= ch.frame.w, `${ch.id} fits its words on one line`);
+  }
+});
+
+test("ia-info-design overlay: the tag sits on a dark pill, readable on a bright photo", () => {
+  const c = { l: layOf("portrait"), business: "Your Business", widthOf: estimateWidth, logo: false, logoAspect: null };
+  const pill = designPages(c, { ...CARD, design: "overlay", visual: "photo", tag: "Mulch" })[0].widgets.find((w) => w.id === "pill");
+  assert.match(pill.options.fill, /^rgba\(8,22,30,0\.6\d?\)$/);
+});
