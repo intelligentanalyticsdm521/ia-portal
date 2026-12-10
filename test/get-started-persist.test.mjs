@@ -114,9 +114,9 @@ describe("ARION: any site counts", () => {
 });
 
 describe("the switches: per person, per business, on the server", () => {
-  test("three business keys, apart from the person-wide ones", () => {
+  test("the business keys, apart from the person-wide ones", () => {
     assert.deepEqual([...BUSINESS_PREFERENCE_KEYS].sort(),
-      ["home.getStarted.doneSteps", "home.getStarted.hidden", "home.nextStepStrip.hidden"]);
+      ["home.getStarted.doneSteps", "home.getStarted.hidden", "home.nextStepStrip.hidden", "notifications.insightsUpdates"]);
     for (const k of BUSINESS_PREFERENCE_KEYS) assert.ok(!PREFERENCE_KEYS.includes(k));
     assert.equal(BUSINESS_PREFERENCE_DEFAULTS["home.getStarted.hidden"], false, "shown until the person hides it");
   });

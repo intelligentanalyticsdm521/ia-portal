@@ -92,7 +92,7 @@ export function sanitisePreferences(raw: unknown): PreferenceMap {
 // live probes on every load (a slow or failed probe un-ticked a finished step),
 // and the next-step strip's X was a sessionStorage note gone with the tab.
 //
-// These three are about ONE business, so they are stored per person per
+// These are about ONE business, so they are stored per person per
 // business: platform-api keeps them in core.user_preference as
 // `<key>@<business id>` for the business the request resolved, and answers
 // them as `business` beside `preferences`. Same list in platform-api
@@ -105,6 +105,8 @@ export const BUSINESS_PREFERENCE_DEFAULTS = {
   "home.getStarted.doneSteps": [] as string[],
   /** The slim next-step strip under the header, hidden by the person for this business. */
   "home.nextStepStrip.hidden": false as boolean,
+  /** The one "your insights are updated" email for this business (10 Dec 2026): on until turned off. */
+  "notifications.insightsUpdates": true as boolean,
 };
 
 export type BusinessPreferenceKey = keyof typeof BUSINESS_PREFERENCE_DEFAULTS;
