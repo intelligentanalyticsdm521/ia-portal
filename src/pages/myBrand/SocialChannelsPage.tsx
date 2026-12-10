@@ -350,9 +350,12 @@ export function SocialChannelsPage() {
     const h = 720;
     const top = Math.max(0, (window.outerHeight - h) / 2 + window.screenY);
     const left = Math.max(0, (window.outerWidth - w) / 2 + window.screenX);
-    const url = `${platformBase}/social-oauth/${platform}/start?tenantId=${encodeURIComponent(activeTenantId)}`;
+    // D-PLATFORM-SOCIAL-START-OPEN (10 Dec 2026): platform-api's /start no longer takes a bare
+    // ?tenantId= (anyone could attach their own account to any business). The window opens blank
+    // on the click (so no popup blocker stops it), then goes to the start address that the signed-in,
+    // membership-checked POST /social-oauth/<network>/start-link hands back.
     const popup = window.open(
-      url,
+      "about:blank",
       "iadm-social-oauth",
       `width=${w},height=${h},top=${top},left=${left},menubar=no,toolbar=no,location=no,status=no`,
     );
@@ -361,6 +364,33 @@ export function SocialChannelsPage() {
       setError("Your browser blocked the OAuth popup. Allow popups for this site and try again.");
       return;
     }
+    void (async () => {
+      try {
+        const res = await fetch(`${platformBase}/social-oauth/${platform}/start-link`, {
+          method: "POST",
+          headers: await platformHeaders(),
+        });
+        // Deploy order (Gate E, 10 Dec 2026): a platform-api from before the start link answers 404
+        // here, and its /start still takes the business id, so Connect works whichever of the two
+        // ships first. A platform-api with the start link never answers 404 for these networks, and
+        // refuses a start without a ticket, so this opens nothing for anyone else. Remove once
+        // platform-api with POST /start-link is on production.
+        if (res.status === 404) {
+          popup.location.replace(`${platformBase}/social-oauth/${platform}/start?tenantId=${encodeURIComponent(activeTenantId || "")}`);
+          return;
+        }
+        const body = await res.json().catch(() => ({}));
+        const startPath = typeof body?.data?.path === "string" ? body.data.path : "";
+        if (!res.ok || !startPath.startsWith("/api/v1/social-oauth/")) {
+          throw new Error(res.status === 403 ? "You are not a member of this business, so you cannot connect its accounts." : "Connect could not start. Please try again in a minute.");
+        }
+        popup.location.replace(`${platformHost}${startPath}`);
+      } catch (err: unknown) {
+        popup.close();
+        setPopupBusy(null);
+        setError((err as Error)?.message || "Connect could not start. Please try again in a minute.");
+      }
+    })();
     // Poll for popup-closed-without-message — if the user closes the popup
     // manually we want to clear the busy state instead of leaving the
     // button stuck on "Opening…".
