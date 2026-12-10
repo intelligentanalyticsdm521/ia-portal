@@ -98,6 +98,7 @@ import "@fontsource/lora/700.css";
 import "@fontsource/oswald/400.css";
 import "@fontsource/oswald/700.css";
 import { PhoneStop } from "../../../components/mobile/PhoneStop";
+import { usePickerList } from "./pickerList";
 import { useIsPhone } from "../../../hooks/useBreakpoint";
 
 /** What the Ask ARGUS box suggests you type. One sentence, in plain words. */
@@ -160,7 +161,7 @@ function StudioBuilderEditor(p: StudioBuilderProps) {
   const { pathname } = useLocation();
   const product = builderProduct({ kind: "brand", pathname, explicit: p.product });
   const { kit } = useBrandKit();
-  const { active } = useAppState();
+  const { active, activeTenantId } = useAppState();
   // The studio's smart tools follow the one feature list (2026-10-11). Until
   // then they read the SPARK tier and wrote "Pro" here, so an ARION Pro
   // business without SPARK Pro was refused tools its My Brand plan includes.
@@ -510,26 +511,12 @@ function StudioBuilderEditor(p: StudioBuilderProps) {
    * failed request in its console for a tile it may never press. Both failures
    * are silent and leave an empty list, which the picker says out loud.
    */
-  const [catalogue, setCatalogue] = useState<CatalogueRow[] | null>(null);
-  const [reviews, setReviews] = useState<ReviewRow[] | null>(null);
-
-  useEffect(() => {
-    if (!pickingProduct || catalogue) return;
-    let cancelled = false;
-    void oliver.get<unknown>("/catalog/offerings?include_prices=1")
-      .then((r) => { if (!cancelled) setCatalogue(rowsOf<CatalogueRow>(r)); })
-      .catch(() => { if (!cancelled) setCatalogue([]); });
-    return () => { cancelled = true; };
-  }, [pickingProduct, catalogue, oliver]);
-
-  useEffect(() => {
-    if (!pickingReview || reviews) return;
-    let cancelled = false;
-    void spark.get<unknown>("/api/v1/reviews")
-      .then((r) => { if (!cancelled) setReviews(rowsOf<ReviewRow>(r)); })
-      .catch(() => { if (!cancelled) setReviews([]); });
-    return () => { cancelled = true; };
-  }, [pickingReview, reviews, spark]);
+  // Kept WITH the business they were read for (code sweep 1210 S10, pickerList.ts): after an in-app
+  // business switch the previous business's catalogue or reviews are never offered.
+  const catalogue = usePickerList<CatalogueRow>(pickingProduct, activeTenantId,
+    () => oliver.get<unknown>("/catalog/offerings?include_prices=1").then((r) => rowsOf<CatalogueRow>(r)));
+  const reviews = usePickerList<ReviewRow>(pickingReview, activeTenantId,
+    () => spark.get<unknown>("/api/v1/reviews").then((r) => rowsOf<ReviewRow>(r)));
 
   const [qrBusy, setQrBusy] = useState(false);
   const answerChooser = useCallback(async (value: string) => {
