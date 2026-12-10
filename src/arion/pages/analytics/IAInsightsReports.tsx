@@ -16,6 +16,7 @@ import {
   BarChart,
   Bar as RBar,
 } from 'recharts';
+import { isBrandQuery } from '../../analytics/brandTerms';
 import { useArionContext } from '../../useArionContext';
 import { useAnalyticsData } from '../../analytics/useAnalyticsData';
 import { ARION_COLORS, ARION_PALETTE, CHART_FILLS, formatNumber, formatPct, formatDuration, bounceColor } from '../../analytics/chartConfig';
@@ -321,7 +322,7 @@ export function ArgusInsightBox({ reportKey, data: d, searchData, gbpData, gbpRe
 // Exported (v7.5) so the new IA Insights Trends modal can render the same
 // rich per-report content (KPI tiles, tables, channel breakdowns, etc.)
 // that used to live only in the legacy IAInsightsReports page.
-export function renderModalContent(reportKey: string, d: any, searchData?: any, gbpCtx?: { gbp?: any; reviews?: any; posts?: any; qanda?: any }, bingData?: any, seoData?: any, seoDecayData?: any, pluginData?: any) {
+export function renderModalContent(reportKey: string, d: any, searchData?: any, gbpCtx?: { gbp?: any; reviews?: any; posts?: any; qanda?: any }, bingData?: any, seoData?: any, seoDecayData?: any, pluginData?: any, siteDomain?: string | null) {
   switch (reportKey) {
     case 'visibility': {
   // This site's own Search Console impressions and GA4 sessions. Both were
@@ -447,20 +448,32 @@ export function renderModalContent(reportKey: string, d: any, searchData?: any, 
         </div>
       )}
 
-      {/* Brand vs non-brand */}
-      <div style={{ fontSize: 14, fontWeight: 600, color: '#0B1C24', marginBottom: 8 }}>Brand vs non-brand search</div>
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
-        <div style={{ background: '#F8FAFC', borderRadius: 6, padding: '12px 16px' }}>
-          <div style={{ fontSize: 11, color: '#5A7A8A', textTransform: 'uppercase' }}>Brand queries</div>
-          <div style={{ fontSize: 20, fontWeight: 600, color: '#0B1C24', marginTop: 4 }}>21 clicks</div>
-          <div style={{ fontSize: 10, color: '#5A7A8A', marginTop: 2 }}>"intelligent analytics": 1,437 impressions</div>
-        </div>
-        <div style={{ background: '#F8FAFC', borderRadius: 6, padding: '12px 16px' }}>
-          <div style={{ fontSize: 11, color: '#5A7A8A', textTransform: 'uppercase' }}>Non-brand queries</div>
-          <div style={{ fontSize: 20, fontWeight: 600, color: '#0B1C24', marginTop: 4 }}>45 clicks</div>
-          <div style={{ fontSize: 10, color: '#5A7A8A', marginTop: 2 }}>"analytics des moines", "des moines analytics", etc.</div>
-        </div>
-      </div>
+      {/* Brand vs non-brand: this business's own queries only, never another company's numbers */}
+      {(() => {
+        const qs: any[] = searchData?.breakdowns?.queries || [];
+        if (!siteDomain || qs.length === 0) return null;
+        const clicksOf = (q: any) => Number(q.clicks ?? 0);
+        const brandQs = qs.filter((q: any) => isBrandQuery(q.query, siteDomain));
+        const nonBrandQs = qs.filter((q: any) => !isBrandQuery(q.query, siteDomain));
+        const sum = (list: any[]) => list.reduce((t: number, q: any) => t + clicksOf(q), 0);
+        return (
+          <>
+            <div style={{ fontSize: 14, fontWeight: 600, color: '#0B1C24', marginBottom: 8 }}>Brand vs non-brand search</div>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
+              <div style={{ background: '#F8FAFC', borderRadius: 6, padding: '12px 16px' }}>
+                <div style={{ fontSize: 11, color: '#5A7A8A', textTransform: 'uppercase' }}>Brand queries</div>
+                <div style={{ fontSize: 20, fontWeight: 600, color: '#0B1C24', marginTop: 4 }}>{sum(brandQs)} clicks</div>
+                <div style={{ fontSize: 10, color: '#5A7A8A', marginTop: 2 }}>{brandQs.length} of your top queries name your business</div>
+              </div>
+              <div style={{ background: '#F8FAFC', borderRadius: 6, padding: '12px 16px' }}>
+                <div style={{ fontSize: 11, color: '#5A7A8A', textTransform: 'uppercase' }}>Non-brand queries</div>
+                <div style={{ fontSize: 20, fontWeight: 600, color: '#0B1C24', marginTop: 4 }}>{sum(nonBrandQs)} clicks</div>
+                <div style={{ fontSize: 10, color: '#5A7A8A', marginTop: 2 }}>{nonBrandQs.length} of your top queries do not</div>
+              </div>
+            </div>
+          </>
+        );
+      })()}
     </div>
   );
 }
@@ -736,7 +749,7 @@ export function renderModalContent(reportKey: string, d: any, searchData?: any, 
     }));
 
   // Brand vs non-brand split
-  const brandRegex = /intelligent|analytics/i;
+  const brandRegex = { test: (q: unknown) => isBrandQuery(q, siteDomain) };
   const brandQueries = topQueries.filter((q: any) => brandRegex.test(q.query));
   const nonBrandClicks = topQueries.filter((q: any) => !brandRegex.test(q.query)).reduce((s: number, q: any) => s + q.clicks, 0);
 
@@ -1694,7 +1707,7 @@ function ReportModal({ reportKey, data: d, searchData, gbpData, gbpReviews, gbpP
 
         {/* Scrollable body */}
         <div style={{ flex: 1, overflow: 'auto', padding: '20px 24px' }}>
-          {renderModalContent(reportKey, d, searchData, { gbp: gbpData, reviews: gbpReviews, posts: gbpPosts, qanda: gbpQanda }, bingData, seoData, seoDecayData, pluginData)}
+          {renderModalContent(reportKey, d, searchData, { gbp: gbpData, reviews: gbpReviews, posts: gbpPosts, qanda: gbpQanda }, bingData, seoData, seoDecayData, pluginData, siteDomain)}
 
           {/* ARGUS Insight Box — always last */}
           <ArgusInsightBox reportKey={reportKey} data={d} searchData={searchData} gbpData={gbpData} gbpReviews={gbpReviews} gbpPosts={gbpPosts} gbpQanda={gbpQanda} bingData={bingData} seoData={seoData} seoDecayData={seoDecayData} pluginData={pluginData} siteDomain={siteDomain} />
