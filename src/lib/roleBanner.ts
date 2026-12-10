@@ -114,6 +114,28 @@ export function offersSetup(roleKey: string | null | undefined, standing: string
   return readsPlaybook(roleKey) && standing !== "not_owned" && standing !== "coming_soon";
 }
 
+/**
+ * The plan was refused because this role has no Playbook yet (ARION 409 NO_PLAYBOOK from Plan next month, or
+ * arion_not_set_up from IDA's month plan). D-ARION-SOCIAL-PLAN-SETUP-POINTER (DEV 10 Dec 2026): the refusal said "Set
+ * up ARION at the top of this page" and the page had no control by that name, so the Plan tab now puts Set up ARION
+ * right under the message. PURE (duck-typed on ArionApiError's status and body).
+ */
+export function planNeedsSetup(err: unknown): boolean {
+  if (!err || typeof err !== "object") return false;
+  const e = err as { status?: unknown; body?: unknown };
+  if (e.status !== 409) return false;
+  const inner = e.body && typeof e.body === "object" ? (e.body as { error?: unknown }).error : null;
+  const code = inner && typeof inner === "object" ? (inner as { code?: unknown }).code : inner;
+  return typeof code === "string" && /^(no_playbook|arion_not_set_up)$/i.test(code);
+}
+
+/** The Plan tab's words when the role is not set up (planNeedsSetup), and its button. PURE. */
+export const PLAN_SETUP_WORDS = Object.freeze({
+  line: (roleName: string) => `ARION isn't set up for ${roleName} yet: it has no Playbook, your way of working that the plan follows. Nothing was planned.`,
+  how: "Set it up by answering a few questions, then press Plan next month again.",
+  button: "Set up ARION",
+});
+
 /** The setup source line ("Playbook version 4, from your document, Oct 28, 2026"), in lib/agentKnowledge.ts's words. */
 export function setupLine(active: { version: number | null; source: string | null; created_at: string | null } | null): string | null {
   if (!active) return null;

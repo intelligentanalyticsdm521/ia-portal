@@ -24,6 +24,7 @@ import { Eye, Loader2, Pencil, Trash2 } from "lucide-react";
 import { useAgentKnowledge } from "../../../hooks/useAgentKnowledge";
 import { CHAT_POLL_MS, planHeading, type PlanRunStatus } from "../../../lib/contentPlanChat";
 import { apiErrorMessage } from "../../../lib/apiErrorMessage";
+import { PLAN_SETUP_WORDS, planNeedsSetup } from "../../../lib/roleBanner";
 import {
   PLAN_POLL_GIVE_UP_MS, PLAN_POLL_MS, channelWords, formatInZone, isoToZoneInput, keptItems, monthWords, planMonthFromSearch,
   planProgress, planStatusWords, roleIsBlog, writableIds, zoneInputToIso, directionFitOf,
@@ -158,11 +159,13 @@ export function PlanRow({ item, tz, blog, editable, busy, onSave, onRemove, kept
   );
 }
 
-export function ContentPlanPanel({ role, roleName, onOpenNeedsYou }: {
+export function ContentPlanPanel({ role, roleName, onOpenNeedsYou, onSetup = null }: {
   role: string;
   roleName: string;
   /** Go to Needs you (and read it again) once drafts are written. */
   onOpenNeedsYou: () => void;
+  /** Open Set up ARION (the role page's setup questions), shown when the plan is refused for no Playbook. */
+  onSetup?: (() => void) | null;
 }) {
   const api = useAgentKnowledge();
   const month = useRef(planMonthFromSearch(typeof window === "undefined" ? "" : window.location.search)).current;
@@ -171,6 +174,8 @@ export function ContentPlanPanel({ role, roleName, onOpenNeedsYou }: {
   const [tz, setTz] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // The plan was refused: this role has no Playbook yet (D-ARION-SOCIAL-PLAN-SETUP-POINTER).
+  const [needsSetup, setNeedsSetup] = useState(false);
   const [planning, setPlanning] = useState(false);
   const [seconds, setSeconds] = useState(0);
   const [busy, setBusy] = useState<string | null>(null);
@@ -228,6 +233,7 @@ export function ContentPlanPanel({ role, roleName, onOpenNeedsYou }: {
   /** again: Plan again (replaces the proposed rows; the owner pressed it). */
   const propose = async (again = false) => {
     setError(null);
+    setNeedsSetup(false);
     setPlanning(true);
     setSeconds(0);
     const t = setInterval(() => setSeconds((s) => s + 1), 1000);
@@ -240,7 +246,8 @@ export function ContentPlanPanel({ role, roleName, onOpenNeedsYou }: {
     } catch (err) {
       // The month already has a plan (made from Ask IDA meanwhile): show it, never replace it unasked.
       await read().catch(() => undefined);
-      setError(`ARION couldn't plan the month. ${apiErrorMessage(err)}`);
+      if (planNeedsSetup(err)) setNeedsSetup(true);
+      else setError(`ARION couldn't plan the month. ${apiErrorMessage(err)}`);
     } finally {
       clearInterval(t);
       setPlanning(false);
@@ -299,6 +306,15 @@ export function ContentPlanPanel({ role, roleName, onOpenNeedsYou }: {
         {earlyNote && <p className="rounded bg-sky-50 px-3 py-2 text-xs font-semibold text-sky-900 ring-1 ring-sky-200" data-plan-early-note>{earlyNote}</p>}
         {loadError && <p className="rounded bg-rose-50 px-3 py-2 text-xs text-rose-800 ring-1 ring-rose-200" role="alert">{loadError}</p>}
         {error && <p className="rounded bg-rose-50 px-3 py-2 text-xs text-rose-800 ring-1 ring-rose-200" role="alert">{error}</p>}
+        {needsSetup && (
+          <div className="space-y-2 rounded-lg bg-amber-50 px-3 py-3 text-xs text-amber-900 ring-1 ring-amber-200" role="alert" data-plan-needs-setup>
+            <p className="font-semibold">{PLAN_SETUP_WORDS.line(roleName)}</p>
+            {onSetup && <p>{PLAN_SETUP_WORDS.how}</p>}
+            {onSetup && (
+              <button type="button" onClick={() => { setNeedsSetup(false); onSetup(); }} className="rounded bg-blue-600 px-3 py-1.5 font-semibold text-white" data-plan-setup>{PLAN_SETUP_WORDS.button}</button>
+            )}
+          </div>
+        )}
         {items === null && !loadError && <p className="text-xs text-slate-500">Loading…</p>}
 
         {runRunning && !planning && (
