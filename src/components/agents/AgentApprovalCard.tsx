@@ -155,6 +155,14 @@ export function AgentApprovalCard({
         {/* What the writer left out on purpose, in its own words: shown in the open,
             next to the draft, so a brief that asked for an offer the business does not
             allow is not read as half-ignored (dev click S22). */}
+        {/* No pigeonholing (Brandon 10 Dec 2026): a share of drafts tries a style, picture or design outside the
+            owner's top two, and says so; approving, editing or sending it back moves the owner's order. */}
+        {row.detail?.trying_new && (
+          <p data-trying-new className="rounded-md bg-violet-50 px-2.5 py-1.5 text-[11px] leading-relaxed text-violet-900 ring-1 ring-violet-200">
+            {row.detail.trying_new}
+          </p>
+        )}
+
         {row.detail?.confidence_note && (
           <p data-left-out-note className="rounded-md bg-amber-50 px-2.5 py-1.5 text-[11px] leading-relaxed text-amber-900 ring-1 ring-amber-200">
             <span className="font-medium">What it left out, and why: </span>{row.detail.confidence_note}

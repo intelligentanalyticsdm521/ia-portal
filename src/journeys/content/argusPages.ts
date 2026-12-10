@@ -437,6 +437,47 @@ export const ARGUS_PAGES: PageContentMap = {
     ],
   },
 
+  // Settings > IDA > Voice (10 Dec 2026, IDA voice phase 2; approved reviews/IDA_VOICE_SIMPLE_CALIBRATION_2026-12-10.md
+  // and mockup-ida-voice-step-2026-12-10.html). Words read from src/components/ida/VoiceCalibration.tsx and
+  // src/lib/voiceStyle.ts. The Self Guided ranks nothing and pays for nothing: it reads the steps and the results.
+  ida_voice: {
+    title: "Voice: how IDA writes and what your posts look like",
+    body:
+      "Six short steps: a few brand and voice questions (each with I'm not sure), then you rank five short samples for social text and blog text, then two look questions for your social posts and blog images: the picture first, then the design around it. Each part takes 2 or 3 topics or rounds and stops once your order is the same twice in a row. Rank 1 (most like you) to 5; ties are fine. Redo this one sends a sample back with a reason, and Not a topic I'd post skips a topic. Each topic and round saves on its own. IDA writes each new draft in one of your top styles; about 2 in 10 try something new and say so, and what you approve, edit or send back moves your order. Mix it up sets how often. Re-run starts again and keeps your answers. Email voice is set in SPARK.",
+    onPage: [
+      {
+        title: "The six steps",
+        body: "Interview, Social text, Blog text, Social look, Blog images and Done. A tick shows a step you have finished. We don't blog: skip this turns off both blog steps.",
+        targetSelector: '[data-tour="voice-cal"]',
+        placement: "top",
+      },
+      {
+        title: "Back and Continue",
+        body: "Continue moves to the next step once every topic or round on this one is saved or skipped. Back goes to the step before. Nothing you saved is lost either way.",
+        targetSelector: '[data-tour="voice-nav"]',
+        placement: "top",
+      },
+    ],
+    doIt: [
+      {
+        targetSelector: '[data-tour="voice-cal"]',
+        advance: "next",
+        waitForMs: 8000,
+        title: "Read where you are",
+        body: "The heading says which step you are on and how many there are. On Done you see your top pick for social text, blog text, social look and blog image, Mix it up and Re-run. This practice ranks nothing: press Next.",
+        placement: "top",
+      },
+      {
+        targetSelector: '[data-tour="voice-nav"]',
+        advance: "next",
+        waitForMs: 8000,
+        title: "Moving between steps",
+        body: "Back and Continue move between the six steps. Continue waits until each topic or round on the step is saved or skipped. Press Next to finish.",
+        placement: "top",
+      },
+    ],
+  },
+
   // Settings > IDA > How IDA works for you (12 Nov 2026: its own row; was a tab).
   ida_about: {
     title: "How IDA works for you: your plan, how she talks, what she sees",

@@ -308,7 +308,16 @@ export function footer(id: string, l: Lay, business: string, n: number, N: numbe
  * bars that grow. A chart is drawn only from a number that has its source; nothing here makes a number up.
  */
 
-export const INFO_IDS = ["ia-info-photo-swap", "ia-info-photo-marker", "ia-info-chart-ring", "ia-info-chart-bars"] as const;
+// "ia-info-design" (10 Dec 2026, IDA voice phase 2; Brandon: "for the visual pieces we want sleek modern designs,
+// infographic style", then after IA's own visual round: "I don't really want to get pigeon holed into a style"): five
+// whole designs (dark tech grid, light editorial, bold poster, full photo with overlay, light infographic), each a
+// different layout family, light or dark, colour use and mood, with a picture, the points as a diagram, or words only.
+// Drawn for the IDA voice calibration's two look questions; ARION's writer is not offered it until Brandon approves it.
+export const INFO_IDS = ["ia-info-photo-swap", "ia-info-photo-marker", "ia-info-chart-ring", "ia-info-chart-bars", "ia-info-design"] as const;
+/** The five designs of ia-info-design, in the calibration's order (LUMEN calibration.DESIGN_STYLES). */
+export const INFO_DESIGNS = ["tech", "editorial", "poster", "overlay", "stats"] as const;
+export type InfoDesign = (typeof INFO_DESIGNS)[number];
+export const INFO_VISUALS = ["photo", "diagram", "type"] as const;
 export type InfoId = (typeof INFO_IDS)[number];
 export const isInfoId = (v: unknown): v is InfoId => (INFO_IDS as readonly string[]).includes(String(v));
 
@@ -317,6 +326,7 @@ export const INFO_NAMES: Record<InfoId, string> = {
   "ia-info-photo-marker": "Infographic: picture, one line with a marker",
   "ia-info-chart-ring": "Infographic: a ring that fills",
   "ia-info-chart-bars": "Infographic: bars that grow",
+  "ia-info-design": "Infographic: five designs, a picture, a diagram or words",
 };
 
 /**
@@ -332,7 +342,8 @@ export interface PhotoSwapFields { tag?: string; first: string; second: string; 
 export interface PhotoMarkerFields { tag?: string; line: string; mark?: string; photo?: string }
 export interface ChartRingFields { tag?: string; value: string; caption: string; headline: string; mark?: string; source: string }
 export interface ChartBarsFields { tag?: string; headline: string; mark?: string; rows: { label: string; value: string }[]; prefix?: string; suffix?: string; source: string }
-export type InfoFields = PhotoSwapFields | PhotoMarkerFields | ChartRingFields | ChartBarsFields;
+export interface DesignCardFields { design?: InfoDesign; visual?: (typeof INFO_VISUALS)[number]; tag?: string; headline: string; mark?: string; points: string[]; photo?: string }
+export type InfoFields = PhotoSwapFields | PhotoMarkerFields | ChartRingFields | ChartBarsFields | DesignCardFields;
 
 const lettersOf = (v: string) => v.toLowerCase().replace(/[^a-z0-9%$]+/g, " ").trim();
 /** The marked words, kept only when they are in the sentence, word for word (else nothing is marked). PURE. */
@@ -389,6 +400,15 @@ export function cleanInfoFields(id: InfoId, raw: unknown): Cleaned<InfoFields> {
       const headline = cut("the headline", r.headline, L.headline);
       if (!headline) return none("a headline is needed");
       return { fields: { tag, headline, mark: markIn(r.mark, headline) || undefined, rows, prefix: str(r.prefix).slice(0, 3) || undefined, suffix: str(r.suffix).slice(0, 4) || undefined, source }, problems };
+    }
+    case "ia-info-design": {
+      const headline = cut("the headline", r.headline, L.sentence);
+      if (!headline) return none("a headline is needed");
+      const points = arr<unknown>(r.points).map((x) => cutWords(x, L.label)).filter(Boolean).slice(0, 3);
+      if (points.length < 2) return none("two or three short points are needed");
+      const design = (INFO_DESIGNS as readonly string[]).includes(String(r.design)) ? (r.design as InfoDesign) : "editorial";
+      const visual = (INFO_VISUALS as readonly string[]).includes(String(r.visual)) ? (r.visual as DesignCardFields["visual"]) : undefined;
+      return { fields: { design, ...(visual ? { visual } : {}), tag, headline, mark: markIn(r.mark, headline) || undefined, points, photo: photoOf(r.photo) }, problems };
     }
   }
 }

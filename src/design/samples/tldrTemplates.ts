@@ -24,9 +24,9 @@ import {
   type BeforeAfterFields, type CarouselFields, type CompareFields, type HowtoFields, type Lay, type QuoteFields, type StatFields, type TakeFields,
   type TldrFields, type TldrFormat, type TldrId, type TldrPage,
   INFO_IDS, INFO_NAMES, cleanInfoFields, isInfoId,
-  type ChartBarsFields, type ChartRingFields, type InfoId, type PhotoMarkerFields, type PhotoSwapFields,
+  type ChartBarsFields, type ChartRingFields, type InfoId, type DesignCardFields, type PhotoMarkerFields, type PhotoSwapFields,
 } from "./tldrParts";
-import { chartBarsPages, chartRingPages, estimateWidth, photoMarkerPages, photoSwapPages, type InfoCtx, type WidthOf } from "./infographicPages";
+import { chartBarsPages, chartRingPages, estimateWidth, designPages, photoMarkerPages, photoSwapPages, type InfoCtx, type WidthOf } from "./infographicPages";
 
 export { TLDR_IDS, TLDR_NAMES, cleanFields, INFO_IDS, INFO_NAMES, cleanInfoFields, isInfoId };
 export type { TldrFormat, TldrId, InfoId, WidthOf };
@@ -541,6 +541,7 @@ function infoDeck(id: InfoId, raw: unknown, opts: TldrOptions): TldrDeck | null 
     case "ia-info-photo-marker": pages = photoMarkerPages(c, fields as PhotoMarkerFields); break;
     case "ia-info-chart-ring": pages = chartRingPages(c, fields as ChartRingFields); break;
     case "ia-info-chart-bars": pages = chartBarsPages(c, fields as ChartBarsFields); break;
+    case "ia-info-design": pages = designPages(c, fields as DesignCardFields); break;
   }
   const docs = dress(id, pages, opts.format, business);
   const seconds = Math.round(pages.reduce((a, p) => a + (p.motion.seconds || 3), 0) * 10) / 10;
@@ -553,6 +554,7 @@ export const INFO_PLACEHOLDERS: Record<InfoId, unknown> = {
   "ia-info-photo-marker": { tag: "Your topic", line: "One short line. One key word.", mark: "key" },
   "ia-info-chart-ring": { tag: "One number", value: "58", caption: "of what you counted, in a few words", headline: "What the number means.", mark: "means", source: "Where the number came from" },
   "ia-info-chart-bars": { tag: "A comparison", headline: "What the bars show", mark: "show", rows: [{ label: "The first thing", value: "58" }, { label: "The second thing", value: "42" }], suffix: "%", source: "Where the numbers came from" },
+  "ia-info-design": { design: "editorial", tag: "Your topic", headline: "One clear headline with one key word.", mark: "key", points: ["First point", "Second point", "Third point"] },
 };
 
 const INFO_WHAT: Record<InfoId, { useCase: string; bestFor: string }> = {
@@ -560,6 +562,7 @@ const INFO_WHAT: Record<InfoId, { useCase: string; bestFor: string }> = {
   "ia-info-photo-marker": { useCase: "Your picture behind one short line, with a marker that swipes under the key word. About 8 seconds, made to loop.", bestFor: "One thought people can read in a second." },
   "ia-info-chart-ring": { useCase: "A ring that fills while its number counts up, what it counts, one line under it, and where the number came from.", bestFor: "One true share out of 100, always with its source." },
   "ia-info-chart-bars": { useCase: "A headline over two to four bars that grow with their numbers, and where the numbers came from.", bestFor: "A real comparison, always with its source." },
+  "ia-info-design": { useCase: "One idea in one of five whole designs: dark tech grid, light editorial, bold poster, full photo under a dark fade, or light numbered tiles. With your picture, your three points drawn as a diagram, or words only. About 8 seconds, made to loop.", bestFor: "One idea and the three things to know about it, in the look that fits the post." },
 };
 
 /** Canvas Studio's infographic looks: the same generator over placeholder words, 4:5, under the Infographics chip. */

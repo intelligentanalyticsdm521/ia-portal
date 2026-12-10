@@ -45,10 +45,10 @@ const MENUS = readMenus();
 const rule = (kind, extra = {}) => readRule({ kind, label: kind, mode: "ask", limit: null, setBy: null, setAt: null, default: true, ...extra });
 
 describe("1. the pages and their address", () => {
-  test("six pages, in the mockups' order (Connect your AI under What IDA may do, 16 Nov 2026); IDA's helpers is titled Agents", () => {
-    assert.deepEqual(IDA_PAGES.map((t) => t.label), ["What IDA may do", "Connect your AI", "Agents", "How IDA works for you", "Usage and limits", "What IDA did"]);
+  test("seven pages, in the mockups' order (Connect your AI under What IDA may do, 16 Nov 2026; Voice under How IDA works for you, 10 Dec 2026); IDA's helpers is titled Agents", () => {
+    assert.deepEqual(IDA_PAGES.map((t) => t.label), ["What IDA may do", "Connect your AI", "Agents", "How IDA works for you", "Voice", "Usage and limits", "What IDA did"]);
     // What IDA may do keeps the IDA settings row's id (tour links, Ask IDA answers): settings.ida_settings.
-    assert.deepEqual(IDA_PAGES.map((t) => t.id), ["ida_settings", "ida_connect", "ida_agents", "ida_about", "ida_usage", "ida_log"]);
+    assert.deepEqual(IDA_PAGES.map((t) => t.id), ["ida_settings", "ida_connect", "ida_agents", "ida_about", "ida_voice", "ida_usage", "ida_log"]);
     assert.equal(idaPageLabel("usage"), "Usage and limits");
     assert.equal(idaTabFrom(null), "do");
     assert.equal(idaTabFrom("agents"), "agents");
@@ -249,9 +249,10 @@ describe("6. the simple menu (12 Nov 2026, approved MOCKUP_IDA_SETTINGS_NAV_SIMP
   // things in a sub nav, 8 if you have too ... Redesign and think simple." Passed the mockup 12 Nov 2026.
   const ida = MENUS.settings.groups.find((g) => g.label === "IDA");
   const shown = ida.items.filter((i) => !i.merged);
-  test("no more than 6 rows in the IDA group, row for row the mockup's five plus Connect your AI (behind its switch)", () => {
-    assert.ok(shown.length <= 6, `${shown.length} rows`);
-    assert.deepEqual(shown.map((i) => i.label), ["What IDA may do", "Connect your AI", "Agents", "How IDA works for you", "Usage and limits", "What IDA did"]);
+  // 10 Dec 2026: Voice is the seventh row (IDA voice phase 2); "6 things in a sub nav, 8 if you have too".
+  test("no more than 8 rows in the IDA group, row for row the mockup's five plus Connect your AI (behind its switch) and Voice", () => {
+    assert.ok(shown.length <= 8, `${shown.length} rows`);
+    assert.deepEqual(shown.map((i) => i.label), ["What IDA may do", "Connect your AI", "Agents", "How IDA works for you", "Voice", "Usage and limits", "What IDA did"]);
     assert.deepEqual(shown.map((i) => i.id), IDA_PAGES.map((p) => p.id), "each row's id is its page's (and its tour stop's)");
     assert.equal(shown.some((i) => i.label === "IDA settings"), false, "the IDA settings row is gone (the five pages are the rows)");
     assert.equal(shown.some((i) => /^(ARION|SPARK|OLIVER|STELLA|FORGE|ARGUS) - /.test(i.label)), false, "no job rows in the menu");

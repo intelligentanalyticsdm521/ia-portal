@@ -44,7 +44,7 @@ export const IDA_SETTINGS_CRUMB = "Settings > IDA";
  * one IDA settings row had, so a saved tour link or Ask IDA answer still starts there.
  * The address keeps ?tab= (saved links, tours and answers land on the same page).
  */
-export type IdaTab = "do" | "connect" | "agents" | "about" | "usage" | "log";
+export type IdaTab = "do" | "connect" | "agents" | "about" | "voice" | "usage" | "log";
 /**
  * Connect your AI (16 Nov 2026, walks/MOCKUP_CONNECT_YOUR_AI_2026-11-10.html, drawn right under What IDA
  * may do) is the sixth row, shown only where its switch is on (components/SubNav.tsx connectAi; LUMEN
@@ -55,6 +55,9 @@ export const IDA_PAGES: ReadonlyArray<{ key: IdaTab; label: string; id: string }
   { key: "connect", label: "Connect your AI", id: "ida_connect" },
   { key: "agents", label: "Agents", id: "ida_agents" },
   { key: "about", label: "How IDA works for you", id: "ida_about" },
+  // IDA voice phase 2 (10 Dec 2026, approved reviews/IDA_VOICE_SIMPLE_CALIBRATION_2026-12-10.md): how IDA writes and
+  // what posts look like, ranked by the owner; Re-run lives here. The seventh row ("8 if you have too", 12 Nov 2026).
+  { key: "voice", label: "Voice", id: "ida_voice" },
   { key: "usage", label: "Usage and limits", id: "ida_usage" },
   { key: "log", label: "What IDA did", id: "ida_log" },
 ] as Array<{ key: IdaTab; label: string; id: string }>);

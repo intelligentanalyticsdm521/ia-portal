@@ -55,6 +55,8 @@ export interface AgentActivityRow {
     needs_manual_render?: boolean;
     agent_original?: string | null;
     confidence_note?: string | null;
+    /** IDA voice phase 2: this draft tries a style, picture type or design outside the owner's top two (arion-api voicePicks.tryingNewWords). */
+    trying_new?: string | null;
     url_slug?: string | null;
     published_at?: string | null;
     wordpress_post_id?: number | null;

@@ -18,7 +18,7 @@
 import type { CanvasMotion, WidgetNode } from "../schema";
 import {
   INFO_SECONDS, fitSize, linesAt, logoOf, move, para, shape, valueOf,
-  type ChartBarsFields, type ChartRingFields, type Lay, type PhotoMarkerFields, type PhotoSwapFields, type TldrPage,
+  type ChartBarsFields, type ChartRingFields, type DesignCardFields, type Lay, type PhotoMarkerFields, type PhotoSwapFields, type TldrPage,
 } from "./tldrParts";
 
 /** How wide words are at a size and weight, in page px. */
@@ -80,7 +80,7 @@ export function fitLines(sentences: Word[][], maxW: number, maxLines: number, ma
  * Lines of words as heading widgets, one widget a run (plain words, or the marked words in their own color), each
  * exactly where it stands, and the box of every marked run (for the marker). PURE.
  */
-export function textRuns(id: string, lines: Word[][], x0: number, y0: number, size: number, color: string, markColor: string | null, widthOf: WidthOf, anim: (s: number) => CanvasMotion | undefined, lh = 1.08): { widgets: WidgetNode[]; marks: Box[]; h: number } {
+export function textRuns(id: string, lines: Word[][], x0: number, y0: number, size: number, color: string, markColor: string | null, widthOf: WidthOf, anim: (s: number) => CanvasMotion | undefined, lh = 1.08, weight = WEIGHT, family?: string): { widgets: WidgetNode[]; marks: Box[]; h: number } {
   const widgets: WidgetNode[] = [];
   const marks: Box[] = [];
   const space = Math.max(size * 0.18, widthOf("a a", size, WEIGHT) - widthOf("aa", size, WEIGHT));
@@ -96,7 +96,7 @@ export function textRuns(id: string, lines: Word[][], x0: number, y0: number, si
       const marked = ln[a].marked;
       const node: WidgetNode = {
         id: `${id}-l${i}r${k}`, type: "heading", content: { text }, options: { level: "h1" },
-        style: { base: { fontSize: size, fontWeight: WEIGHT, color: marked && markColor ? markColor : color, align: "left", lineHeight: lh } },
+        style: { base: { fontSize: size, fontWeight: weight, color: marked && markColor ? markColor : color, align: "left", lineHeight: lh, ...(family ? { fontFamily: family } : {}) } },
         frame: { x: Math.round(x), y, w: Math.ceil(w + size), h: Math.ceil(size * 1.3) },
       };
       const m = anim(ln[a].s);
@@ -264,4 +264,257 @@ export function chartBarsPages(c: InfoCtx, f: ChartBarsFields): TldrPage[] {
   });
   widgets.push(sourceOf(c, f.source).w, ...brandOf(c, false));
   return [{ title: "The bars", background: "@bg", motion: { seconds: INFO_SECONDS }, widgets }];
+}
+
+/* ── 5: a framed picture, a headline, three points as a small diagram (10 Dec 2026) ──────────────────────── */
+/*
+ * Brandon, 10 Dec 2026: "for the visual pieces we want sleek modern designs, infographic style": a clean designed
+ * frame, a clear headline, one strong visual idea, diagram elements where they fit, generous white space; never a
+ * full-bleed photo with words on it. The picture sits inset in a rounded frame on the brand's paper, with white space
+ * on every side; its points are joined by a line as numbered stops. With no picture it is the headline and a larger
+ * diagram on the brand colour.
+ */
+/* ── ia-info-design: five whole designs, and the plain frame the picture types are compared in ──────────────────
+ *
+ * IDA voice phase 2 (10 Dec 2026). Brandon on drawn looks: "They look very cheap and clip arty"; then "for the visual
+ * pieces we want sleek modern designs, infographic style"; then, after IA's own visual round: "The styles didn't
+ * really change between the 5 slides ... I don't really want to get pigeon holed into a style". So each design here
+ * is a different layout family, light or dark, colour use and mood, never one frame with a different picture:
+ *
+ *   tech       DARK: a fine grid, one sharp accent, numbered rows and a framed picture; technical and calm
+ *   editorial  LIGHT: warm paper, a thin rule, quiet type, the picture square-cornered with a caption; airy
+ *   poster     BRAND COLOUR edge to edge: huge type, a big circle (the picture cut round, or plain); loud
+ *   overlay    the PICTURE edge to edge under a dark fade, words and chips at the foot; cinematic
+ *   stats      LIGHT: a header, the picture as a wide tile, the points as numbered tiles; organised
+ *
+ * `visual` is the picture type's part: "photo" (a picture), "diagram" (the points drawn as numbered stops) or "type"
+ * (words only, set larger). The editorial design is the plain frame the picture types are compared in. Brand tokens
+ * for the brand's colours; the dark and paper grounds are neutral literals.
+ */
+
+const DARK = "#0B1220";
+const PAPER = "#FAF8F4";
+const INK = "#16181D";
+const QUIET = "#5B6170";
+
+type Visual = "photo" | "diagram" | "type";
+const visualOf = (f: DesignCardFields): Visual => (f.visual === "type" ? "type" : f.visual === "diagram" ? "diagram" : f.photo ? "photo" : "diagram");
+
+function pic(id: string, src: string, x: number, y: number, w: number, h: number, radius: number, anim: CanvasMotion): WidgetNode {
+  return move({ id, type: "image", content: { image: { src, alt: "" } }, options: { fit: "cover" }, style: { base: { radius } }, frame: { x, y, w, h, anim: { drift: [1.0, 1.05] } } }, anim);
+}
+
+/** Numbered rows down the page with a thin rule between them (the dark design's list). */
+function numberedRows(id: string, pts: string[], x: number, y: number, w: number, room: number, u: number, c: { num: string; label: string; rule: string }, after = 1.0): WidgetNode[] {
+  const out: WidgetNode[] = [];
+  const size = Math.round(Math.min(4.4 * u, room * 0.34));
+  pts.forEach((t, i) => {
+    const ry = y + i * room;
+    out.push(move(shape(`${id}${i}r`, c.rule, x, ry, w, 2), { in: "wipe", after: after + i * 0.3 }));
+    out.push(move(para(`${id}${i}n`, String(i + 1).padStart(2, "0"), x, ry + Math.round((room - size * 1.3) / 2), Math.round(12 * u), Math.round(size * 1.4), size, c.num, "left", { fontWeight: 800, letterSpacing: 2 }), { in: "fade", after: after + 0.1 + i * 0.3 }));
+    out.push(move(para(`${id}${i}t`, t, x + Math.round(14 * u), ry + Math.round((room - size * 1.3) / 2), w - Math.round(14 * u), Math.round(size * 1.4), size, c.label, "left", { fontWeight: 600 }), { in: "fade", after: after + 0.2 + i * 0.3 }));
+  });
+  return out;
+}
+
+function techPage(c: InfoCtx, f: DesignCardFields, v: Visual): TldrPage {
+  const u = unit(c), { W, H } = c.l, x = Math.round(7 * u), w = Math.round(86 * u);
+  const widgets: WidgetNode[] = [
+    { id: "grid", type: "shape", content: {}, options: { kind: "rect", fill: DARK, pattern: "grid", patternColor: "#ffffff12", patternSize: Math.round(6 * u) }, frame: { x: 0, y: 0, w: W, h: H } },
+    // One sharp accent: a short bar down the left edge beside the headline.
+    move(shape("edge", "@secondary", 0, topOf(c) + Math.round(16 * u), Math.round(1.4 * u), Math.round(16 * u)), { in: "wipe", dir: "down", after: 0.2 }),
+  ];
+  const top = topOf(c) + Math.round(7 * u);
+  if (f.tag) widgets.push(move(para("tag", `[ ${f.tag} ]`, x, top, w, Math.round(4.6 * u), Math.round(3 * u), "@secondary", "left", { fontWeight: 700, textTransform: "uppercase", letterSpacing: Math.round(0.5 * u) }), { in: "fade", after: 0.1 }));
+  const y0 = top + Math.round(9 * u);
+  const fit = fitLines([wordsOf(f.headline, f.mark)], w, v === "type" ? 5 : 3, (v === "type" ? 10 : 7.4) * u, 5 * u, c.widthOf);
+  const head = textRuns("hl", fit.lines, x, y0, fit.size, "#FFFFFF", "@secondary", c.widthOf, () => ({ in: "rise", after: 0.3 }), 1.08);
+  widgets.push(...head.widgets);
+  let y = y0 + head.h + Math.round(6 * u);
+  const bottom = H - bottomOf(c) - Math.round(15 * u);
+  const pts = f.points.slice(0, 3);
+  if (v === "photo" && f.photo) {
+    const ph = Math.max(Math.round(26 * u), Math.min(Math.round(44 * u), bottom - y - Math.round(30 * u)));
+    widgets.push(move({ id: "frame", type: "shape", content: {}, options: { kind: "rect", fill: "rgba(255,255,255,0)", stroke: "@secondary", strokeWidth: 3, radius: Math.round(1.2 * u) }, frame: { x: x - 8, y: y - 8, w: w + 16, h: ph + 16 } }, { in: "fade", after: 0.5 }));
+    widgets.push(pic("pic", f.photo, x, y, w, ph, Math.round(0.8 * u), { in: "fade", after: 0.6 }));
+    widgets.push(move(para("fig", "FIG. 01", x + Math.round(2 * u), y + Math.round(2 * u), Math.round(20 * u), Math.round(4 * u), Math.round(2.4 * u), "#FFFFFF", "left", { fontWeight: 700, letterSpacing: 3 }), { in: "fade", after: 0.9 }));
+    y += ph + Math.round(5 * u);
+    const room = Math.max(Math.round(7 * u), Math.min(Math.round(9 * u), Math.floor((bottom - y) / Math.max(1, pts.length))));
+    widgets.push(...numberedRows("pt", pts, x, y, w, room, u, { num: "@secondary", label: "#E6EAF2", rule: "#ffffff22" }));
+  } else {
+    if (v === "type") {
+      widgets.push(move(head0("big", "01", Math.round(46 * u), bottom - Math.round(30 * u), Math.round(47 * u), Math.round(32 * u), Math.round(30 * u), "#ffffff14"), { in: "fade", after: 0.2 }));
+    } else {
+      const room = Math.max(Math.round(9 * u), Math.min(Math.round(15 * u), Math.floor((bottom - y) / Math.max(1, pts.length))));
+      widgets.push(...numberedRows("pt", pts, x, y, w, room, u, { num: "@secondary", label: "#FFFFFF", rule: "#ffffff22" }));
+    }
+  }
+  widgets.push(...brandOf(c, true));
+  return { title: "Dark tech grid", background: DARK, motion: { seconds: INFO_SECONDS }, widgets };
+}
+
+const head0 = (id: string, text: string, x: number, y: number, w: number, h: number, size: number, color: string, align: "left" | "center" | "right" = "right"): WidgetNode =>
+  ({ id, type: "heading", content: { text }, options: { level: "h1" }, style: { base: { fontSize: size, fontWeight: 800, color, align, lineHeight: 1 } }, frame: { x, y, w, h } });
+
+function editorialPage(c: InfoCtx, f: DesignCardFields, v: Visual): TldrPage {
+  const u = unit(c), { H } = c.l, x = Math.round(8 * u), w = Math.round(84 * u);
+  const widgets: WidgetNode[] = [];
+  const top = topOf(c) + Math.round(7 * u);
+  widgets.push(move(shape("rule", INK, x, top, w, 3), { in: "wipe", after: 0.1 }));
+  if (f.tag) widgets.push(move(para("tag", f.tag, x, top + Math.round(2.4 * u), w, Math.round(4.4 * u), Math.round(2.8 * u), QUIET, "left", { fontWeight: 600, textTransform: "uppercase", letterSpacing: Math.round(0.45 * u) }), { in: "fade", after: 0.2 }));
+  const y0 = top + Math.round(11 * u);
+  const bottom = H - bottomOf(c) - Math.round(15 * u);
+  const pts = f.points.slice(0, 3);
+  const colsH = Math.round(14 * u);
+  // Words only: the headline IS the picture, set large in the slot the picture would take.
+  const fit = v === "type"
+    ? fitLines([wordsOf(f.headline, f.mark)], w, 6, 12.5 * u, 6 * u, c.widthOf)
+    : fitLines([wordsOf(f.headline, f.mark)], w, 3, 6.6 * u, 4.6 * u, c.widthOf);
+  const head = textRuns("hl", fit.lines, x, y0, fit.size, INK, "@action", c.widthOf, () => ({ in: "rise", after: 0.3 }), 1.12, 600, "heading");
+  widgets.push(...head.widgets);
+  let y = y0 + head.h + Math.round(6 * u);
+  // The slot every picture type fills the same way, so the five compare fairly.
+  const slotH = Math.max(Math.round(26 * u), Math.min(Math.round(52 * u), bottom - y - colsH - Math.round(4 * u)));
+  if (v === "photo" && f.photo) {
+    widgets.push(pic("pic", f.photo, x, y, w, slotH, 0, { in: "fade", after: 0.6 }));
+    y += slotH + Math.round(5 * u);
+  } else if (v === "diagram") {
+    // The points drawn in the slot: a quiet panel, three numbered stops down it joined by a line.
+    widgets.push(move(shape("panel", "#EFEBE3", x, y, w, slotH), { in: "fade", after: 0.4 }));
+    const n = Math.max(1, pts.length), room = Math.floor((slotH - Math.round(8 * u)) / n), dot = Math.round(Math.min(11 * u, room * 0.62)), size = Math.round(4.4 * u);
+    const lx = x + Math.round(8 * u);
+    widgets.push(move(shape("dline", "#16181D33", lx + Math.round(dot / 2) - 2, y + Math.round(4 * u) + Math.round(room / 2), 4, room * (n - 1), "rect", 2), { in: "wipe", dir: "down", speed: "slow", after: 0.8 }));
+    pts.forEach((t, i) => {
+      const py = y + Math.round(4 * u) + i * room + Math.round((room - dot) / 2);
+      widgets.push(move(shape(`d${i}`, i === 0 ? "@action" : INK, lx, py, dot, dot, "ellipse"), { in: "pop", after: 1.0 + i * 0.35 }));
+      widgets.push(move(para(`d${i}n`, String(i + 1), lx, py + Math.round(dot * 0.2), dot, dot, Math.round(dot * 0.5), "#FFFFFF", "center", { fontWeight: 800 }), { in: "pop", after: 1.0 + i * 0.35 }));
+      widgets.push(move(para(`d${i}t`, t, lx + dot + Math.round(5 * u), py + Math.round((dot - size * 1.25) / 2), w - dot - Math.round(21 * u), Math.round(size * 1.4), size, INK, "left", { fontWeight: 600 }), { in: "fade", after: 1.2 + i * 0.35 }));
+    });
+    widgets.push(...brandOf(c, false));
+    return { title: "Light editorial", background: PAPER, motion: { seconds: INFO_SECONDS }, widgets };
+  } else {
+    widgets.push(move(shape("acc", "@action", x, y, Math.round(14 * u), Math.max(4, Math.round(0.8 * u))), { in: "wipe", after: 0.9 }));
+    y = Math.max(y + Math.round(6 * u), bottom - colsH);
+  }
+  // The points in three quiet columns, a hairline between them.
+  const n = pts.length, cw = Math.floor(w / Math.max(1, n));
+  pts.forEach((t, i) => {
+    const cx = x + i * cw;
+    if (i) widgets.push(move(shape(`pt${i}v`, "#16181D33", cx - Math.round(1.5 * u), y, 2, Math.round(10 * u)), { in: "fade", after: 1.1 + i * 0.2 }));
+    widgets.push(move(para(`pt${i}n`, String(i + 1).padStart(2, "0"), cx, y, cw - Math.round(3 * u), Math.round(3.6 * u), Math.round(2.6 * u), "@action", "left", { fontWeight: 700, letterSpacing: 2 }), { in: "fade", after: 1.2 + i * 0.3 }));
+    widgets.push(move(para(`pt${i}t`, t, cx, y + Math.round(4 * u), cw - Math.round(4 * u), Math.round(9 * u), Math.round(3.2 * u), INK, "left", { lineHeight: 1.25 }), { in: "fade", after: 1.3 + i * 0.3 }));
+  });
+  widgets.push(...brandOf(c, false));
+  return { title: "Light editorial", background: PAPER, motion: { seconds: INFO_SECONDS }, widgets };
+}
+
+function posterPage(c: InfoCtx, f: DesignCardFields, v: Visual): TldrPage {
+  const u = unit(c), { W, H } = c.l, x = Math.round(7 * u), w = Math.round(86 * u);
+  const widgets: WidgetNode[] = [];
+  const square = H <= W;
+  const d = Math.round((square ? 50 : 64) * u);
+  const cx = W - Math.round(d * 0.78), cy = topOf(c) - Math.round(d * 0.12);
+  widgets.push(move(shape("disc", "@secondary", cx - 14, cy - 14, d + 28, d + 28, "ellipse"), { in: "pop", after: 0.1 }));
+  if (v === "photo" && f.photo) widgets.push(move({ id: "pic", type: "image", content: { image: { src: f.photo, alt: "" } }, options: { fit: "cover" }, style: { base: { radius: d } }, frame: { x: cx, y: cy, w: d, h: d, anim: { drift: [1.0, 1.06] } } }, { in: "fade", after: 0.4 }));
+  else if (v === "diagram") widgets.push(move(head0("num", String(f.points.length), cx, cy + Math.round(d * 0.22), d, Math.round(d * 0.6), Math.round(d * 0.55), "@action", "center"), { in: "pop", after: 0.4 }));
+  if (f.tag) widgets.push(move(para("tag", f.tag, x, topOf(c) + Math.round(7 * u), Math.round(50 * u), Math.round(5 * u), Math.round(3.2 * u), "@white", "left", { fontWeight: 800, textTransform: "uppercase", letterSpacing: Math.round(0.5 * u) }), { in: "fade", after: 0.2 }));
+  const bottom = H - bottomOf(c) - Math.round(15 * u);
+  const fit = fitLines([wordsOf(f.headline, f.mark)], w, 5, (square ? 9.5 : 12) * u, 6.5 * u, c.widthOf);
+  const pts = f.points.slice(0, 3);
+  const ptsH = Math.round(9 * u);
+  const hh = Math.ceil(fit.lines.length * fit.size * 1.0);
+  const y0 = Math.max(cy + d + Math.round(3 * u), bottom - ptsH - hh - Math.round(3 * u));
+  const head = textRuns("hl", fit.lines, x, y0, fit.size, "@white", "@secondary", c.widthOf, () => ({ in: "rise", after: 0.5 }), 1.0, 900);
+  widgets.push(...head.widgets);
+  const py = y0 + head.h + Math.round(3 * u);
+  widgets.push(move(shape("bar", "@secondary", x, py, Math.round(16 * u), Math.max(6, Math.round(1.1 * u))), { in: "wipe", after: 1.0 }));
+  widgets.push(move(para("pts", pts.join("  ·  "), x, py + Math.round(3 * u), w, Math.round(5 * u), Math.round(3.2 * u), "@white", "left", { fontWeight: 700, textTransform: "uppercase", letterSpacing: Math.round(0.25 * u) }), { in: "fade", after: 1.2 }));
+  widgets.push(...brandOf(c, true));
+  return { title: "Bold poster", background: "@action", motion: { seconds: INFO_SECONDS }, widgets };
+}
+
+function overlayPage(c: InfoCtx, f: DesignCardFields, v: Visual): TldrPage {
+  const u = unit(c), { W, H } = c.l, x = Math.round(7 * u), w = Math.round(86 * u);
+  const widgets: WidgetNode[] = [];
+  if (v === "photo" && f.photo) {
+    widgets.push({ id: "bg", type: "image", content: { image: { src: f.photo, alt: "" } }, options: { fit: "cover" }, frame: { x: 0, y: 0, w: W, h: H, anim: { drift: [1.0, 1.08] } } });
+  } else {
+    widgets.push({ id: "bg", type: "shape", content: {}, options: { kind: "rect", fillType: "linear", fill: "@action", fill2: DARK, fillAngle: 160 }, frame: { x: 0, y: 0, w: W, h: H } });
+  }
+  const fadeY = Math.round(H * 0.3);
+  widgets.push({ id: "fade", type: "shape", content: {}, options: { kind: "rect", fillType: "linear", fill: `rgba(${SHADE},0)`, fill2: `rgba(${SHADE},0.9)`, fillAngle: 180 }, frame: { x: 0, y: fadeY, w: W, h: H - fadeY } });
+  if (f.tag) {
+    const tw = Math.round(Math.min(60 * u, c.widthOf(f.tag.toUpperCase(), Math.round(2.8 * u), 700) + 8 * u));
+    widgets.push(move(shape("pill", "rgba(255,255,255,0.18)", x, topOf(c) + Math.round(7 * u), tw, Math.round(6.4 * u), "rect", Math.round(3.2 * u)), { in: "pop", after: 0.2 }));
+    widgets.push(move(para("tag", f.tag, x, topOf(c) + Math.round(8.4 * u), tw, Math.round(4.2 * u), Math.round(2.8 * u), "#FFFFFF", "center", { fontWeight: 700, textTransform: "uppercase", letterSpacing: Math.round(0.35 * u) }), { in: "pop", after: 0.2 }));
+  }
+  if (v === "diagram") widgets.push(move(head0("big", String(f.points.length).padStart(2, "0"), Math.round(40 * u), topOf(c) + Math.round(14 * u), Math.round(54 * u), Math.round(40 * u), Math.round(36 * u), "#ffffff22"), { in: "fade", after: 0.2 }));
+  const bottom = H - bottomOf(c) - Math.round(15 * u);
+  const pts = f.points.slice(0, 3);
+  const chipH = Math.round(6.4 * u);
+  const fit = fitLines([wordsOf(f.headline, f.mark)], w, 4, (v === "type" ? 10 : 8.4) * u, 5.4 * u, c.widthOf);
+  const hh = Math.ceil(fit.lines.length * fit.size * 1.06);
+  const chipsY = bottom - chipH;
+  const y0 = chipsY - Math.round(4 * u) - hh;
+  const head = textRuns("hl", fit.lines, x, y0, fit.size, "#FFFFFF", "@secondary", c.widthOf, () => ({ in: "rise", after: 0.4 }), 1.06);
+  widgets.push(...head.widgets);
+  let cx = x;
+  const size = Math.round(2.7 * u);
+  pts.forEach((t, i) => {
+    const cw = Math.round(Math.min(w - (cx - x), c.widthOf(t, size, 600) + 6 * u));
+    if (cw < 8 * u) return;
+    widgets.push(move(shape(`c${i}`, "rgba(255,255,255,0.16)", cx, chipsY, cw, chipH, "rect", Math.round(chipH / 2)), { in: "pop", after: 1.0 + i * 0.25 }));
+    widgets.push(move(para(`c${i}t`, t, cx, chipsY + Math.round((chipH - size * 1.3) / 2), cw, Math.round(size * 1.4), size, "#FFFFFF", "center", { fontWeight: 600 }), { in: "pop", after: 1.0 + i * 0.25 }));
+    cx += cw + Math.round(2 * u);
+  });
+  widgets.push(...brandOf(c, true));
+  return { title: "Full photo, overlay", background: DARK, motion: { seconds: INFO_SECONDS }, widgets };
+}
+
+function statsPage(c: InfoCtx, f: DesignCardFields, v: Visual): TldrPage {
+  const u = unit(c), { H } = c.l, x = Math.round(7 * u), w = Math.round(86 * u);
+  const widgets: WidgetNode[] = [];
+  const top = topOf(c) + Math.round(7 * u);
+  if (f.tag) {
+    widgets.push(move(shape("dot", "@action", x, top + Math.round(0.9 * u), Math.round(2.4 * u), Math.round(2.4 * u), "ellipse"), { in: "pop", after: 0.1 }));
+    widgets.push(move(para("tag", f.tag, x + Math.round(4 * u), top, w, Math.round(4.4 * u), Math.round(2.8 * u), QUIET, "left", { fontWeight: 700, textTransform: "uppercase", letterSpacing: Math.round(0.35 * u) }), { in: "fade", after: 0.1 }));
+  }
+  const y0 = top + Math.round(7 * u);
+  const fit = fitLines([wordsOf(f.headline, f.mark)], w, v === "type" ? 4 : 3, (v === "type" ? 8.4 : 6.4) * u, 4.6 * u, c.widthOf);
+  const head = textRuns("hl", fit.lines, x, y0, fit.size, INK, "@action", c.widthOf, () => ({ in: "rise", after: 0.3 }), 1.1);
+  widgets.push(...head.widgets);
+  let y = y0 + head.h + Math.round(5 * u);
+  const bottom = H - bottomOf(c) - Math.round(15 * u);
+  const pts = f.points.slice(0, 3);
+  const n = Math.max(1, pts.length), gap = Math.round(3 * u), tw = Math.floor((w - gap * (n - 1)) / n);
+  // With a picture the tiles sit under it; without one they take the room (and the numbers grow with them).
+  const tileH = v === "photo" && f.photo ? Math.round(24 * u) : Math.max(Math.round(26 * u), Math.min(Math.round(46 * u), bottom - y));
+  if (v === "photo" && f.photo) {
+    const ph = Math.max(Math.round(18 * u), Math.min(Math.round(40 * u), bottom - y - tileH - gap));
+    widgets.push(pic("pic", f.photo, x, y, w, ph, Math.round(3 * u), { in: "fade", after: 0.6 }));
+    y += ph + gap;
+  }
+  const ty = Math.min(y, bottom - tileH);
+  pts.forEach((t, i) => {
+    const tx = x + i * (tw + gap);
+    widgets.push(move({ id: `t${i}`, type: "shape", content: {}, options: { kind: "rect", fill: "#FFFFFF", stroke: "#16181D1A", strokeWidth: 2, radius: Math.round(2.6 * u) }, frame: { x: tx, y: ty, w: tw, h: tileH } }, { in: "rise", after: 0.9 + i * 0.25 }));
+    widgets.push(move(shape(`t${i}a`, "@action", tx, ty, tw, Math.max(6, Math.round(0.9 * u)), "rect", 2), { in: "wipe", after: 1.0 + i * 0.25 }));
+    widgets.push(move(head0(`t${i}n`, String(i + 1).padStart(2, "0"), tx + Math.round(3 * u), ty + Math.round(3.4 * u), tw - Math.round(6 * u), Math.round(10 * u), Math.round(8 * u), "@action", "left"), { in: "count", after: 1.1 + i * 0.25 }));
+    widgets.push(move(para(`t${i}t`, t, tx + Math.round(3 * u), ty + Math.round(13.5 * u), tw - Math.round(6 * u), tileH - Math.round(15 * u), Math.round(3.1 * u), INK, "left", { fontWeight: 600, lineHeight: 1.22 }), { in: "fade", after: 1.2 + i * 0.25 }));
+  });
+  if (v === "diagram") pts.slice(1).forEach((_, i) => widgets.push(move(shape(`ar${i}`, "@action", x + (i + 1) * (tw + gap) - Math.round(gap * 0.75), ty + Math.round(tileH / 2) - 3, Math.round(gap * 0.5), 6, "rect", 3), { in: "wipe", after: 1.6 + i * 0.3 })));
+  widgets.push(...brandOf(c, false));
+  return { title: "Light infographic", background: "#F3F5F8", motion: { seconds: INFO_SECONDS }, widgets };
+}
+
+/** The design card: one of five whole designs, its picture part a photo, a diagram or words only. */
+export function designPages(c: InfoCtx, f: DesignCardFields): TldrPage[] {
+  const v = visualOf(f);
+  switch (f.design) {
+    case "tech": return [techPage(c, f, v)];
+    case "poster": return [posterPage(c, f, v)];
+    case "overlay": return [overlayPage(c, f, v)];
+    case "stats": return [statsPage(c, f, v)];
+    default: return [editorialPage(c, f, v)];
+  }
 }

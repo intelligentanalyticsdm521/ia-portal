@@ -6,7 +6,7 @@
   "controls": 67,
   "features": 206,
   "pages_with_tour": 247,
-  "topics": 82
+  "topics": 83
  },
  "excluded": {
   "router_keys": {
@@ -11808,6 +11808,51 @@
    "inMenu": false,
    "parent": "settings_ida_learning",
    "topic": "ida-learning"
+  },
+  {
+   "id": "topic:ida-voice",
+   "kind": "topic",
+   "name": "IDA voice",
+   "product": "argus",
+   "area": "Settings (the gear)",
+   "section": "IDA",
+   "path": [
+    "Settings (the gear)",
+    "IDA",
+    "Voice"
+   ],
+   "route": "/app/services/argus_settings?view=ida&tab=voice",
+   "answer": "You rank short samples and IDA follows your order. It lives in Settings (the gear) → IDA → Voice, and as a step of Finish setup. Six steps: a few brand and voice questions, social text, blog text (you can skip it), social look, blog images (skipped with blog) and Done. Each part takes 2 or 3 topics or rounds and stops once your order holds. Each saves on its own; Re-run starts again and keeps your answers; Mix it up sets how often IDA tries something new.",
+   "asks": [
+    "set my voice",
+    "how ida writes",
+    "rank the sample posts",
+    "voice calibration",
+    "change how my posts sound",
+    "change what my posts look like",
+    "re-run my voice",
+    "redo my writing style",
+    "pick my social look",
+    "mix it up more",
+    "trying something new",
+    "we don't blog"
+   ],
+   "synonyms": [
+    "Set how IDA writes and what your posts look like"
+   ],
+   "feature": {
+    "key": "argus_settings",
+    "product": "argus",
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": "settings.ida_settings",
+   "inMenu": false,
+   "parent": "argus_settings",
+   "topic": "ida-voice"
   },
   {
    "id": "topic:agents-playbook-needs-you",

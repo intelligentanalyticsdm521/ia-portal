@@ -28,6 +28,7 @@
 // API scope: every fetch from inside this modal sends x-tenant-key /
 // x-tenant-id = the client's tenant_id (via ClientTenantContext). Audit
 // columns server-side stamp the founder's identity.
+import { VoiceCalibration } from "../ida/VoiceCalibration";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { PAYMENT_TERMS, DEFAULT_TERMS_DAYS, termsMeaning } from "../../lib/oliver/paymentTerms";
 import { IadmModal, CORE_BLUE, PRODUCT_ACCENT } from "../IadmModal";
@@ -345,6 +346,7 @@ type SectionId =
   | "spark" | "spark_welcome_email"
   | "oliver_payments" | "oliver_templates" | "oliver_customer_portal" | "oliver_employee_portal" | "oliver_catalog"
   | "consulting"
+  | "ida_voice"
   | "finish";
 
 interface Section {
@@ -388,6 +390,10 @@ export function buildSections(cart: ProductKey[], ownSetup = false): Section[] {
     out.push({ id: "oliver_catalog",         title: "OLIVER · Catalog",         product: "oliver" });
   }
   if (cart.includes("consulting")) out.push({ id: "consulting", title: "Consulting kickoff", product: "consulting" });
+  // IDA voice phase 2 (10 Dec 2026, approved reviews/IDA_VOICE_SIMPLE_CALIBRATION_2026-12-10.md): the owner ranks
+  // short samples so IDA writes like them. The owner's own setup only: it is the owner's taste, and the founder
+  // onboarding a client cannot rank it for them (the client does it here, or in Settings > IDA > Voice).
+  if (ownSetup) out.push({ id: "ida_voice", title: "IDA voice" });
   out.push({ id: "finish", title: "Finish" });
   // PB-1 — tag phases: profile + owner = Phase 1 (one-time business/user profile);
   // everything else (lifecycle, platform sections, finish) = Phase 2 (platform setup).
@@ -1067,6 +1073,8 @@ function SectionBody({ section, state, setState, api, accent, tenantId, arionRun
     case "oliver_employee_portal": return <OliverPortalSection title="Employee portal" v={state.oliver.employee_portal} setV={(p) => setState((s) => ({ ...s, oliver: { ...s.oliver, employee_portal: p } }))} fallback={state.profile} variant="employee" />;
     case "oliver_catalog":         return <OliverCatalogSection items={state.oliver.catalog} setItems={(it) => setState((s) => ({ ...s, oliver: { ...s.oliver, catalog: it } }))} />;
     case "consulting":             return <ConsultingSection v={state.consulting} setV={(v) => setState((s) => ({ ...s, consulting: v }))} />;
+    // Saves on its own as each answer, topic and round is made (LUMEN /ida/voice-style); nothing in the wizard's state.
+    case "ida_voice":              return <VoiceCalibration home="wizard" />;
     case "finish":                 return <FinishSection state={state} ownSetup={ownSetup} />;
   }
 }

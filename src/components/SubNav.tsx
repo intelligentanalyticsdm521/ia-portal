@@ -1127,6 +1127,8 @@ const SETTINGS_NAV: SubNavConfig = {
         { key: "argus_settings", id: "ida_connect", label: "Connect your AI", route: "/app/services/argus_settings?view=ida&tab=connect", connectAi: true },
         { key: "argus_agents", id: "ida_agents", label: "Agents", route: "/app/services/argus_settings?view=ida&tab=agents", needAll: true, activeRoutes: ["/app/services/argus_agent_"] },
         { key: "argus_settings", id: "ida_about", label: "How IDA works for you", route: "/app/services/argus_settings?view=ida&tab=about" },
+        // 10 Dec 2026 (IDA voice phase 2): the voice calibration's result and Re-run.
+        { key: "argus_settings", id: "ida_voice", label: "Voice", route: "/app/services/argus_settings?view=ida&tab=voice" },
         { key: "argus_settings", id: "ida_usage", label: "Usage and limits", route: "/app/services/argus_settings?view=ida&tab=usage" },
         { key: "argus_settings", id: "ida_log", label: "What IDA did", route: "/app/services/argus_settings?view=ida&tab=log" },
         // Each job's page: no menu row; opened from its card on Agents (lib/agentNav.ts ROLE_NAV, written out for the help index).

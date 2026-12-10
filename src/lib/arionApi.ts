@@ -4327,3 +4327,18 @@ export function postArionSocialWeekSkip(params: ArionCallParams & { outputId: st
 export function postArionPlannedDraftImage(params: ArionCallParams & { outputId: string }) {
   return arionPlanRequest<unknown>({ ...params, path: ARION_PLAN_PATHS.image(params.outputId), method: 'POST', body: {}, timeoutMs: 180_000 });
 }
+
+// ─── IDA voice calibration: the look rounds' pictures (10 Dec 2026) ────────
+//
+// Made by ARION's real picture maker (the business's Media Library photo first, else gpt-image-2), once per
+// business, cached (arion-api routes/arion/voiceLooks.js). GET reads the cache; POST makes what is missing (a few
+// image calls, up to about two minutes). Both answer { data: { pictures, kit, perLook } }.
+export interface VoiceLookPicturesAnswer {
+  data: { pictures: import('./voiceStyle').LookPictures | null; kit: unknown; perLook: number };
+}
+export function getVoiceLookPictures(params: { baseUrl: string; bearerToken: string; tenantId: string }) {
+  return requestJson<VoiceLookPicturesAnswer>({ ...params, path: '/arion/voice-looks/pictures' });
+}
+export function makeVoiceLookPictures(params: { baseUrl: string; bearerToken: string; tenantId: string }) {
+  return requestJson<VoiceLookPicturesAnswer>({ ...params, path: '/arion/voice-looks/pictures', method: 'POST', body: {}, timeoutMs: 300_000 });
+}

@@ -47,6 +47,7 @@ import { BRAND } from "../../config/brand";
 import { usePreference } from "../../prefs/preferencesContext";
 import { SMALL_CHAT_HELP, SMALL_CHAT_LABEL, SMALL_CHAT_TITLE } from "../../lib/askIda";
 import { IdaLearningRow } from "../../components/ida/IdaLearningPanel";
+import { VoiceCalibration, BRAND_VOICE_ROUTE } from "../../components/ida/VoiceCalibration";
 import {
   AGENTS_PAGE_INTRO, BRIEF_LINE, BRIEF_OPEN_WORDS, BRIEF_TITLE, COMING_WORDS, HISTORY_EMPTY_WORDS, IDA_AGENTS, IDA_AGENT_LINE, IDA_AGENT_NAME,
   IDA_PLAN_WORDS, IDA_PRODUCT_NAME, IDA_SEES_WORDS, IDA_SETTINGS_CRUMB, IDA_TALKS_WORDS, IDA_VOICE_WORDS, IN_ASK_IDA_WORDS,
@@ -368,6 +369,20 @@ function ConnectYourAiPage({ businessId }: { businessId: string | null }) {
   return <ConnectYourAiView sw={sw} api={api} platformName={BRAND.platformName} />;
 }
 
+// Settings > IDA > Voice (IDA voice phase 2, 10 Dec 2026): the owner's ranked styles and looks, and Re-run. The Brand
+// kit's Voice page (voice examples, keywords, avoid list, drift) is unchanged and linked from here.
+function IdaVoicePage() {
+  return (
+    <section className="flex flex-col gap-3 rounded-lg border border-slate-200 bg-white p-4" data-ida-voice data-tour="ida-voice">
+      <p className="text-sm text-slate-600">
+        How IDA writes your posts and blogs, and what your posts look like: you rank short samples and IDA follows your order.
+        Your voice examples, keywords and avoid list stay on <Link to={BRAND_VOICE_ROUTE} className="font-semibold underline">Brand kit, Voice</Link>.
+      </p>
+      <VoiceCalibration home="settings" />
+    </section>
+  );
+}
+
 // -- the page ----------------------------------------------------------------------------------------
 
 export function IdaSettingsPage() {
@@ -393,6 +408,7 @@ export function IdaSettingsPage() {
       {tab === "connect" && <ConnectYourAiPage businessId={businessId} />}
       {tab === "agents" && <IdaAgentsPage />}
       {tab === "about" && <IdaAboutPage />}
+      {tab === "voice" && <IdaVoicePage />}
       {tab === "usage" && <IdaUsagePage />}
       {tab === "log" && <IdaHistoryPage api={api} enabled={enabled} />}
     </div>

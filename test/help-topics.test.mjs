@@ -46,7 +46,7 @@ const SCOPE_TOPICS = [
   "arion-basics", "ai-website-build", "add-a-website", "free-website" /* 16 Nov 2026: ARION Free */, "business-mailboxes" /* 16 Nov 2026: item 7.7 */, "site-migration", "design-studio-web-page", "website-search-data" /* 16 Nov 2026: Studio search builds B1 to B6 */, "website-mega-menu" /* 15 Nov 2026: Build a mega menu */, "website-comments", "website-exclude-my-visits" /* 22 Nov 2026: Exclude this browser from my stats (Settings > ARION > Publishing), its How To + Tour + Self Guided; the scope list follows (D-TESTS-RED-ON-MAIN-1122) */, "creative-studio-posts", "plan-your-social-media" /* 16 Nov 2026: IDA runs your social media */, "media-studio-logo" /* 16 Nov 2026: Make your logo in Media Studio */, "blog-page", "seo-basics", "google-business-profile" /* 16 Nov 2026: Google Business Profile self-connect */, "manage-digital-presence",
   // 15 Nov 2026: headers-footers joined (MOCKUP_STUDIO_HEADERS_FOOTERS_2026-11-15).
   "headers-footers",
-  "argus-basics", "argus-permissions", "connect-your-ai", "ida-learning" /* 16 Nov 2026: IDA Learning, one switch (took in how-ida-learns and help-improve-ida) */, "agents-playbook-needs-you",
+  "argus-basics", "argus-permissions", "connect-your-ai", "ida-learning" /* 16 Nov 2026: IDA Learning, one switch (took in how-ida-learns and help-improve-ida) */, "ida-voice" /* 10 Dec 2026: IDA voice phase 2, Settings > IDA > Voice */, "agents-playbook-needs-you",
   "insights-basics", "reading-insights",
 ];
 // 13 Nov 2026 (rel/hestia-1119, Gate B): HESTIA's seven, group "forge", between ARION and ARGUS as on the rail.

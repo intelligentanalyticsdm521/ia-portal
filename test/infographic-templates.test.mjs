@@ -9,7 +9,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { INFO_IDS, INFO_TEMPLATES, INFO_PLACEHOLDERS, TLDR_IDS, tldrDeck } from "../src/design/samples/tldrTemplates.ts";
 import { cleanInfoFields, markIn, photoOf, INFO_LIMITS, INFO_SECONDS } from "../src/design/samples/tldrParts.ts";
-import { wordsOf, fitLines, textRuns, estimateWidth } from "../src/design/samples/infographicPages.ts";
+import { wordsOf, fitLines, textRuns, estimateWidth, designPages } from "../src/design/samples/infographicPages.ts";
+import { layOf } from "../src/design/samples/tldrParts.ts";
 import { IA_CANVAS_TEMPLATES } from "../src/design/samples/canvasTemplates.ts";
 import { CANVAS_CATEGORIES } from "../src/design/studioTemplates.ts";
 import { motionState, motionOf, VIDEO_SIZES } from "../src/design/animate.ts";
@@ -23,12 +24,14 @@ const SWAP = { tag: "Tuesday Insight", first: "Gut calls feel fast.", second: "T
 const MARKER = { tag: "Tuesday Insight", line: "Stop guessing. Start counting.", mark: "counting", photo: PHOTO };
 const RING = { tag: "Tuesday Insight", value: "58", caption: "of companies base at least half their decisions on gut feel", headline: "Be in the other 42%.", mark: "42%", source: "BARC research panel" };
 const BARS = { tag: "Tuesday Insight", headline: "How companies really decide", mark: "really", rows: [{ label: "Half or more on gut feel", value: "58" }, { label: "Mostly on data", value: "42" }], suffix: "%", source: "BARC research panel" };
-const FIELDS = { "ia-info-photo-swap": SWAP, "ia-info-photo-marker": MARKER, "ia-info-chart-ring": RING, "ia-info-chart-bars": BARS };
+// 10 Dec 2026 (IDA voice phase 2; Brandon: "sleek modern designs, infographic style"): the photo card, a picture inset in a designed frame.
+const CARD = { design: "editorial", tag: "Tuesday Insight", headline: "Three numbers, checked weekly, beat a gut call.", mark: "weekly", points: ["Pick three numbers", "Check them weekly", "Act on the change"], photo: PHOTO };
+const FIELDS = { "ia-info-photo-swap": SWAP, "ia-info-photo-marker": MARKER, "ia-info-chart-ring": RING, "ia-info-chart-bars": BARS, "ia-info-design": CARD };
 const deck = (id, f = FIELDS[id], o = {}) => tldrDeck(id, f, { format: "portrait", business: "Acme", ...o });
 
 describe("the family", () => {
-  test("four looks, apart from the seven TLDR templates (which stay)", () => {
-    assert.deepEqual([...INFO_IDS], ["ia-info-photo-swap", "ia-info-photo-marker", "ia-info-chart-ring", "ia-info-chart-bars"]);
+  test("five looks (the photo card added 10 Dec 2026), apart from the seven TLDR templates (which stay)", () => {
+    assert.deepEqual([...INFO_IDS], ["ia-info-photo-swap", "ia-info-photo-marker", "ia-info-chart-ring", "ia-info-chart-bars", "ia-info-design"]);
     assert.equal(TLDR_IDS.length, 7);
     for (const id of TLDR_IDS) assert.ok(IA_CANVAS_TEMPLATES.some((t) => t.id === id), `${id} is still in the picker`);
   });
@@ -244,16 +247,16 @@ describe("the logo keeps its own shape", () => {
 });
 
 describe("Canvas Studio and the render page", () => {
-  test("the four looks are in the picker under the Infographics chip, as 4:5 posts", () => {
+  test("the five looks are in the picker under the Infographics chip, as 4:5 posts", () => {
     assert.ok(CANVAS_CATEGORIES.includes("Infographics"));
-    assert.equal(INFO_TEMPLATES.length, 4);
+    assert.equal(INFO_TEMPLATES.length, 5);
     for (const t of INFO_TEMPLATES) {
       assert.ok(IA_CANVAS_TEMPLATES.some((x) => x.id === t.id), t.id);
       assert.deepEqual(t.categories, ["Infographics", "Posts"]);
       const site = t.site("Acme");
       assert.equal(site.pages[0].size.height, 1350);
     }
-    assert.ok(Object.keys(INFO_PLACEHOLDERS).length === 4);
+    assert.ok(Object.keys(INFO_PLACEHOLDERS).length === 5);
   });
   test("the render page makes the picture (post.png) and the 4:5 loop (loop.mp4) in one job", () => {
     const src = read("src/render/socialRender.ts");
@@ -298,4 +301,31 @@ describe("the post style where owners see their social preferences (Social Hub >
     const index = read("src/help/helpIndex.json");
     assert.match(index, /what do my social posts look like/, "the help index was rebuilt");
   });
+});
+
+// IDA voice phase 2 (10 Dec 2026), after IA's own visual round: "The styles didn't really change between the 5 slides
+// ... I don't really want to get pigeon holed into a style". ia-info-design draws five WHOLE designs: each a different
+// layout family, light or dark, colour use and mood, never one frame with a different picture.
+test("ia-info-design: five designs that differ in ground, layout family and colour use; picture, diagram or words", () => {
+  const c = { l: layOf("portrait"), business: "Your Business", widthOf: estimateWidth, logo: false, logoAspect: null };
+  const one = (design, visual = "photo") => designPages(c, { ...CARD, design, visual })[0];
+  // What fills the page: its colour, or the overlay design's edge-to-edge picture.
+  const ground = Object.fromEntries(["tech", "editorial", "poster", "overlay", "stats"].map((d) => [d, d === "overlay" ? one(d).widgets[0].type : one(d).background]));
+  assert.equal(new Set(Object.values(ground)).size, 5, JSON.stringify(ground));
+  assert.equal(ground.tech, "#0B1220", "dark"); assert.equal(ground.poster, "@action", "brand colour edge to edge"); assert.equal(ground.editorial, "#FAF8F4", "light paper");
+  const ids = (p) => p.widgets.map((w) => w.id);
+  assert.ok(ids(one("tech")).includes("grid") && ids(one("tech")).some((x) => /^pt\dn$/.test(x)), "the dark grid with numbered rows");
+  const overlayBg = one("overlay").widgets.find((w) => w.id === "bg");
+  assert.equal(overlayBg.type, "image"); assert.equal(overlayBg.frame.w, c.l.W, "the overlay design's picture is edge to edge");
+  assert.ok(one("overlay").widgets.some((w) => w.id === "fade"), "under a designed fade");
+  const posterPic = one("poster").widgets.find((w) => w.id === "pic");
+  assert.equal(posterPic.frame.w, posterPic.frame.h, "the poster cuts the picture round");
+  const ed = one("editorial").widgets.find((w) => w.id === "pic");
+  assert.ok(ed.frame.x > 0 && ed.frame.w < c.l.W, "editorial insets the picture with white space");
+  assert.ok(one("stats").widgets.filter((w) => /^t\d$/.test(w.id)).length === 3, "three numbered tiles");
+  // The picture part: a diagram or words only draws no picture.
+  assert.ok(!one("editorial", "diagram").widgets.some((w) => w.type === "image"));
+  assert.ok(one("editorial", "diagram").widgets.some((w) => w.id === "d0") && one("editorial", "diagram").widgets.some((w) => w.id === "panel"), "the points as numbered stops in the picture's slot");
+  assert.ok(!one("tech", "type").widgets.some((w) => w.type === "image"));
+  assert.equal(one("overlay", "diagram").widgets.find((w) => w.id === "bg").type, "shape", "no picture: the brand colour fades to dark");
 });

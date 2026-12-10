@@ -62,8 +62,11 @@ test("an owner's own setup has no Welcome email step; the founder's onboarding k
   const founder = buildSections(cart, false).map((s) => s.id);
   assert.ok(!own.includes("spark_welcome_email"));
   assert.ok(founder.includes("spark_welcome_email"));
-  assert.deepEqual(founder.filter((id) => id !== "spark_welcome_email"), own);
+  // 10 Dec 2026 (IDA voice phase 2): the IDA voice step is the owner's own (their taste), just before Finish.
+  assert.deepEqual(founder.filter((id) => id !== "spark_welcome_email"), own.filter((id) => id !== "ida_voice"));
   assert.ok(own.includes("spark") && own.includes("finish"));
+  assert.deepEqual(own.slice(-2), ["ida_voice", "finish"]);
+  assert.ok(!founder.includes("ida_voice"));
 });
 
 test("no 'CIAM' on screen; the owner step speaks to the owner", () => {

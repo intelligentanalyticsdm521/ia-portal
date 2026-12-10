@@ -130,6 +130,8 @@ import { TOPIC as manageDigitalPresence } from "./howto/manage-digital-presence"
 
 // 13 Nov 2026 (rel/hestia-1119): HESTIA's seven How Tos, group "forge"; their Tour and Self Guided are the FORGE journey's HESTIA steps.
 import { HESTIA_HOWTO } from "./howto/hestia";
+// 10 Dec 2026 (IDA voice phase 2): Settings > IDA > Voice and the IDA voice step of Finish setup.
+import { TOPIC as idaVoice } from "./howto/ida-voice";
 export type { HelpGroup, HelpTopic, HowToSection } from "./howto/types";
 
 /** The scope's topics, in Help page order (the basics overview first in each group). */
@@ -142,7 +144,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = Object.freeze([
   arionBasics, aiWebsiteBuild, addAWebsite, freeWebsite, businessMailboxes, siteMigration, designStudioWebPage, websiteSearchData, websiteMegaMenu, websiteComments, websiteExcludeMyVisits, creativeStudioPosts, planYourSocialMedia, mediaStudioLogo, blogPage, seoBasics, googleBusinessProfile, manageDigitalPresence,
   headersFooters,
   ...HESTIA_HOWTO,
-  argusBasics, argusPermissions, connectYourAi, idaLearning, agentsPlaybookNeedsYou,
+  argusBasics, argusPermissions, connectYourAi, idaLearning, idaVoice, agentsPlaybookNeedsYou,
   insightsBasics, readingInsights,
 ]);
 
