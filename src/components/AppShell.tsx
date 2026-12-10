@@ -475,7 +475,7 @@ export function AppShell() {
                              menu as a full-screen sheet (same groups).
             tablet portrait  the rail is icons; a product's menu slides over.
             tablet landscape and desktop: as before. */}
-      <div className="flex flex-1 min-h-0 relative">
+      <div className="flex flex-1 min-h-0 relative bg-[#F2F6F9]">
         {/* Backdrop — tablet slide-over, dismisses on tap */}
         {mobileNavOpen && isIconNav && (
           <div
@@ -583,10 +583,12 @@ export function AppShell() {
         <PullToRefresh scrollRef={mainRef} enabled={navMode !== "full"} />
         <main
           ref={mainRef}
-          className="min-w-0 flex-1 overflow-y-auto overflow-x-hidden bg-[#F2F6F9]"
-          // Ask IDA's bubble sits bottom right over the page (approved mockup: "in a corner the page keeps
-          // clear, so it never covers a list or a button"): the page's end scrolls clear of it.
-          style={{ paddingBottom: isPhoneNav ? "calc(var(--iadm-tabbar-h) + 16px + 64px)" : "72px" }}
+          className="iadm-main min-w-0 flex-1 overflow-y-auto overflow-x-hidden bg-[#F2F6F9]"
+          // Ask IDA's bubble sits bottom right (approved mockup: "in a corner the page keeps clear, so it never covers a
+          // list or a button"). D-ASK-IDA-FAB-OVER-ACTIONS (10 Dec 2026): while the bubble is on the screen the page's
+          // scroller ENDS above it (styles/index.css .iadm-main, --iadm-ask-band), so no button, sticky bar or row of a
+          // page is ever under the bubble at any scroll position; the strip beside the bubble is the page's own colour.
+          style={{ ["--iadm-main-pad" as string]: isPhoneNav ? "calc(var(--iadm-tabbar-h) + 16px + 64px)" : "var(--iadm-main-pb, 72px)", paddingBottom: "var(--iadm-main-pad)" }}
         >
           {/* 2026-09-01 — help offered FROM the page you are stuck on, not only
               from the header's Learn menu (which you have to already suspect

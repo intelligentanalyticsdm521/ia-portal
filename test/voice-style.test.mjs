@@ -17,7 +17,6 @@ import {
   lookCard, pictureFor, pngOfRender, brandColour, setOf, tabsOf, firstOpenTab, settledWords, orderKeyOf, PICTURE_PART, DESIGN_OF,
   STEP_PARTS, MIX_SHARES, mixLine, topPictureKey, headlineOf, picturesNeeded, picturesFailed, lookSetOf,
 } from "../src/lib/voiceStyle.ts";
-import { roomForBubble } from "../src/lib/clearOfAskIda.ts";
 import { tldrDeck } from "../src/design/samples/tldrTemplates.ts";
 import { IDA_PAGES, idaTabRoute } from "../src/lib/idaSettings.ts";
 import { buildSections } from "../src/components/consulting/OnboardingWizardModal.tsx";
@@ -261,13 +260,10 @@ describe("click test fixes, 10 Dec 2026 (second pass)", () => {
     assert.match(COMP, /Some pictures for this round could not be made just now\./, "a failed picture shows Try again");
     assert.match(read("src/lib/arionApi.ts"), /body: \{ set, round, looks \}/);
   });
-  test("D-ASK-IDA-FAB-OVER-CONTINUE: the Save & Continue row keeps clear of the Ask IDA bubble's column", () => {
-    // 1366 wide: the row ends at 1315, the bubble starts at 1195 -> the row keeps 132 px on its right.
-    assert.equal(roomForBubble({ right: 1315 }, { left: 1195, width: 150 }), 132);
-    assert.equal(roomForBubble({ right: 1000 }, { left: 1195, width: 150 }), 0, "already clear");
-    assert.equal(roomForBubble({ right: 1315 }, null), 0, "no bubble (a phone, a modal, the chat open)");
-    assert.equal(roomForBubble({ right: 1315 }, { left: 0, width: 0 }), 0, "a hidden bubble");
-    assert.match(COMP, /ref=\{navRow\}[^>]*data-tour="voice-nav" style=\{bubbleRoom \? \{ paddingRight: bubbleRoom \} : undefined\}/);
-    assert.match(read("src/components/argus/ArgusChatbot.tsx"), /data-ask-argus-bubble/, "the selector the row measures");
+  test("D-ASK-IDA-FAB-OVER-CONTINUE: the Save & Continue row is clear of the Ask IDA bubble by the shell's own rule", () => {
+    // Fixed once for every page (D-ASK-IDA-FAB-OVER-ACTIONS, test/ask-ida-bubble-corner-1210): the page's scroller ends
+    // above the bubble, so the Voice page keeps no room of its own.
+    assert.doesNotMatch(COMP, /useClearOfAskIda|bubbleRoom/);
+    assert.match(read("src/styles/index.css"), /body:has\(\[data-ask-argus-bubble\]\) \.iadm-main \{ margin-bottom: var\(--iadm-ask-band\); \}/);
   });
 });

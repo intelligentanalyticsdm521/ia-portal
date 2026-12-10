@@ -58,7 +58,7 @@ export function EmergencyActAsToast() {
     <div
       role="status"
       aria-live="polite"
-      className="fixed bottom-6 right-6 z-[80] flex max-w-sm items-start gap-3 rounded-lg border border-red-200 bg-white px-4 py-3 text-sm shadow-2xl"
+      className="fixed bottom-[calc(1.5rem+var(--iadm-ask-band,0px))] right-6 z-[80] flex max-w-sm items-start gap-3 rounded-lg border border-red-200 bg-white px-4 py-3 text-sm shadow-2xl"
     >
       <CheckCircle2 className="mt-0.5 h-5 w-5 flex-shrink-0 text-red-600" aria-hidden="true" />
       <div className="min-w-0 flex-1">

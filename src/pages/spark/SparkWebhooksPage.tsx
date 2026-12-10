@@ -471,7 +471,7 @@ export function SparkWebhooksPage({ embedded = false }: { embedded?: boolean } =
               )}
             </div>
 
-            <div className="sticky bottom-0 flex items-center gap-2 border-t border-slate-200 bg-white px-4 py-3">
+            <div className="iadm-stick-foot flex items-center gap-2 border-t border-slate-200 bg-white px-4 py-3">
               <button type="button" onClick={save} disabled={saving}
                 className="rounded-lg bg-[#EF6C33] px-3 py-1.5 text-sm font-semibold text-white hover:bg-[#D85F2A] disabled:opacity-50">
                 {saving ? "Saving…" : drawer.mode === "create" ? "Create webhook" : "Save changes"}

@@ -1054,6 +1054,17 @@ body {
   input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea { font-size: 16px; }
 }
 
+/* D-ASK-IDA-FAB-OVER-ACTIONS (click test 10 Dec 2026): the Ask IDA bubble (fixed, 20px from the bottom right, 46px
+   tall) covered page buttons (Settings > IDA > Voice's Save & Continue, any bottom-right action at the foot of the
+   window). Brandon's rule: nothing overlaps. While the bubble is on the screen the page's scroller ends ABOVE it: the
+   corner the page keeps clear is a strip the height of the bubble and its margins, so a page's buttons, sticky bars and
+   rows are never under it at any width or scroll position. No bubble (a phone's tab bar, a builder, a modal, the chat
+   docked or the full chat page) = no strip. Toasts that sit bottom right rise above it too (--iadm-ask-band). */
+body:has([data-ask-argus-bubble]) { --iadm-ask-band: 76px; --iadm-main-pb: 24px; }
+body:has([data-ask-argus-bubble]) .iadm-main { margin-bottom: var(--iadm-ask-band); }
+/* A page's sticky save bar sits on the foot of the page's scroller (past <main>'s bottom padding), above a phone's tab bar. */
+.iadm-stick-foot { position: sticky; bottom: calc(var(--iadm-tabbar-h, 0px) - var(--iadm-main-pad, 0px)); }
+
 /* While the phone menu sheet or a sheet is open, Ask ARGUS steps aside. */
 .iadm-shell:has([data-menu-sheet]) [data-ask-argus-bubble],
 body:has([data-sheet]) [data-ask-argus-bubble] { display: none; }

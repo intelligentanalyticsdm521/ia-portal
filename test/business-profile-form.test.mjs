@@ -538,10 +538,12 @@ test("a typed line matching a catalog item switched to Don't mention is not save
 });
 
 // D-YOUR-BUSINESS-SAVE-UNDER-BUBBLE (18 Nov 2026): the Ask IDA bubble covered Save.
-test("Your business's save bar clears the Ask IDA bubble (the builders' 68 px downward clearance)", () => {
+// D-ASK-IDA-FAB-OVER-ACTIONS (10 Dec 2026): the page's scroller ends above the bubble (test/ask-ida-bubble-corner-1210), so
+// the bar sticks to the foot of the page and covers neither the left rail nor a phone's tab bar.
+test("Your business's save bar sticks to the foot of the page, clear of the Ask IDA bubble, the rail and the tab bar", () => {
   const src = readFileSync(path.join(process.cwd(), "src/pages/settings/YourBusinessPage.tsx"), "utf8");
-  const bar = src.split("\n").find((l) => l.includes("fixed inset-x-0 bottom-0") && !l.trim().startsWith("{/*"));
+  const bar = src.split("\n").find((l) => l.includes("data-save-bar>") && !l.trim().startsWith("{/*"));
   assert.ok(bar, "the save bar is there");
-  assert.match(bar, /paddingBottom:\s*68/);
-  assert.doesNotMatch(bar, /\bpy-3\b/, "py-3 would put the bottom back at 12 px");
+  assert.match(bar, /\biadm-stick-foot\b/);
+  assert.doesNotMatch(bar, /\bfixed\b|inset-x-0/, "a fixed bar covered the left rail and the tab bar");
 });

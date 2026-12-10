@@ -348,7 +348,7 @@ export function ConsultingIntakeFormPage() {
 
         {/* Action bar — sticky at the bottom of the viewport so the buttons
             stay reachable on long forms. */}
-        <div className="sticky bottom-0 -mx-2 mt-4 border-t border-slate-200 bg-white/95 backdrop-blur px-4 py-3 flex items-center justify-between gap-2">
+        <div className="iadm-stick-foot -mx-2 mt-4 border-t border-slate-200 bg-white/95 backdrop-blur px-4 py-3 flex items-center justify-between gap-2">
           <button
             type="button"
             onClick={handleSaveDraft}

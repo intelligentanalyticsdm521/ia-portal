@@ -70,7 +70,7 @@ export function NewLeadsToast() {
     <div
       role="status"
       aria-live="polite"
-      className="fixed bottom-5 right-5 z-50 flex items-start gap-3 rounded-lg border border-emerald-200 bg-white px-4 py-3 shadow-lg"
+      className="fixed bottom-[calc(1.25rem+var(--iadm-ask-band,0px))] right-5 z-50 flex items-start gap-3 rounded-lg border border-emerald-200 bg-white px-4 py-3 shadow-lg"
     >
       <Sparkles className="h-4 w-4 text-emerald-600 mt-0.5" />
       <div className="text-sm">

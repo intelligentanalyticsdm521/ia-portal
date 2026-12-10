@@ -260,7 +260,7 @@ export function SparkCustomerLifecyclePage() {
           </section>
         )}
 
-        <div className="sticky bottom-0 -mx-6 flex flex-wrap items-center gap-2 border-t border-slate-200 bg-white px-6 py-3">
+        <div className="iadm-stick-foot -mx-6 flex flex-wrap items-center gap-2 border-t border-slate-200 bg-white px-6 py-3">
           <button type="button" onClick={() => void save()} disabled={!dirty || saving || !!daysProblem} className="spark-btn spark-btn-accent spark-btn-sm" data-lifecycle-save>
             {saving ? "Saving..." : "Save"}
           </button>

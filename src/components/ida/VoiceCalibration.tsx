@@ -26,7 +26,6 @@ import { getVoiceLookPictures, makeVoiceLookPictures } from "../../lib/arionApi"
 import { useAppState } from "../../app/AppState";
 import { apiErrorMessage } from "../../lib/apiErrorMessage";
 import { IdaOrb } from "./IdaParts";
-import { useClearOfAskIda } from "../../lib/clearOfAskIda";
 import {
   STEPS, STEP_SUB, QUESTIONS, ASK_WORDS, STYLE_KEYS, SAMPLE_KIND, VOICE_STYLE_PATH, STEP_PARTS, PART_WORDS, MIX_WORDS, MIX_SHARES,
   cardOrder, interviewFrom, roundAt, stepDone, saveProblem, rankLabel, readLength, orderOf, topPick, setOf, tabsOf, firstOpenTab,
@@ -76,8 +75,6 @@ export function VoiceCalibration({ home, onStep }: VoiceCalibrationProps) {
   const top = useRef<HTMLDivElement | null>(null);
   // The Back / Save & Continue row keeps clear of the floating Ask IDA bubble (click test 10 Dec 2026, 1366 wide: the
   // bubble covered Save & Continue).
-  const navRow = useRef<HTMLDivElement | null>(null);
-  const bubbleRoom = useClearOfAskIda(navRow, `${loading}:${step}`);
 
   // A new step opens at its top (click test 10 Dec 2026: Continue at the foot of Results left the next step mid-page).
   const setStep = useCallback((s: StepKey) => { setStepState(s); setFlash(null); setMsg(null); onStep?.(s); top.current?.scrollIntoView?.({ behavior: "smooth", block: "start" }); }, [onStep]);
@@ -307,7 +304,7 @@ export function VoiceCalibration({ home, onStep }: VoiceCalibrationProps) {
       {step === "done" && <DoneStep view={view} home={home} goStep={go} rerun={rerun} setMix={setMix} flash={flash} />}
 
       {/* inside-the-step navigation (the wizard's own footer moves between setup steps) */}
-      <div ref={navRow} className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-3" data-tour="voice-nav" style={bubbleRoom ? { paddingRight: bubbleRoom } : undefined} data-bubble-room={bubbleRoom}>
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-3" data-tour="voice-nav">
         <button type="button" className="min-h-[44px] rounded-[10px] border border-slate-300 px-4 text-sm font-semibold disabled:opacity-45"
           disabled={idx === 0} onClick={() => go(STEPS[Math.max(0, idx - 1)].key)}>&larr; Back</button>
         {step === "iv" && (
