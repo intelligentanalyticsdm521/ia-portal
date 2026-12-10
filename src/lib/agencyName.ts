@@ -55,17 +55,19 @@ export function useAgencyName(): string | null {
   const { activeTenantId } = useAppState();
   const { getToken, activeAccount } = useAccessToken();
   const tid = activeTenantId || "";
-  const [name, setName] = useState<string | null>(null);
+  // Kept WITH the business it was read for (code sweep 1210 S10): after an
+  // in-app switch the previous business's agency is never shown.
+  const [name, setName] = useState<{ tid: string; value: string | null } | null>(null);
   useEffect(() => {
     if (!tid || !activeAccount) return;
     let alive = true;
     agencyNameOnce(tid, async () => {
       const t = await getToken();
       return getServingAgency({ baseUrl: import.meta.env.VITE_PLATFORM_API_BASE_URL, bearerToken: t.accessToken, tenantId: tid });
-    }).then((n) => { if (alive) setName(n); });
+    }).then((n) => { if (alive) setName({ tid, value: n }); });
     return () => { alive = false; };
   }, [tid, activeAccount, getToken]);
-  return name;
+  return name && name.tid === tid ? name.value : null;
 }
 
 /** The text with {agency} filled for the active business (see fillAgency). */
