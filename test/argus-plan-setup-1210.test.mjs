@@ -24,7 +24,7 @@ test("S1 planNeedsSetup knows ARION's no-Playbook refusals and nothing else", ()
 });
 
 test("S2 the words name the role and the button the page really has", () => {
-  assert.match(PLAN_SETUP_WORDS.line("Social Media"), /isn't set up for Social Media/);
+  assert.match(PLAN_SETUP_WORDS.line("ARION - Social"), /^ARION - Social isn't set up yet/);
   assert.match(PLAN_SETUP_WORDS.line("Social Media"), /Nothing was planned/);
   assert.equal(PLAN_SETUP_WORDS.button, "Set up ARION");
   assert.doesNotMatch(Object.values(PLAN_SETUP_WORDS).map((w) => (typeof w === "function" ? w("x") : w)).join(" "), /at the top of this page/);

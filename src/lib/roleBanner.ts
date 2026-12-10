@@ -131,7 +131,7 @@ export function planNeedsSetup(err: unknown): boolean {
 
 /** The Plan tab's words when the role is not set up (planNeedsSetup), and its button. PURE. */
 export const PLAN_SETUP_WORDS = Object.freeze({
-  line: (roleName: string) => `ARION isn't set up for ${roleName} yet: it has no Playbook, your way of working that the plan follows. Nothing was planned.`,
+  line: (roleName: string) => `${roleName} isn't set up yet: it has no Playbook, your way of working that the plan follows. Nothing was planned.`,
   how: "Set it up by answering a few questions, then press Plan next month again.",
   button: "Set up ARION",
 });
