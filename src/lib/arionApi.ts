@@ -1652,9 +1652,12 @@ export interface SeoReportModel {
   changes: string[];
 }
 
+/** How often a scheduled SEO report goes out (arion-api lib/seoReport/build.js REPORT_CADENCES). */
+export type SeoReportCadence = 'weekly' | 'biweekly' | 'monthly';
+
 export interface SeoReportSchedule {
   scheduleId: string;
-  cadence: 'weekly' | 'monthly';
+  cadence: SeoReportCadence;
   enabled: boolean;
   recipients: string[];
   nextDueOn: string | null;
@@ -1702,7 +1705,7 @@ export async function makeSeoReport(params: ArionBase & { siteId: string }) {
   });
 }
 
-export async function saveSeoReportSchedule(params: ArionBase & { siteId: string; cadence: 'weekly' | 'monthly' | 'off'; recipients: string[] }) {
+export async function saveSeoReportSchedule(params: ArionBase & { siteId: string; cadence: SeoReportCadence | 'off'; recipients: string[] }) {
   return requestJson<SeoReportsResponse>({
     ...params, method: 'PUT', path: '/arion/seo/reports/schedule',
     body: { siteId: params.siteId, cadence: params.cadence, recipients: params.recipients },
