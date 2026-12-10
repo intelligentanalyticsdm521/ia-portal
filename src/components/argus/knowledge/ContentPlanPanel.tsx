@@ -186,6 +186,8 @@ export function ContentPlanPanel({ role, roleName, onOpenNeedsYou, onSetup = nul
   const [run, setRun] = useState<PlanRunStatus | null>(null);
   const [heldWords, setHeldWords] = useState<string | null>(null);
   const [earlyNote, setEarlyNote] = useState<string | null>(null);
+  // What ARION said about how it planned (e.g. from the standard set): kept from the last Plan press.
+  const [planNotes, setPlanNotes] = useState<string[]>([]);
   const alive = useRef(true);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
 
@@ -240,6 +242,7 @@ export function ContentPlanPanel({ role, roleName, onOpenNeedsYou, onSetup = nul
     try {
       const r = again ? await api.propose(role, month, { replace: true }) : await api.propose(role, month);
       if (r.timeZone) setTz((z) => z || r.timeZone);
+      setPlanNotes(r.notes || []);
       // The answer is the list; read it again only when the answer carried none.
       if (r.items.length) setItems(r.items);
       else await read();
@@ -304,6 +307,7 @@ export function ContentPlanPanel({ role, roleName, onOpenNeedsYou, onSetup = nul
         </p>
 
         {earlyNote && <p className="rounded bg-sky-50 px-3 py-2 text-xs font-semibold text-sky-900 ring-1 ring-sky-200" data-plan-early-note>{earlyNote}</p>}
+        {planNotes.map((n, i) => <p key={i} className="rounded bg-sky-50 px-3 py-2 text-xs text-sky-900 ring-1 ring-sky-200" role="status" data-plan-standard-note>{n}</p>)}
         {loadError && <p className="rounded bg-rose-50 px-3 py-2 text-xs text-rose-800 ring-1 ring-rose-200" role="alert">{loadError}</p>}
         {error && <p className="rounded bg-rose-50 px-3 py-2 text-xs text-rose-800 ring-1 ring-rose-200" role="alert">{error}</p>}
         {needsSetup && (

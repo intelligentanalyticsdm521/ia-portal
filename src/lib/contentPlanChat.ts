@@ -37,6 +37,12 @@ export function readEarlyNote(body: unknown): string | null {
   return isRec(d) && s(d.early_note) ? s(d.early_note) : null;
 }
 
+/** The notes ARION's propose answer carries for the owner ("Planned from the standard set ..."). PURE. */
+export function readPlanNotes(body: unknown): string[] {
+  const d = unwrapData(body);
+  return isRec(d) && Array.isArray(d.notes) ? d.notes.map(s).filter(Boolean) : [];
+}
+
 /** GET /arion/content-plan's planning, read leniently. null when there is none. PURE. */
 export function readPlanStatus(body: unknown): PlanRunStatus | null {
   const d = unwrapData(body);

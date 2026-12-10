@@ -16,7 +16,7 @@ import {
   getArionSocialWeek, postArionSocialWeekApprove, postArionSocialWeekSkip, getArionSocialStyle,
   postArionContentPlanAnswers, getArionTakeTopics, postArionTakeTopicsOffer, postArionTakeTopicsPick, postArionDraftApprove,
 } from '../lib/arionApi';
-import { readEarlyNote, readPieceAnswer, readPlanStatus, readTakeTopics, writeAnswerWords } from "../lib/contentPlanChat";
+import { readPlanNotes, readEarlyNote, readPieceAnswer, readPlanStatus, readTakeTopics, writeAnswerWords } from "../lib/contentPlanChat";
 import { readWeek, readPostStyle } from '../lib/socialHub';
 import {
   normalizeConfirmAnswer, normalizeKnowledge, normalizePlanItems, normalizeProposal, normalizeQuestions, planTimeZone,
@@ -68,7 +68,7 @@ export function useAgentKnowledge() {
   );
   const propose = useCallback(async (roleKey: string, month: string, opts?: { replace?: boolean }) => {
     const body = await postArionContentPlanPropose({ ...(await arion()), roleKey, month, replace: opts?.replace === true });
-    return { items: normalizePlanItems(body, roleKey), timeZone: planTimeZone(body) };
+    return { items: normalizePlanItems(body, roleKey), timeZone: planTimeZone(body), notes: readPlanNotes(body) };
   }, [arion]);
   // planning: what ARION is planning for the month now (a run from Ask IDA joins, never plans twice).
   const plan = useCallback(async (roleKey: string, month: string, opts?: { withDrafts?: boolean }) => {
