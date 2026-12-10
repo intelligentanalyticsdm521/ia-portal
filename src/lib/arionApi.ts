@@ -4330,15 +4330,16 @@ export function postArionPlannedDraftImage(params: ArionCallParams & { outputId:
 
 // ─── IDA voice calibration: the look rounds' pictures (10 Dec 2026) ────────
 //
-// Made by ARION's real picture maker (the business's Media Library photo first, else gpt-image-2), once per
-// business, cached (arion-api routes/arion/voiceLooks.js). GET reads the cache; POST makes what is missing (a few
-// image calls, up to about two minutes). Both answer { data: { pictures, kit, perLook } }.
+// Made by ARION's real picture maker (the business's Media Library photo first, else gpt-image-2), per round from
+// that round's own words, cached (arion-api routes/arion/voiceLooks.js). GET reads the cache; POST { set, round,
+// looks } makes what that round is missing (up to three image calls). Both answer { data: { pictures, kit, rounds } }.
 export interface VoiceLookPicturesAnswer {
-  data: { pictures: import('./voiceStyle').LookPictures | null; kit: unknown; perLook: number };
+  data: { pictures: import('./voiceStyle').LookPictures | null; kit: unknown; rounds: number };
 }
 export function getVoiceLookPictures(params: { baseUrl: string; bearerToken: string; tenantId: string }) {
   return requestJson<VoiceLookPicturesAnswer>({ ...params, path: '/arion/voice-looks/pictures' });
 }
-export function makeVoiceLookPictures(params: { baseUrl: string; bearerToken: string; tenantId: string }) {
-  return requestJson<VoiceLookPicturesAnswer>({ ...params, path: '/arion/voice-looks/pictures', method: 'POST', body: {}, timeoutMs: 300_000 });
+export function makeVoiceLookPictures(params: { baseUrl: string; bearerToken: string; tenantId: string; set: 'social' | 'blog'; round: number; looks: string[] }) {
+  const { set, round, looks, ...call } = params;
+  return requestJson<VoiceLookPicturesAnswer>({ ...call, path: '/arion/voice-looks/pictures', method: 'POST', body: { set, round, looks }, timeoutMs: 300_000 });
 }

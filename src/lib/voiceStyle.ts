@@ -308,9 +308,17 @@ export function brandColour(name: string, given?: string | null): string {
 /** The look words LUMEN wrote for one round (lib/voice/calibration.js parseVisualTexts). */
 export interface LookWords extends VisualWords { before?: string[]; after?: string[]; result?: string; picture?: string }
 
-/** One picture ARION made for a picture type (routes/arion/voiceLooks.js; v 2 = the picture types). */
-export interface LookPicture { look: StyleKey; variant: number; by: "library" | "ai"; data: string }
-export interface LookPictures { v: number; businessType: "service" | "software"; made: LookPicture[]; missing: Array<{ look: StyleKey; why: string }>; calls: number }
+/** The word set a look round is drawn under: the social posts or the blog headlines. */
+export type LookSet = "social" | "blog";
+/**
+ * One picture ARION made for a picture type in ONE round (routes/arion/voiceLooks.js v 3): made from that round's own
+ * words, so a spring headline never shows a winter photo made for another round, and a blog round never borrows a
+ * social round's picture (click test 10 Dec 2026). `key` = the words it was made for.
+ */
+export interface LookPicture { look: StyleKey; set: LookSet; round: number; key: string; by: "library" | "ai"; data: string }
+export interface LookPictures { v: number; businessType: "service" | "software"; made: LookPicture[]; missing: Array<{ look: StyleKey; set: LookSet; round: number; why: string }>; calls: number }
+/** The cache shape the Portal reads (ARION PICTURES_VERSION). */
+export const LOOK_PICTURES_VERSION = 3;
 
 /**
  * Question (a), the picture type: what each card shows in the one plain frame (the light editorial design). A, B and
@@ -346,11 +354,40 @@ export function headlineOf(l1: unknown, l2: unknown, n = 12): string {
   return a || b;
 }
 
-/** The picture for a picture type in a round (rounds 1 and 3 share the first, round 2 the second), or null. PURE. */
-export function pictureFor(pictures: LookPictures | null, look: StyleKey, round: number): LookPicture | null {
-  const made = (pictures?.made || []).filter((m) => m.look === look);
-  if (!made.length) return null;
-  return made.find((m) => m.variant === round % 2) || made[0];
+/** The set a look channel's words come from. PURE. */
+export const lookSetOf = (channel: Channel): LookSet => (isBlogChannel(channel) ? "blog" : "social");
+
+/** The picture made for this picture type in THIS round of this word set, or null (never another round's). PURE. */
+export function pictureFor(pictures: LookPictures | null, look: StyleKey, set: LookSet, round: number): LookPicture | null {
+  if (!pictures || pictures.v !== LOOK_PICTURES_VERSION) return null;
+  return pictures.made.find((m) => m.look === look && m.set === set && m.round === round) || null;
+}
+
+/** Why a picture is not there for good (the owner's own screenshots, or the plan says no AI pictures). */
+const LASTING = /own screenshots|no AI pictures/;
+
+/**
+ * The pictures a look round needs from ARION, or null when it has them all: the picture question needs each
+ * picture type that has a picture (A, B, D), the design question only its top picture type. A picture missing for
+ * good (own screenshots, no AI pictures) is not asked for again. PURE.
+ */
+export function picturesNeeded(o: { view: View | null; channel: Channel; round: number; pictures: LookPictures | null; businessType: "service" | "software" }): { set: LookSet; round: number; looks: StyleKey[] } | null {
+  if (isTextChannel(o.channel)) return null;
+  const set = lookSetOf(o.channel);
+  let keys: StyleKey[];
+  if (isDesignChannel(o.channel)) {
+    const top = topPictureKey(o.view, o.channel);
+    keys = top && PICTURE_PART[top].picture ? [top] : [];
+  } else keys = STYLE_KEYS.filter((k) => PICTURE_PART[k].picture);
+  const fresh = o.pictures && o.pictures.v === LOOK_PICTURES_VERSION && o.pictures.businessType === o.businessType ? o.pictures : null;
+  const looks = keys.filter((k) => !pictureFor(fresh, k, set, o.round)
+    && !(fresh?.missing || []).some((m) => m.look === k && m.set === set && m.round === o.round && LASTING.test(m.why)));
+  return looks.length ? { set, round: o.round, looks } : null;
+}
+
+/** The pictures of a round that could not be made this time (Try again asks once more). PURE. */
+export function picturesFailed(pictures: LookPictures | null, set: LookSet, round: number): StyleKey[] {
+  return (pictures?.missing || []).filter((m) => m.set === set && m.round === round && !LASTING.test(m.why)).map((m) => m.look);
 }
 
 /** The top-ranked picture type of a look step (its picture set), or null before it is ranked. PURE. */
@@ -377,10 +414,11 @@ export function lookCard(o: {
   const design = isDesignChannel(o.channel);
   const partKey: StyleKey = design ? (o.topPicture || "C") : o.key;
   const part = PICTURE_PART[partKey];
-  const pic = part.picture ? pictureFor(o.pictures, partKey, o.round) : null;
+  const set = lookSetOf(o.channel);
+  const pic = part.picture ? pictureFor(o.pictures, partKey, set, o.round) : null;
   let visual = part.visual;
   if (part.picture && !pic) {
-    const gone = (o.pictures?.missing || []).find((x) => x.look === partKey);
+    const gone = (o.pictures?.missing || []).find((x) => x.look === partKey && x.set === set && x.round === o.round);
     if (!design) {
       const own = o.type === "software" && partKey === "A";
       return { kind: "missing", why: gone ? gone.why : own ? "This uses your own screenshots. Add some to your Media Library (Brand kit) and IDA uses them here." : "The picture for this one is being made..." };

@@ -26,10 +26,11 @@ import { getVoiceLookPictures, makeVoiceLookPictures } from "../../lib/arionApi"
 import { useAppState } from "../../app/AppState";
 import { apiErrorMessage } from "../../lib/apiErrorMessage";
 import { IdaOrb } from "./IdaParts";
+import { useClearOfAskIda } from "../../lib/clearOfAskIda";
 import {
   STEPS, STEP_SUB, QUESTIONS, ASK_WORDS, STYLE_KEYS, SAMPLE_KIND, VOICE_STYLE_PATH, STEP_PARTS, PART_WORDS, MIX_WORDS, MIX_SHARES,
   cardOrder, interviewFrom, roundAt, stepDone, saveProblem, rankLabel, readLength, orderOf, topPick, setOf, tabsOf, firstOpenTab,
-  settledWords, isTextChannel, isDesignChannel, isBlogChannel, topPictureKey, mixLine, brandColour, lookCard, pngOfRender,
+  settledWords, isTextChannel, isDesignChannel, isBlogChannel, topPictureKey, mixLine, brandColour, lookCard, pngOfRender, picturesNeeded, picturesFailed,
   type View, type StepKey, type Channel, type StyleKey, type Interview, type Round, type Ask, type Person, type LookPictures, type LookCard,
   type LookWords, type TabSel, type RankStepKey, type Mix,
 } from "../../lib/voiceStyle";
@@ -73,6 +74,10 @@ export function VoiceCalibration({ home, onStep }: VoiceCalibrationProps) {
   // The step's top (its tabs and the "Saved" line): a save at the foot of a long topic scrolls back up to it, so the
   // owner sees the topic saved and the next one open (click test 10 Dec 2026: nothing changed where they were looking).
   const top = useRef<HTMLDivElement | null>(null);
+  // The Back / Save & Continue row keeps clear of the floating Ask IDA bubble (click test 10 Dec 2026, 1366 wide: the
+  // bubble covered Save & Continue).
+  const navRow = useRef<HTMLDivElement | null>(null);
+  const bubbleRoom = useClearOfAskIda(navRow, `${loading}:${step}`);
 
   // A new step opens at its top (click test 10 Dec 2026: Continue at the foot of Results left the next step mid-page).
   const setStep = useCallback((s: StepKey) => { setStepState(s); setFlash(null); setMsg(null); onStep?.(s); top.current?.scrollIntoView?.({ behavior: "smooth", block: "start" }); }, [onStep]);
@@ -113,16 +118,23 @@ export function VoiceCalibration({ home, onStep }: VoiceCalibrationProps) {
     arionParams().then(getVoiceLookPictures).then((a) => { if (live) { setPictures(a.data.pictures); setKit(a.data.kit); } }).catch(() => { /* made when a look step opens */ });
     return () => { live = false; };
   }, [account, tenantId, arionParams]);
-  const makePictures = useCallback(async () => {
-    if (asked.current.has("pictures")) return;
-    asked.current.add("pictures");
-    setBusy("IDA is making the pictures for the looks (a minute or two, once)...");
+  // One round's pictures, made from that round's own words when it opens (click test 10 Dec 2026: pictures shared
+  // across rounds put a winter photo under a spring headline). Asked once; Try again asks once more.
+  const makePictures = useCallback(async (need: { set: "social" | "blog"; round: number; looks: StyleKey[] }) => {
+    const key = `pictures:${need.set}:${need.round}:${need.looks.join("")}`;
+    if (asked.current.has(key)) return;
+    asked.current.add(key);
+    setBusy(`IDA is making this round's pictures from its words (about a minute)...`);
     try {
-      const a = await makeVoiceLookPictures(await arionParams());
+      const a = await makeVoiceLookPictures({ ...(await arionParams()), ...need });
       setPictures(a.data.pictures);
       setKit(a.data.kit);
+      if (picturesFailed(a.data.pictures, need.set, need.round).length) {
+        asked.current.delete(key);
+        setErr("Some pictures for this round could not be made just now.");
+      }
     } catch (e) {
-      asked.current.delete("pictures");
+      asked.current.delete(key);
       setErr(`The look pictures could not be made: ${apiErrorMessage(e)}`);
     } finally {
       setBusy(null);
@@ -162,9 +174,9 @@ export function VoiceCalibration({ home, onStep }: VoiceCalibrationProps) {
       return;
     }
     if (!view.visual) { void want("visual"); return; }
-    if (!busy) {
-      const full = pictures && pictures.v === 2 && pictures.businessType === view.businessType && pictures.made.length > 0 && !(pictures.missing || []).some((m) => !/own screenshots|no AI pictures/.test(m.why));
-      if (!full) void makePictures();
+    if (!busy && tab !== "res") {
+      const need = picturesNeeded({ view, channel, round: tab.i, pictures, businessType: view.businessType });
+      if (need) void makePictures(need);
     }
   }, [view, channel, tab, off, err, want, pictures, makePictures, busy]);
 
@@ -295,7 +307,7 @@ export function VoiceCalibration({ home, onStep }: VoiceCalibrationProps) {
       {step === "done" && <DoneStep view={view} home={home} goStep={go} rerun={rerun} setMix={setMix} flash={flash} />}
 
       {/* inside-the-step navigation (the wizard's own footer moves between setup steps) */}
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-3" data-tour="voice-nav">
+      <div ref={navRow} className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-3" data-tour="voice-nav" style={bubbleRoom ? { paddingRight: bubbleRoom } : undefined} data-bubble-room={bubbleRoom}>
         <button type="button" className="min-h-[44px] rounded-[10px] border border-slate-300 px-4 text-sm font-semibold disabled:opacity-45"
           disabled={idx === 0} onClick={() => go(STEPS[Math.max(0, idx - 1)].key)}>&larr; Back</button>
         {step === "iv" && (

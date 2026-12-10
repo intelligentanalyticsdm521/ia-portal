@@ -15,8 +15,9 @@ import { execFileSync } from "node:child_process";
 import {
   STEPS, QUESTIONS, STYLE_KEYS, cardOrder, interviewFrom, stepDone, firstOpen, saveProblem, rankLabel, readLength, topPick,
   lookCard, pictureFor, pngOfRender, brandColour, setOf, tabsOf, firstOpenTab, settledWords, orderKeyOf, PICTURE_PART, DESIGN_OF,
-  STEP_PARTS, MIX_SHARES, mixLine, topPictureKey, headlineOf,
+  STEP_PARTS, MIX_SHARES, mixLine, topPictureKey, headlineOf, picturesNeeded, picturesFailed, lookSetOf,
 } from "../src/lib/voiceStyle.ts";
+import { roomForBubble } from "../src/lib/clearOfAskIda.ts";
 import { tldrDeck } from "../src/design/samples/tldrTemplates.ts";
 import { IDA_PAGES, idaTabRoute } from "../src/lib/idaSettings.ts";
 import { buildSections } from "../src/components/consulting/OnboardingWizardModal.tsx";
@@ -30,7 +31,8 @@ const view = (rounds = {}, extra = {}) => ({
 });
 const W = { l1: "One cracked vent boot.", l2: "Not a new roof.", subject: "vent boot", points: ["Find the stain", "Check the attic", "Fix the boot"], before: ["Stain on ceiling", "Worried owner"], after: ["New boot fitted", "Dry attic"], result: "One small fix", headline: "The stain that was one vent boot" };
 const PIC = "data:image/jpeg;base64,/9j/AAAA";
-const PICS = { v: 2, businessType: "service", made: [{ look: "A", variant: 0, by: "ai", data: PIC }, { look: "A", variant: 1, by: "library", data: PIC + "B" }, { look: "B", variant: 0, by: "ai", data: PIC }, { look: "D", variant: 0, by: "ai", data: PIC + "D" }], missing: [], calls: 3 };
+const pic = (look, set, round, data = PIC) => ({ look, set, round, key: `${set}${round}`, by: "ai", data });
+const PICS = { v: 3, businessType: "service", made: [pic("A", "social", 0), pic("A", "social", 1, PIC + "B"), pic("B", "social", 0), pic("D", "social", 0, PIC + "D"), pic("D", "blog", 0, PIC + "blogD")], missing: [], calls: 5 };
 
 describe("1. the steps and the ranking (the mockup, the ranking page)", () => {
   test("six steps in order; seven interview questions, the last optional", () => {
@@ -200,8 +202,16 @@ describe("3. the looks are IDA's real template, five whole designs, never drawin
     });
     assert.equal(new Set(grounds.map((g) => g[1])).size, 5, "five different layouts");
   });
-  test("rounds 1 and 3 share one picture, round 2 the other; product screens are the business's own or the card says so", () => {
-    assert.equal(pictureFor(PICS, "A", 0).variant, 0); assert.equal(pictureFor(PICS, "A", 1).variant, 1); assert.equal(pictureFor(PICS, "A", 2).variant, 0);
+  test("D-IDA-VOICE-PICTURE-REUSE: each round and word set shows its own picture, never another round's; product screens are the business's own or the card says so", () => {
+    assert.equal(pictureFor(PICS, "A", "social", 0).data, PIC); assert.equal(pictureFor(PICS, "A", "social", 1).data, PIC + "B");
+    assert.equal(pictureFor(PICS, "A", "social", 2), null, "round 3 never borrows round 1's picture");
+    assert.equal(pictureFor(PICS, "A", "blog", 0), null, "a blog round never borrows a social picture");
+    assert.equal(pictureFor({ ...PICS, v: 2 }, "A", "social", 0), null, "the old shared cache is not shown");
+    const r3 = lookCard({ type: "service", key: "A", channel: "socialPicture", round: 2, w: W, pictures: PICS, business: "B", kit: null });
+    assert.equal(r3.kind, "missing"); assert.match(r3.why, /being made/);
+    const blogDesign = lookCard({ type: "service", key: "B", channel: "blogDesign", round: 0, w: W, pictures: PICS, business: "B", kit: null, topPicture: "D" });
+    assert.equal(blogDesign.job.fields.photo, PIC + "blogD", "the blog design round uses the blog round's own picture");
+    assert.equal(lookSetOf("blogPicture"), "blog"); assert.equal(lookSetOf("socialDesign"), "social");
     const own = lookCard({ type: "software", key: "A", channel: "socialPicture", round: 0, w: W, pictures: { ...PICS, businessType: "software", made: [] }, business: "B", kit: null });
     assert.equal(own.kind, "missing"); assert.match(own.why, /your own screenshots/);
     const thin = lookCard({ type: "service", key: "C", channel: "socialPicture", round: 0, w: { ...W, points: ["one"] }, pictures: PICS, business: "B", kit: null });
@@ -231,5 +241,33 @@ describe("4. where it lives", () => {
     assert.equal(diff.trim(), "", diff);
     const page = read("src/pages/myBrand/VoicePage.tsx");
     for (const w of ["Voice Examples", "Brand Keywords", "Avoid List", "Drift Dashboard"]) assert.ok(page.includes(w), w);
+  });
+});
+
+describe("click test fixes, 10 Dec 2026 (second pass)", () => {
+  test("D-IDA-VOICE-PICTURE-REUSE: a round asks ARION for its own pictures only, once each; the design question only its top picture", () => {
+    const v = view();
+    assert.deepEqual(picturesNeeded({ view: v, channel: "socialPicture", round: 2, pictures: PICS, businessType: "service" }), { set: "social", round: 2, looks: ["A", "B", "D"] });
+    assert.deepEqual(picturesNeeded({ view: v, channel: "socialPicture", round: 1, pictures: PICS, businessType: "service" }), { set: "social", round: 1, looks: ["B", "D"] });
+    assert.equal(picturesNeeded({ view: v, channel: "social", round: 0, pictures: PICS, businessType: "service" }), null, "text rounds need no pictures");
+    const top = { ...view({ blogPicture: [round({ D: 1, A: 2, B: 3, C: 4, E: 5 })] }) };
+    top.state.result = { blogPicture: { saved: 1, any: true, order: [{ key: "D", name: "Person at work" }] } };
+    assert.equal(picturesNeeded({ view: top, channel: "blogDesign", round: 0, pictures: PICS, businessType: "service" }), null, "the blog round's own D is made");
+    assert.deepEqual(picturesNeeded({ view: top, channel: "blogDesign", round: 1, pictures: PICS, businessType: "service" }), { set: "blog", round: 1, looks: ["D"] });
+    const own = { ...PICS, businessType: "software", made: [], missing: [{ look: "A", set: "social", round: 0, why: "This look uses your own screenshots." }, { look: "B", set: "social", round: 0, why: "This picture couldn't be made just now. Try again in a minute." }] };
+    assert.deepEqual(picturesNeeded({ view: v, channel: "socialPicture", round: 0, pictures: own, businessType: "software" }).looks, ["B", "D"], "own screenshots are not asked for again; a failed one is");
+    assert.deepEqual(picturesFailed(own, "social", 0), ["B"]);
+    assert.match(COMP, /picturesNeeded\(\{ view, channel, round: tab\.i, pictures, businessType: view\.businessType \}\)/);
+    assert.match(COMP, /Some pictures for this round could not be made just now\./, "a failed picture shows Try again");
+    assert.match(read("src/lib/arionApi.ts"), /body: \{ set, round, looks \}/);
+  });
+  test("D-ASK-IDA-FAB-OVER-CONTINUE: the Save & Continue row keeps clear of the Ask IDA bubble's column", () => {
+    // 1366 wide: the row ends at 1315, the bubble starts at 1195 -> the row keeps 132 px on its right.
+    assert.equal(roomForBubble({ right: 1315 }, { left: 1195, width: 150 }), 132);
+    assert.equal(roomForBubble({ right: 1000 }, { left: 1195, width: 150 }), 0, "already clear");
+    assert.equal(roomForBubble({ right: 1315 }, null), 0, "no bubble (a phone, a modal, the chat open)");
+    assert.equal(roomForBubble({ right: 1315 }, { left: 0, width: 0 }), 0, "a hidden bubble");
+    assert.match(COMP, /ref=\{navRow\}[^>]*data-tour="voice-nav" style=\{bubbleRoom \? \{ paddingRight: bubbleRoom \} : undefined\}/);
+    assert.match(read("src/components/argus/ArgusChatbot.tsx"), /data-ask-argus-bubble/, "the selector the row measures");
   });
 });
