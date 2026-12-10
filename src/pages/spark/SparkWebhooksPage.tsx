@@ -414,8 +414,11 @@ export function SparkWebhooksPage({ embedded = false }: { embedded?: boolean } =
 
       {/* Create / edit drawer */}
       {drawer && (
-        <div className="fixed inset-0 z-50 flex justify-end bg-black/30" onClick={() => setDrawer(null)}>
-          <div className="h-full w-full max-w-md overflow-y-auto bg-white shadow-xl" onClick={(e) => e.stopPropagation()}>
+        // D-STICK-FOOT-WEBHOOK-DRAWER (click test 10 Dec 2026, 1366 wide): the drawer is a sheet, so Ask IDA's bubble steps
+        // aside while it is open (styles/index.css [data-sheet]); it sat over the right of the Create webhook bar. Its
+        // scroller is not <main>, so the sticky bar's offsets for <main> (padding, phone tab bar) are zero here.
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/30" data-sheet="drawer" onClick={() => setDrawer(null)}>
+          <div className="h-full w-full max-w-md overflow-y-auto bg-white shadow-xl" style={{ ["--iadm-main-pad" as string]: "0px", ["--iadm-tabbar-h" as string]: "0px" }} onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
               <h2 className="text-sm font-bold text-slate-900">
                 {drawer.mode === "create" ? "New webhook" : `Edit ${drawer.row.name}`}

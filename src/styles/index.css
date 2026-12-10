@@ -1064,6 +1064,10 @@ body:has([data-ask-argus-bubble]) { --iadm-ask-band: 76px; --iadm-main-pb: 24px;
 body:has([data-ask-argus-bubble]) .iadm-main { margin-bottom: var(--iadm-ask-band); }
 /* A page's sticky save bar sits on the foot of the page's scroller (past <main>'s bottom padding), above a phone's tab bar. */
 .iadm-stick-foot { position: sticky; bottom: calc(var(--iadm-tabbar-h, 0px) - var(--iadm-main-pad, 0px)); }
+/* D-STICK-FOOT-NEVER-STUCK (click test 10 Dec 2026, SPARK > Customer lifecycle at 1366): .spark-page's overflow: hidden
+   (for its rounded corners) made the card the sticky bar's scroll container, a box that never scrolls, so the Save bar
+   sat at the very end of the page and never stuck. clip cuts the corners the same way without being a scroll container. */
+.spark-page:has(.iadm-stick-foot) { overflow: clip; }
 
 /* While the phone menu sheet or a sheet is open, Ask ARGUS steps aside. */
 .iadm-shell:has([data-menu-sheet]) [data-ask-argus-bubble],
