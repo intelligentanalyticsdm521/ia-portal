@@ -44,7 +44,7 @@ export const TOPIC: HelpTopic = {
     "salon front desk",
   ],
   minutes: 8,
-  updated: "2026-11-19",
+  updated: "2026-12-11",
   sections: [
     {
       heading: "What it is, and what is coming",
@@ -94,7 +94,7 @@ export const TOPIC: HelpTopic = {
         "In Staff PINs, click Set PIN beside each person who may take money at the desk, type 4 to 6 digits and click Save. Each person's PIN is their own; two people cannot share one.",
         "In Lobby intake form, tick Ask guests to fill in the form, type the heading, and add questions: a written answer, or a choice (type the choices with commas, for example Light, Medium, Firm). Click Add question. Remove takes one off.",
         "In Front desk tablets, click Add a tablet. A 6-digit code shows once; it works for 15 minutes.",
-        "On the tablet, open your crew app address with /desk at the end, type the code and press Set up this tablet. The check-in board opens; the tablet needs no sign-in from now on.",
+        "Do this on the tablet, not on a phone: on a phone the crew app's Front desk tab says Front desk runs on the counter tablet and shows these steps, with Back to my day. On the tablet, open your crew app address with /desk at the end, type the code and press Set up this tablet. The check-in board opens; the tablet needs no sign-in from now on.",
         "Turn on the tablet's own lock so only this app shows (iPad: Guided Access; Android: screen pinning). The This tablet tab lists these steps and how many staff PINs are set.",
         "If a tablet is lost or replaced, click Remove beside it in Front desk tablets: it stops working at once.",
       ],

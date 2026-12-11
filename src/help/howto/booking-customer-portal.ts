@@ -29,7 +29,7 @@ export const TOPIC: HelpTopic = {
     "how do I add a category to my booking page",
   ],
   minutes: 5,
-  updated: "2026-11-29",
+  updated: "2026-12-11",
   sections: [
     {
       heading: "What they are",
@@ -235,6 +235,7 @@ export const TOPIC: HelpTopic = {
         "Open Invoicing & Administration → Customers → Customer & Crew Portals and click Edit portal on the Customer Portal card, then open the Look tab.",
         "Pick which buttons and functions customers get: Book a visit, Request service, Invoices & pay, Quotes & proposals, Messages, Change a visit time, Documents and Report cards & photos. My visits and Account are always on.",
         "Under the wording fields, change the line under your business name, the Home page greeting ({time} becomes morning, afternoon or evening, and {name} the customer's first name), the Book a visit button, the Request service button and the Change of time card.",
+        "In the customer app, Home leads with the customer's next visit (the day and time in your business's clock, or Nothing is scheduled right now), then what they owe with a Pay button. On Book a visit, the day picker has a Next week button that jumps to the first open day of next week. On Pay, each invoice shows the amount due, the due date and Pay first; See lines opens the itemized invoice. A business with no connected Stripe account shows that it takes no card payments online, with Call and Email buttons, instead of a Pay button.",
         "Colors and fonts come from your brand: click Change them in Brand Identity to edit them there.",
         "On the Workflow tab, Reset to defaults puts the portal's workflow rules back to the standard ones, and Save workflow keeps your changes.",
       ],
@@ -545,7 +546,7 @@ export const TOPIC: HelpTopic = {
         "Your customers see the Duration on the booking page: under 2 hours exactly as you set it (45 min, 1 hr 30 min); from 2 hours rounded to whole hours (3 hr 45 min reads About 4 hours).",
         "Description (optional) shows under the title, and Confirmation message (optional) is the thank-you shown after booking.",
         "Tick Ask customers for the address if you need to know where the work is.",
-        "Under Show the price on the booking page?, tick Show the price to new visitors and Show the price to returning customers, or leave them off to hide prices.",
+        "Under Show the price on the booking page?, tick Show the price to new visitors and Show the price to returning customers, or leave them off to hide prices. When a customer in the customer app is not shown a price, the last booking step (Check and book) says the business will confirm the price with the booking, so the screen is never blank.",
         "Under When you're available, a green note says These are your opening hours from your business profile: the page follows your business hours (Account menu (top right) → Business settings → Business Profile) and changes when they change. To narrow the hours for this page, change a day: untick a day to close it, or change its start and end time. The note turns amber, This booking page has its OWN hours, and changes to your business profile no longer reach it; Go back to my business hours makes it follow them again. Time zone these hours are in: left empty, the page uses your location's time zone.",
         "Set the Minimum advance notice to stop last-minute bookings, and How far ahead can people book?",
         "Check the Live preview and click Save changes (Publish booking page the first time). If you close with changes not saved, it asks Close without saving?",
