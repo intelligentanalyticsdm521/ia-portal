@@ -32,6 +32,8 @@ import {
 import { brandColor } from "../../config/brand";
 import { formatBusinessDate, formatDeadlineDay } from "../../lib/businessDates";
 import { useBusinessTimeZone } from "../../hooks/useBusinessTimeZone";
+import { isStripeNotConnected, type StripeNotConnectedError } from "../../lib/stripeNotConnected";
+import { StripeNotConnectedNotice } from "../../components/oliver/StripeNotConnectedNotice";
 
 /**
  * The $0 "Change order: {reason}" line an accepted change order leaves on the
@@ -210,7 +212,7 @@ export function OliverInvoicesPage() {
   const [exporting, setExporting] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [bulkBusy, setBulkBusy] = useState<"send" | "mark-paid" | null>(null);
-  const [bulkResult, setBulkResult] = useState<{ kind: "send" | "mark-paid"; ok: number; failed: number } | null>(null);
+  const [bulkResult, setBulkResult] = useState<{ kind: "send" | "mark-paid"; ok: number; failed: number; noStripe?: StripeNotConnectedError } | null>(null);
 
   // The app's own question box (D-INVOICE-NATIVE-CONFIRM, 29 Nov 2026): no browser question box for send, void, refund or write-off.
   const [ask, setAsk] = useState<ConfirmAsk | null>(null);
@@ -231,11 +233,12 @@ export function OliverInvoicesPage() {
     setBulkResult(null);
     let ok = 0;
     let failed = 0;
+    let noStripe: StripeNotConnectedError | undefined;
     await Promise.all(draftIds.map(async (id) => {
       try { await post(`/invoices/${id}/send`); ok++; }
-      catch { failed++; }
+      catch (e) { failed++; if (isStripeNotConnected(e)) noStripe = e; }
     }));
-    setBulkResult({ kind: "send", ok, failed });
+    setBulkResult({ kind: "send", ok, failed, noStripe });
     setSelected(new Set());
     setBulkBusy(null);
     await reload();
@@ -586,6 +589,11 @@ export function OliverInvoicesPage() {
                 {bulkResult.ok} invoice{bulkResult.ok === 1 ? "" : "s"} {bulkResult.kind === "send" ? "sent" : "marked paid"}
                 {bulkResult.failed > 0 ? ` · ${bulkResult.failed} failed` : ""}.
               </div>
+              {bulkResult.noStripe && (
+                <div style={{ marginTop: 6 }}>
+                  <StripeNotConnectedNotice message={bulkResult.noStripe.message} settingsPath={bulkResult.noStripe.settingsPath} compact />
+                </div>
+              )}
             </div>
           )}
 
@@ -674,6 +682,7 @@ export function InvoiceDetailDrawer({ invoiceId, onClose, onChanged, api }: Draw
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [noStripe, setNoStripe] = useState<StripeNotConnectedError | null>(null);
   const [refundOpen, setRefundOpen] = useState(false);
   const [ask, setAsk] = useState<ConfirmAsk | null>(null);
   const [editing, setEditing] = useState(false);
@@ -719,15 +728,15 @@ export function InvoiceDetailDrawer({ invoiceId, onClose, onChanged, api }: Draw
   }
 
   async function send() {
-    setBusy("send"); setErr(null);
+    setBusy("send"); setErr(null); setNoStripe(null);
     try {
       await api.post(`/invoices/${inv!.invoice_id}/send`);
       await reload();
       onChanged();
     } catch (e) {
       const m = (e as Error).message || "";
-      if (m.includes("stripe_not_connected") || m.includes("412")) {
-        setErr("Connect Stripe first (Settings → Payments) before sending invoices.");
+      if (isStripeNotConnected(e)) {
+        setNoStripe(e);
       } else {
         setErr(`Send failed: ${m}`);
       }
@@ -909,6 +918,7 @@ export function InvoiceDetailDrawer({ invoiceId, onClose, onChanged, api }: Draw
     >
       <ConfirmDialog ask={ask} product="oliver" onClose={() => setAsk(null)} z={60} />
       {err && <div className="mb-4 rounded-lg bg-red-50 ring-1 ring-red-200 px-4 py-2 text-sm text-red-800">{err}</div>}
+      {noStripe && <div className="mb-4"><StripeNotConnectedNotice message={noStripe.message} settingsPath={noStripe.settingsPath} /></div>}
 
       <div className="flex items-center gap-2 mb-5">
         <StatusBadge status={invoiceStatusWord(inv.status, overdue)} size="md" />

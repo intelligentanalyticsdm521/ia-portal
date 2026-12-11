@@ -30,6 +30,8 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { DetailDrawer, Button, StatusBadge } from "../ui";
 import { JobDetailPanel } from "./JobDetailPanel";
+import { isStripeNotConnected, type StripeNotConnectedError } from "../../../lib/stripeNotConnected";
+import { StripeNotConnectedNotice } from "../StripeNotConnectedNotice";
 import { SubscriptionDetailPanel } from "./SubscriptionDetailPanel";
 import {
   JobCreatePanel, QuoteCreatePanel, InvoiceCreatePanel, SubscriptionCreatePanel,
@@ -1580,6 +1582,7 @@ function InvoiceRowActions({
 }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [noStripe, setNoStripe] = useState<StripeNotConnectedError | null>(null);
   const [linkUrl, setLinkUrl] = useState<string | null>(null);
 
   if (isPaid) {
@@ -1591,7 +1594,7 @@ function InvoiceRowActions({
 
   async function charge() {
     if (!confirm(`Charge the default card on file for $${balance.toFixed(2)}?`)) return;
-    setBusy("charge"); setErr(null);
+    setBusy("charge"); setErr(null); setNoStripe(null);
     try {
       const res = await api.post<{ status?: string; client_secret?: string; data?: any }>(`/payments/invoices/${invoiceId}/charge`, {});
       const status = (res as any)?.data?.status || (res as any)?.status;
@@ -1605,14 +1608,16 @@ function InvoiceRowActions({
     } catch (e) {
       const msg = (e as Error).message || "";
       // Surface human-friendly variants
-      if (msg.includes("No payment method")) {
+      if (isStripeNotConnected(e)) {
+        setNoStripe(e);
+      } else if (msg.includes("No payment method")) {
         setErr("No card on file: add one in Overview, or send a payment link.");
       } else { setErr(msg); }
     } finally { setBusy(null); }
   }
 
   async function paymentLink() {
-    setBusy("link"); setErr(null); setLinkUrl(null);
+    setBusy("link"); setErr(null); setNoStripe(null); setLinkUrl(null);
     try {
       const res = await api.post<{ url?: string; data?: { url?: string } }>(`/payments/invoices/${invoiceId}/payment-link`, {});
       const url = (res as any)?.url || (res as any)?.data?.url;
@@ -1620,7 +1625,10 @@ function InvoiceRowActions({
       setLinkUrl(url);
       // Auto-copy to clipboard so the admin can paste into an email/text.
       try { await navigator.clipboard.writeText(url); } catch { /* ignore — show link in UI */ }
-    } catch (e) { setErr((e as Error).message); }
+    } catch (e) {
+      if (isStripeNotConnected(e)) setNoStripe(e);
+      else setErr((e as Error).message);
+    }
     finally { setBusy(null); }
   }
 
@@ -1657,6 +1665,9 @@ function InvoiceRowActions({
           ✓ Link copied to clipboard
           <a href={linkUrl} target="_blank" rel="noopener noreferrer" style={{ marginLeft: 4, color: "#1A7DB5" }}>open</a>
         </div>
+      )}
+      {noStripe && (
+        <div style={{ maxWidth: 240 }}><StripeNotConnectedNotice message={noStripe.message} settingsPath={noStripe.settingsPath} compact /></div>
       )}
       {err && (
         <div style={{ fontSize: 10, color: "#991B1B", maxWidth: 200 }}>{err}</div>
