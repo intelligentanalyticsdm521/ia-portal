@@ -42,6 +42,8 @@ import {
 import { brandColor } from "../../config/brand";
 import { formatBusinessDate, formatDeadlineDay } from "../../lib/businessDates";
 import { useBusinessTimeZone } from "../../hooks/useBusinessTimeZone";
+import { isStripeNotConnected, type StripeNotConnectedError } from "../../lib/stripeNotConnected";
+import { StripeNotConnectedNotice } from "../../components/oliver/StripeNotConnectedNotice";
 
 /**
  * The $0 "Change order: {reason}" line an accepted change order leaves on the
@@ -224,7 +226,7 @@ export function OliverInvoicesPage() {
   const [exporting, setExporting] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [bulkBusy, setBulkBusy] = useState<"send" | "mark-paid" | null>(null);
-  const [bulkResult, setBulkResult] = useState<{ kind: "send" | "mark-paid"; ok: number; failed: number } | null>(null);
+  const [bulkResult, setBulkResult] = useState<{ kind: "send" | "mark-paid"; ok: number; failed: number; noStripe?: StripeNotConnectedError } | null>(null);
 
   // The app's own question box (BASE-10): no browser confirm or prompt on this page.
   const [ask, setAsk] = useState<ConfirmAsk | null>(null);
@@ -246,11 +248,12 @@ export function OliverInvoicesPage() {
     setBulkResult(null);
     let ok = 0;
     let failed = 0;
+    let noStripe: StripeNotConnectedError | undefined;
     await Promise.all(draftIds.map(async (id) => {
       try { await post(`/invoices/${id}/send`); ok++; }
-      catch { failed++; }
+      catch (e) { failed++; if (isStripeNotConnected(e)) noStripe = e; }
     }));
-    setBulkResult({ kind: "send", ok, failed });
+    setBulkResult({ kind: "send", ok, failed, noStripe });
     setSelected(new Set());
     setBulkBusy(null);
     await reload();
@@ -672,6 +675,11 @@ export function OliverInvoicesPage() {
                 {bulkResult.ok} invoice{bulkResult.ok === 1 ? "" : "s"} {bulkResult.kind === "send" ? "sent" : "marked paid"}
                 {bulkResult.failed > 0 ? ` · ${bulkResult.failed} failed` : ""}.
               </div>
+              {bulkResult.noStripe && (
+                <div style={{ marginTop: 6 }}>
+                  <StripeNotConnectedNotice message={bulkResult.noStripe.message} settingsPath={bulkResult.noStripe.settingsPath} compact />
+                </div>
+              )}
             </div>
           )}
 
@@ -802,6 +810,7 @@ export function InvoiceDetailDrawer({ invoiceId, onClose: closeWindow, onChanged
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [noStripe, setNoStripe] = useState<StripeNotConnectedError | null>(null);
   const [refundOpen, setRefundOpen] = useState(false);
   const [ask, setAsk] = useState<ConfirmAsk | null>(null);
   const [payOpen, setPayOpen] = useState(false);
@@ -852,15 +861,15 @@ export function InvoiceDetailDrawer({ invoiceId, onClose: closeWindow, onChanged
   }
 
   async function send() {
-    setBusy("send"); setErr(null);
+    setBusy("send"); setErr(null); setNoStripe(null);
     try {
       await api.post(`/invoices/${inv!.invoice_id}/send`);
       await reload();
       onChanged();
     } catch (e) {
       const m = (e as Error).message || "";
-      if (m.includes("stripe_not_connected") || m.includes("412")) {
-        setErr("Connect Stripe first (Settings → Payments) before sending invoices.");
+      if (isStripeNotConnected(e)) {
+        setNoStripe(e);
       } else {
         setErr(`Send failed: ${m}`);
       }
@@ -1046,6 +1055,7 @@ export function InvoiceDetailDrawer({ invoiceId, onClose: closeWindow, onChanged
       )}
       {paidNote && <div data-tour="invoice-paid-note" className="mb-4 rounded-lg bg-emerald-50 ring-1 ring-emerald-200 px-4 py-2 text-sm text-emerald-800">{"\u2713"} {paidNote}</div>}
       {err && <div className="mb-4 rounded-lg bg-red-50 ring-1 ring-red-200 px-4 py-2 text-sm text-red-800">{err}</div>}
+      {noStripe && <div className="mb-4"><StripeNotConnectedNotice message={noStripe.message} settingsPath={noStripe.settingsPath} /></div>}
 
       <div className="flex items-center gap-2 mb-5">
         {inv.paid_at && <span className="text-sm text-slate-500">Paid {fmtDate(inv.paid_at)}</span>}

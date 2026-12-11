@@ -8,6 +8,7 @@ import { fmtDueDay } from "../../lib/oliver/paymentTerms";
 import { useOliverApi } from "../../hooks/useOliverApi";
 import { Button } from "../../components/oliver/ui";
 import { jobLinesToInvoiceLines, untouchedLines, type JobLineRow } from "../../lib/oliver/jobInvoiceLines";
+import { isStripeNotConnected } from "../../lib/stripeNotConnected";
 
 interface JobListItem {
   id: string;
@@ -278,7 +279,9 @@ export function InvoiceCreateForm({ onCreated, onCancel, initialJobId, initialCo
       onCreated();
     } catch (e) {
       const msg = (e as Error).message || "";
-      if (msg.includes("stripe_not_connected") || msg.includes("412")) {
+      if (isStripeNotConnected(e)) {
+        setError(e.message);
+      } else if (msg.includes("stripe_not_connected") || msg.includes("412")) {
         setError("Your Stripe account isn't connected yet. Go to Account menu (top right) → All settings → Connected Accounts & Integrations → Stripe to finish setup.");
       } else {
         setError(`Create failed: ${msg}`);

@@ -12,6 +12,7 @@ import { emergencyActAsHeaders } from "./emergencyActAs";
 import { getCurrentTenantOverride } from "./tenantContext";
 import { planRefusalFromBody } from "./planRefusal";
 import { planLimitFromText, publishLimitNoteFromBody } from "./planLimit";
+import { stripeNotConnectedFromText } from "./stripeNotConnected";
 import { requireResolvedBusiness, founderBypassTenant } from "./founderTenant";
 import { DEV_AUTH } from "./devAuth";
 
@@ -135,6 +136,10 @@ async function oliverFetch<T>(
     // server's sentence, never "OLIVER API 402: {...}"; status / code / body stay on it.
     const limit = planLimitFromText(text, res.status);
     if (limit) throw limit;
+    // No Stripe account of its own (oliver 412 stripe_not_connected, 11 Dec 2026): the error's
+    // message is the server's sentence; status / code / settingsPath stay on it.
+    const noStripe = stripeNotConnectedFromText(text, res.status);
+    if (noStripe) throw noStripe;
     const apiErr = new Error(`OLIVER API ${res.status}: ${text}`) as Error & {
       status?: number; code?: string; details?: unknown; body?: unknown;
     };
