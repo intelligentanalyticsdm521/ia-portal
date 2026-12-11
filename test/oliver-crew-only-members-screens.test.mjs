@@ -62,3 +62,11 @@ test("a crew-only way up is the main button, like the extra user", () => {
   const user = wayUpButtons({ ...cap, wayUp: { kind: "addon", label: "Add an extra user", priceMonthly: 15 } }, ctx)[0];
   assert.equal(user.addon, false);
 });
+
+test("Team Access says crew app only is automatic: no switch, no role", () => {
+  const page = src("src/pages/oliver/OliverTeamAccessPage.tsx");
+  assert.match(page, /data-team-access-crew-only/);
+  assert.match(page, /Crew app only<\/strong> — a crew member who is not on this list has no business login\. Past your plan's included users they cost \$4\.99 a month/);
+  assert.match(page, /const VALID_ROLES|role: "admin" \| "accountant"/, "the roles stay admin and accountant");
+  assert.doesNotMatch(page, /crew_only|"crew"/, "no crew role is added");
+});

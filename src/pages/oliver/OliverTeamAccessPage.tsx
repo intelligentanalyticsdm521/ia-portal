@@ -319,6 +319,9 @@ export function OliverTeamAccessPage() {
         <div>
           <strong>Accountant</strong> — {ROLE_DESCRIPTION.accountant}
         </div>
+        <div style={{ marginTop: 6 }} data-team-access-crew-only>
+          <strong>Crew app only</strong> — a crew member who is not on this list has no business login. Past your plan's included users they cost $4.99 a month; once they are invited here they are a full user. Nothing to set: the Workers list shows which each person is.
+        </div>
         {scopeEnabled && (
           <div style={{ marginTop: 6 }}>
             <strong>Location scope</strong>: limit a user to specific locations. Users with no limit see every location.
