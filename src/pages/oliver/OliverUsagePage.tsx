@@ -27,7 +27,7 @@
 // "See fees" link to the Fees page, the only place the numbers appear.
 //
 // 10 Nov 2026 (SCOPE_OLIVER_CATALOG_2026-11-10, approved): Standard $49.99 / Pro $99.99 /
-// Business $199.99; users 1 / 1 / 5 / 10 ($15 each extra from Standard); price book 25 / 100 /
+// Business $199.99; users 1 / 1 / 5 / 10 ($15 each extra from Standard, $4.99 each crew-only member: a crew member with no business login); price book 25 / 100 /
 // 500 / unlimited; document designs 1 / 3 / 10 / unlimited; storage 1 / 10 / 50 / 200 GB;
 // e-signature on every plan; recurring invoices from
 // Standard; Booking pages an add-on on Payments and Standard, included from Pro. The numbers are
@@ -115,7 +115,7 @@ const TIERS: TierDef[] = [
     caps: { seats: 1, active_jobs: 9999, jobs_per_month: 9999, active_recurring: 25, pricebook_items: 100, workflow_templates: 25 },
     bullets: [
       "Everything in Free",
-      "1 user ($15 each extra user)",
+      "1 user ($15 each extra user, $4.99 each crew-only member)",
       "Unlimited jobs: board, kanban and calendar",
       "Customer portal on your own domain (rescheduling by request)",
       "Recurring invoices (fixed amount) · recurring jobs you approve",
@@ -133,7 +133,7 @@ const TIERS: TierDef[] = [
     caps: { seats: 5, active_jobs: 9999, jobs_per_month: 9999, active_recurring: 100, pricebook_items: 500, workflow_templates: 100 },
     bullets: [
       "Everything in Standard",
-      "5 users ($15 each extra user)",
+      "5 users ($15 each extra user, $4.99 each crew-only member)",
       "Automations engine and auto-invoice on completion",
       "Crew app: schedule, job offers, photos, clock in and out",
       "Service plans (recurring jobs and billing)",
@@ -149,7 +149,7 @@ const TIERS: TierDef[] = [
     caps: { seats: 10, active_jobs: 9999, jobs_per_month: 9999, active_recurring: 500, pricebook_items: 9999, workflow_templates: 9999 },
     bullets: [
       "Everything in Pro",
-      "10 users ($15 each extra user)",
+      "10 users ($15 each extra user, $4.99 each crew-only member)",
       "Dispatch board, territories and routing, response-time targets",
       "Job costing and profit reports · contractor payouts",
       "Build your own automation rules",
@@ -233,7 +233,7 @@ const FEATURE_SECTIONS: { section: string; rows: FeatureRow[] }[] = [
   {
     section: "Team & automation",
     rows: [
-      { label: "Users", desc: "Free 1 · Standard 1 · Pro 5 · Business 10 · $15 each extra from Standard", lite: true, std: true, pro: true, biz: true, status: "built" },
+      { label: "Users", desc: "Free 1 · Standard 1 · Pro 5 · Business 10 · $15 each extra from Standard · $4.99 each crew-only member", lite: true, std: true, pro: true, biz: true, status: "built" },
       { label: "Storage", desc: "Free 1 GB · Standard 10 GB · Pro 50 GB · Business 200 GB", lite: true, std: true, pro: true, biz: true, status: "built" },
       { label: "Team page (workers + availability)", lite: false, std: true, pro: true, biz: true, status: "built" },
       { label: "Automations engine (auto-assign, auto-invoice, reminders)", lite: false, std: false, pro: true, biz: true, status: "built" },

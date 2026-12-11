@@ -116,8 +116,8 @@ export const TOPIC: HelpTopic = {
         "how much is a crew member who only uses the app",
       ],
       text: [
-        "Add another crew app version is for a business that needs two, for example On-site work and a Front Desk tablet. Each extra version is an IDA App (OLIVER Business includes one). The monthly price shown is a recommended price that is not decided yet. The Add a version button says Coming with IDA Apps; nothing is charged.",
-        "The line under it shows the recommended price for crew members who only use the crew app, also not decided yet. Today every crew member is billed as a full user.",
+        "Add another crew app version is for a business that needs two, for example On-site work and a Front Desk tablet. Each extra version is an IDA App (OLIVER Business includes one). The monthly price is shown on the page. The Add a version button says Coming with IDA Apps; nothing is charged.",
+        "The line under it shows the price for crew members who only use the crew app, only past the users your plan includes. A crew member counts as crew app only when their email has no business login; invite them to the business side and they become a full user, billed as an extra user past the included users. Crew members show which one they are on the Workers list.",
       ],
     },
     {

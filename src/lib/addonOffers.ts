@@ -83,7 +83,7 @@ export const PLAN_PAGE: Record<AddonProduct, string> = {
 
 /** The order of the rows inside each product card (the mockup's), then anything else the catalog adds. */
 const ORDER = [
-  "oliver_additional_seats", "oliver_booking_pages_addon", "oliver_extra_storage",
+  "oliver_additional_seats", "oliver_crew_members", "oliver_booking_pages_addon", "oliver_extra_storage",
   "arion_custom_domain_addon", "arion_extra_mailbox", "digital_marketing", "arion_extra_website", "arion_online_store", "arion_extra_storage",
   "spark_texting_addon", "spark_extra_sender", "spark_newsletter_addon", "spark_sending_domain_addon",
 ];
