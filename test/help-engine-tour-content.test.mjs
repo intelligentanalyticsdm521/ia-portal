@@ -153,9 +153,14 @@ test("5. PBP-4: the Team drawer stops are Self Guided steps; one Tour stop says 
   const holds = workers.onPage.find((o) => o.title === "Inside a person's window");
   assert.match(holds.body, /how they are paid, who added them and whether they wait for your approval, their home address and their qualifications/);
   assert.equal(holds.targetSelector, '[data-tour="oliver-workers-list"]');
-  assert.deepEqual(workers.doIt.map((d) => d.targetSelector), ['[data-tour="oliver-workers-list"]', '[data-tour="oliver-worker-pay-type"]', '[data-tour="oliver-worker-summary"]', '[data-tour="oliver-worker-home"]', '[data-tour="oliver-worker-qualifications"]', '[data-tour="oliver-worker-cancel"]']);
-  assert.equal(workers.doIt[0].advance, "click", "it opens the drawer");
-  for (const d of workers.doIt.slice(1)) assert.equal(d.advance, "next", "and never saves");
+  assert.deepEqual(workers.doIt.map((d) => d.targetSelector), ['[data-tour="oliver-workers-list"]', '[data-tour="oliver-workers-list"]', '[data-tour="oliver-worker-pay-type"]', '[data-tour="oliver-worker-summary"]', '[data-tour="oliver-worker-home"]', '[data-tour="oliver-worker-qualifications"]', '[data-tour="oliver-worker-cancel"]']);
+  // 11 Dec 2026: the first step reads the Plan seat column (Full user / Crew app only); the second opens the drawer.
+  assert.equal(workers.doIt[0].title, "Find the Plan seat column");
+  assert.match(workers.doIt[0].body, /Full user or Crew app only · \$4\.99/);
+  assert.equal(workers.doIt[1].advance, "click", "it opens the drawer");
+  for (const d of [workers.doIt[0], ...workers.doIt.slice(2)]) assert.equal(d.advance, "next", "and never saves");
+  const seat = workers.onPage.find((o) => o.title === "Full user or Crew app only");
+  assert.match(seat.body, /Plan seat column says what each active person is/);
   // Nothing the stops said was dropped.
   const said = workers.doIt.map((d) => d.body).join(" ");
   for (const w of ["Hourly (hours on your jobs x the rate)", "Per job", "Salary", "amber Waiting pill", "Added by the consultant's name", "distance not on file", "armed or unarmed", "counts as missing"]) assert.ok(said.includes(w), w);
