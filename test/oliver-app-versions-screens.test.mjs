@@ -11,7 +11,7 @@
 //
 // MUTATION-TESTED 19 Nov 2026 (each break made on purpose, the case named went red, restored):
 //   canPick lets a "coming_next" template through          "only a ready template can be picked"
-//   priceWords drops the pending note                      "the extra version price is a recommendation, pending"
+//   priceWords hides a pending price                        "a price still pending IA's decision is never shown; a decided one is"
 //   topOfferable keeps blocked people                      "offer to the top N offers only people who can be offered"
 //   postLine shows filled above the headcount              "the coverage board's lines"
 //   the Coverage menu row removed from SubNav              "the menu rows, router cases and catalog"
@@ -47,10 +47,12 @@ test("the words a pick changes, in the mockup's order", () => {
   assert.match(modulesOnLine({ modules: [{ key: "pay", label: "Pay invoices and quotes", on: true }, { key: "buy", label: "Buy", on: false }] }), /pay invoices and quotes\.$/);
 });
 
-test("the extra version price is a recommendation, pending", () => {
-  const p = priceWords({ amount: 29.99, per: "month", pending: true, note: "OLIVER Business includes one." });
+test("a price still pending IA's decision is never shown; a decided one is", () => {
+  assert.equal(priceWords({ amount: 29.99, per: "month", pending: true, note: "OLIVER Business includes one." }), null);
+  const p = priceWords({ amount: 29.99, per: "month", pending: false, note: "OLIVER Business includes one." });
   assert.equal(p.amount, "$29.99 /mo");
-  assert.match(p.note, /^Recommended price, pending Brandon's decision\. OLIVER Business includes one\.$/);
+  assert.equal(p.note, "OLIVER Business includes one.");
+  assert.ok(!/Brandon|pending/i.test(JSON.stringify(APP_WORDS)), "no internal note in the words");
   assert.equal(APP_WORDS.changeIn, "Change it in IDA Apps (coming)");
 });
 

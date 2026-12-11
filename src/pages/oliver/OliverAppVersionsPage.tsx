@@ -199,10 +199,10 @@ export function OliverAppVersionsPage() {
             </div>
           </section>
 
-          {member && (
+          {member && !member.pending && (
             <div style={{ ...card, padding: 10, fontSize: 12, color: C.muted }} data-tour="app-versions-member-price">
               {data.plan.tier ? `Your plan: OLIVER ${data.plan.tier[0].toUpperCase()}${data.plan.tier.slice(1)}. ` : ""}
-              Crew members who only use the crew app: ${member.amount.toFixed(2)} each ({APP_WORDS.pending.replace(/\.$/, "")}; today every crew member is $15).
+              Crew members who only use the crew app: ${member.amount.toFixed(2)} each.
             </div>
           )}
 

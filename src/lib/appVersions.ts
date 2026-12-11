@@ -54,7 +54,6 @@ export const APP_WORDS = Object.freeze({
   addHelp: "For example, your crew does On-site work and your showroom runs a Front Desk tablet. Each extra version is an IDA App.",
   addButton: "Add a version",
   addComing: "Coming with IDA Apps",
-  pending: "Recommended price, pending Brandon's decision.",
   onApp: "What's on your app",
   onAppHelp: "Your app is stored as screens, modules and words. This is what your team and customers see now.",
   changeIn: "Change it in IDA Apps (coming)",
@@ -88,7 +87,10 @@ export function wordBoxes(w: AppWords | null | undefined): { label: string; valu
 export function priceWords(p: PriceLine | null | undefined): { amount: string; note: string } | null {
   if (!p) return null;
   const amount = `$${p.amount.toFixed(2)} /${p.per === "month" ? "mo" : p.per}`;
-  return { amount, note: p.pending ? `${APP_WORDS.pending} ${p.note}`.trim() : p.note };
+  // A price still waiting on IA's decision is never shown to a business (11 Dec 2026: the
+  // internal "pending Brandon's decision" note was on the live Your apps page).
+  if (p.pending) return null;
+  return { amount, note: p.note };
 }
 
 /** The customer modules that are switched on, as the line under the words. PURE. */
