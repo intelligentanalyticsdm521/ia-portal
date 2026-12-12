@@ -267,3 +267,17 @@ describe("click test fixes, 10 Dec 2026 (second pass)", () => {
     assert.match(read("src/styles/index.css"), /body:has\(\[data-ask-argus-bubble\]\) \.iadm-main \{ margin-bottom: var\(--iadm-ask-band\); \}/);
   });
 });
+
+test("Gate E 12 Dec: look drawings are keyed on what is drawn, a failed one is drawn again, another business clears the pictures, a step change clears the error", async () => {
+  const { readFileSync } = await import("node:fs");
+  const src = readFileSync(new URL("../src/components/ida/VoiceCalibration.tsx", import.meta.url), "utf8");
+  assert.match(src, /export function lookRenderKey\(place: string, card: LookCard\)/);
+  assert.match(src, /hashOf\(JSON\.stringify\(\{ \.\.\.card\.job, fields: \{ \.\.\.card\.job\.fields, photo \} \}\)\)/, "words, kit and business are in the key");
+  assert.match(src, /if \(!s\) RENDERED\.delete\(key\)/, "a failed drawing is not cached");
+  assert.match(src, /\}, \[key\]\);/, "the drawing effect runs when what is drawn changes, not on every render");
+  assert.match(src, /setPictures\(null\);\s*setKit\(null\);\s*asked\.current\.clear\(\);\s*if \(!account \|\| !tenantId\) return;/, "another business starts with no pictures");
+  assert.match(src, /setStepState\(s\); setFlash\(null\); setMsg\(null\); setErr\(null\);/);
+  assert.match(src, /aspect-\[4\/5\]\$\{blog/, "blog cards are shown at the 4:5 they are drawn at");
+  const vs = readFileSync(new URL("../src/lib/voiceStyle.ts", import.meta.url), "utf8");
+  assert.match(vs, /headlineOf\(o\.w\.headline, "", 12\)/, "the blog headline fits the card's 12-word limit");
+});

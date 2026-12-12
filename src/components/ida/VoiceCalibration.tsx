@@ -77,7 +77,7 @@ export function VoiceCalibration({ home, onStep }: VoiceCalibrationProps) {
   // bubble covered Save & Continue).
 
   // A new step opens at its top (click test 10 Dec 2026: Continue at the foot of Results left the next step mid-page).
-  const setStep = useCallback((s: StepKey) => { setStepState(s); setFlash(null); setMsg(null); onStep?.(s); top.current?.scrollIntoView?.({ behavior: "smooth", block: "start" }); }, [onStep]);
+  const setStep = useCallback((s: StepKey) => { setStepState(s); setFlash(null); setMsg(null); setErr(null); onStep?.(s); top.current?.scrollIntoView?.({ behavior: "smooth", block: "start" }); }, [onStep]);
 
   // -- load -----------------------------------------------------------------------------------------------------------
   const take = useCallback((v: View) => { setView(v); return v; }, []);
@@ -110,6 +110,10 @@ export function VoiceCalibration({ home, onStep }: VoiceCalibrationProps) {
     return { baseUrl: import.meta.env.VITE_ARION_API_BASE_URL as string, bearerToken: await acquireApiToken(instance, account), tenantId };
   }, [account, instance, tenantId]);
   useEffect(() => {
+    // Another business: its own pictures and kit only, and its rounds are asked for again (Gate E 12 Dec 2026).
+    setPictures(null);
+    setKit(null);
+    asked.current.clear();
     if (!account || !tenantId) return;
     let live = true;
     arionParams().then(getVoiceLookPictures).then((a) => { if (live) { setPictures(a.data.pictures); setKit(a.data.kit); } }).catch(() => { /* made when a look step opens */ });
@@ -246,6 +250,10 @@ export function VoiceCalibration({ home, onStep }: VoiceCalibrationProps) {
     try {
       const v = take(await api.post<View>(`${VOICE_STYLE_PATH}/rerun`, {}));
       asked.current.clear();
+      // The re-run writes new words: the old rounds' pictures are not shown under them (ARION keeps only pictures whose
+      // words still match, so the fresh read has none of the old ones).
+      setPictures(null);
+      arionParams().then(getVoiceLookPictures).then((a) => { setPictures(a.data.pictures); setKit(a.data.kit); }).catch(() => { /* made when a look step opens */ });
       setDrafts({});
       setTabs({});
       setIv(interviewFrom(v));
@@ -725,12 +733,34 @@ function DoneStep({ view, home, goStep, rerun, setMix, flash }: { view: View; ho
 // -- one look card's picture: ARION's real template drawn by the render page's own code (lazy loaded) ------------------
 
 const RENDERED = new Map<string, Promise<string | null>>();
+
+/** A short hash of a string (the render cache key). PURE. */
+function hashOf(s: string): string {
+  let h = 5381;
+  for (let i = 0; i < s.length; i += 1) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0;
+  return h.toString(36);
+}
+
+/**
+ * The render cache key: the card's place plus everything drawn (business, kit, words, design, the picture's tail), so
+ * new words, a re-run or another business never show an old drawing (Gate E 12 Dec 2026). PURE.
+ */
+export function lookRenderKey(place: string, card: LookCard): string {
+  if (card.kind !== "render") return place;
+  const f = card.job.fields as { photo?: string };
+  const photo = typeof f.photo === "string" ? `${f.photo.length}:${f.photo.slice(-64)}` : "";
+  return `${place}|${hashOf(JSON.stringify({ ...card.job, fields: { ...card.job.fields, photo } }))}`;
+}
+
 function renderLook(key: string, card: Extract<LookCard, { kind: "render" }>): Promise<string | null> {
   if (!RENDERED.has(key)) {
-    RENDERED.set(key, import("../../render/socialRender")
+    const made = import("../../render/socialRender")
       .then((m) => m.idaSocialRender(card.job as unknown as Parameters<typeof m.idaSocialRender>[0]))
       .then((out) => pngOfRender(out as { ok: boolean; base64?: string; mime?: string }))
-      .catch(() => null));
+      .catch(() => null)
+      // A failed drawing is not kept: opening the round again draws it again.
+      .then((s) => { if (!s) RENDERED.delete(key); return s; });
+    RENDERED.set(key, made);
   }
   return RENDERED.get(key)!;
 }
@@ -738,15 +768,22 @@ function renderLook(key: string, card: Extract<LookCard, { kind: "render" }>): P
 function LookImage({ card, cacheKey, alt, blog }: { card: LookCard; cacheKey: string; alt: string; blog: boolean }) {
   const [src, setSrc] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
+  const key = lookRenderKey(cacheKey, card);
+  const cardNow = useRef(card);
+  cardNow.current = card;
+  // Keyed on what is drawn, not the card object (a new object each render drew it again and flickered).
   useEffect(() => {
+    const c = cardNow.current;
     setFailed(false);
-    if (card.kind !== "render") { setSrc(null); return; }
+    if (c.kind !== "render") { setSrc(null); return; }
     let live = true;
     setSrc(null);
-    renderLook(cacheKey, card).then((s) => { if (!live) return; if (s) setSrc(s); else setFailed(true); });
+    renderLook(key, c).then((s) => { if (!live) return; if (s) setSrc(s); else setFailed(true); });
     return () => { live = false; };
-  }, [card, cacheKey]);
-  const frame = `m-0 overflow-hidden rounded-[10px] bg-slate-100 ${blog ? "aspect-square" : "aspect-[4/5]"}`;
+  }, [key]);
+  // 4:5 for both sets: the design card is drawn 1080x1350 whatever the set (Gate E 12 Dec 2026: a square frame cut the
+  // blog cards' headline and brand line off).
+  const frame = `m-0 overflow-hidden rounded-[10px] bg-slate-100 aspect-[4/5]${blog ? " max-w-[420px]" : ""}`;
   if (card.kind === "missing") return <figure className={`${frame} flex items-center justify-center p-4 text-center text-sm text-slate-600`} data-voice-look="missing">{card.why}</figure>;
   if (failed) return <figure className={`${frame} flex items-center justify-center p-4 text-center text-sm text-slate-600`} data-voice-look="failed">This look could not be drawn just now. Open the round again.</figure>;
   return (

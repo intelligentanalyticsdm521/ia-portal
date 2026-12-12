@@ -427,7 +427,8 @@ export function lookCard(o: {
     visual = "diagram";
   }
   const blog = isBlogChannel(o.channel);
-  const headline = blog ? headlineOf(o.w.headline, "", 14) : headlineOf(o.w.l1, o.w.l2);
+  // 12 words: the design card's own headline limit (tldrParts INFO_LIMITS.sentence), so it is never cut mid-line.
+  const headline = blog ? headlineOf(o.w.headline, "", 12) : headlineOf(o.w.l1, o.w.l2);
   const tag = words(o.w.subject, 3) || undefined;
   const points = (o.w.points || []).filter(Boolean).slice(0, 3).map((t) => words(t, 6));
   if (!headline || points.length < 2) return { kind: "missing", why: "The words for this round did not fill the card." };
