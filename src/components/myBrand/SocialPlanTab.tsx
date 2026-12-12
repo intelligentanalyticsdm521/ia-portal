@@ -110,7 +110,7 @@ export function SocialPlanTab({ businessName, onOpenDrafts }: { businessName?: s
         </p>
       )}
       {/* The month's topic list stays (question 4): Plan next month, then Write these drafts. */}
-      <ContentPlanPanel role={ROLE} roleName="Social Media" onOpenNeedsYou={onOpenDrafts} />
+      <ContentPlanPanel role={ROLE} roleName="Social Media" onOpenNeedsYou={onOpenDrafts} onSetUp={() => openAskArgus({ newChat: true, message: PLAN_SOCIAL_START })} setUpLabel={PLAN_WITH_IDA} />
       {editor && (
         <RoleKnowledgeModal role={ROLE} roleName="Social Media" initialTab="playbook" onClose={() => { setEditor(false); void load(); }} onNotice={setNotice} />
       )}

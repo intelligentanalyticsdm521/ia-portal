@@ -26,6 +26,7 @@ import { planDraftHref, planPreviewHref } from "../../../lib/contentPlanLinks";
 import { useAgentKnowledge } from "../../../hooks/useAgentKnowledge";
 import { CHAT_POLL_MS, planHeading, type PlanRunStatus } from "../../../lib/contentPlanChat";
 import { apiErrorMessage } from "../../../lib/apiErrorMessage";
+import { planNeedsSetup } from "../../../lib/planNeedsSetup";
 import {
   PLAN_POLL_GIVE_UP_MS, PLAN_POLL_MS, channelWords, formatInZone, isoToZoneInput, keptItems, monthWords, planMonthFromSearch,
   planProgress, planStatusWords, roleIsBlog, writableIds, zoneInputToIso, directionFitOf,
@@ -166,11 +167,14 @@ export function PlanRow({ item, tz, blog, editable, busy, onSave, onRemove, kept
   );
 }
 
-export function ContentPlanPanel({ role, roleName, onOpenNeedsYou }: {
+export function ContentPlanPanel({ role, roleName, onOpenNeedsYou, onSetUp, setUpLabel }: {
   role: string;
   roleName: string;
   /** Go to Needs you (and read it again) once drafts are written. */
   onOpenNeedsYou: () => void;
+  /** Where the role has no Playbook yet and this page has no "Set up ARION" of its own (Social > Plan): the control that starts it. */
+  onSetUp?: () => void;
+  setUpLabel?: string;
 }) {
   const api = useAgentKnowledge();
   const month = useRef(planMonthFromSearch(typeof window === "undefined" ? "" : window.location.search)).current;
@@ -307,6 +311,9 @@ export function ContentPlanPanel({ role, roleName, onOpenNeedsYou }: {
         {earlyNote && <p className="rounded bg-sky-50 px-3 py-2 text-xs font-semibold text-sky-900 ring-1 ring-sky-200" data-plan-early-note>{earlyNote}</p>}
         {loadError && <p className="rounded bg-rose-50 px-3 py-2 text-xs text-rose-800 ring-1 ring-rose-200" role="alert">{loadError}</p>}
         {error && <p className="rounded bg-rose-50 px-3 py-2 text-xs text-rose-800 ring-1 ring-rose-200" role="alert">{error}</p>}
+        {error && onSetUp && planNeedsSetup(error) && (
+          <button type="button" onClick={onSetUp} className="rounded bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white" data-plan-set-up>{setUpLabel || "Set up ARION"}</button>
+        )}
         {items === null && !loadError && <p className="text-xs text-slate-500">Loading…</p>}
 
         {runRunning && !planning && (
