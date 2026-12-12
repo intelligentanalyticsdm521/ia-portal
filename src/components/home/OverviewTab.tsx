@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { useEffectiveTenantId } from "../../lib/tenantContext";
 import { useArgusDoApi, useArgusDoEnabled } from "../../hooks/useArgusDo";
 import { ArgusDailySummary } from "../argus/do/ArgusDailySummary";
@@ -13,6 +14,11 @@ import { OverviewBriefing } from "./OverviewBriefing";
 export function OverviewTab() {
   const [showAllAlerts, setShowAllAlerts] = useState(false);
   const [showNumbers, setShowNumbers] = useState(false);
+  // Any click that goes to Home (the rail's Home, the Overview tab) closes Your numbers or Alerts and shows the briefing:
+  // each such click is a new history entry with its own key (clicked 12 Dec: from Your numbers, Home and Overview did
+  // nothing, only Back to Overview worked). Opening a pane does not navigate, so this never closes one as it opens.
+  const { key: visit } = useLocation();
+  useEffect(() => { setShowNumbers(false); setShowAllAlerts(false); }, [visit]);
   const argusDoApi = useArgusDoApi();
   const argusDoOn = useArgusDoEnabled(useEffectiveTenantId()) === true;
   // A pane opened from low on the page starts at its own top (clicked 12 Dec: Your numbers opened scrolled to its bottom).

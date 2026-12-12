@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { homeTabFrom, homeTabHref, HOME_TABS } from "../src/lib/homeTabs.ts";
 import { homeTeamFlag } from "../src/config/featureFlags.ts";
 
@@ -29,4 +30,10 @@ test("home team flag is on in development and the node test runner", () => {
   assert.equal(homeTeamFlag({ DEV: true, PROD: false }), true);
   assert.equal(homeTeamFlag(undefined), true);
   assert.equal(homeTeamFlag(null), true);
+});
+
+test("going to Home again (rail Home, Overview tab) closes Your numbers and Alerts", () => {
+  const src = readFileSync(new URL("../src/components/home/OverviewTab.tsx", import.meta.url), "utf8");
+  assert.match(src, /const \{ key: visit \} = useLocation\(\);/);
+  assert.match(src, /useEffect\(\(\) => \{ setShowNumbers\(false\); setShowAllAlerts\(false\); \}, \[visit\]\);/);
 });
