@@ -2762,6 +2762,22 @@ export interface SeoTrackedKeywordsResponse {
   tier?: string;
 }
 
+export interface HostingerExistingDomain {
+  domain: string;
+  status: string | null;
+  expires_at: string | null;
+}
+
+// Defect #246 V1: the domains already on the platform's master Hostinger
+// account, for the founder wizard's dropdown when the operator picks
+// `hostinger_existing`. FOUNDER ONLY on arion-api since 12 Dec 2026
+// (D-ARION-DOMAIN-PURCHASE-NOAUTH: it was public), so it goes through
+// requestJson with the founder's own sign-in token like every other arion call.
+export async function listHostingerExistingDomains(p: { baseUrl: string; bearerToken: string; tenantId: string }): Promise<HostingerExistingDomain[]> {
+  const res = await requestJson<{ data?: { domains?: HostingerExistingDomain[] } }>({ ...p, path: '/onboarding/domains/hostinger-existing' });
+  return res?.data?.domains || [];
+}
+
 export async function getTrackedKeywords(p: { baseUrl: string; bearerToken: string; tenantId: string; siteId: string }) {
   return requestJson<SeoTrackedKeywordsResponse>({ ...p, path: `/arion/seo/keywords?siteId=${encodeURIComponent(p.siteId)}` });
 }
