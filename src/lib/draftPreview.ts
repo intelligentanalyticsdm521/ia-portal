@@ -213,8 +213,46 @@ export function articleDocument(o: { title?: string | null; html: string; imageU
   const html = String(o.html || "");
   if (/<html[\s>]/i.test(html)) return html;
   const hero = o.imageUrl && /^(https?:|data:image\/)/i.test(o.imageUrl) ? `<img class="hero" src="${escHtml(o.imageUrl)}" alt="">` : "";
-  const title = o.title ? `<h1>${escHtml(o.title)}</h1>` : "";
-  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>${ARTICLE_CSS}</style></head><body><article>${hero}${title}${html}</article></body></html>`;
+  // An article has one headline (D-IDA-BLOG-PREVIEW-TITLE-TWICE, 12 Dec 2026: a first draft whose markdown opens with
+  // its own "# Title" was drawn under the row's title, the same words twice).
+  const one = oneHeadline(o.title, html);
+  const title = one.title ? `<h1>${one.title}</h1>` : "";
+  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>${ARTICLE_CSS}</style></head><body><article>${hero}${title}${one.html}</article></body></html>`;
+}
+
+/** Blank lead-in before an article's first words: white space, comments, empty paragraphs. */
+const LEAD_BLANKS = String.raw`(?:\s|<!--[\s\S]*?-->|<(?:p|div)[^>]*>(?:\s|&nbsp;|<br\s*\/?>)*<\/(?:p|div)>)*`;
+
+/** True when an article's HTML opens with an <h1> of its own, before any other words. PURE. */
+export function opensWithHeadline(html: string | null | undefined): boolean {
+  return new RegExp(String.raw`^${LEAD_BLANKS}<h1[\s>]`, "i").test(String(html || ""));
+}
+
+/** A heading's words for comparing: no tags or entities, letters and digits only, lower case. PURE. */
+const headingWords = (s: string) => s.replace(/<[^>]+>/g, " ").replace(/&[a-z#0-9]+;/gi, " ").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+/** A heading's main title: the words before a subtitle mark (":", "|", a spaced or long dash). PURE. */
+const mainTitle = (s: string) => s.replace(/<[^>]+>/g, " ").split(/\s*(?::|\||\s[-–—]\s|[–—])\s*/)[0];
+/**
+ * The same headline: the same words, or one is the other with a subtitle after a subtitle mark ("Topic" and
+ * "Topic: What ..."). A longer heading that merely starts with the title's words is a different heading (Gate E). PURE.
+ */
+const sameHeadline = (heading: string, title: string) => {
+  const h = headingWords(heading), t = headingWords(title);
+  if (!h || !t) return false;
+  return h === t || headingWords(mainTitle(heading)) === t || headingWords(mainTitle(title)) === h;
+};
+
+/**
+ * The article's one headline (as HTML) and the words under it. The words' own <h1> is the headline and the row's title
+ * is not added; an opening <h1>/<h2> with the title's own words (markdown "# " is drawn as <h2>) becomes the headline
+ * and leaves the words; otherwise the row's title leads. PURE.
+ */
+export function oneHeadline(title: string | null | undefined, html: string): { title: string; html: string } {
+  if (opensWithHeadline(html)) return { title: "", html };
+  const m = new RegExp(String.raw`^${LEAD_BLANKS}<(h[12])[^>]*>([\s\S]*?)<\/\1>`, "i").exec(html);
+  const t = String(title || "").trim();
+  if (m && t && sameHeadline(m[2], t)) return { title: m[2].trim(), html: html.slice(m[0].length).replace(/^\s+/, "") };
+  return { title: t ? escHtml(t) : "", html };
 }
 
 const EMPTY_BITS = "(?:\\s|&nbsp;|<br\\s*/?>)*";
