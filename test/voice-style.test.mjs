@@ -236,7 +236,7 @@ describe("4. where it lives", () => {
   });
   test("Gate D: the Brand kit Voice page (examples, keywords, avoid list, drift, checks) is not changed", () => {
     let diff = "";
-    try { diff = execFileSync("git", ["diff", "--stat", "origin/main", "--", "src/pages/myBrand/VoicePage.tsx", "src/pages/myBrand/VoiceProfileEditorModal.tsx"], { cwd: new URL("..", import.meta.url), encoding: "utf8" }); } catch { diff = ""; }
+    try { diff = execFileSync("git", ["diff", "--stat", "origin/release", "--", "src/pages/myBrand/VoicePage.tsx", "src/pages/myBrand/VoiceProfileEditorModal.tsx"], { cwd: new URL("..", import.meta.url), encoding: "utf8" }); } catch { diff = ""; }
     assert.equal(diff.trim(), "", diff);
     const page = read("src/pages/myBrand/VoicePage.tsx");
     for (const w of ["Voice Examples", "Brand Keywords", "Avoid List", "Drift Dashboard"]) assert.ok(page.includes(w), w);

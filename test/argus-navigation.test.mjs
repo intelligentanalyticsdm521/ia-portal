@@ -103,6 +103,8 @@ describe("2. Settings > IDA: five rows; each role is a job on the Agents page, m
       ["argus_settings", "Connect your AI", "/app/services/argus_settings?view=ida&tab=connect"],
       ["argus_agents", "Agents", "/app/services/argus_settings?view=ida&tab=agents"],
       ["argus_settings", "How IDA works for you", "/app/services/argus_settings?view=ida&tab=about"],
+      // 10 Dec 2026 (IDA voice phase 2): the voice calibration's result and Re-run.
+      ["argus_settings", "Voice", "/app/services/argus_settings?view=ida&tab=voice"],
       ["argus_settings", "Usage and limits", "/app/services/argus_settings?view=ida&tab=usage"],
       ["argus_settings", "What IDA did", "/app/services/argus_settings?view=ida&tab=log"],
     ]);

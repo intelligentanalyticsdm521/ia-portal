@@ -7,7 +7,8 @@ test("r15b-1: the Payroll card's pills wrap before the bubble's footprint", () =
 });
 test("r15b-2: the shell pads the page's end clear of the bubble (72px, more above a phone tab bar)", () => {
   const a = rd("src/components/AppShell.tsx");
-  assert.ok(a.includes('paddingBottom: isPhoneNav ? "calc(var(--iadm-tabbar-h) + 16px + 64px)" : "72px"'));
+  // D-ASK-IDA-FAB-OVER-ACTIONS (10 Dec 2026): the padding is the --iadm-main-pad variable (72px, less while the scroller ends above the bubble).
+  assert.ok(a.includes('["--iadm-main-pad" as string]: isPhoneNav ? "calc(var(--iadm-tabbar-h) + 16px + 64px)" : "var(--iadm-main-pb, 72px)", paddingBottom: "var(--iadm-main-pad)"'));
 });
 test("r15b-3: at 1280px or wider the totals sheet widens and More totals is three columns", () => {
   const e = rd("src/pages/stella/payroll/EarlierPayEditor.tsx"), d = rd("src/pages/stella/payroll/EarlierPayDrawer.tsx");

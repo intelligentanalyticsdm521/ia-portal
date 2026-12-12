@@ -50,6 +50,7 @@ test("C5 a page's sticky save bar sits on the foot of the scroller (past main's 
   assert.match(SHELL, /\["--iadm-main-pad" as string\]: isPhoneNav \? [^,]+ : "var\(--iadm-main-pb, 72px\)", paddingBottom: "var\(--iadm-main-pad\)"/);
   assert.match(CSS, /\.iadm-stick-foot \{ position: sticky; bottom: calc\(var\(--iadm-tabbar-h, 0px\) - var\(--iadm-main-pad, 0px\)\); \}/);
   for (const f of ["src/pages/settings/YourBusinessPage.tsx", "src/pages/spark/SparkCustomerLifecyclePage.tsx", "src/pages/spark/SparkWebhooksPage.tsx", "src/pages/consulting/ConsultingIntakeFormPage.tsx"]) {
-    assert.match(read(f), /className="iadm-stick-foot /, f);
+    // ConsultingIntakeFormPage picks its class in a ternary (release's client V2 card), so the class string is matched.
+    assert.match(read(f), /(className=|: )"iadm-stick-foot /, f);
   }
 });
