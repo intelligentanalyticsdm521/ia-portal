@@ -14,10 +14,16 @@ import { WaitingOnReplyNeedsYou } from "../components/WaitingOnReply";
 // STELLA Payroll setup: the lines the morning Iowa check left (Brandon 8 Dec 2026).
 import { PayrollNeedsYou } from "../components/stella/PayrollNeedsYou";
 import { EngagementAlertCallout } from "../components/insights/EngagementAlertCallout";
+import { HOME_TEAM } from "../config/featureFlags";
+import { HomeTeam } from "../components/home/HomeTeam";
 
 type Tab = "dashboard" | "calendar" | "alerts";
 
 export function OverviewPage() {
+  return HOME_TEAM ? <HomeTeam /> : <LegacyHome />;
+}
+
+function LegacyHome() {
   const { active } = useAppState();
   const [tab, setTab] = useState<Tab>("dashboard");
   // ARGUS does it (scope SCOPE_ARGUS_DOES_IT_2026-11-06, mockup tab 7): the daily summary card, only when it is on for the business.
