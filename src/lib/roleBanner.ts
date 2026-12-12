@@ -18,6 +18,7 @@
 // PURE: no React, no MSAL, no import.meta (test/argus-role-page.test.mjs).
 import { jobRowState, shownMode, NEEDS_BUSINESS_WORDS, AUTOMATIC_NEEDS_BUSINESS_WORDS, type JobMode, type JobView } from "./team";
 import { DOC_SOURCE_WORDS, readsPlaybook } from "./agentKnowledge";
+import { planNeedsSetup as planWordsNeedSetup } from "./planNeedsSetup";
 
 export type HowItWorks = "off" | "ask" | "automatic";
 
@@ -121,6 +122,8 @@ export function offersSetup(roleKey: string | null | undefined, standing: string
  * right under the message. PURE (duck-typed on ArionApiError's status and body).
  */
 export function planNeedsSetup(err: unknown): boolean {
+  // A message already in words (D-SOCIAL-PLAN-NEXT-MONTH-DEAD-END, 12 Dec 2026) is read by its words.
+  if (typeof err === "string") return planWordsNeedSetup(err);
   if (!err || typeof err !== "object") return false;
   const e = err as { status?: unknown; body?: unknown };
   if (e.status !== 409) return false;

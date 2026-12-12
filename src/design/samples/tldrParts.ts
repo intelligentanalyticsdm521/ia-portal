@@ -308,11 +308,11 @@ export function footer(id: string, l: Lay, business: string, n: number, N: numbe
  * bars that grow. A chart is drawn only from a number that has its source; nothing here makes a number up.
  */
 
-// "ia-info-design" (10 Dec 2026, IDA voice phase 2; Brandon: "for the visual pieces we want sleek modern designs,
+// "ia-info-design" (10 Dec 2026, IDA voice phase 2; the owner review: "for the visual pieces we want sleek modern designs,
 // infographic style", then after IA's own visual round: "I don't really want to get pigeon holed into a style"): five
 // whole designs (dark tech grid, light editorial, bold poster, full photo with overlay, light infographic), each a
 // different layout family, light or dark, colour use and mood, with a picture, the points as a diagram, or words only.
-// Drawn for the IDA voice calibration's two look questions; ARION's writer is not offered it until Brandon approves it.
+// Drawn for the IDA voice calibration's two look questions; ARION's writer is not offered it until it is approved.
 export const INFO_IDS = ["ia-info-photo-swap", "ia-info-photo-marker", "ia-info-chart-ring", "ia-info-chart-bars", "ia-info-design"] as const;
 /** The five designs of ia-info-design, in the calibration's order (LUMEN calibration.DESIGN_STYLES). */
 export const INFO_DESIGNS = ["tech", "editorial", "poster", "overlay", "stats"] as const;

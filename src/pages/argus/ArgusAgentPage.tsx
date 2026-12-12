@@ -698,8 +698,8 @@ export function ArgusAgentPage({ agent }: { agent: AgentKey }) {
 
       {!loading && tabsShown && tab === "plan" && (
         plannedRole ? (
-          <ContentPlanPanel
-            role={roleKey} roleName={label} onOpenNeedsYou={() => { setTab("needs-you"); void needs.reload(); }}
+          <ContentPlanPanel role={roleKey}
+            roleName={label} onOpenNeedsYou={() => { setTab("needs-you"); void needs.reload(); }}
             // The plan refused for no Playbook: Set up ARION opens the setup questions above and scrolls to them.
             onSetup={offersSetup(roleKey, standing) ? () => { setSetup("interview"); window.setTimeout(() => document.querySelector("[data-arion-setup]")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50); } : null}
           />

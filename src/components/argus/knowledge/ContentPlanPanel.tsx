@@ -26,6 +26,7 @@ import { planDraftHref, planPreviewHref } from "../../../lib/contentPlanLinks";
 import { useAgentKnowledge } from "../../../hooks/useAgentKnowledge";
 import { CHAT_POLL_MS, planHeading, type PlanRunStatus } from "../../../lib/contentPlanChat";
 import { apiErrorMessage } from "../../../lib/apiErrorMessage";
+// One planNeedsSetup for both shapes: ARION's 409 error and a message in words (lib/planNeedsSetup).
 import { PLAN_SETUP_WORDS, planNeedsSetup } from "../../../lib/roleBanner";
 import {
   PLAN_POLL_GIVE_UP_MS, PLAN_POLL_MS, channelWords, formatInZone, isoToZoneInput, keptItems, monthWords, planMonthFromSearch,
@@ -167,13 +168,16 @@ export function PlanRow({ item, tz, blog, editable, busy, onSave, onRemove, kept
   );
 }
 
-export function ContentPlanPanel({ role, roleName, onOpenNeedsYou, onSetup = null }: {
+export function ContentPlanPanel({ role, roleName, onOpenNeedsYou, onSetup = null, onSetUp, setUpLabel }: {
   role: string;
   roleName: string;
   /** Go to Needs you (and read it again) once drafts are written. */
   onOpenNeedsYou: () => void;
   /** Open Set up ARION (the role page's setup questions), shown when the plan is refused for no Playbook. */
   onSetup?: (() => void) | null;
+  /** Where the role has no Playbook yet and this page has no "Set up ARION" of its own (Social > Plan): the control that starts it. */
+  onSetUp?: () => void;
+  setUpLabel?: string;
 }) {
   const api = useAgentKnowledge();
   const month = useRef(planMonthFromSearch(typeof window === "undefined" ? "" : window.location.search)).current;
@@ -321,11 +325,18 @@ export function ContentPlanPanel({ role, roleName, onOpenNeedsYou, onSetup = nul
         {needsSetup && (
           <div className="space-y-2 rounded-lg bg-amber-50 px-3 py-3 text-xs text-amber-900 ring-1 ring-amber-200" role="alert" data-plan-needs-setup>
             <p className="font-semibold">{PLAN_SETUP_WORDS.line(roleName)}</p>
-            {onSetup && <p>{PLAN_SETUP_WORDS.how}</p>}
+            {(onSetup || onSetUp) && <p>{PLAN_SETUP_WORDS.how}</p>}
             {onSetup && (
               <button type="button" onClick={() => { setNeedsSetup(false); onSetup(); }} className="rounded bg-blue-600 px-3 py-1.5 font-semibold text-white" data-plan-setup>{PLAN_SETUP_WORDS.button}</button>
             )}
+            {/* A page with no Set up ARION of its own (Social > Plan) starts it its own way (D-SOCIAL-PLAN-NEXT-MONTH-DEAD-END). */}
+            {!onSetup && onSetUp && (
+              <button type="button" onClick={() => { setNeedsSetup(false); onSetUp(); }} className="rounded bg-blue-600 px-3 py-1.5 font-semibold text-white" data-plan-set-up>{setUpLabel || PLAN_SETUP_WORDS.button}</button>
+            )}
           </div>
+        )}
+        {error && onSetUp && planNeedsSetup(error) && (
+          <button type="button" onClick={onSetUp} className="rounded bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white" data-plan-set-up>{setUpLabel || "Set up ARION"}</button>
         )}
         {items === null && !loadError && <p className="text-xs text-slate-500">Loading…</p>}
 
