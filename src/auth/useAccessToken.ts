@@ -9,6 +9,7 @@ import { signedInAccount } from './signIns';
 import { useCallback, useMemo } from 'react';
 import { authScopes } from './msalConfig';
 import { clearStaleInteractionFlags, hardLogout } from './pca';
+import { isIframeFailure, takeRedirectTurn } from './silentFallback';
 import { DEV_AUTH, DEV_TOKEN_RESULT } from '../lib/devAuth';
 
 /**
@@ -90,6 +91,14 @@ export function useAccessToken() {
       });
     } catch (err) {
       if (err instanceof InteractionRequiredAuthError) {
+        await instance.acquireTokenRedirect({
+          account: activeAccount,
+          scopes: authScopes
+        });
+      } else if (isIframeFailure(err) && takeRedirectTurn(sessionStorage)) {
+        // D-PROD-SIGNIN-HASH-EMPTY: the hidden-iframe renewal came back with an empty hash. Same recovery as
+        // "interaction required": one interactive token redirect (guarded: once a minute), never a reload loop.
+        clearStaleInteractionFlags();
         await instance.acquireTokenRedirect({
           account: activeAccount,
           scopes: authScopes
