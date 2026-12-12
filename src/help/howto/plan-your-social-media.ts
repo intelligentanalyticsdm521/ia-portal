@@ -40,12 +40,18 @@ export const TOPIC: HelpTopic = {
     "what do my social posts look like",
   ],
   minutes: 9,
-  updated: "2026-12-07",
+  updated: "2026-12-12",
   sections: [
     {
       heading: "What it is",
       asks: [
         "what is the social plan",
+        "what is plan with ida",
+        "what is plan with ida for",
+        "what does plan with ida do",
+        "where is the plan with ida button",
+        "plan next month of posts",
+        "plan next month says set arion up first",
         "can ida run my social media for me",
         "does making reels use ida usage",
         "how long is a reel",
@@ -57,6 +63,7 @@ export const TOPIC: HelpTopic = {
         "who makes the reels and pictures",
       ],
       text: [
+        "Plan with IDA is the button that opens the planning chat: on Social Hub, and under Social, Plan, Plan next month when it says ARION needs setting up first. The chat writes your Social plan.",
         "IDA can run your social media from a plan you own. You talk it through with IDA once; IDA saves it as your Social plan only when you say Save it. It is the same document as the Playbook of ARION - Social (Settings > IDA > Agents), so there is one plan with two doors.",
         "The plan has the same headings for every business: Who it's for, What social should do, Accounts, Voice, Series, Mix, When, Reels, Pictures, Rules, Approvals and How we judge it. The words under them are yours.",
         "IDA writes the words. Canvas Studio makes every reel and picture by code, from your Canvas Studio reel templates and your brand kit, and the reel or picture counts on your AI usage as part of the same IDA job as its words (one job, priced from what it really cost to make). A post is an infographic (see What your posts look like). A reel, when your plan asks for one, is 10 seconds, with no sound, 1080 by 1920, up to 4 screens of 8 words or fewer, ending on your logo, your web address and one call to action; the caption repeats the point. Your plan can change any of these. AI pictures are used only when your plan says AI pictures: yes.",

@@ -35,7 +35,7 @@ export const TOPIC: HelpTopic = {
     "we don't blog",
   ],
   minutes: 15,
-  updated: "2026-12-10",
+  updated: "2026-12-12",
   sections: [
     {
       heading: "What it is",
@@ -53,6 +53,29 @@ export const TOPIC: HelpTopic = {
         "So you never get stuck in one style, about 2 in 10 drafts try a style, picture or design outside your top two. Those drafts say Trying something new on the approval card.",
         "Approving one moves that style up your order, editing it moves it up a little, and sending it back moves it down.",
         "To change how often IDA tries something new, open Settings (the gear) → IDA → Voice and, on Done, press Mix it up less, Normal or Mix it up more. It saves straight away.",
+      ],
+    },
+    {
+      // 12 Dec 2026 (launch knowledge pass): the writing rules that went live on 12 Dec (LUMEN 5b6932f3, arion-api 073b5ff).
+      heading: "What IDA's writing is like, and what to do when a draft is off",
+      asks: [
+        "how does ida write my posts",
+        "how do i make ida write like me",
+        "make ida sound like me",
+        "why are my social posts so short",
+        "why does my blog post sound like a robot",
+        "why does my blog start with scary numbers",
+        "does ida use scare tactics",
+        "how do i make ida write like me",
+        "how do i teach ida my voice",
+        "can ida learn my writing style",
+        "ida wrote a wall of text",
+        "my draft doesnt sound like me",
+      ],
+      text: [
+        "IDA writes a social post as a line or two, never a wall of text. A blog post uses short plain sentences, opens on your reader's week and not on a scary number, names its sources, and ends without pressure. A blog preview shows its title once.",
+        "To make it sound more like you: finish the voice steps in Settings (the gear) → IDA → Voice, and keep your own words, avoid list and keywords on Brand kit, Voice. Approving, editing or sending back a draft teaches IDA your order.",
+        "If one draft is still off, edit it before you approve it, or send it back; nothing is posted until you approve it.",
       ],
     },
     {

@@ -114,10 +114,13 @@ export const TOPIC: HelpTopic = {
         "on-site and front desk at the same time",
         "how much is an extra crew app version",
         "how much is a crew member who only uses the app",
+        "how much does a crew member cost",
+        "can I add a crew only member",
+        "how do I add a crew only member",
       ],
       text: [
-        "Add another crew app version is for a business that needs two, for example On-site work and a Front Desk tablet. Each extra version is an IDA App (OLIVER Business includes one). The monthly price shown is a recommended price that is not decided yet. The Add a version button says Coming with IDA Apps; nothing is charged.",
-        "The line under it shows the recommended price for crew members who only use the crew app, also not decided yet. Today every crew member is billed as a full user.",
+        "Add another crew app version is for a business that needs two, for example On-site work and a Front Desk tablet. Each extra version is an IDA App (OLIVER Business includes one) and has a monthly price that shows on the page once IDA Apps opens. The Add a version button says Coming with IDA Apps; nothing is charged today.",
+        "There is no separate crew-member price: every crew member counts as a full user toward your plan's users, and to add one you open Workers and press Add worker.",
       ],
     },
     {

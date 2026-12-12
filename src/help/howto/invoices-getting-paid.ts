@@ -139,7 +139,7 @@ export const TOPIC: HelpTopic = {
         "pay an invoice by card from the email",
       ],
       steps: [
-        "Every invoice you send already carries a pay link: Send invoice emails it to the customer, who clicks it and pays by card on Stripe's page. Card payments need Stripe connected once, on Settings (the gear) → OLIVER → Business Setup (Connect Stripe).",
+        "Once Stripe is connected, every invoice you send carries a pay link: Send invoice emails it to the customer, who clicks it and pays by card on Stripe's page. Card payments need Stripe connected once, on Settings (the gear) → OLIVER → Business Setup (Connect Stripe). Until your business has its own Stripe connected, an invoice goes out with no pay link, and your dashboard and invoice list say so; connect Stripe, then press Send invoice on that invoice again.",
         "Open Invoicing & Administration → Customers → Contacts and click the customer.",
         "Click the Invoices tab. Each unpaid invoice has two buttons.",
         "Copy payment link makes a payment link and copies it, so you can paste it into an email or a text. The customer pays by card on Stripe's page.",
@@ -217,6 +217,8 @@ export const TOPIC: HelpTopic = {
         "invoice went to spam",
         "customer cant pay by card",
         "no way to pay on the invoice i sent",
+        "why is there no pay link on my invoice",
+        "where is the pay link for my invoice",
         "they paid but the invoice still shows sent",
         "money was paid but has not reached my bank",
         "my first payout is taking days",

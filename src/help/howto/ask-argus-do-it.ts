@@ -47,7 +47,7 @@ export const TOPIC: HelpTopic = {
     "how much did we invoice this month",
   ],
   minutes: 5,
-  updated: "2026-11-19",
+  updated: "2026-12-12",
   sections: [
     {
       heading: "What it is",
@@ -110,8 +110,9 @@ export const TOPIC: HelpTopic = {
     {
       heading: "IDA levels: which plans IDA does the work on",
       open: { label: "Open Plan & Pricing", route: "/app/settings/plan-pricing" },
-      asks: ["which plans can ida do the work on", "why wont ida write my social post", "ida says writing and doing the work is ida advanced", "what is ida basic advanced and ultra", "thats ai work ida basic answers questions", "can ida write posts on the free plan", "which ida level does my plan have", "ida only answers questions on the standard plan"],
+      asks: ["which plans can ida do the work on", "what is ida basic", "what is ida advanced", "what does ida advanced do", "what does ida ultra do", "what is the difference between ida basic and ida advanced", "what is ida ultra", "what does ida advanced cost", "what does ida ultra cost", "how much is ida advanced", "how do i upgrade to ida advanced", "which plan includes ida ultra", "what is the difference between ida basic advanced and ultra", "why wont ida write my social post", "ida says writing and doing the work is ida advanced", "what is ida basic advanced and ultra", "thats ai work ida basic answers questions", "can ida write posts on the free plan", "which ida level does my plan have", "ida only answers questions on the standard plan"],
       steps: [
+        "IDA comes in three levels. IDA Basic is on every plan, Free included. IDA Advanced is included on Pro plans, or you can add it to a Free or Standard plan. IDA Ultra is included on Business plans, or you can add it on top. Add either from Account menu (top right) → Business settings → Plan & Pricing, where the price you pay shows before you confirm. A level that says Coming soon there is not on sale yet.",
         "Your plan sets IDA's level. Free and Standard plans have IDA Basic: it answers questions from your business's data and says where things are and how they work, for free. Pro plans have IDA Advanced: IDA also writes and does the work you ask for, like a social post, a campaign or chasing late invoices, and it uses your AI usage. Business plans have IDA Ultra: everything IDA Advanced does, plus the managers and the Strategic Business Plan.",
         "On IDA Basic, ask IDA to write or do something (for example Write a social post about our fall tune-up) and it answers That's AI work: IDA Basic answers questions from your business's data, and writing and doing the work is IDA Advanced, which you add with the IDA Advanced upgrade or a Pro plan under Account menu (top right) → Business settings → Plan & Pricing. It also says where you can do it yourself, like the post builder, with Open Plan & Pricing.",
         "On IDA Advanced or Ultra, ask in Ask IDA and IDA does the work. Each piece still follows Settings (the gear) → IDA → What IDA may do: Always goes ahead within its limit, Ask first shows you a card and waits, Never says no.",

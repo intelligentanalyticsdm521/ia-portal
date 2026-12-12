@@ -455,6 +455,9 @@ export const TOPIC: HelpTopic = {
       open: { label: "Open Shop", route: "/app/services/arion_website_shop" },
       asks: [
         "how do I sell products on my website",
+        "how do I sell things in my shop",
+        "how do customers pay in my shop",
+        "what happens when a customer pays in my shop",
         "sell stuff on my website",
         "how do I add a product to my online store",
         "where do I see my website orders",

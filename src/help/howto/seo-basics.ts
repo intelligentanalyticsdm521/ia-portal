@@ -39,7 +39,7 @@ export const TOPIC: HelpTopic = {
     "what is duplicate content",
   ],
   minutes: 5,
-  updated: "2026-11-29",
+  updated: "2026-12-12",
   sections: [
     {
       heading: "What SEO is here",
@@ -54,6 +54,30 @@ export const TOPIC: HelpTopic = {
       text: [
         "SEO (search engine optimization) is everything that decides whether your website comes up when someone searches for what you do, and how high. ARION tracks the searches you care about, checks your website for problems, and says what to do next.",
         "Most of the SEO pages need the SEO add-on. Without it, the Overview says the add-on is not active.",
+      ],
+    },
+    {
+      // 12 Dec 2026 (launch knowledge pass): the SEO numbers are our own readings; no outside rank service sits behind them.
+      heading: "Where your SEO numbers come from, and how often they update",
+      open: { label: "Open SEO Overview", route: "/app/services/arion_seo_overview" },
+      asks: [
+        "where does my seo data come from",
+        "where do my rankings come from",
+        "where do i see how my website ranks on google",
+        "does ida use se ranking",
+        "which service tracks my keywords",
+        "how often are my rankings checked",
+        "how often do my keyword positions update",
+        "how often is the site audit run",
+        "does ida use a third party for rankings",
+        "who checks my keyword rankings",
+        "are my rank checks daily or weekly",
+        "why did my ranking not change today",
+      ],
+      text: [
+        "Your keyword positions, your competitors and your site audit are read by IDA itself and kept in your account, so the history stays yours. Search Performance (the real searches and clicks) comes from your own Google and Bing connections.",
+        "How often your rankings are read depends on your SEO plan: weekly on SEO Essentials, daily on SEO Growth and SEO Authority. The site audit runs every 30 days on Essentials, every 14 on Growth and every 7 on Authority. The number of keywords and competitors you can follow also grows with the plan.",
+        "Search moves slowly, so a position that did not change today is normal. Look at the month, not the day.",
       ],
     },
     {

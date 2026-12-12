@@ -57,7 +57,7 @@ export const TOPIC: HelpTopic = {
     "why can't I edit on my phone",
   ],
   minutes: 3,
-  updated: "2026-12-08",
+  updated: "2026-12-12",
   sections: [
     {
       heading: "What you see",
@@ -160,6 +160,28 @@ export const TOPIC: HelpTopic = {
         "Signed out by itself: after 90 minutes without using the platform you are signed out to keep your account safe. Sign in again.",
         "To change your password while signed in: Account menu (top right) → Account Settings, press the Sign-in tab, press Sign out, then choose Forgot password on the sign-in screen.",
         "Still can't get in: email us from your account's email address and say what the sign-in screen shows.",
+      ],
+    },
+    {
+      // 12 Dec 2026 (launch knowledge pass): until IDA's own sign-in screens switch on, people sign in on a hosted Microsoft page.
+      heading: "Which is which: the sign-in page and who runs it",
+      asks: [
+        "how do I sign in",
+        "what is the sign in page",
+        "why does the sign in page say intelligent analytics",
+        "why does the login page say intelligent analytics",
+        "why does the sign in page have another company name",
+        "why does the sign in look different from the app",
+        "is the sign in page safe",
+        "why am I signed in on a microsoft page",
+        "who runs the sign in page",
+        "can I change the sign in screen",
+        "where do I type my password",
+      ],
+      text: [
+        "You sign in on a secure sign-in page run by Microsoft, then come back into IDA. Your password and your sign-in code are typed only on that page; IDA never sees or stores your password.",
+        "That page can still look different from the rest of IDA, and its heading may carry the name of IDA AI's sister company, the consulting company that runs your account's sign-in today. It is the right page.",
+        "You cannot change how that page looks from inside IDA. If you are unsure it is the real one, start again from app.getida.ai and, if it still worries you, press I'm stuck in Ask IDA to open a support ticket.",
       ],
     },
     {

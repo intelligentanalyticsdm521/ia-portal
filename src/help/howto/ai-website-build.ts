@@ -166,6 +166,9 @@ export const TOPIC: HelpTopic = {
         "is the brand kit included with arion standard",
         "do i need the brand kit to finish",
         "buy the brand kit",
+        "how much is the brand kit",
+        "what does the brand kit cost",
+        "is the brand kit for sale yet",
         "add brand kit checkout",
         "i paid for the brand kit where is it",
         "your brand kit is being made",
@@ -173,7 +176,7 @@ export const TOPIC: HelpTopic = {
         "download the brand guide pdf",
       ],
       text: [
-        "The Brand kit card shows under IDA's picks and on the Logo tab. It is optional: your free brand is complete without it. It gives you 3 picture logos IDA draws in your colors and a one-page brand guide (logo, colors, fonts and voice), for a one-time price shown on the card; it is included with ARION Standard and up.",
+        "The Brand kit card shows under IDA's picks and on the Logo tab. It is optional: your free brand is complete without it. It gives you 3 picture logos IDA draws in your colors and a one-page brand guide (logo, colors, fonts and voice), as a one-time add-on that is not on sale yet (the card says Coming soon until it opens); it is included with ARION Standard and up.",
         "Your Brand kit lives on this step: once it is yours, the card says Your Brand kit is ready (or Brand kit: included with your plan) and See your Brand kit opens it. The logos are drawn in the colors and fonts you pick here, so changing them changes the logos too.",
       ],
       steps: [

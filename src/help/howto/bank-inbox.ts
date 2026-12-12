@@ -26,7 +26,7 @@ export const TOPIC: HelpTopic = {
     "my personal card for business",
   ],
   minutes: 6,
-  updated: "2026-12-08",
+  updated: "2026-12-12",
   sections: [
     {
       heading: "What it is",
@@ -64,6 +64,30 @@ export const TOPIC: HelpTopic = {
         "Sync now pulls the latest lines; Disconnect stops new lines coming in.",
         "If Connect a bank or card is grayed out, connecting isn't switched on for your account yet. Bring lines in from a statement instead: Ledger & Reporting → Ledger → Inbox → + Record → Import a statement.",
         "On STELLA Free there is no Connect a bank or card: the page shows Free plan, Import a statement and Add automatic bank sync (a monthly add-on: one bank login, every account behind it; it reads Coming soon until it can be bought). Automatic bank sync is included with STELLA Standard and up; Compare plans opens Plan & Pricing.",
+      ],
+    },
+    {
+      // 12 Dec 2026 (launch knowledge pass): the name on the bank sign-in window is the brand the business sees.
+      heading: "Which is which: the name on your bank's sign-in window",
+      asks: [
+        "why does my bank connection show a different company name",
+        "what name shows when I connect my bank",
+        "why does the bank window say intelligent analytics",
+        "why does the bank connect window say stella",
+        "who is asking for access to my bank",
+        "is it safe to connect my bank here",
+        "is my bank data safe",
+        "what is the bank connection partner",
+        "what is plaid",
+        "is plaid safe",
+        "why does plaid say intelligent analytics",
+        "why does plaid show a different name",
+        "who is plaid",
+      ],
+      text: [
+        "When you press Connect a bank or card, a secure window from our bank connection partner opens, and it names the brand you use: IDA AI, or your agency's name if an agency runs your account. You pick your bank and sign in there; your bank login goes to your bank, never to IDA.",
+        "Your bank's own pages or its list of connected apps can show the name of IDA AI's sister company, the company that runs the connection today. It is the same connection. The bank feed reads your balances and transactions.",
+        "Disconnect any time: see Steps: disconnect a bank or card.",
       ],
     },
     {

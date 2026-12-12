@@ -49,7 +49,7 @@ export const TOPIC: HelpTopic = {
     "book a discovery call",
   ],
   minutes: 4,
-  updated: "2026-12-08", // 8 Dec 2026: the job picker (What do you want to get done first?) and the agency's own look // 16 Nov 2026 later: the ARGUS card on Plan & Pricing (components/billing/ArgusPlanCardDetails.tsx)
+  updated: "2026-12-12", // 8 Dec 2026: the job picker (What do you want to get done first?) and the agency's own look // 16 Nov 2026 later: the ARGUS card on Plan & Pricing (components/billing/ArgusPlanCardDetails.tsx)
   sections: [
     {
       heading: "Where you pick a plan",
@@ -291,6 +291,25 @@ export const TOPIC: HelpTopic = {
         "IDA answers from your account: each product's plan, whether it is billed monthly or yearly and when it renews (or changes or ends), your add-ons, how much of this month's AI and agent usage is used, and each limit with what you use of what your plan allows (social networks connected, posts this month, storage, contacts and emails, users, workflows switched on, websites).",
         "Ask about one limit (how many users can I have, am I near my contact limit) and IDA gives that number, what you use now, and the way up: the plan or volume with more, and its price.",
         "The same numbers are on Account menu (top right) → Business settings → Plan & Pricing, where each product's card shows its plan; press Manage plan there to change one (see Steps: change your plan).",
+      ],
+    },
+    {
+      // 12 Dec 2026 (launch knowledge pass): IDA AI bills through Intelligent Analytics until its own accounts are set up.
+      heading: "Which is which: IDA AI and its sister company on your receipt or card statement",
+      asks: [
+        "why does my receipt say intelligent analytics",
+        "why does my card statement show intelligent analytics",
+        "who is my payment going to",
+        "who do i pay for ida",
+        "is ida ai a separate company from intelligent analytics",
+        "why does the payment page say intelligent analytics",
+        "who bills me for ida ai",
+        "is intelligent analytics the same company as ida ai",
+      ],
+      text: [
+        "Today your IDA AI plan is billed through IDA AI's sister company, the consulting company that runs the billing, so the checkout page, the receipt and your card statement can show its name and not IDA AI. It is the right charge for your plan.",
+        "That is how IDA AI is billed today, and nothing about it changes on a date we can give you.",
+        "Anything wrong on a charge: open Account menu (top right) → Business settings → Plan & Pricing, press Payment method & invoices, or press I'm stuck in Ask IDA to open a support ticket.",
       ],
     },
     {

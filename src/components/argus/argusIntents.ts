@@ -236,7 +236,7 @@ export const ARGUS_INTENTS: ArgusIntent[] = [
     cta: { label: "Open the Inbox", to: "/app/services/stella_ledger_inbox" } },
   { id: "stella_bank_connect",
     keywords: ["connect bank", "link bank", "bank feed", "connect card", "link card", "plaid", "bank account", "credit card feed"],
-    reply: "Bank and card accounts live in STELLA's settings: connect through Plaid and balances plus transactions pull in automatically, landing in the Inbox for a one-tap review. A personal card you use for the business can be designated so its charges arrive flagged for reimbursement.",
+    reply: "Bank and card accounts live in STELLA's settings: connect through your bank's own secure sign-in window and balances plus transactions pull in automatically, landing in the Inbox for a one-tap review. A personal card you use for the business can be designated so its charges arrive flagged for reimbursement.",
     cta: { label: "Open Bank and card accounts", to: "/app/services/stella_settings_bank" } },
   { id: "stella_inbox_review",
     keywords: ["review transactions", "categorize transactions", "uncategorized transactions", "ledger inbox", "needs review"],
