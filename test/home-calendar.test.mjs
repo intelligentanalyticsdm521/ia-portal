@@ -69,5 +69,5 @@ test("only Home asks for the owner's meetings: the grid's external prop is off u
     assert.doesNotMatch(read(other), /external=1|\bexternal\b[^:]*=\{?true|withOutlook/, other);
   }
   // Home's Today card asks for today's meetings too.
-  assert.match(read("src/components/home/OverviewBriefing.tsx"), /\/calendar\/unified\?start=\$\{ymd\}&end=\$\{ymd\}&external=1/);
+  assert.match(read("src/components/home/OverviewBriefing.tsx"), /\/calendar\/unified\?start=\$\{\w+\}&end=\$\{\w+\}&external=1/);
 });

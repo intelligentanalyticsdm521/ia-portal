@@ -33,7 +33,9 @@ function drawn(selector) {
   if (!new RegExp(`\\b${attr}\\b`).test(SCREENS)) return false;
   if (!value) return true;
   // A literal value, or the tab/chip ids the screens draw from a list (data-home-tab={item.id}).
-  return SCREENS.includes(`${attr}="${value}"`) || (attr === "data-home-tab" && HOME_TABS.some((t) => t.id === value)) || (attr === "data-home-work-chip" && ["needs", "scheduled", "done"].includes(value)) || (attr === "data-home-calendar-chip" && ["products", "outlook", "google"].includes(value));
+  return SCREENS.includes(`${attr}="${value}"`) || (attr === "data-home-tab" && HOME_TABS.some((t) => t.id === value)) || (attr === "data-home-work-chip" && ["needs", "scheduled", "done"].includes(value)) || (attr === "data-home-calendar-chip" && ["products", "outlook", "google"].includes(value))
+    // Overview's briefing cards are one <Card id="..."> that writes data-home-briefing={id}.
+    || (attr === "data-home-briefing" && /data-home-briefing=\{id\}/.test(SCREENS) && new RegExp(`<Card\\s+id="${value}"`).test(SCREENS));
 }
 
 describe("the new Home's Tour and Self Guided", () => {

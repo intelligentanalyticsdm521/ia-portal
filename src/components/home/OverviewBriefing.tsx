@@ -1,214 +1,195 @@
-// OverviewBriefing - the new Home's Overview briefing cards (build step 2; Codex wrote it from its approved mockup
-// reviews/ida-team-1213/v4/mockup-codex-v4-final2.html overview()). Needs your OK, IDA recommends, Team briefing, Today,
-// IDA is doing for you; sources and empty states are in lib/homeBriefing.ts. Answers happen in Home > Work (step 3).
-import { useEffect, useState } from "react";
+// components/home/OverviewBriefing.tsx - Home > Overview's briefing (Home redesign, behind HOME_TEAM; the mockup Brandon
+// approved 12 Dec 2026). Rewritten by Claude 12 Dec 2026 (Brandon: only Claude writes IDA code).
+//
+// Five cards: Needs your OK (the first three, Review in Work), IDA recommends (waits on the weekly briefing), Team
+// briefing (one row per manager), Today (today's calendar, Outlook meetings included, read live and never stored) and
+// IDA is doing for you (switched-on roles). What each card says lives in lib/homeBriefing.ts; answers happen in Work.
+import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { PRODUCT_COLORS } from "../../config/productTheme";
-import { useOliverApi } from "../../hooks/useOliverApi";
 import { useHomeNeeds } from "../../hooks/useHomeNeeds";
 import { useHomeTeamJobs } from "../../hooks/useHomeTeamJobs";
-import { homeTabHref } from "../../lib/homeTabs";
+import { useOliverApi } from "../../hooks/useOliverApi";
 import {
-  CALENDAR_EMPTY,
-  NEEDS_OK_EMPTY,
-  RECOMMENDATIONS_EMPTY,
-  STANDING_WORK_EMPTY,
-  TEAM_BRIEFING_EMPTY,
-  TEAM_BRIEFING_LOADING,
-  clockOf,
-  managerLines,
-  standingWork,
-  todayEvents,
+  CALENDAR_EMPTY, NEEDS_OK_EMPTY, RECOMMENDATIONS_EMPTY, STANDING_WORK_EMPTY, TEAM_BRIEFING_EMPTY, TEAM_BRIEFING_LOADING,
+  clockOf, localYmd, managerLines, standingWork, todayEvents, type ManagerStatus,
 } from "../../lib/homeBriefing";
-import { AGENTS_OVERVIEW_ROUTE, agentRoute } from "../../lib/team";
+import { homeTabHref } from "../../lib/homeTabs";
 import { PRODUCT_NAMES, type RoutedProduct } from "../../lib/idaRouting";
+import { AGENTS_OVERVIEW_ROUTE, agentRoute } from "../../lib/team";
 import type { UnifiedEvent } from "../UnifiedCalendarGrid";
 
-const cardClass = "iadm-card min-w-0";
-const bodyClass = "iadm-card-body";
-const linkClass = "text-sm font-medium text-[#8B3DFF] hover:underline";
+const LINK = "text-sm font-medium text-[#8B3DFF] hover:underline";
+const QUIET = "text-sm text-gray-600";
+const TODAY_MAX = 4;
+const NEEDS_MAX = 3;
+const WORK_CARDS_MAX = 3;
 
-function ProductPill({ agent, children }: { agent: RoutedProduct | null; children?: React.ReactNode }) {
-  if (!agent) return null;
+const STATUS_LOOK: Record<ManagerStatus, string> = {
+  Working: "bg-green-50 text-green-800",
+  Check: "bg-amber-50 text-amber-800",
+  Off: "bg-gray-100 text-gray-600",
+};
+
+/** Which calendar an event on Today came from, in the owner's words. */
+function sourceWords(source: UnifiedEvent["source"]): string {
+  if (source === "outlook") return "Your Outlook";
+  if (source === "google") return "Your Google Calendar";
+  return source.toUpperCase();
+}
+
+function Pill({ product, children }: { product: RoutedProduct | null; children?: ReactNode }) {
+  if (!product) return null;
   return (
-    <span
-      className="mr-2 inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold text-gray-900"
-      style={{ backgroundColor: `${PRODUCT_COLORS[agent]}35` }}
-    >
-      {children ?? PRODUCT_NAMES[agent]}
+    <span className="mr-2 inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold text-gray-900" style={{ backgroundColor: `${PRODUCT_COLORS[product]}35` }}>
+      {children ?? PRODUCT_NAMES[product]}
     </span>
   );
 }
 
-function CardHeading({ children, aside }: { children: React.ReactNode; aside?: React.ReactNode }) {
+/** One briefing card: a heading (with an optional badge), its body, and the link at its foot. */
+function Card({ id, title, badge, footer, wide, children }: { id: string; title: string; badge?: ReactNode; footer?: ReactNode; wide?: boolean; children: ReactNode }) {
   return (
-    <div className="mb-3 flex items-center justify-between gap-2">
-      <h2 className="text-base font-semibold">{children}</h2>
-      {aside}
-    </div>
+    <section className={`iadm-card min-w-0${wide ? " md:col-span-2" : ""}`} data-home-briefing={id}>
+      <div className="iadm-card-body">
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <h2 className="text-base font-semibold">{title}</h2>
+          {badge}
+        </div>
+        {children}
+        {footer && <div className="mt-4">{footer}</div>}
+      </div>
+    </section>
   );
+}
+
+/** Today's events from the unified calendar (with the owner's Outlook: ?external=1). null while loading. */
+function useTodayEvents(): { events: UnifiedEvent[] | null; error: string | null } {
+  const { get, ready } = useOliverApi();
+  const [state, setState] = useState<{ events: UnifiedEvent[] | null; error: string | null }>({ events: null, error: null });
+  useEffect(() => {
+    if (!ready) return;
+    let live = true;
+    const day = localYmd(new Date());
+    setState({ events: null, error: null });
+    // external=1 (step 6): today's Outlook meetings too, read live and never stored.
+    get<{ events: UnifiedEvent[] }>(`/calendar/unified?start=${day}&end=${day}&external=1`).then(
+      (body) => { if (live) setState({ events: body?.events ?? [], error: null }); },
+      (err) => { if (live) setState({ events: null, error: err instanceof Error ? err.message : "Calendar could not be loaded." }); },
+    );
+    return () => { live = false; };
+  }, [get, ready]);
+  return state;
 }
 
 export function OverviewBriefing() {
   const needs = useHomeNeeds();
-  const { jobs, error: teamError } = useHomeTeamJobs();
-  const calendar = useOliverApi();
-  const [events, setEvents] = useState<UnifiedEvent[] | null>(null);
-  const [calendarError, setCalendarError] = useState<string | null>(null);
+  const team = useHomeTeamJobs();
+  const calendar = useTodayEvents();
   const [now] = useState(() => new Date());
 
-  useEffect(() => {
-    if (!calendar.ready) return;
-    let current = true;
-    const day = new Date();
-    const ymd = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}-${String(day.getDate()).padStart(2, "0")}`;
-    setEvents(null);
-    setCalendarError(null);
-    // external=1 (step 6): today's Outlook meetings too, read live and never stored.
-    calendar.get<{ events: UnifiedEvent[] }>(`/calendar/unified?start=${ymd}&end=${ymd}&external=1`)
-      .then(result => {
-        if (current) setEvents(result?.events ?? []);
-      })
-      .catch(reason => {
-        if (current) setCalendarError(reason instanceof Error ? reason.message : "Calendar could not be loaded.");
-      });
-    return () => {
-      current = false;
-    };
-  }, [calendar.ready, calendar.get]);
-
-  const rows = jobs ? managerLines(jobs) : [];
-  const activeWork = jobs ? standingWork(jobs) : [];
-  const today = events ? todayEvents(events, now, 4) : null;
-  const needsItems = needs.state.items.slice(0, 3);
+  const { items, counts, failures, loading, loaded } = needs.state;
+  const managers = team.jobs ? managerLines(team.jobs) : [];
+  const doing = team.jobs ? standingWork(team.jobs) : [];
+  const today = calendar.events ? todayEvents(calendar.events, now, TODAY_MAX) : null;
+  const teamWaiting = <p className={QUIET}>{team.error || TEAM_BRIEFING_LOADING}</p>;
+  const scheduledHref = homeTabHref("work", { chip: "scheduled" });
 
   return (
     <div className="grid grid-cols-1 gap-4 md:grid-cols-2" data-home-briefing-grid>
       <div className="flex items-center justify-between gap-3 md:col-span-2">
-        <p className="text-sm text-gray-600">What your team did, what is coming up, and what needs your OK.</p>
-        <Link className={`${linkClass} shrink-0`} to={homeTabHref("plan")} data-home-review-month>Review this month →</Link>
+        <p className={QUIET}>What your team did, what is coming up, and what needs your OK.</p>
+        <Link className={`${LINK} shrink-0`} to={homeTabHref("plan")} data-home-review-month>Review this month →</Link>
       </div>
-      <section className={cardClass} data-home-briefing="needs-ok">
-        <div className={bodyClass}>
-          <CardHeading aside={<span className="rounded-full bg-violet-50 px-2 py-1 text-xs font-medium text-[#8B3DFF]">{needs.state.counts.all}</span>}>
-            Needs your OK
-          </CardHeading>
-          {needs.state.failures.map((failure, index) => <p key={`${index}-${failure}`} className="mb-2 text-sm text-amber-800">{failure}</p>)}
-          {needs.state.loading && !needs.state.loaded ? (
-            <p className="text-sm text-gray-600">Loading items that need your OK…</p>
-          ) : needsItems.length ? (
-            <div className="space-y-3" data-home-needs-rows>
-              {needsItems.map(item => (
-                <div key={item.key} className="border-b border-gray-100 pb-3 last:border-0 last:pb-0">
-                  <div><ProductPill agent={item.product} /><strong className="text-sm">{item.title}</strong></div>
-                  {item.sub && <p className="mt-1 text-xs text-gray-600">{item.sub}</p>}
-                </div>
-              ))}
-            </div>
-          ) : (
-            <p className="text-sm text-gray-600">{NEEDS_OK_EMPTY}</p>
-          )}
-          <div className="mt-4">
-            <Link className={linkClass} to={homeTabHref("work", { chip: "needs" })}>Review in Work</Link>
+
+      <Card
+        id="needs-ok"
+        title="Needs your OK"
+        badge={<span className="rounded-full bg-violet-50 px-2 py-1 text-xs font-medium text-[#8B3DFF]">{counts.all}</span>}
+        footer={<Link className={LINK} to={homeTabHref("work", { chip: "needs" })}>Review in Work</Link>}
+      >
+        {failures.map((words, i) => <p key={`${i}:${words}`} className="mb-2 text-sm text-amber-800">{words}</p>)}
+        {loading && !loaded ? (
+          <p className={QUIET}>Loading items that need your OK…</p>
+        ) : items.length === 0 ? (
+          <p className={QUIET}>{NEEDS_OK_EMPTY}</p>
+        ) : (
+          <ul className="space-y-3" data-home-needs-rows>
+            {items.slice(0, NEEDS_MAX).map((item) => (
+              <li key={item.key} className="border-b border-gray-100 pb-3 last:border-0 last:pb-0">
+                <div><Pill product={item.product} /><strong className="text-sm">{item.title}</strong></div>
+                {item.sub && <p className="mt-1 text-xs text-gray-600">{item.sub}</p>}
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+
+      <Card id="ida-recommends" title="IDA recommends" footer={<Link className={LINK} to={homeTabHref("plan")}>Open your plan</Link>}>
+        <p className={QUIET}>{RECOMMENDATIONS_EMPTY}</p>
+      </Card>
+
+      <Card id="team" title="Team briefing" footer={<p className="text-xs text-gray-500">What each manager did this week shows here once the weekly briefing is connected.</p>}>
+        {team.jobs === null ? teamWaiting : managers.length === 0 ? (
+          <p className={QUIET}>{TEAM_BRIEFING_EMPTY}</p>
+        ) : (
+          <div className="space-y-3">
+            {managers.map((m) => (
+              <Link key={m.agent} to={agentRoute(m.agent)} className="flex items-start justify-between gap-3 rounded-md hover:bg-gray-50">
+                <span className="min-w-0">
+                  <span className="block"><Pill product={m.agent} /></span>
+                  <span className="text-sm text-gray-700">{m.line}</span>
+                </span>
+                <span className={`shrink-0 rounded-full px-2 py-1 text-xs font-medium ${STATUS_LOOK[m.status]}`}>{m.status}</span>
+              </Link>
+            ))}
           </div>
-        </div>
-      </section>
+        )}
+      </Card>
 
-      <section className={cardClass} data-home-briefing="ida-recommends">
-        <div className={bodyClass}>
-          <CardHeading>IDA recommends</CardHeading>
-          <p className="text-sm text-gray-600">{RECOMMENDATIONS_EMPTY}</p>
-          <div className="mt-4">
-            <Link className={linkClass} to={homeTabHref("plan")}>Open your plan</Link>
-          </div>
-        </div>
-      </section>
-
-      <section className={cardClass} data-home-briefing="team">
-        <div className={bodyClass}>
-          <CardHeading>Team briefing</CardHeading>
-          {jobs === null ? (
-            <p className="text-sm text-gray-600">{teamError ? teamError : TEAM_BRIEFING_LOADING}</p>
-          ) : rows.length ? (
-            <div className="space-y-3">
-              {rows.map(row => (
-                <Link key={row.agent} to={agentRoute(row.agent)} className="flex items-start justify-between gap-3 rounded-md hover:bg-gray-50">
-                  <span className="min-w-0">
-                    <span className="block"><ProductPill agent={row.agent} /></span>
-                    <span className="text-sm text-gray-700">{row.line}</span>
-                  </span>
-                  <span className={`shrink-0 rounded-full px-2 py-1 text-xs font-medium ${row.status === "Check" ? "bg-amber-50 text-amber-800" : row.status === "Off" ? "bg-gray-100 text-gray-600" : "bg-green-50 text-green-800"}`}>
-                    {row.status}
-                  </span>
-                </Link>
-              ))}
-            </div>
-          ) : (
-            <p className="text-sm text-gray-600">{TEAM_BRIEFING_EMPTY}</p>
-          )}
-          <p className="mt-4 text-xs text-gray-500">What each manager did this week shows here once the weekly briefing is connected.</p>
-        </div>
-      </section>
-
-      <section className={cardClass} data-home-briefing="today">
-        <div className={bodyClass}>
-          <CardHeading>Today</CardHeading>
-          {calendarError ? (
-            <p className="text-sm text-amber-800">{calendarError}</p>
-          ) : today === null ? (
-            <p className="text-sm text-gray-600">Loading your calendar…</p>
-          ) : today.shown.length ? (
-            <div className="space-y-3">
-              {today.shown.map(event => (
-                <div key={event.id} className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="text-sm font-medium">{event.all_day ? "All day" : clockOf(event.start)} · {event.title}</p>
-                    <p className="mt-1 text-xs text-gray-600">
-                      <span className="mr-2 rounded-full bg-gray-100 px-2 py-0.5">{event.source === "outlook" ? "Your Outlook" : event.source === "google" ? "Your Google Calendar" : event.source.toUpperCase()}</span>
-                      {event.status || "Scheduled"}
-                    </p>
-                  </div>
-                </div>
-              ))}
-              {today.more > 0 && <p className="text-xs text-gray-500">+{today.more} more</p>}
-            </div>
-          ) : (
-            <p className="text-sm text-gray-600">{CALENDAR_EMPTY}</p>
-          )}
-          <div className="mt-4">
-            <Link className={linkClass} to={homeTabHref("calendar")}>Open Calendar</Link>
-          </div>
-        </div>
-      </section>
-
-      <section className={`${cardClass} md:col-span-2`} data-home-briefing="standing-work">
-        <div className={bodyClass}>
-          <CardHeading>IDA is doing for you</CardHeading>
-          {jobs === null ? (
-            <p className="text-sm text-gray-600">{teamError ? teamError : TEAM_BRIEFING_LOADING}</p>
-          ) : activeWork.length ? (
-            <>
-              <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-                {activeWork.slice(0, 3).map(({ job, agent, schedule, next }) => (
-                  <div key={job.job_key} className="rounded-lg border border-gray-100 p-3">
-                    <p className="text-sm font-semibold">{job.display_name}</p>
-                    <p className="mt-1 text-xs text-gray-600"><ProductPill agent={agent} />{schedule}{next ? ` · Next ${next}` : ""}</p>
-                    <Link className={`${linkClass} mt-3 inline-block`} to={homeTabHref("work", { chip: "scheduled" })}>Open in Work</Link>
-                  </div>
-                ))}
+      <Card id="today" title="Today" footer={<Link className={LINK} to={homeTabHref("calendar")}>Open Calendar</Link>}>
+        {calendar.error ? (
+          <p className="text-sm text-amber-800">{calendar.error}</p>
+        ) : today === null ? (
+          <p className={QUIET}>Loading your calendar…</p>
+        ) : today.shown.length === 0 ? (
+          <p className={QUIET}>{CALENDAR_EMPTY}</p>
+        ) : (
+          <div className="space-y-3">
+            {today.shown.map((e) => (
+              <div key={e.id} className="min-w-0">
+                <p className="text-sm font-medium">{e.all_day ? "All day" : clockOf(e.start)} · {e.title}</p>
+                <p className="mt-1 text-xs text-gray-600">
+                  <span className="mr-2 rounded-full bg-gray-100 px-2 py-0.5">{sourceWords(e.source)}</span>
+                  {e.status || "Scheduled"}
+                </p>
               </div>
-              {activeWork.length > 3 && (
-                <div className="mt-4">
-                  <Link className={linkClass} to={homeTabHref("work", { chip: "scheduled" })}>See all {activeWork.length} in Work</Link>
-                </div>
-              )}
-            </>
-          ) : (
-            <p className="text-sm text-gray-600">{STANDING_WORK_EMPTY} <Link className={linkClass} to={AGENTS_OVERVIEW_ROUTE}>Switch roles on in Settings › Agents</Link></p>
-          )}
-        </div>
-      </section>
+            ))}
+            {today.more > 0 && <p className="text-xs text-gray-500">+{today.more} more</p>}
+          </div>
+        )}
+      </Card>
 
+      <Card
+        id="standing-work"
+        title="IDA is doing for you"
+        wide
+        footer={doing.length > WORK_CARDS_MAX ? <Link className={LINK} to={scheduledHref}>See all {doing.length} in Work</Link> : undefined}
+      >
+        {team.jobs === null ? teamWaiting : doing.length === 0 ? (
+          <p className={QUIET}>{STANDING_WORK_EMPTY} <Link className={LINK} to={AGENTS_OVERVIEW_ROUTE}>Switch roles on in Settings › Agents</Link></p>
+        ) : (
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+            {doing.slice(0, WORK_CARDS_MAX).map(({ job, agent, schedule, next }) => (
+              <div key={job.job_key} className="rounded-lg border border-gray-100 p-3">
+                <p className="text-sm font-semibold">{job.display_name}</p>
+                <p className="mt-1 text-xs text-gray-600"><Pill product={agent} />{schedule}{next ? ` · Next ${next}` : ""}</p>
+                <Link className={`${LINK} mt-3 inline-block`} to={scheduledHref}>Open in Work</Link>
+              </div>
+            ))}
+          </div>
+        )}
+      </Card>
     </div>
   );
 }

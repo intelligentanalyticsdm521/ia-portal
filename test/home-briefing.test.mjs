@@ -1,74 +1,65 @@
-import test from "node:test";
+// Home > Overview's briefing words (lib/homeBriefing.ts, HOME_TEAM). Rewritten by Claude 12 Dec 2026.
+// Run: node --import ./scripts/test-ts-loader.mjs --test test/home-briefing.test.mjs
+import { test } from "node:test";
 import assert from "node:assert/strict";
-import {
-  clockOf,
-  managerLines,
-  standingWork,
-  todayEvents,
-} from "../src/lib/homeBriefing.ts";
 
-function job(overrides = {}) {
-  return {
-    job_key: "role",
-    employee_key: "arion",
-    display_name: "A role",
-    enabled: false,
-    state: "live",
-    on_team: true,
-    trigger_words: "When needed.",
-    vars: {},
-    schedule: null,
-    problem: null,
-    ...overrides,
-  };
-}
+const { localYmd, todayEvents, clockOf, managerLines, standingWork } = await import("../src/lib/homeBriefing.ts");
 
-test("todayEvents filters to local today, sorts by start, and reports the remaining count", () => {
+/** A team role as GET /me/team/jobs gives it, with only what the briefing reads. */
+const role = (over = {}) => ({
+  job_key: "role", employee_key: "arion", display_name: "A role", enabled: false, state: "live", on_team: true,
+  trigger_words: "When needed.", vars: {}, schedule: null, problem: null, ...over,
+});
+
+test("today is the owner's local day", () => {
+  assert.equal(localYmd(new Date(2026, 0, 5, 23, 59)), "2026-01-05");
+  assert.equal(localYmd(new Date(2026, 11, 12, 0, 0)), "2026-12-12");
+});
+
+test("Today: only today's events, earliest first, the first few and a count of the rest", () => {
   const now = new Date(2026, 11, 12, 12);
-  const result = todayEvents([
-    { id: "late", start: new Date(2026, 11, 12, 15).toISOString() },
-    { id: "yesterday", start: new Date(2026, 11, 11, 23).toISOString() },
-    { id: "early", start: new Date(2026, 11, 12, 9).toISOString() },
-    { id: "tomorrow", start: new Date(2026, 11, 13, 1).toISOString() },
-    { id: "middle", start: new Date(2026, 11, 12, 11).toISOString() },
+  const at = (d, h) => new Date(2026, 11, d, h).toISOString();
+  const { shown, more } = todayEvents([
+    { id: "3pm", start: at(12, 15) }, { id: "yesterday", start: at(11, 23) }, { id: "9am", start: at(12, 9) },
+    { id: "tomorrow", start: at(13, 1) }, { id: "11am", start: at(12, 11) }, { id: "unreadable", start: "not a date" },
   ], now, 2);
-
-  assert.deepEqual(result.shown.map(event => event.id), ["early", "middle"]);
-  assert.equal(result.more, 1);
+  assert.deepEqual(shown.map((e) => e.id), ["9am", "11am"]);
+  assert.equal(more, 1);
+  assert.deepEqual(todayEvents([], now, 4), { shown: [], more: 0 });
 });
 
-test("clockOf formats time with an en-US clock", () => {
-  assert.match(clockOf("2026-12-12T09:00:00"), /^9:00 (AM|PM)$/);
+test("a clock time in words, and nothing for a time that cannot be read", () => {
+  assert.match(clockOf("2026-12-12T09:00:00"), /^9:00\s?(AM|PM)$/);
+  assert.equal(clockOf("never"), "");
 });
 
-test("managerLines counts roles, flags problems, reports off status, skips unknown agents, and uses manager order", () => {
+test("Team briefing: one row per manager in the managers' order, Working / Check / Off", () => {
   const rows = managerLines([
-    job({ job_key: "argus", employee_key: "argus", enabled: true, next_run_at: "2026-12-13T09:00:00Z" }),
-    job({ job_key: "oliver", employee_key: "oliver", enabled: true, problem: "Needs a setting." }),
-    job({ job_key: "spark", employee_key: "spark", enabled: false }),
-    job({ job_key: "arion", employee_key: "arion", enabled: true }),
-    job({ job_key: "unknown", employee_key: "unknown", enabled: true }),
-    job({ job_key: "off-team", employee_key: "stella", on_team: false, enabled: true }),
+    role({ job_key: "argus.a", employee_key: "argus", enabled: true, next_run_at: "2026-12-13T09:00:00Z" }),
+    role({ job_key: "oliver.a", employee_key: "oliver", enabled: true, problem: "Needs a setting." }),
+    role({ job_key: "spark.a", employee_key: "spark" }),
+    role({ job_key: "arion.a", employee_key: "arion", enabled: true }),
+    role({ job_key: "arion.b", employee_key: "arion" }),
+    role({ job_key: "x.a", employee_key: "nobody", enabled: true }),
+    role({ job_key: "stella.a", employee_key: "stella", enabled: true, on_team: false }),
   ]);
-
-  assert.deepEqual(rows.map(row => row.agent), ["arion", "spark", "oliver", "argus"]);
-  assert.equal(rows[0].total, 1);
-  assert.equal(rows[0].enabled, 1);
-  assert.equal(rows[0].status, "Working");
-  assert.equal(rows[1].status, "Off");
-  assert.equal(rows[2].status, "Check");
+  assert.deepEqual(rows.map((r) => [r.agent, r.status]), [["arion", "Working"], ["spark", "Off"], ["oliver", "Check"], ["argus", "Working"]]);
+  assert.equal(rows[0].line, "1 of 2 roles switched on");
+  assert.equal(rows[1].line, "0 of 1 role switched on");
   assert.equal(rows[2].line, "Needs a setting.");
+  assert.match(rows[3].line, /^1 of 1 role switched on · Next run /);
 });
 
-test("standingWork includes only enabled live jobs and sorts by next run then name", () => {
+test("IDA is doing for you: switched-on built roles, soonest run first, then by name", () => {
   const rows = standingWork([
-    job({ job_key: "later", display_name: "Later", enabled: true, schedule: { next_run_at: "2026-12-20T09:00:00Z" } }),
-    job({ job_key: "off", display_name: "Off", enabled: false }),
-    job({ job_key: "planned", display_name: "Planned", enabled: true, state: "planned" }),
-    job({ job_key: "soon", display_name: "Soon", enabled: true, schedule: { next_run_at: "2026-12-13T09:00:00Z" } }),
-    job({ job_key: "no-date-b", display_name: "Beta", enabled: true }),
-    job({ job_key: "no-date-a", display_name: "Alpha", enabled: true }),
+    role({ job_key: "later", display_name: "Later", enabled: true, schedule: { next_run_at: "2026-12-20T09:00:00Z" } }),
+    role({ job_key: "off", display_name: "Off" }),
+    role({ job_key: "planned", display_name: "Planned", enabled: true, state: "planned" }),
+    role({ job_key: "soon", display_name: "Soon", enabled: true, schedule: { next_run_at: "2026-12-13T09:00:00Z" } }),
+    role({ job_key: "b", display_name: "Beta", enabled: true }),
+    role({ job_key: "a", display_name: "Alpha", enabled: true }),
+    role({ job_key: "ghost", display_name: "Ghost", enabled: true, employee_key: "nobody" }),
   ]);
-
-  assert.deepEqual(rows.map(row => row.job.display_name), ["Soon", "Later", "Alpha", "Beta"]);
+  assert.deepEqual(rows.map((r) => r.job.display_name), ["Soon", "Later", "Alpha", "Beta"]);
+  assert.ok(rows.every((r) => typeof r.schedule === "string" && !("at" in r)));
 });
