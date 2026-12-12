@@ -110,7 +110,7 @@ export const TOPIC: HelpTopic = {
       heading: "Steps: move from QuickBooks by connecting it",
       text: [
         "Connect QuickBooks shows on step 1, beside Upload files, once it is switched on for your business. Until then the page takes files only (the steps above).",
-        "From Automations → Connections → Integrations → QuickBooks Online, Connect QuickBooks stays off until Intuit approves IDA's app. The same page has a Move from QuickBooks button that opens this page, so you can start with files today. The chart of accounts import under Ledger & Reporting → Ledger → Chart of Accounts → Import brings in the chart only; it points here for the rest.",
+        "From Automations & Integrations → Connections → Integrations → QuickBooks Online, Connect QuickBooks stays off until Intuit approves IDA's app. The same page has a Move from QuickBooks button that opens this page, so you can start with files today. The chart of accounts import under Ledger & Reporting → Ledger → Chart of Accounts → Import brings in the chart only; it points here for the rest.",
         "Connecting is read only and just for your move: IDA reads your company name, chart of accounts, customers and vendors, products and services, invoices and bills (open on the day before your start date, and past invoices), this year's payments to 1099 contractors and your trial balance. It never changes or deletes anything in QuickBooks, never reads payroll or your bank sign-in, and never sees your QuickBooks password. QuickBooks Online only: for QuickBooks Desktop, upload files.",
       ],
       steps: [

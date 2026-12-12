@@ -260,16 +260,16 @@ describe("5. Tour, Self Guided, How To and Ask IDA teach the new place", () => {
     assert.ok(c.doIt?.length, "Self Guided has a practice step");
     for (const sel of ['data-webhooks-group="connections"', 'data-webhooks-group="inbound"', "data-webhooks-tab={t.id}"]) assert.ok(PAGE.includes(sel), sel);
   });
-  test("the How To and Ask IDA name Automations > Connections > Webhooks", () => {
+  test("the How To and Ask IDA name Automations & Integrations > Connections > Webhooks", () => {
     assert.ok(ARGUS_BASICS.tour.includes("argus.spark_webhooks"));
     assert.ok(ARGUS_BASICS.selfGuided.includes("argus.spark_webhooks"));
-    assert.ok(ARGUS_BASICS.sections.some((s) => (s.steps || []).some((t) => t.includes("Automations → Connections → Webhooks"))));
-    assert.ok(PAGE_TERMS.spark_webhooks.steps[0].includes("Automations > Connections > Webhooks"));
+    assert.ok(ARGUS_BASICS.sections.some((s) => (s.steps || []).some((t) => t.includes("Automations & Integrations → Connections → Webhooks"))));
+    assert.ok(PAGE_TERMS.spark_webhooks.steps[0].includes("Automations & Integrations > Connections > Webhooks"));
     assert.ok(PAGE_TERMS.spark_webhooks.steps.some((t) => t.includes("Inbound webhooks: press New receiver")));
     assert.ok(ARGUS_BASICS.sections.some((s) => (s.steps || []).some((t) => t.includes("Inbound webhooks"))));
     const idx = JSON.parse(read("src/help/helpIndex.json"));
     const e = idx.entries.find((x) => x.id === "spark_webhooks");
-    assert.deepEqual(e.path, ["Automations", "Connections", "Webhooks"]);
+    assert.deepEqual(e.path, ["Automations & Integrations", "Connections", "Webhooks"]);
     assert.equal(e.route, "/app/services/argus/webhooks");
     assert.equal(e.tourStep, "argus.spark_webhooks");
   });

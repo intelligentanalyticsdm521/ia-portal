@@ -17,7 +17,7 @@ export const TOPIC: HelpTopic = {
   answer:
     "Insights are your scores and reports. Every product has an Insights row in its menu, and {path} puts them all together on one screen: the Business Pulse first, one score for the whole business, then the numbers that run across your products and each product's score, each opening that product's Insights.",
   learn: "To learn where your scores are:",
-  path: ["Automations", "Insights", "Insights"],
+  path: ["Automations & Integrations", "Insights", "Insights"],
   open: { label: "Open ARGUS Insights", route: "/app/services/argus_health" },
   tour: [
     "argus.argus_health",
@@ -52,7 +52,7 @@ export const TOPIC: HelpTopic = {
       heading: "Steps: find your scores",
       asks: ["where do i see my scores", "where is my stella score", "does my bookkeeping have a score", "where is intelligence for my books", "i'm having problems finding the score on stella insights", "where is my arion score", "where is my business pulse score", "what is under insights in digital presence", "insights for jobs and invoices", "insights for marketing", "insights for my website and search", "insights for my books", "overview trends and intelligence pages", "where things are heading over the next 3 months", "next three months projected", "does ledger and reporting have an intelligence page", "which product has reports as its own menu row", "where is the accountant pack", "where are the insights menus", "all my scores in one place", "how is my business doing"],
       steps: [
-        "For everything at once, open Automations → Insights → Insights. The Business Pulse is first, then your cross-product numbers (click one for its trend), Doing well and Focus, and Score by product: the arrow on each product opens its own Insights.",
+        "For everything at once, open Automations & Integrations → Insights → Insights. The Business Pulse is first, then your cross-product numbers (click one for its trend), Doing well and Focus, and Score by product: the arrow on each product opens its own Insights.",
         "For your website and search, open Digital Presence → Insights → Overview: one screen with your ARION score and key numbers, Doing well and Focus (three to five of each), and six charts. Click any item for What this means.",
         "For marketing, open CRM & Marketing → Insights → Overview.",
         "For jobs and billing, open Invoicing & Administration → Insights → Overview.",
@@ -76,7 +76,7 @@ export const TOPIC: HelpTopic = {
       heading: "Steps: read the Business Pulse and the whole-business page in Automations",
       asks: ["what is my business pulse score", "one score for my whole business", "which product is dragging my score down", "hover the business pulse", "trends tab on the whole business page", "intelligence tab on argus insights", "score by product bars", "arrow on a product bar", "the whole business page is blank", "read the argus insights page"],
       steps: [
-        "Open Automations → Insights → Insights.",
+        "Open Automations & Integrations → Insights → Insights.",
         "The Business Pulse is the first number: one score out of 100 for the whole business, with how much it moved since last month. Hover it for the detail.",
         "Read Doing well and Focus under the numbers, then Score by product: each bar is one product's Score, the same number as that product's card on Home (half its Trends score, half its Intelligence score). ARGUS has a bar too: the ARGUS score Home shows. Click a bar's arrow to open that product's own Insights.",
         "Click the Trends tab at the top to see how each cross-product area is moving, and the Intelligence tab for Revenue Journey and Platform Connectivity & Data Quality.",

@@ -23,7 +23,7 @@ const APP_PAGE_SECTIONS: HowToSection[] = [
     open: HUB_CONNECTED,
     asks: ["connect google analytics in integrations", "google analytics page in integrations", "change my ga4 property", "pick a different analytics property", "use a different google account for analytics", "exclude my own visits from analytics in integrations", "i'm having problems connecting google analytics"],
     steps: [
-      "Open Automations → Connections → Integrations, find Google Analytics under Website analytics and click Connect (or Open when it is connected).",
+      "Open Automations & Integrations → Connections → Integrations, find Google Analytics under Website analytics and click Connect (or Open when it is connected).",
       "Not connected: click Connect and sign in with Google. When you come back, Select Google Properties opens: pick your GA4 Property and your Search Console Site, then click Save selections.",
       "Connected: Your connection shows Connected to with the property's name. Click Change property to pick another one.",
       "Reconnect at the top signs in with Google again. Use a different Google account under it does the same, so you can pick another account on Google's screen.",
@@ -36,7 +36,7 @@ const APP_PAGE_SECTIONS: HowToSection[] = [
     open: HUB_CONNECTED,
     asks: ["connect search console in integrations", "search console page in integrations", "which search console site is connected", "search console says it doesn't match my website", "i'm having problems connecting search console"],
     steps: [
-      "Open Automations → Connections → Integrations, find Search Console under Website analytics and click Connect (or Open).",
+      "Open Automations & Integrations → Connections → Integrations, find Search Console under Website analytics and click Connect (or Open).",
       "Search Console uses the same Google connection as Analytics: click Connect and sign in with Google once for both.",
       "Your connection shows Connected to with your site. Click Change property to pick another Search Console Site, then Save selections.",
       "Needs attention warns you when the site doesn't match your website. Pick the right one with Change property.",
@@ -47,7 +47,7 @@ const APP_PAGE_SECTIONS: HowToSection[] = [
     open: HUB_CONNECTED,
     asks: ["connect bing in integrations", "bing webmaster tools page", "use my own bing account", "paste my bing key", "disconnect bing", "bing is still verifying", "i'm having problems connecting bing"],
     steps: [
-      "Open Automations → Connections → Integrations, find Bing Webmaster Tools under Website analytics and click Connect (or Open).",
+      "Open Automations & Integrations → Connections → Integrations, find Bing Webmaster Tools under Website analytics and click Connect (or Open).",
       "Click Connect. The button says Connecting: verifying ownership... while IDA adds your website to Bing and Bing checks it. This usually takes 30 to 90 seconds and can take up to 3 minutes.",
       "If it does not finish, Needs attention says why in one sentence. Click Connect again in a few minutes.",
       "To use your own Bing account instead, open Settings on the page, click Advanced: use my own Bing account, paste your Bing key and click Verify & Connect.",
@@ -59,7 +59,7 @@ const APP_PAGE_SECTIONS: HowToSection[] = [
     open: HUB_CONNECTED,
     asks: ["google business profile page in integrations", "connect google business profile in integrations", "select business for my google listing", "disconnect google business profile in integrations", "i'm having problems with google business profile in integrations"],
     steps: [
-      "Open Automations → Connections → Integrations, find Google Business Profile under Reviews and local and click Connect (or Open). The usual place to connect it is Digital Presence → Google Business Profile → Overview, Connect Google (the How To Connect your Google Business Profile); this page holds the same connection.",
+      "Open Automations & Integrations → Connections → Integrations, find Google Business Profile under Reviews and local and click Connect (or Open). The usual place to connect it is Digital Presence → Google Business Profile → Overview, Connect Google (the How To Connect your Google Business Profile); this page holds the same connection.",
       "Your connection holds the same card as before: click Connect to sign in with Google, then Select Business to choose which Google listing this website shows.",
       "Reconnect signs in with Google again, which is how you switch Google accounts. Disconnect asks you to confirm first.",
       "No listing found: click Show all, or click Create my Business Profile to make a listing you own.",
@@ -70,7 +70,7 @@ const APP_PAGE_SECTIONS: HowToSection[] = [
     open: HUB_CONNECTED,
     asks: ["stripe page in integrations", "connect stripe in integrations", "finish my stripe setup", "continue setup on stripe", "manage my stripe account from integrations", "i'm having problems connecting stripe"],
     steps: [
-      "Open Automations → Connections → Integrations, find Stripe under Payments and click Connect (or Open).",
+      "Open Automations & Integrations → Connections → Integrations, find Stripe under Payments and click Connect (or Open).",
       "Not connected: click Connect. Stripe opens so you can create or link your account.",
       "Finish setup (amber): Stripe still needs a few details before you can take card payments. Click Continue setup.",
       "Ready to charge: click Manage to open your Stripe setup again. Your connection shows the account.",
@@ -81,7 +81,7 @@ const APP_PAGE_SECTIONS: HowToSection[] = [
     open: HUB_CONNECTED,
     asks: ["lead intake address page", "where is my lead intake key", "show my lead intake address", "rotate my lead intake key", "send form leads into oliver", "i'm having problems with my lead intake address"],
     steps: [
-      "Open Automations → Connections → Integrations, find Lead intake address under Leads and click Connect (or Open).",
+      "Open Automations & Integrations → Connections → Integrations, find Lead intake address under Leads and click Connect (or Open).",
       "Under Your connection click Show. The address and your key appear; click either one to select it for copying.",
       "Give the address and the key to the form or system that sends your leads. Each lead becomes an OLIVER service request.",
       "Rotate key makes a new key and asks you to confirm first. Anything that sends leads must be given the new key.",
@@ -91,7 +91,7 @@ const APP_PAGE_SECTIONS: HowToSection[] = [
     heading: "The QuickBooks connect window: how you use QuickBooks",
     asks: ["how do you use quickbooks", "quickbooks keeps my books", "i'm moving my books to stella", "change my quickbooks mode", "continue to quickbooks", "the mode row on quickbooks", "i'm having problems connecting quickbooks in integrations"],
     steps: [
-      "Open Automations → Connections → Integrations and click Open (or Why?) on QuickBooks Online. While the page says Not set up yet, Connect QuickBooks is greyed out: click Tell me when it's ready.",
+      "Open Automations & Integrations → Connections → Integrations and click Open (or Why?) on QuickBooks Online. While the page says Not set up yet, Connect QuickBooks is greyed out: click Tell me when it's ready.",
       "Once it can be connected, click Connect QuickBooks. A window asks How do you use QuickBooks?",
       "Pick QuickBooks keeps my books if QuickBooks stays your books: OLIVER sends your customers, invoices and payments to QuickBooks. Click Continue to QuickBooks, sign in to Intuit and pick your company.",
       "Pick I'm moving my books to STELLA if you are leaving QuickBooks: Continue to QuickBooks opens Move from QuickBooks, where you pick the day your books start and connect.",
@@ -108,7 +108,7 @@ export const TOPIC: HelpTopic = {
   answer:
     "Integrations is one place for every app your business uses. It lives in {path}. Browse lists every app by category with its logo and state (Connected, Needs reconnect, Not set up yet, or Coming with its quarter), Connected shows every connection your business has with its health, and Requests is where you request an app and see every Tell me when it's ready you pressed.",
   learn: "To learn how to find, connect and request an app:",
-  path: ["Automations", "Connections", "Integrations"],
+  path: ["Automations & Integrations", "Connections", "Integrations"],
   open: { label: "Open Integrations", route: "/app/services/forge_integrations" },
   tour: ["argus.forge_integrations"],
   selfGuided: ["argus.forge_integrations"],
@@ -127,7 +127,7 @@ export const TOPIC: HelpTopic = {
       heading: "Browse: find an app",
       asks: ["find an app to connect", "search the integrations", "which outside apps does ida connect to", "integration categories", "is square coming", "which integrations are coming", "not set up yet on an app tile", "coming on an app tile", "import now on adp"],
       steps: [
-        "Open Automations → Connections → Integrations. It opens on Browse, on the Your apps chip: the apps your business has connected, plus Accounting. Each chip is its own pane. Typing in Search apps looks through every app.",
+        "Open Automations & Integrations → Connections → Integrations. It opens on Browse, on the Your apps chip: the apps your business has connected, plus Accounting. Each chip is its own pane. Typing in Search apps looks through every app.",
         "Type an app's name or what you need (QuickBooks, Gusto, payroll, my bank, taxes) in Search apps, or click a chip. Each chip switches to its own pane (Your apps, All, then one per category such as Payroll or Payments) and shows how many apps it has.",
         "Each tile has the app's logo, what it does for you, which products use it and its state: Connected (Open), Needs reconnect (Fix), Not connected (Connect), Not set up yet (Why? says what IDA is waiting on), Import now (import its report today), Ready or Always on for file imports, and Coming with the quarter it is planned for.",
         ON
@@ -150,7 +150,7 @@ export const TOPIC: HelpTopic = {
       open: { label: "Open Integrations", route: "/app/services/forge_integrations?tab=connected" },
       asks: ["the connected tab", "apps my business has connected", "the needs you count", "waiting on ida", "time of the last check"],
       steps: [
-        "Open Automations → Connections → Integrations and click Connected.",
+        "Open Automations & Integrations → Connections → Integrations and click Connected.",
         "The strip at the top counts what is connected, what needs you, and what waits on IDA, with the time of the last check.",
         ON
           ? "An app that stopped working is amber, first in the list, with the reason in one sentence. Click Reconnect: it opens that app's own sign-in straight away (a calendar, LinkedIn, Facebook, Instagram, QuickBooks, Google, or Stripe's setup). A bank reconnects on Bank and card accounts and payroll on the Payroll page."
@@ -174,7 +174,7 @@ export const TOPIC: HelpTopic = {
       heading: "The QuickBooks Online page",
       asks: ["quickbooks online page in integrations", "why can't i connect quickbooks yet", "connect quickbooks is greyed out", "quickbooks not set up yet"],
       steps: [
-        "Open Automations → Connections → Integrations and click Open (or Why?) on QuickBooks Online.",
+        "Open Automations & Integrations → Connections → Integrations and click Open (or Why?) on QuickBooks Online.",
         "Until Intuit approves the connection, the page says QuickBooks can't be connected yet and Connect QuickBooks is greyed out. Click Tell me when it's ready to hear when it is.",
         "The page lists What IDA reads, What IDA writes and what it Never touches, which products use QuickBooks, what your plan includes, Your connection, Needs attention and Activity.",
         "Once connected, Send now sends what is waiting, Try again resends something that was not sent, and Disconnect stops sending. Nothing already in QuickBooks changes.",

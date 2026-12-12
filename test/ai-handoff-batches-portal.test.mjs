@@ -1,7 +1,7 @@
 // test/ai-handoff-batches-portal.test.mjs - AI hand-off batches, the Portal half (approved by Brandon 16 Nov 2026,
 // all 13 Recommended answers: walks/MOCKUP_AI_HANDOFF_BATCHES_2026-11-16.html; scope SCOPE_AI_HANDOFF_BATCHES 8.3).
 //
-//   1. Needs you: ONE card per batch still waiting (Ask IDA's list and Automations > Workflows > Needs you), with the
+//   1. Needs you: ONE card per batch still waiting (Ask IDA's list and Automations & Integrations > Workflows > Needs you), with the
 //      origin chip, where they landed, the brand counts, Open the drafts and Not now; no approve-all (question 8)
 //   2. Social Hub > Drafts: off brand and drift first, nothing selected at first, Approve / Skip need a selection
 //   3. Website Studio > Posts and SPARK > Campaigns: ?batch= shows that batch's drafts with their origin chip
@@ -76,7 +76,7 @@ test("Needs you cards: Open the drafts and Not now, NEVER an approve-all (questi
   const cards = read("src/components/myBrand/HandoffBatchCards.tsx");
   assert.ok(cards.includes("Open the drafts") && cards.includes("Not now"));
   assert.ok(!/>\s*Approve/.test(cards), "the Workflows card has no approve either");
-  assert.ok(read("src/pages/argus/ArgusWorkflowsPage.tsx").includes("<HandoffBatchCards onCount={setBatchNeeds} />"), "Automations > Workflows > Needs you draws the batch cards");
+  assert.ok(read("src/pages/argus/ArgusWorkflowsPage.tsx").includes("<HandoffBatchCards onCount={setBatchNeeds} />"), "Automations & Integrations > Workflows > Needs you draws the batch cards");
   assert.ok(read("src/pages/argus/ArgusWorkflowsPage.tsx").includes("needs.rows.length + flowNeeds + batchNeeds"), "and counts them in its tab");
   assert.ok(read("src/hooks/useIdaNeedsYou.ts").includes('"/api/v1/drafts/batches?waiting=1"'), "Ask IDA reads the waiting batches");
 });

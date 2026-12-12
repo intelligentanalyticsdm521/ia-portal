@@ -52,7 +52,7 @@ test("3. Home: each link goes where its words say", () => {
   assert.doesNotMatch(mm, />Open the plan</);
 });
 
-test("3. the agents list is one link from Needs you and from Automations > Workflows", () => {
+test("3. the agents list is one link from Needs you and from Automations & Integrations > Workflows", () => {
   assert.match(read("components", "ida", "IdaNeedsYou.tsx"), /data-needs-agents-link/);
   const wf = read("pages", "argus", "ArgusWorkflowsPage.tsx");
   assert.match(wf, /data-workflows-agents-link/);

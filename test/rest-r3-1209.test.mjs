@@ -43,7 +43,7 @@ test("every menu group with exactly one page is a direct link; groups with more 
     assert.equal(isSingleRowGroup({ label: g.label, collapsible: g.collapsible !== false, items: g.items }), want, `${product}/${g.label}`);
     if (want) singles += 1;
   }
-  assert.ok(singles > 0, "at least one single-page group exists (Automations > Insights)");
+  assert.ok(singles > 0, "at least one single-page group exists (Automations & Integrations > Insights)");
   assert.equal(isSingleRowGroup({ label: "A", collapsible: true, items: [1, 2] }), false);
   assert.equal(isSingleRowGroup({ label: "A", collapsible: true, items: [1] }), true);
 });

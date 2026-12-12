@@ -1,6 +1,6 @@
 // HandoffBatchCards - the AI hand-off batches still waiting, one card per batch (16 Nov 2026, approved
 // walks/MOCKUP_AI_HANDOFF_BATCHES_2026-11-16.html section 2), for the Needs you lists outside Ask IDA
-// (Automations > Workflows > Needs you). Ask IDA's own Needs you draws the same batches (lib/idaNeedsYou.ts batchItems).
+// (Automations & Integrations > Workflows > Needs you). Ask IDA's own Needs you draws the same batches (lib/idaNeedsYou.ts batchItems).
 //
 //   the card   the batch's title and origin chip ("From ChatGPT"), when and who connected the app, where the drafts
 //              landed (each a link to its filtered list), the plan line, the brand counts, Open the drafts, Not now

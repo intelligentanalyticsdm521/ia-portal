@@ -331,7 +331,7 @@ test("consultant: every write control is off the screen, and nothing is worked o
   assert.match(page, /viewer\.pay_hidden \? PAY_HIDDEN_NOTE : CONSULTANT_READ_ONLY_NOTE/);
 });
 
-// Walk 17 Nov 2026 (DEV, Automations > Connections > Integrations > Payroll > People): the table was 420px wide
+// Walk 17 Nov 2026 (DEV, Automations & Integrations > Connections > Integrations > Payroll > People): the table was 420px wide
 // in a 382px card at 1280px, so it scrolled sideways and hid half the name ("t Crew One"). D-PAYROLL-PEOPLE-TABLE-SCROLLS.
 test("MUTATION guard: the People table fits its card (no fixed minimum width; long emails wrap)", () => {
   const page = code(read("src/pages/argus/ArgusPayrollPage.tsx"));

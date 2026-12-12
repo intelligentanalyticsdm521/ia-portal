@@ -13,7 +13,7 @@ export const RAIL_GROUP_BY_SECTION: Record<string, string> = {
   OLIVER: "Invoicing & Administration",
   STELLA: "Ledger & Reporting",
   FORGE: "Custom Software",
-  ARGUS: "Automations",
+  ARGUS: "Automations & Integrations",
   CONSULTING: "Consulting",
   Shared: "Home",
 };

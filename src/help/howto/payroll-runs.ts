@@ -77,7 +77,7 @@ export const TOPIC: HelpTopic = {
         "pick my payroll company",
       ],
       steps: [
-        "Open Automations → Connections → Integrations and click the Payroll card.",
+        "Open Automations & Integrations → Connections → Integrations and click the Payroll card.",
         "Gusto: Connect Gusto signs you in to Gusto and new runs post on their own. Until Gusto approves IDA the row reads that IDA is waiting on Gusto's approval and the button is greyed; import a report meanwhile. The Gusto connection is on STELLA Standard and up.",
         "Any other service: click Import a report (any STELLA plan, Free included).",
         "On ADP RUN, Paychex Flex, QuickBooks Payroll, OnPay, Rippling or Square Payroll: pick it in the list and click Tell us I use this. We let you know when it connects automatically.",
@@ -251,7 +251,7 @@ export const TOPIC: HelpTopic = {
         "look for new runs right away",
       ],
       steps: [
-        "Open Automations → Connections → Integrations and click the Payroll card.",
+        "Open Automations & Integrations → Connections → Integrations and click the Payroll card.",
         "A working connection shows Connected, with Runs read and Last checked. Click Check now to look for new runs right away.",
         "If it says Needs reconnect, click Reconnect Gusto and sign in to Gusto again. Nothing already in your books changes.",
         "Click Disconnect to stop reading new runs. The runs already posted stay in your books, and you can still bring runs in with Import a report.",

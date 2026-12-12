@@ -7,7 +7,7 @@
 // Each answer goes through the route the item's own page uses:
 //   a chat's card     POST /argus/do/permissions/:id (through the chat's own conversation when that chat
 //                     is already open on this page, so the chat shows the answer and what IDA did next)
-//   a send-day card   POST /me/flows/:id/approvals/:approvalId/approve|decline (Automations > Workflows)
+//   a send-day card   POST /me/flows/:id/approvals/:approvalId/approve|decline (Automations & Integrations > Workflows)
 //   a decision step   POST /me/flows/:id/runs/:runId/decide
 //   a held chat step  POST /argus/workflows/runs/:runId/approve|skip (LUMEN)
 // An agent's draft is reviewed and approved on its role's Needs you (Review), never here.

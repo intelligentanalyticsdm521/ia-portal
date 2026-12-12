@@ -14,7 +14,7 @@ import { INTEGRATIONS_LATER_STEPS } from "./content/integrationsLater";
 
 export const ARGUS_JOURNEY: Journey = {
   product: "argus",
-  productLabel: "Automations",
+  productLabel: "Automations & Integrations",
   accent: PRODUCT_COLORS.argus,
   tourId: "journey_argus_tour_v1",
   interactiveId: "journey_argus_interactive_v1",

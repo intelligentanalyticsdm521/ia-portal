@@ -242,7 +242,7 @@ export const CONCEPTS: readonly Concept[] = Object.freeze([
   { id: "spark", kind: "product", label: "CRM & Marketing (SPARK)", words: ["spark", "crm and marketing", "crm", "the crm", "marketing"] },
   { id: "oliver", kind: "product", label: "Invoicing & Administration (OLIVER)", words: ["oliver", "invoicing and administration"] },
   { id: "stella", kind: "product", label: "Ledger & Reporting (STELLA)", words: ["stella", "ledger and reporting", "ledger", "bookkeeping", "books"] },
-  { id: "argus", kind: "product", label: "Automations (ARGUS)", words: ["argus"] },
+  { id: "argus", kind: "product", label: "Automations & Integrations (ARGUS)", words: ["argus"] },
   { id: "forge", kind: "product", label: "Custom Software (FORGE)", words: ["forge", "custom software", "custom reports"] },
 ] as Concept[]);
 

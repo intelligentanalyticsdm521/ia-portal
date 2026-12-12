@@ -341,7 +341,7 @@ async function flowAnswer(q: string, flowName: string | undefined, src: DataSour
     // One card: the workflow itself, opened in the builder from Workflows; its tour is the builder's.
     pages: [{
       id: `flow:${chosen.flow_id}`, name: `Open ${chosen.name}`, answer: "",
-      path: `${card(index, "argus_workflows", src.features)?.path || "Automations > Workflows > Workflows"} > ${chosen.name}`,
+      path: `${card(index, "argus_workflows", src.features)?.path || "Automations & Integrations > Workflows > Workflows"} > ${chosen.name}`,
       route: `/app/services/argus_workflows?flow=${encodeURIComponent(chosen.flow_id)}`, stepId: page?.stepId || null, needs: null,
     }],
   };

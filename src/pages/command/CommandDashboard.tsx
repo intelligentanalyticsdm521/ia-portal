@@ -303,7 +303,7 @@ export function HomeAtAGlance() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hasOliver, oliver.ready]);
   const hasStella = enabledServices.has("stella_dashboard") || enabledServices.has("stella_ledger");
-  // STELLA's own score, the one its Insights hero and Automations > Insights > Score by product show (one source: useStellaScore).
+  // STELLA's own score, the one its Insights hero and Automations & Integrations > Insights > Score by product show (one source: useStellaScore).
   const stellaScore = useStellaScore(hasStella);
   const chips = scoreChips(pulse, { show: hasStella, score: stellaScore.score, basis: stellaScore.basis });
   return (

@@ -236,7 +236,7 @@ export const ASK_IDA_STEPS: JourneyStep[] = [
     keywords: ["needs you", "waiting for my ok", "approvals", "what is waiting for me", "approve", "held emails", "drafts to approve", "amber number"],
     explain: {
       title: "Needs you: everything waiting for your OK",
-      body: "Needs you, at the top of the full chat's left column (and in the panel), lists everything waiting for your OK in one place: what IDA asked in your chats, your agents' drafts and the workflow sends held for you. The amber number on the bubble counts them. Answer each one here; the chat it came from shows your answer too. The same items are on Home (IDA, this morning) and in Automations > Workflows > Needs you.",
+      body: "Needs you, at the top of the full chat's left column (and in the panel), lists everything waiting for your OK in one place: what IDA asked in your chats, your agents' drafts and the workflow sends held for you. The amber number on the bubble counts them. Answer each one here; the chat it came from shows your answer too. The same items are on Home (IDA, this morning) and in Automations & Integrations > Workflows > Needs you.",
       targetSelector: '[data-tour="ida-needs"], [data-tour="rail-ask-ida"]',
       placement: "right",
     },

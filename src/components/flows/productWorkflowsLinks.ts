@@ -31,14 +31,14 @@ export const PRODUCT_WORKFLOWS_LINKS: Readonly<Record<ProductWorkflowsLinkProduc
   arion: {
     route: "/app/services/argus_workflows?tag=arion",
     label: "Workflows for your website",
-    detail: "Steps that run on their own when a form is sent, a review comes in or a page is published. They live in the one Workflow Builder, under Automations.",
+    detail: "Steps that run on their own when a form is sent, a review comes in or a page is published. They live in the one Workflow Builder, under Automations & Integrations.",
     gate: "arion_flows",
     tour: "arion-dashboard-workflows",
   },
   oliver: {
     route: "/app/services/argus_workflows?tag=oliver",
     label: "Workflows for your office",
-    detail: "Steps that run on their own when a booking is confirmed, a job is finished or an invoice is paid. They live in the one Workflow Builder, under Automations.",
+    detail: "Steps that run on their own when a booking is confirmed, a job is finished or an invoice is paid. They live in the one Workflow Builder, under Automations & Integrations.",
     gate: "oliver_automations",
     tour: "oliver-dashboard-workflows",
   },

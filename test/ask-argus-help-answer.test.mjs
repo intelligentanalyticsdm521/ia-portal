@@ -201,7 +201,7 @@ describe("3. the data answers, from the business's own data", () => {
     assert.match(a.text, /14 people are in it now; 3 people have finished it\./);
     assert.match(a.text, /1 send day waits for your approval \(9 people\)/);
     assert.equal(a.pages[0].route, "/app/services/argus_workflows?flow=f1");
-    assert.equal(a.pages[0].path, "Automations > Workflows > Workflows > New leads - weekly outreach");
+    assert.equal(a.pages[0].path, "Automations & Integrations > Workflows > Workflows > New leads - weekly outreach");
     assert.equal(a.pages.length, 1);
     assert.equal(a.note, undefined);
     assert.ok(paths.every((p) => !MODEL.test(p)), paths.join(", "));

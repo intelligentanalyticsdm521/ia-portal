@@ -154,7 +154,7 @@ export const TOPIC: HelpTopic = {
         "Pro adds automations, the crew app, service plans (recurring jobs and their billing), Good/Better/Best options, time tracking and booking pages: 500 price book items, 10 document designs and 50 GB of storage. The OLIVER agent is an add-on on Pro.",
         "Business adds the dispatch board, territories and routing, your own automation rules, job costing, contractor payouts, roles and permissions, approvals, the audit log and multiple locations: unlimited price book items and document designs, 200 GB of storage, and the OLIVER agent included.",
         "Booking pages (a public booking link with live times and deposits) are an add-on on Payments and Standard, and included on Pro and Business.",
-        "The Client Experience add-on is retired, and nothing it did was lost. Your customer portal look and brand colors are on Invoicing & Administration → Customers → Customer & Crew Portals (click Edit portal, then the Look tab), on Standard and up; removing the Powered by line is on Pro. Your own web address for the portal is on the same Edit portal, Domain tab, on Standard and up. Your automations are in OLIVER Workflows (Agents & Automations → Workflows, filtered to OLIVER).",
+        "The Client Experience add-on is retired, and nothing it did was lost. Your customer portal look and brand colors are on Invoicing & Administration → Customers → Customer & Crew Portals (click Edit portal, then the Look tab), on Standard and up; removing the Powered by line is on Pro. Your own web address for the portal is on the same Edit portal, Domain tab, on Standard and up. Your automations are in OLIVER Workflows (Agents & Automations & Integrations → Workflows, filtered to OLIVER).",
         "Over your storage? Uploading a file says You're over your storage, with what you use and what your plan allows. Remove files you no longer need, then try again.",
         "To see or change your plan: Account menu (top right) → Business settings → Plan & Pricing.",
       ],
@@ -501,7 +501,7 @@ export const TOPIC: HelpTopic = {
         "Under After a booking is created, tick Send branded confirmation email (it uses your colors and logo), pick Auto-create invoice (Never (manual), On booking confirmation or When the job is marked complete) and Auto-assign worker (None (admin assigns), Customer's preferred crew (then backups), Round-robin across active crew or Skill match (service category)).",
         "Click Save workflow settings.",
         "Customer signup form, lower on the page, picks the fields a customer fills in when they sign up for your portal: tick Show and Required for each field, change the Welcome text and the Submit button label, then click Save signup form.",
-        "These rules are not the workflows that send emails and texts for you. Those are in Automations → Workflows → Workflows.",
+        "These rules are not the workflows that send emails and texts for you. Those are in Automations & Integrations → Workflows → Workflows.",
       ],
     },
     {

@@ -148,7 +148,7 @@ describe("1. the topics of the scope, three ways in each", () => {
 
 describe("2. GUARD 2: every menu path in a How To exists in the live menu", () => {
   test("the menu tree is read from the code (the rail, the gear, the account menu)", () => {
-    for (const root of ["CRM & Marketing", "Invoicing & Administration", "Ledger & Reporting", "Digital Presence", "Automations", "Settings (the gear)", "Account menu (top right)", "Home"]) assert.ok(root in TREE, root);
+    for (const root of ["CRM & Marketing", "Invoicing & Administration", "Ledger & Reporting", "Digital Presence", "Automations & Integrations", "Settings (the gear)", "Account menu (top right)", "Home"]) assert.ok(root in TREE, root);
     assert.ok(TREE["CRM & Marketing"].find((k) => k.label === "Outreach").items.includes("Campaigns"));
     // 1 Nov 2026: the account menu says Tutorials again (the switches); Help is the header's ?.
     assert.ok(TREE["Account menu (top right)"].some((k) => k.label === "Tutorials"), "the account menu's Tutorials");

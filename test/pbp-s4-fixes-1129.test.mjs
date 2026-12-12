@@ -108,7 +108,7 @@ test("D-PBP-S4-SPARKSET: no How To sends an owner to a SPARK settings page that 
   }
   const quiet = section(SPARK_BASICS, "Steps: set quiet hours so texts do not go out at night");
   assert.match(quiet.steps[0], /^Open Account menu \(top right\) → All settings → Phone & texting\.$/);
-  assert.match(section(ARGUS_BASICS, "Steps: make an API key").steps.join(" "), /not offered[\s\S]*Automations → Connections → Webhooks/);
+  assert.match(section(ARGUS_BASICS, "Steps: make an API key").steps.join(" "), /not offered[\s\S]*Automations & Integrations → Connections → Webhooks/);
   for (const h of ["Steps: keep a secret for an integration (Business Secrets)", "Steps: put visitor tracking on your website (Tracking Pixels)", "Steps: share your content calendar or bring in an outside calendar (Calendar Sync)", "Steps: back up your SPARK setup, or put one back (Config Backup)"]) {
     assert.match(section(SPARK_BASICS, h).steps[0], /is not offered to businesses today\.$/, h);
   }

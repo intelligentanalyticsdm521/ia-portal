@@ -221,7 +221,7 @@ test("Gate B: the How To, the Tour and Self Guided stop teach the hub", async ()
   const { topicById } = await import("../src/help/topics.ts");
   const t = topicById("integrations-hub");
   assert.ok(t, "the How To");
-  assert.deepEqual(t.path, ["Automations", "Connections", "Integrations"]);
+  assert.deepEqual(t.path, ["Automations & Integrations", "Connections", "Integrations"]);
   assert.deepEqual(t.tour, ["argus.forge_integrations"]);
   assert.deepEqual(t.selfGuided, ["argus.forge_integrations"]);
   assert.ok(t.sections.some((s) => /^Troubleshooting/.test(s.heading)), "a troubleshooting section");

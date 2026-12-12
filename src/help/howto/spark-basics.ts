@@ -315,7 +315,7 @@ export const TOPIC: HelpTopic = {
         "In the builder, pick a trigger from the list on the left (on a schedule, when something happens, or by hand), then press a + on the canvas and click a step on the left to add it there.",
         "Click Switch on to start it. Pause stops it; a paused journey sends nothing. Changes to a journey that is on stay a draft until you click Apply changes.",
         "A journey sends by itself over time. One email to a list now is a campaign (CRM & Marketing → Outreach → Campaigns), a regular issue is the newsletter (CRM & Marketing → Outreach → Newsletter Studio), and a reusable layout is a template.",
-        "Workflows across your other products are in Automations → Workflows → Workflows.",
+        "Workflows across your other products are in Automations & Integrations → Workflows → Workflows.",
       ],
     },
     {
@@ -433,7 +433,7 @@ export const TOPIC: HelpTopic = {
       steps: [
         "Settings (the gear) → SPARK has no Business Secrets row: the Secrets vault (a place to keep tokens for outside services) is not offered to businesses today.",
         "If an integration of yours needs a token kept, open Ask IDA, click the I'm stuck button and send the support ticket, saying what you need it for. Never paste a token into a note, an email or a chat.",
-        "A secret is a key you were given by another service. A key that lets another program into your account is an API key, which is not offered either: to connect another tool, use Automations → Connections → Webhooks.",
+        "A secret is a key you were given by another service. A key that lets another program into your account is an API key, which is not offered either: to connect another tool, use Automations & Integrations → Connections → Webhooks.",
       ],
     },
     {

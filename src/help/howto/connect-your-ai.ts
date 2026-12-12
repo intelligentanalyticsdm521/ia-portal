@@ -55,7 +55,7 @@ export const TOPIC: HelpTopic = {
         "If you already work in your own AI app, you can add IDA to it as a connector and run this business from there. Your app can look at your customers, invoices, inquiries, books and numbers, and ask IDA to do work, like sending payment reminders or drafting an invoice.",
         "It only ever sees the one business you pick when you connect it. It never sees any other business. Once it is connected, ask your app about this business in your own words, like which invoices are overdue.",
         "Anything IDA does for your app follows What IDA may do. On Ask first, the request waits for your OK in Ask IDA, in a chat named for the app, and your phone gets a notification. Your app can never allow its own request. On Never, it is refused. IDA only sends something for your OK when your app asked her to do it; what your app does on its own is between you and your app.",
-        "Connect your AI shows in the Settings menu only when it is switched on for your business. It is also listed in Automations → Connections → Integrations: its Connect your AI tile opens a page with the steps for each app.",
+        "Connect your AI shows in the Settings menu only when it is switched on for your business. It is also listed in Automations & Integrations → Connections → Integrations: its Connect your AI tile opens a page with the steps for each app.",
       ],
     },
     {

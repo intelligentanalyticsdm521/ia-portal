@@ -69,7 +69,7 @@ export const HANDOFF_STEPS: JourneyStep[] = [
     keywords: ["needs you batch card", "drafts from my ai in needs you", "not now on a batch", "one card per batch"],
     explain: {
       title: "Needs you: one card per batch",
-      body: "Ask IDA > Needs you and Automations > Workflows > Needs you show one card per batch still waiting: where it came from, when and who connected the app, where the drafts landed (each a link), the brand check counts, Open the drafts and Not now. There is no approve-all on the card. Not now brings it back tomorrow and leaves the drafts where they are. The card leaves when every draft in it is approved, skipped or deleted. Ask IDA never opens a chat about it unless you ask.",
+      body: "Ask IDA > Needs you and Automations & Integrations > Workflows > Needs you show one card per batch still waiting: where it came from, when and who connected the app, where the drafts landed (each a link), the brand check counts, Open the drafts and Not now. There is no approve-all on the card. Not now brings it back tomorrow and leaves the drafts where they are. The card leaves when every draft in it is approved, skipped or deleted. Ask IDA never opens a chat about it unless you ask.",
       targetSelector: '[data-tour="handoff-needs-card"]',
       placement: "right",
       whenMissing: "The card shows in Needs you while a batch waits.",

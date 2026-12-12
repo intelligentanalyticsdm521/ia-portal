@@ -7,7 +7,7 @@ import type { HelpTopic } from "./types";
 // src/components/AccountMenu.tsx (My account: Account Settings, the page headed Account
 // Settings) and src/components/SubNav.tsx (where each notification opens):
 //   posts           Agents & Automations → Agents → ARION - Blog / ARION - Social, Needs you;
-//                   posts from both wait: Agents & Automations → Workflows → Workflows, Needs you
+//                   posts from both wait: Agents & Automations & Integrations → Workflows → Workflows, Needs you
 //   expenses        Ledger & Reporting → Ledger → Inbox
 //   weekly report   Invoicing & Administration → Insights → Overview
 //   Google reviews  Digital Presence → Google Business Profile → Reviews
@@ -63,7 +63,7 @@ export const TOPIC: HelpTopic = {
       ],
       text: [
         "The business keeps running on its own: invoices, reminders, quote follow-ups, booking and job emails, and your posts once you OK them. Your phone tells you only the things that wait for you, and each notification opens the one screen that needs you.",
-        "Posts ready for my OK: when an agent holds a blog or social post for your OK. One notification counts every post waiting, and a newer one replaces the older. A tap opens the post's role in Settings (the gear) → IDA (ARION - Blog or ARION - Social) on its Needs you tab, where you press Approve, Edit or Skip. When posts from both wait, it opens Automations → Workflows → Workflows on Needs you, showing ARION's.",
+        "Posts ready for my OK: when an agent holds a blog or social post for your OK. One notification counts every post waiting, and a newer one replaces the older. A tap opens the post's role in Settings (the gear) → IDA (ARION - Blog or ARION - Social) on its Needs you tab, where you press Approve, Edit or Skip. When posts from both wait, it opens Automations & Integrations → Workflows → Workflows on Needs you, showing ARION's.",
         "Expenses that need a category: at most once a day, at 7:00 am your time, when bank lines wait for a category. A tap opens Ledger & Reporting → Ledger → Inbox, where you pick a category for each.",
         "My weekly report: every Monday at 6:00 am, last week's money in and out, jobs done, new leads and new reviews. A tap opens Invoicing & Administration → Insights → Overview.",
         "New Google reviews (off until you turn it on): a new review on your Google profile. A tap opens Digital Presence → Google Business Profile → Reviews.",
@@ -189,7 +189,7 @@ export const TOPIC: HelpTopic = {
       steps: [
         "Notifications are what reaches you, on your own phone or computer: Account menu (top right) → Account Settings, the Notifications tab. Each person chooses their own.",
         "Quiet hours are for your customers: the hours when texts to them must not go out. Set them in Account menu (top right) → All settings → Phone & texting, under Quiet hours.",
-        "Emails the platform sends (invoices, reminders, booking and job emails) are not notifications and are not changed by either setting. Each is switched on the page of the product that sends it, and Automations → Workflows → Automations lists them all.",
+        "Emails the platform sends (invoices, reminders, booking and job emails) are not notifications and are not changed by either setting. Each is switched on the page of the product that sends it, and Automations & Integrations → Workflows → Automations lists them all.",
         "Emails to you about your own business (Someone requests a booking, A quote is accepted, An invoice is paid, A customer opens a support ticket, A new Google review arrives and the rest) are set on OLIVER's Notifications page, which has no menu row: press Search in the header, type Notifications and open it. On its Alert me on my phone card, untick Email to stop those emails (Push and Text message sit beside it), or untick the lines under Tell me when… that you do not need. It saves at once and says Saved.",
         "Marketing alert emails (when your numbers move sharply) go to the addresses on the Alerts page: Remove takes yours off (CRM & Marketing → Insights → Overview, a report, then Alerts: when something moves sharply under More reports).",
       ],

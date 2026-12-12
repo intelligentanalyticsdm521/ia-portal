@@ -225,7 +225,7 @@ export function myBrandLockedOnRail(arionLocked: boolean | null, sparkLocked: bo
 }
 
 /**
- * A group with exactly one page is that page, not a folder (Codex rest r3, 9 Dec 2026: Automations > Insights held
+ * A group with exactly one page is that page, not a folder (Codex rest r3, 9 Dec 2026: Automations & Integrations > Insights held
  * one page named Insights and took two clicks). It is drawn as a direct link, on the desktop menu and the phone
  * menu alike (one SubNav draws both). `items` are the rows left after visibility. PURE.
  */

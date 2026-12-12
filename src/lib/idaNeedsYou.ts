@@ -6,11 +6,11 @@
 //   From your chats    the permission cards still waiting (LUMEN GET /argus/do/waiting, 16 Nov 2026),
 //                      each with the chat it was asked in (the chats document's do_conversation_id)
 //   From your agents   each product's waiting drafts (ARION, SPARK, OLIVER ?waiting=1, the same reads as
-//                      Automations > Workflows > Needs you: lib/team.ts mergeNeedsYou)
+//                      Automations & Integrations > Workflows > Needs you: lib/team.ts mergeNeedsYou)
 //   From workflows     each flow's send-day approvals and runs held at an agent's decision step
 //                      (platform /me/flows, lib/flowDefinition.ts flowNeedsYou) and the website chat
 //                      workflow's held steps (LUMEN /argus/workflows/needs-you)
-// Automations > Workflows > Needs you and Home's "IDA, this morning" are unchanged; this list reads the
+// Automations & Integrations > Workflows > Needs you and Home's "IDA, this morning" are unchanged; this list reads the
 // same waiting items. An answer given here goes through the same route the item's own page uses.
 //
 // The store is one per business for the page load (the bubble's count, the panel and the full chat draw

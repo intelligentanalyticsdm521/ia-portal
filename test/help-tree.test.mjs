@@ -97,7 +97,7 @@ function docProblems(tree, make = sectionDoc) {
 describe("1. the groups are the left rail", () => {
   test("Getting started, the rail's groups in its order with its labels, then the gear", () => {
     // 11 Nov 2026: Ask IDA, the top of the rail (approved Ask IDA mockup), its own group after Getting started.
-    assert.deepEqual(TREE.map((g) => g.label), ["Getting started", "Ask IDA", "Digital Presence", "Invoicing & Administration", "CRM & Marketing", "Ledger & Reporting", "Custom Software", "Automations", "Consulting", "Settings"]);
+    assert.deepEqual(TREE.map((g) => g.label), ["Getting started", "Ask IDA", "Digital Presence", "Invoicing & Administration", "CRM & Marketing", "Ledger & Reporting", "Custom Software", "Automations & Integrations", "Consulting", "Settings"]);
     assert.deepEqual(railGroups().slice(1, -1).map((r) => r.label), RAIL);
     assert.match(read("src/components/IconRail.tsx"), />Settings<\/span>/, "the gear's label");
   });
@@ -150,7 +150,7 @@ describe("2. Lead Gen and Agents live in their walkthroughs", () => {
     // 22 Nov 2026 (D-TESTS-RED-ON-MAIN-1122): the plan walkthrough step is named "Work on your plan with IDA" since the plan page was broken down (243cf3a1); the list and its order are otherwise unchanged.
     assert.deepEqual(ida.sections[0].pages, ["The Ask IDA bubble", "The bigger panel", "The full chat page", "Needs you", "Documents", "How IDA did this", "Strategic Business Plan", "Work on your plan with IDA", "Projects"]);
     assert.deepEqual(ida.sections.flatMap((s) => s.howTos.map((t) => t.id)), ["ask-ida", "strategic-business-plan", "ask-argus-do-it", "ida-website-changes", "ida-in-client-business", "approve-consultant-work"]);
-    const argus = TREE.find((g) => g.label === "Automations");
+    const argus = TREE.find((g) => g.label === "Automations & Integrations");
     // 11 Nov 2026: the chat and Ask IDA to do it moved to Ask IDA's group.
     // 26 Nov 2026 (Gate B): the Integrations sections are in the tree only when their screens are on (the app-pages and connected-apps switches; on under the test runner).
     assert.deepEqual(argus.sections.map((s) => s.label), ["Workflows", "Connections", "Insights", ...(INTEGRATIONS_APP_PAGES ? ["Integrations: a page per app"] : []), ...(WORKFLOW_CONNECTED_APPS ? ["Integrations: apps inside a workflow"] : [])]);

@@ -396,7 +396,7 @@ describe("Gate B: the help says what each number now is", () => {
   });
 });
 
-// Wave 7 click (29 Nov 2026, Automations > Insights > Found to paid read "Leads 54.7" beside the tile's 55): a funnel's
+// Wave 7 click (29 Nov 2026, Automations & Integrations > Insights > Found to paid read "Leads 54.7" beside the tile's 55): a funnel's
 // steps are counts, so whole numbers too.
 test("PBP-26 click fix: funnel steps are whole numbers (Found to paid, Visit to lead, Lead to customer)", () => {
   const src = readFileSync(new URL("../src/components/insights/InsightsBI.tsx", import.meta.url), "utf8");

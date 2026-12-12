@@ -88,7 +88,7 @@ test("P1 six jobs in the approved order and words, each with its product, pane w
     if (j.pair) assert.ok(PICKER_ORDER.includes(j.pair.key), `${k}: goes well with a real job`);
   }
   assert.equal(PICKER_JOBS.forge_hestia.line, "HESTIA for Nonprofits");
-  assert.equal(PICKER_JOBS.argus.menu, "Automations");
+  assert.equal(PICKER_JOBS.argus.menu, "Automations & Integrations");
   assert.ok(!/\$\d/.test(JSON.stringify(PICKER_JOBS).replace(/Your own domain or Newsletter Studio: \$9\.99 a month each\./, "")), "no amount written into the jobs: prices come from the catalog");
 });
 

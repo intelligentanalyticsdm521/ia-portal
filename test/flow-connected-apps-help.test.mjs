@@ -37,7 +37,7 @@ test("ON: ARGUS basics has the How To section, opening Workflows, with the steps
   assert.ok(s, "the section is in the How To");
   assert.deepEqual(s.open, { label: "Open Workflows", route: "/app/services/argus_workflows" });
   assert.equal(s.steps.length, 8);
-  assert.match(s.steps[0], /^Open Automations → Workflows → Workflows /, "it starts from the left rail");
+  assert.match(s.steps[0], /^Open Automations & Integrations → Workflows → Workflows /, "it starts from the left rail");
   assert.match(s.steps.at(-1), /Switch on starts the workflow once the app is connected\./);
   assert.ok(s.asks.length >= 8, "the ways an owner asks for it");
 });

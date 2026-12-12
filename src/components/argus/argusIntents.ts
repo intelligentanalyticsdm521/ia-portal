@@ -49,7 +49,7 @@ export const ARGUS_INTENTS: ArgusIntent[] = [
     tour: "arion-basics" },
   { id: "tour_argus",
     keywords: ["tour argus", "show argus", "walk argus", "how argus works", "teach argus", "tour agents"],
-    reply: "Here is ARGUS, Automations in the left rail: your Workflows, automations, connections to your outside apps and Insights. Press Start the tour, or pick Self Guided or Read it.",
+    reply: "Here is ARGUS, Automations & Integrations in the left rail: your Workflows, automations, connections to your outside apps and Insights. Press Start the tour, or pick Self Guided or Read it.",
     tour: "argus-basics" },
 
   // ── Tickets / stuck ──────────────────────────────────────────────────────
@@ -111,7 +111,7 @@ export const ARGUS_INTENTS: ArgusIntent[] = [
     reply: "Coupons creates discount codes you can apply to invoices and bookings.",
     cta: { label: "Open Coupons", to: "/app/services/oliver_coupons" } },
   { id: "oliver_automations", keywords: ["automation", "workflow", "auto invoice", "auto sms"],
-    reply: "Workflows for your office run steps on their own when a booking is confirmed, a job is finished or an invoice is paid. They are in the one Workflow Builder (Automations > Workflows), filtered to OLIVER; the OLIVER Dashboard links there.",
+    reply: "Workflows for your office run steps on their own when a booking is confirmed, a job is finished or an invoice is paid. They are in the one Workflow Builder (Automations & Integrations > Workflows), filtered to OLIVER; the OLIVER Dashboard links there.",
     cta: { label: "Open Workflows for your office", to: "/app/services/argus_workflows?tag=oliver" } },
   { id: "oliver_workflow_settings", keywords: ["workflow settings", "reschedule policy", "signup form", "post booking"],
     reply: "Workflow Settings holds the reschedule policy, post-booking actions, and the customer signup form library.",

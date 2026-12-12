@@ -232,7 +232,7 @@ describe("3. the Portal's copy of the registry is LUMEN's", () => {
 
 describe("4. the moves", () => {
   test("the rail: ARGUS is Automations, FORGE is Custom Software, both from one constant each", () => {
-    assert.equal(ARGUS_RAIL_LABEL, "Automations");
+    assert.equal(ARGUS_RAIL_LABEL, "Automations & Integrations");
     assert.equal(FORGE_RAIL_LABEL, "Custom Software");
     const rail = read("src/components/IconRail.tsx");
     assert.match(rail, /\{ key: "forge", label: FORGE_RAIL_LABEL, tagline: "FORGE", icon: PRODUCT_ICONS\.forge \}/);

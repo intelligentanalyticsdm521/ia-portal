@@ -8,7 +8,7 @@
 //   src/lib/sparkPlans.ts             SPARK Free and the SPARK tier cards (SPARK_FREE_CARD, SPARK_TIER_CARDS)
 //   src/lib/stellaPlans.ts            STELLA Free's words
 //   src/lib/argusPlans.ts             ARGUS Free's line and the included-with-your-plan note
-//   src/config/railLabels.ts          the menu names (Automations, Custom Software)
+//   src/config/railLabels.ts          the menu names (Automations & Integrations, Custom Software)
 //   oliver-api lib/signupPricing.js   every plan card and price, read live from /signup/catalog (never here)
 // Every amount on the picker is the live catalog's, as on the plan step: no price is written in this file.
 //

@@ -253,7 +253,7 @@ test("Gate B: a How To section for every new screen, taught only when the build 
     assert.ok(headings.includes(h), h);
     const s = TOPIC.sections.find((x) => x.heading === h);
     assert.ok(s.steps.length >= 4, `${h}: real steps`);
-    assert.match(s.steps[0], /^Open Automations → Connections → Integrations/, `${h}: starts from the real path`);
+    assert.match(s.steps[0], /^Open Automations & Integrations → Connections → Integrations/, `${h}: starts from the real path`);
     assert.ok(s.asks.some((a) => a.startsWith("i'm having problems")), `${h}: a problem phrasing`);
     assert.doesNotMatch(s.steps.join(" "), /\btenant\b|[–—]/i);
   }

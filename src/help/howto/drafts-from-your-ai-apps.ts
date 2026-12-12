@@ -62,7 +62,7 @@ export const TOPIC: HelpTopic = {
         "approve all drafts from my ai app",
       ],
       steps: [
-        "A batch waits as one card in Ask IDA's Needs you (and on the Needs you tab of Automations → Workflows → Workflows): its title, where it came from, where the drafts landed (each a link) and IDA's brand check counts.",
+        "A batch waits as one card in Ask IDA's Needs you (and on the Needs you tab of Automations & Integrations → Workflows → Workflows): its title, where it came from, where the drafts landed (each a link) and IDA's brand check counts.",
         "Press Open the drafts. Social Hub > Drafts opens on that batch. The open batches are also listed at the top of Social Hub > Drafts, under From your AI apps and imports.",
         "Not now brings the card back tomorrow; the drafts stay where they are. There is no approve-all on the card: you approve on the list.",
         "The card leaves Needs you when every draft in the batch is approved, skipped or deleted.",

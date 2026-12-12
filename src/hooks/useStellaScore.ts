@@ -1,4 +1,4 @@
-// useStellaScore: STELLA's product score as Home and Automations > Insights show it (Codex rest r6, product-scores-agree).
+// useStellaScore: STELLA's product score as Home and Automations & Integrations > Insights show it (Codex rest r6, product-scores-agree).
 // The same payload and scoring as STELLA's own Insights page (stellaProductScore), read for the month and basis picked
 // there (kept for the browser tab; cash when none was picked: no business-level basis setting exists), so every place that shows STELLA's score shows one number.
 import { useProductInsightsPayload } from "./useProductInsightsPayload";

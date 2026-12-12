@@ -5949,10 +5949,10 @@
    "kind": "page",
    "name": "Workflows",
    "product": "argus",
-   "area": "Automations",
+   "area": "Automations & Integrations",
    "section": "Workflows",
    "path": [
-    "Automations",
+    "Automations & Integrations",
     "Workflows",
     "Workflows"
    ],
@@ -5965,7 +5965,7 @@
     "what's switched on"
    ],
    "steps": [
-    "Open Automations > Workflows > Workflows.",
+    "Open Automations & Integrations > Workflows > Workflows.",
     "Each row is a workflow: what starts it, on or paused, and how many people are in it.",
     "Open one to see it in the builder; Needs you holds every held send and agent draft; History lists every run.",
     "New workflow or Start from a template adds one."
@@ -6000,10 +6000,10 @@
    "kind": "page",
    "name": "Automations",
    "product": "argus",
-   "area": "Automations",
+   "area": "Automations & Integrations",
    "section": "Workflows",
    "path": [
-    "Automations",
+    "Automations & Integrations",
     "Workflows",
     "Automations"
    ],
@@ -6040,10 +6040,10 @@
    "kind": "page",
    "name": "Integrations",
    "product": "argus",
-   "area": "Automations",
+   "area": "Automations & Integrations",
    "section": "Connections",
    "path": [
-    "Automations",
+    "Automations & Integrations",
     "Connections",
     "Integrations"
    ],
@@ -6082,10 +6082,10 @@
    "kind": "page",
    "name": "Webhook connections",
    "product": "argus",
-   "area": "Automations",
+   "area": "Automations & Integrations",
    "section": "Connections",
    "path": [
-    "Automations",
+    "Automations & Integrations",
     "Connections",
     "Webhook connections"
    ],
@@ -6122,10 +6122,10 @@
    "kind": "page",
    "name": "Webhooks",
    "product": "argus",
-   "area": "Automations",
+   "area": "Automations & Integrations",
    "section": "Connections",
    "path": [
-    "Automations",
+    "Automations & Integrations",
     "Connections",
     "Webhooks"
    ],
@@ -6140,7 +6140,7 @@
     "where did webhooks go"
    ],
    "steps": [
-    "Open Automations > Connections > Webhooks.",
+    "Open Automations & Integrations > Connections > Webhooks.",
     "Under SPARK events, Event subscriptions: press New webhook, name it, give the web address and pick what to tell it about. Copy the signing secret then; it shows once.",
     "Each one has Use in a flow, Send test, Edit, Turn off and What we sent it.",
     "Deliveries: every message sent for 1, 7 or 30 days, filtered by status or event; open a row for what was sent and what came back, and press Retry on one that failed.",
@@ -6175,16 +6175,16 @@
    "kind": "page",
    "name": "Webhook deliveries",
    "product": "argus",
-   "area": "Automations",
+   "area": "Automations & Integrations",
    "section": "Connections",
    "path": [
-    "Automations",
+    "Automations & Integrations",
     "Connections",
     "Webhooks",
     "Deliveries"
    ],
    "route": "/app/services/argus/webhooks?tab=deliveries",
-   "answer": "The log of every message your webhooks sent, with Retry. It is the Deliveries tab of Automations > Connections > Webhooks.",
+   "answer": "The log of every message your webhooks sent, with Retry. It is the Deliveries tab of Automations & Integrations > Connections > Webhooks.",
    "asks": [
     "did my webhook fire",
     "webhook log",
@@ -6213,10 +6213,10 @@
    "kind": "page",
    "name": "Insights",
    "product": "argus",
-   "area": "Automations",
+   "area": "Automations & Integrations",
    "section": "Insights",
    "path": [
-    "Automations",
+    "Automations & Integrations",
     "Insights",
     "Insights"
    ],
@@ -6249,10 +6249,10 @@
    "kind": "page",
    "name": "Trends",
    "product": "argus",
-   "area": "Automations",
+   "area": "Automations & Integrations",
    "section": "Insights",
    "path": [
-    "Automations",
+    "Automations & Integrations",
     "Insights",
     "Insights",
     "an area card on ARGUS Insights"
@@ -6290,10 +6290,10 @@
    "kind": "page",
    "name": "Intelligence",
    "product": "argus",
-   "area": "Automations",
+   "area": "Automations & Integrations",
    "section": "Insights",
    "path": [
-    "Automations",
+    "Automations & Integrations",
     "Insights",
     "Insights",
     "the Intelligence tab"
@@ -7461,10 +7461,10 @@
    "kind": "page",
    "name": "QuickBooks Online",
    "product": "argus",
-   "area": "Automations",
+   "area": "Automations & Integrations",
    "section": "Connections",
    "path": [
-    "Automations",
+    "Automations & Integrations",
     "Connections",
     "Integrations",
     "QuickBooks Online"
@@ -7498,10 +7498,10 @@
    "kind": "page",
    "name": "Payroll",
    "product": "argus",
-   "area": "Automations",
+   "area": "Automations & Integrations",
    "section": "Connections",
    "path": [
-    "Automations",
+    "Automations & Integrations",
     "Connections",
     "Integrations",
     "Payroll"
@@ -7547,10 +7547,10 @@
    "kind": "page",
    "name": "Connect your AI",
    "product": "argus",
-   "area": "Automations",
+   "area": "Automations & Integrations",
    "section": "Connections",
    "path": [
-    "Automations",
+    "Automations & Integrations",
     "Connections",
     "Integrations",
     "Connect your AI"
@@ -12765,7 +12765,7 @@
     "Agents"
    ],
    "route": "/app/services/argus_settings?view=ida&tab=agents",
-   "answer": "IDA is the AI you talk to, and each product is an agent she calls. ARGUS is Automations in the left rail (a group with one page, like Insights, is a direct link, one click): the Workflows that run on their own, your automations, the connections to your outside apps, and Insights across all your products. The agents and their jobs are in Settings (the gear) → IDA → Agents.",
+   "answer": "IDA is the AI you talk to, and each product is an agent she calls. ARGUS is Automations & Integrations in the left rail (a group with one page, like Insights, is a direct link, one click): the Workflows that run on their own, your automations, the connections to your outside apps, and Insights across all your products. The agents and their jobs are in Settings (the gear) → IDA → Agents.",
    "asks": [
     "what do agents do",
     "what is argus",
@@ -12898,15 +12898,15 @@
    "kind": "topic",
    "name": "Integrations",
    "product": "argus",
-   "area": "Automations",
+   "area": "Automations & Integrations",
    "section": "Connections",
    "path": [
-    "Automations",
+    "Automations & Integrations",
     "Connections",
     "Integrations"
    ],
    "route": "/app/services/forge_integrations",
-   "answer": "Integrations is one place for every app your business uses. It lives in Automations → Connections → Integrations. Browse lists every app by category with its logo and state (Connected, Needs reconnect, Not set up yet, or Coming with its quarter), Connected shows every connection your business has with its health, and Requests is where you request an app and see every Tell me when it's ready you pressed.",
+   "answer": "Integrations is one place for every app your business uses. It lives in Automations & Integrations → Connections → Integrations. Browse lists every app by category with its logo and state (Connected, Needs reconnect, Not set up yet, or Coming with its quarter), Connected shows every connection your business has with its health, and Requests is where you request an app and see every Tell me when it's ready you pressed.",
    "asks": [
     "integrations hub",
     "which apps can i connect",
@@ -13069,15 +13069,15 @@
    "kind": "topic",
    "name": "Insights basics",
    "product": "argus",
-   "area": "Automations",
+   "area": "Automations & Integrations",
    "section": "Insights",
    "path": [
-    "Automations",
+    "Automations & Integrations",
     "Insights",
     "Insights"
    ],
    "route": "/app/services/argus_health",
-   "answer": "Insights are your scores and reports. Every product has an Insights row in its menu, and Automations → Insights → Insights puts them all together on one screen: the Business Pulse first, one score for the whole business, then the numbers that run across your products and each product's score, each opening that product's Insights.",
+   "answer": "Insights are your scores and reports. Every product has an Insights row in its menu, and Automations & Integrations → Insights → Insights puts them all together on one screen: the Business Pulse first, one score for the whole business, then the numbers that run across your products and each product's score, each opening that product's Insights.",
    "asks": [
     "where are my scores",
     "what is the business pulse",
@@ -16377,10 +16377,10 @@
    "kind": "page",
    "name": "Inbound Webhooks",
    "product": "spark",
-   "area": "Automations",
+   "area": "Automations & Integrations",
    "section": "Connections",
    "path": [
-    "Automations",
+    "Automations & Integrations",
     "Connections",
     "Webhooks",
     "Inbound Webhooks"
@@ -20038,10 +20038,10 @@
    "kind": "control",
    "name": "Needs you",
    "product": "argus",
-   "area": "Automations",
+   "area": "Automations & Integrations",
    "section": "Workflows",
    "path": [
-    "Automations",
+    "Automations & Integrations",
     "Workflows",
     "Workflows",
     "Needs you tab"
@@ -20075,10 +20075,10 @@
    "kind": "control",
    "name": "History tab",
    "product": "argus",
-   "area": "Automations",
+   "area": "Automations & Integrations",
    "section": "Workflows",
    "path": [
-    "Automations",
+    "Automations & Integrations",
     "Workflows",
     "Workflows",
     "History tab"
@@ -20114,10 +20114,10 @@
    "kind": "control",
    "name": "STELLA's workflows",
    "product": "argus",
-   "area": "Automations",
+   "area": "Automations & Integrations",
    "section": "Workflows",
    "path": [
-    "Automations",
+    "Automations & Integrations",
     "Workflows",
     "Workflows",
     "STELLA filter (Ledger & Reporting > Dashboard > Workflows for your books opens it)"
@@ -21700,10 +21700,10 @@
    "kind": "feature",
    "name": "Explore custom software",
    "product": "forge",
-   "area": "Automations",
+   "area": "Automations & Integrations",
    "section": "Connections",
    "path": [
-    "Automations",
+    "Automations & Integrations",
     "Connections",
     "Integrations",
     "Explore custom software"
@@ -25150,10 +25150,10 @@
    "kind": "feature",
    "name": "STELLA flow steps",
    "product": "stella",
-   "area": "Automations",
+   "area": "Automations & Integrations",
    "section": "Workflows",
    "path": [
-    "Automations",
+    "Automations & Integrations",
     "Workflows",
     "Workflows",
     "STELLA flow steps"
@@ -27012,7 +27012,7 @@
    "section": null,
    "path": null,
    "route": null,
-   "answer": "SPARK's Journeys section: Tasks, Journeys, Approvals and Audience Sync. Webhooks are in Automations > Connections > Webhooks.",
+   "answer": "SPARK's Journeys section: Tasks, Journeys, Approvals and Audience Sync. Webhooks are in Automations & Integrations > Connections > Webhooks.",
    "asks": [
     "can I use journeys",
     "where is journeys",
