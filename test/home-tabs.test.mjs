@@ -17,7 +17,7 @@ test("each home tab is accepted", () => {
 });
 
 test("home tab href includes the tab and extra query parameters", () => {
-  assert.equal(homeTabHref("work", { chip: "needs" }), "/app/overview?tab=work&chip=needs");
+  assert.equal(homeTabHref("work", { chip: "needs" }), "/app/overview?home=work&chip=needs");
 });
 
 test("home team flag is off in production unless explicitly enabled", () => {

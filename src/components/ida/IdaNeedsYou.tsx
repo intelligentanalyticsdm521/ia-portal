@@ -128,6 +128,9 @@ function QuickActions({ item, needs, busy, onReview }: { item: NeedsItem; needs:
   }
 }
 
+/** The full list's address on Ask IDA (?view=needs plus its filters). */
+const NEEDS_BASE_PARAMS: Readonly<Record<string, string>> = Object.freeze({ view: "needs" });
+
 /** How many rows the panel's list shows before "Show the other N". */
 export const PANEL_ROWS = 8;
 
@@ -335,13 +338,18 @@ function ChipRow({ label, children, group }: { label: string; children: React.Re
  * Product, Type) combine and are kept in the address (?from=agent&held=1&product=arion&type=blog), so a link can open a
  * filtered list (9 Dec 2026, Codex r8: one mixed list of 92 items).
  */
-export function NeedsPageView({ needs, onOpenChat, onBack }: { needs: IdaNeeds; onOpenChat: (item: NeedsItem) => void; onBack: () => void }) {
+// Home > Work (build step 3, HOME_TEAM) shows this same list: its filters keep Home's own address (baseParams
+// { tab: "work", chip: "needs" }) and its back button says where it goes. Ask IDA passes neither: unchanged.
+export function NeedsPageView({ needs, onOpenChat, onBack, baseParams = NEEDS_BASE_PARAMS, backLabel = BACK_TO_CHAT }: {
+  needs: IdaNeeds; onOpenChat: (item: NeedsItem) => void; onBack: () => void;
+  baseParams?: Readonly<Record<string, string>>; backLabel?: string;
+}) {
   const { state } = needs;
   const [params, setParams] = useSearchParams();
   const sel = useMemo(() => selFromParams(params), [params]);
   const pick = (patch: Partial<NeedsSel>) => {
     const next = { ...sel, ...patch };
-    setParams({ view: "needs", ...selToParams(next) }, { replace: true });
+    setParams({ ...baseParams, ...selToParams(next) }, { replace: true });
   };
   const shown = useMemo(() => filterItems(state.items, sel), [state.items, sel]);
   const facets = useMemo(() => facetsOf(state.items, sel, state.counts.all - state.items.length), [state.items, state.counts.all, sel]);
@@ -353,7 +361,7 @@ export function NeedsPageView({ needs, onOpenChat, onBack }: { needs: IdaNeeds; 
         <span className="rounded-full px-2 py-px text-[11px] font-bold text-white" style={{ background: NEEDS_AMBER }} data-ida-needs-count>{state.counts.all}</span>
         <span className="flex-1" />
         <Link to={IDA_AGENTS_ROUTE} className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-900 hover:bg-slate-50" data-needs-agents-link>Agents</Link>
-        <button type="button" onClick={onBack} className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-900 hover:bg-slate-50" data-ida-back-to-chat>{BACK_TO_CHAT}</button>
+        <button type="button" onClick={onBack} className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-900 hover:bg-slate-50" data-ida-back-to-chat>{backLabel}</button>
       </div>
       <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto px-4 py-3">
         <p className="text-xs text-slate-600">{NEEDS_INTRO}</p>
@@ -385,7 +393,7 @@ export function NeedsPageView({ needs, onOpenChat, onBack }: { needs: IdaNeeds; 
         {narrowed && (
           <p className="text-xs text-slate-600" data-ida-needs-showing>
             Showing {shown.length} of {state.items.length}.{" "}
-            <button type="button" onClick={() => setParams({ view: "needs" }, { replace: true })} className="font-semibold underline" data-ida-needs-clear>Show everything</button>
+            <button type="button" onClick={() => setParams({ ...baseParams }, { replace: true })} className="font-semibold underline" data-ida-needs-clear>Show everything</button>
           </p>
         )}
         {answeredGone(state).map((a) => <Said key={a.key} words={a} />)}

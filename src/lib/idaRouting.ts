@@ -24,6 +24,7 @@
 //
 // PURE: no React, no fetch.
 import type { Part } from "./argusDo";
+import { homeTabHref } from "./homeTabs";
 
 export type RoutedProduct = "arion" | "spark" | "oliver" | "stella" | "argus" | "forge";
 
@@ -375,4 +376,38 @@ export function keptChatRouting(messages: readonly KeptMessageLike[]): ChatRouti
   }
   if (!hops.length) return null;
   return { idaLine: `Read the request: ${hops.length} ${hops.length === 1 ? "thing" : "things"} to do`, hops };
+}
+
+// -- Home > Work / Plan / Files (Home build step 3, HOME_TEAM) ------------------------------------------
+//
+// Approved mockup (Brandon 12 Dec 2026: "otherwise the mockup is approved and ready to code"; "The ask IDA chat
+// doesn't need to be re-done ... Just where the actual work it does lives."): the work a chat MADE opens in Home,
+// not on a product page. Codex build plan section 6: made items -> Home > Work (keeping where they stand), the
+// Strategic Business Plan -> Home > Plan, a chat's look-ups and failed or declined steps stay where they were.
+// The product page stays one click away as `record`. useIdaWork applies it only when HOME_TEAM is on. PURE.
+
+/** A route line that opens in Home, with the product page it came from kept as `record`. */
+export type HomeRouteHop = RouteHop & { record?: string | null };
+
+/** Where one route line opens in Home, or null when it stays where it was (a look-up, failed, declined). PURE. */
+export function homeHopHref(hop: Pick<RouteHop, "status" | "href" | "lookup">): string | null {
+  const href = String(hop.href || "");
+  if (/^\/app\/services\/argus_chat\?(?:.*&)?view=plan(?:&|$)/.test(href)) return homeTabHref("plan");
+  if (hop.lookup) return null;
+  if (hop.status === "waiting" || hop.status === "asking") return homeTabHref("work", { chip: "needs" });
+  if (hop.status === "allowed") return homeTabHref("work", { chip: "scheduled" });
+  if (hop.status === "done") return homeTabHref("work", { chip: "done" });
+  return null;
+}
+
+/** A chat's routing with each made item opening in Home (the product page kept as record). null stays null. PURE. */
+export function homeRouting(routing: ChatRouting | null): ChatRouting | null {
+  if (!routing) return null;
+  return {
+    ...routing,
+    hops: routing.hops.map((h): HomeRouteHop => {
+      const home = homeHopHref(h);
+      return home ? { ...h, href: home, record: h.href } : h;
+    }),
+  };
 }

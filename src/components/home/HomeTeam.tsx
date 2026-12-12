@@ -2,12 +2,15 @@
 // Mockup reviews/ida-team-1213/v4/mockup-codex-v4-final2.html, designed by Codex, approved by Brandon 12 Dec 2026:
 // "otherwise the mockup is approved and ready to code"; "make sure we don't lose the calendar view that's already there".
 // Build step 1: Overview (today's Home cards + Dashboard, alerts one click away) and Calendar (today's unified calendar)
-// are real; Work, Plan and Files are filled in steps 3-4. Gate D: the old Home (OverviewPage LegacyHome) stays until he
+// are real; step 2 the Overview briefing; step 3 Work (Needs your OK, Scheduled, Done); Plan and Files are step 4. Gate D: the old Home (OverviewPage LegacyHome) stays until he
 // walks both. Phone behaviour is today's (phone rework is post-launch).
 import { Link, useSearchParams } from "react-router-dom";
 import { useAppState } from "../../app/AppState";
 import { greetingFor } from "../../lib/greeting";
-import { homeTabFrom, homeTabHref, HOME_TABS } from "../../lib/homeTabs";
+import { homeTabHref, homeTabOf, HOME_TABS } from "../../lib/homeTabs";
+import { useHomeNeeds } from "../../hooks/useHomeNeeds";
+import { NEEDS_AMBER } from "../ida/IdaNeedsYou";
+import { WorkTab } from "./WorkTab";
 import { IDA_ACCENT } from "../ida/IdaParts";
 import { CalendarTab } from "./CalendarTab";
 import { HomePlaceholder } from "./HomePlaceholder";
@@ -16,8 +19,10 @@ import { OverviewTab } from "./OverviewTab";
 export function HomeTeam() {
   const { active } = useAppState();
   const [searchParams] = useSearchParams();
-  const tab = homeTabFrom(searchParams.get("tab"));
-
+  const tab = homeTabOf(searchParams);
+  // Work's count on its tab (step 3): the same Needs you list Ask IDA's bubble reads (one store per business).
+  const needs = useHomeNeeds();
+  const waiting = needs.state.counts.all;
 
   return (
     <div className="insights-shell flex flex-col gap-4 px-2 lg:px-0">
@@ -42,13 +47,19 @@ export function HomeTeam() {
               key={item.id}
               to={homeTabHref(item.id)}
               aria-current={selected ? "page" : undefined}
-              className="px-4 py-2 text-sm font-medium border-b-2 -mb-px"
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium border-b-2 -mb-px"
+              data-home-tab={item.id}
               style={{
                 borderColor: selected ? IDA_ACCENT : "transparent",
                 color: selected ? IDA_ACCENT : undefined,
               }}
             >
               {item.label}
+              {item.id === "work" && waiting > 0 && (
+                <span className="rounded-full px-1.5 text-[11px] font-bold leading-[18px] text-white" style={{ background: NEEDS_AMBER }} aria-label={`${waiting} waiting for your OK`} data-home-work-count>
+                  {waiting}
+                </span>
+              )}
             </Link>
           );
         })}
@@ -56,7 +67,7 @@ export function HomeTeam() {
 
       <div className="contents md:flex md:flex-col md:gap-4">
         {tab === "overview" && <OverviewTab />}
-        {tab === "work" && <HomePlaceholder title="Work" description="Your team's work: posts to approve, scheduled work and history." />}
+        {tab === "work" && <WorkTab />}
         {tab === "plan" && <HomePlaceholder title="Plan" description="Your strategic business plan and its goals, initiatives and reviews." planLink />}
         {tab === "calendar" && <CalendarTab />}
         {tab === "files" && <HomePlaceholder title="Files" description="Your team's shared files and documents." />}
