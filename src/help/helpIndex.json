@@ -8878,6 +8878,47 @@
    "topic": "find-your-way-around"
   },
   {
+   "id": "topic:home-team",
+   "kind": "topic",
+   "name": "Home and its five tabs",
+   "product": null,
+   "area": "Home",
+   "section": null,
+   "path": [
+    "Home"
+   ],
+   "route": "/app/overview",
+   "answer": "Home has five tabs across the top. Overview is your briefing: what needs your OK, what your team is set to do, and what is on today. Work holds what IDA made and will make (Needs your OK, Scheduled, Done). Plan is your Strategic Business Plan. Calendar is everything on one month. Files is what you gave IDA.",
+   "asks": [
+    "what are the five tabs on home",
+    "where do I approve what ida made",
+    "where is what needs my ok",
+    "where are my scheduled posts",
+    "where are the documents ida wrote",
+    "where is my dashboard",
+    "where are my numbers",
+    "where is my calendar",
+    "where is my business plan on home",
+    "where are my files"
+   ],
+   "synonyms": [
+    "Use Home: Overview, Work, Plan, Calendar and Files"
+   ],
+   "feature": {
+    "key": "portal_overview",
+    "product": null,
+    "min_tier": null,
+    "addon": null,
+    "availability": "live",
+    "plan": null
+   },
+   "related": [],
+   "tourStep": "settings.portal_overview",
+   "inMenu": false,
+   "parent": "portal_overview",
+   "topic": "home-team"
+  },
+  {
    "id": "topic:business-profile-brand-kit",
    "kind": "topic",
    "name": "Business profile and brand kit",

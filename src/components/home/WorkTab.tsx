@@ -52,7 +52,7 @@ export function WorkTab() {
         <p className="mt-1 text-sm text-gray-600">{description}</p>
       </header>
 
-      <nav aria-label="Work views" className="flex flex-wrap gap-2">
+      <nav aria-label="Work views" className="flex flex-wrap gap-2" data-home-work-chips>
         {WORK_CHIPS.map(item => {
           const selected = chip === item.id;
           return (

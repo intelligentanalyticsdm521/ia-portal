@@ -112,6 +112,8 @@ export const NEEDS_LABEL = "Needs you";
 export const NEEDS_HEAD = "Waiting for your OK";
 export const NEEDS_FULL_LIST = "Open the full list";
 export const NEEDS_INTRO = "Everything waiting for your OK, from every chat, agent and workflow. Answer it here; the chat it came from shows your answer too. The same list is on Home (\"IDA, this morning\") and in Automations & Integrations > Workflows > Needs you.";
+/** NEEDS_INTRO while the new Home is on (HOME_TEAM, 12 Dec 2026): the same list is Home > Work, not "IDA, this morning". */
+export const NEEDS_INTRO_HOME_TEAM = "Everything waiting for your OK, from every chat, agent and workflow. Answer it here; the chat it came from shows your answer too. The same list is on Home > Work and in Automations & Integrations > Workflows > Needs you.";
 export const NEEDS_EMPTY = "Nothing is waiting for your OK right now.";
 export const BACK_TO_CHAT = "Back to the chat";
 export const OPEN_NEEDS_LABEL = "Open Needs you";

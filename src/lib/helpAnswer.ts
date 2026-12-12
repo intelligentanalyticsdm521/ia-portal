@@ -58,6 +58,15 @@ export interface HelpEntry {
 
 export interface HelpIndex { entries: HelpEntry[] }
 
+/**
+ * The index with only the Help topics this build registers (12 Dec 2026). The index is generated with the dev
+ * switches on (scripts/gen-help-index.mjs), so a topic behind a switch that is off in production (the new Home's
+ * home-team, behind HOME_TEAM) is in it; without this, Ask IDA could answer with a screen the owner does not have.
+ */
+export function liveTopicsOnly<T extends HelpIndex>(index: T, liveTopicIds: ReadonlySet<string>): T {
+  return { ...index, entries: index.entries.filter((e) => e.kind !== "topic" || !e.topic || liveTopicIds.has(e.topic)) };
+}
+
 // -- the words -----------------------------------------------------------------------
 
 /**

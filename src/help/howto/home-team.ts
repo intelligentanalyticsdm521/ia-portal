@@ -1,0 +1,101 @@
+import type { HelpTopic } from "./types";
+import { HOME_TEAM_STEP_IDS } from "../../journeys/content/homeTeamSteps";
+
+// The new Home's How To (Gate B, build step 4 of the approved Home redesign, 12 Dec 2026), registered in
+// help/topics.ts only while HOME_TEAM is on. Words read from the built screens: components/home/HomeTeam.tsx (the five
+// tabs, the amber count on Work), OverviewBriefing.tsx (Needs your OK, IDA recommends, Team briefing, Today, IDA is
+// doing for you), OverviewTab.tsx (See your numbers, See all alerts), WorkTab.tsx (Needs your OK, Scheduled, Done),
+// PlanTab.tsx (the Strategic Business Plan, Talk it through with IDA in the full chat), CalendarTab.tsx and
+// FilesTab.tsx (Your project files, Add a file in a project, Open Done). The Tour and Self Guided are
+// journeys/content/homeTeamSteps.ts.
+export const TOPIC: HelpTopic = {
+  id: "home-team",
+  group: "start",
+  title: "Use Home: Overview, Work, Plan, Calendar and Files",
+  short: "Home and its five tabs",
+  answer:
+    "{path} has five tabs across the top. Overview is your briefing: what needs your OK, what your team is set to do, and what is on today. Work holds what IDA made and will make (Needs your OK, Scheduled, Done). Plan is your Strategic Business Plan. Calendar is everything on one month. Files is what you gave IDA.",
+  learn: "To see each tab in turn:",
+  path: ["Home"],
+  open: { label: "Open Home", route: "/app/overview" },
+  tour: [
+    "settings.portal_overview",
+    HOME_TEAM_STEP_IDS.overview,
+    HOME_TEAM_STEP_IDS.work,
+    HOME_TEAM_STEP_IDS.plan,
+    HOME_TEAM_STEP_IDS.calendar,
+    HOME_TEAM_STEP_IDS.files,
+  ],
+  selfGuided: [
+    HOME_TEAM_STEP_IDS.overview,
+    HOME_TEAM_STEP_IDS.work,
+    HOME_TEAM_STEP_IDS.plan,
+    HOME_TEAM_STEP_IDS.calendar,
+    HOME_TEAM_STEP_IDS.files,
+  ],
+  asks: [
+    "what are the five tabs on home",
+    "where do I approve what ida made",
+    "where is what needs my ok",
+    "where are my scheduled posts",
+    "where are the documents ida wrote",
+    "where is my dashboard",
+    "where are my numbers",
+    "where is my calendar",
+    "where is my business plan on home",
+    "where are my files",
+  ],
+  minutes: 3,
+  updated: "2026-12-12",
+  sections: [
+    {
+      heading: "Overview",
+      asks: ["what is the briefing", "what needs my ok", "where did the dashboard go", "where are my alerts"],
+      text: [
+        "Needs your OK shows the first items waiting for you; Review in Work opens the whole list. Team briefing has one row per manager: how many of its roles are switched on and when it runs next. Today is what is on your calendar today. IDA is doing for you lists the roles that are switched on.",
+        "IDA recommends and each manager's results for the week say plainly that they are not connected yet. They never show made-up numbers.",
+        "Your numbers (the old Dashboard) open with See your numbers at the foot of Overview, and your alerts with See all under Needs attention. Back to Overview returns. On a phone your numbers sit right under the greeting.",
+      ],
+    },
+    {
+      heading: "Work",
+      asks: ["how do I approve posts", "where is needs your ok", "what is scheduled", "where is done"],
+      steps: [
+        "On Home, click the Work tab. The amber number on the tab is how many things wait for your OK.",
+        "Needs your OK lists each item. Answer it here: Allow once, Approve the week, Send them or No. The chat it came from shows your answer too, and Open the chat opens it in Ask IDA.",
+        "Click Scheduled: each role on your team, what it does, when it runs and whether it asks you first. Open role changes it.",
+        "Click Done: every document IDA wrote, searchable, with Preview in the panel beside the list.",
+      ],
+      text: [
+        "In an Ask IDA chat, the Where this went line under How IDA did this opens these lists for the work a chat made.",
+      ],
+    },
+    {
+      heading: "Plan",
+      asks: ["where is my strategic business plan", "how do I talk through my plan"],
+      text: [
+        "Plan is your Strategic Business Plan, the same screen Ask IDA shows. Its pills and tabs work the same way, and Ask IDA on it opens the Ask IDA panel. Talk it through with IDA in the full chat opens Ask IDA's plan screen with the chat beside it.",
+        "The plan shows once IDA as your manager is switched on for your business.",
+      ],
+    },
+    {
+      heading: "Calendar",
+      asks: ["where is the unified calendar", "how do I see this month"],
+      text: [
+        "Jobs, bookings, scheduled campaigns and social posts on one month grid. The arrows move a month, Today comes back, and a day opens everything on it.",
+      ],
+    },
+    {
+      heading: "Files",
+      asks: ["how do I give ida my price list", "where are my project files"],
+      steps: [
+        "On Home, click the Files tab. Your project files lists each Ask IDA project with its files and how much room they use.",
+        "Click Add a file in a project: Ask IDA's Projects opens, where you add the file to a project.",
+        "Open Done shows the documents IDA wrote for you.",
+      ],
+      text: [
+        "Today a file belongs to a project, and IDA reads it in that project's chats. One shared library that every manager uses comes next; until then that card says so.",
+      ],
+    },
+  ],
+};

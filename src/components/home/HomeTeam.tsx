@@ -13,7 +13,8 @@ import { NEEDS_AMBER } from "../ida/IdaNeedsYou";
 import { WorkTab } from "./WorkTab";
 import { IDA_ACCENT } from "../ida/IdaParts";
 import { CalendarTab } from "./CalendarTab";
-import { HomePlaceholder } from "./HomePlaceholder";
+import { FilesTab } from "./FilesTab";
+import { PlanTab } from "./PlanTab";
 import { OverviewTab } from "./OverviewTab";
 
 export function HomeTeam() {
@@ -68,9 +69,9 @@ export function HomeTeam() {
       <div className="contents md:flex md:flex-col md:gap-4">
         {tab === "overview" && <OverviewTab />}
         {tab === "work" && <WorkTab />}
-        {tab === "plan" && <HomePlaceholder title="Plan" description="Your strategic business plan and its goals, initiatives and reviews." planLink />}
+        {tab === "plan" && <PlanTab />}
         {tab === "calendar" && <CalendarTab />}
-        {tab === "files" && <HomePlaceholder title="Files" description="Your team's shared files and documents." />}
+        {tab === "files" && <FilesTab />}
       </div>
     </div>
   );

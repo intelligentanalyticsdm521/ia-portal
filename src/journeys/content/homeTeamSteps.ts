@@ -1,0 +1,133 @@
+// journeys/content/homeTeamSteps.ts - the Tour and Self Guided of the new Home's five tabs (Overview, Work, Plan,
+// Calendar, Files), behind HOME_TEAM (config/featureFlags.ts). Gate B (WORK_PROCESS section 7): every new screen gets
+// its Tour, Self Guided and How To in the same change (How To: help/howto/home-team.ts).
+//
+// Mockup reviews/ida-team-1213/v4/mockup-codex-v4-final2.html, approved by Brandon 12 Dec 2026 ("otherwise the mockup
+// is approved and ready to code"). Words read from the built screens: components/home/HomeTeam.tsx, OverviewTab.tsx,
+// OverviewBriefing.tsx, WorkTab.tsx, PlanTab.tsx, FilesTab.tsx. Self Guided only opens tabs and chips: answering an item,
+// switching a role on or adding a file are the owner's own steps, and the walk says so instead of pressing them.
+// PURE: no React.
+import type { JourneyStep } from "../types";
+
+const SECTION = "Home";
+const at = (tab: string, extra = "") => `/app/overview?home=${tab}${extra}`;
+
+export const HOME_TEAM_STEP_IDS = Object.freeze({
+  overview: "settings.home_overview",
+  work: "settings.home_work",
+  plan: "settings.home_plan",
+  calendar: "settings.home_calendar",
+  files: "settings.home_files",
+});
+
+export const HOME_TEAM_STEPS: JourneyStep[] = [
+  {
+    id: HOME_TEAM_STEP_IDS.overview,
+    label: "Home: Overview",
+    sectionLabel: SECTION,
+    route: at("overview"),
+    keywords: ["home overview", "briefing", "what needs my ok", "team briefing", "today", "ida is doing for you"],
+    explain: {
+      title: "Overview: your briefing",
+      body: "Home opens on Overview: what needs your OK, what your team is set to do, and what is on today. Five tabs across the top switch the rest: Overview, Work, Plan, Calendar and Files.",
+      more: "Every line comes from your own records: Needs your OK is the same list as Ask IDA's Needs you, Team briefing reads your agents' roles, Today reads your calendar, and IDA is doing for you lists the roles that are switched on. IDA recommends and what each manager did this week say plainly that they are not connected yet; they never show made-up numbers. Your numbers (the old Dashboard) and Needs attention (your alerts) are one click away at the foot of the page; on a phone the numbers stay right under the greeting.",
+      targetSelector: '[data-home-tab="overview"]',
+      placement: "bottom",
+    },
+    onPage: [
+      { title: "Needs your OK", body: "The first items waiting for your OK, from your chats, agents and workflows. Review in Work opens the full list, where you answer them.", targetSelector: '[data-home-briefing="needs-ok"]', placement: "bottom" },
+      { title: "Team briefing", body: "One row per manager: how many of its roles are switched on, when it runs next, or the problem to fix. Click a row to open that agent.", targetSelector: '[data-home-briefing="team"]', placement: "right" },
+      { title: "Today", body: "What is on your calendar today: jobs, bookings, campaigns and posts. Open Calendar shows the whole month.", targetSelector: '[data-home-briefing="today"]', placement: "left" },
+      { title: "IDA is doing for you", body: "The roles that are switched on, with when each one runs. Open in Work shows all of them.", targetSelector: '[data-home-briefing="standing-work"]', placement: "top" },
+      { title: "Your numbers", body: "The measures and quick actions from the old Dashboard. See your numbers opens them in place; Back to Overview returns.", targetSelector: "[data-home-numbers-card]", placement: "top", whenMissing: "On a phone your numbers sit right under the greeting. Press Next." },
+    ],
+    doIt: [
+      { targetSelector: '[data-home-tab="overview"]', advance: "click", waitForMs: 8000, title: "Open Overview", body: "Click Overview.", placement: "bottom" },
+      { targetSelector: '[data-home-briefing="needs-ok"]', advance: "next", waitForMs: 8000, title: "What needs your OK", body: "The first items waiting for you. You answer them in Work. Press Next.", placement: "bottom" },
+      { targetSelector: "[data-home-numbers-open]", advance: "click", waitForMs: 8000, title: "See your numbers", body: "Click See your numbers: the old Dashboard opens in place.", placement: "top", whenMissing: "On a phone your numbers are already under the greeting. Press Next." },
+      { targetSelector: "[data-home-numbers-back]", advance: "click", waitForMs: 8000, title: "Back to Overview", body: "Click Back to Overview.", placement: "bottom", whenMissing: "Press Next." },
+    ],
+  },
+  {
+    id: HOME_TEAM_STEP_IDS.work,
+    label: "Home: Work",
+    sectionLabel: SECTION,
+    route: at("work"),
+    keywords: ["home work", "needs your ok", "scheduled work", "done work", "what ida made", "approve posts"],
+    explain: {
+      title: "Work: what your team made and will make",
+      body: "Work is where IDA's work lives: Needs your OK, Scheduled and Done. The number on the tab is how many things wait for your OK.",
+      more: "Needs your OK is the full list Ask IDA's Needs you shows; you answer each item here (Allow once, Approve the week, Send them, No) and the chat it came from shows your answer too. Open the chat opens Ask IDA on that chat. Scheduled lists your agents' roles: what each one does, when it runs, whether it asks you first, and Open role to change it. Done lists the documents IDA wrote across every chat, with Preview in the panel beside it. In Ask IDA, How IDA did this > Where this went now opens these lists for the work a chat made.",
+      targetSelector: '[data-home-tab="work"]',
+      placement: "bottom",
+    },
+    onPage: [
+      { title: "Three views", route: at("work"), body: "Needs your OK, Scheduled and Done. The amber number is what waits for you.", targetSelector: "[data-home-work-chips]", placement: "bottom" },
+      { title: "Scheduled", route: at("work", "&chip=scheduled"), body: "Each role on your team: what it does, when it runs, whether it asks first, and Open role to change it.", targetSelector: '[data-home-work-chip="scheduled"]', placement: "bottom" },
+      { title: "Done", route: at("work", "&chip=done"), body: "Every document IDA wrote for you, searchable. Preview opens one in the panel beside the list.", targetSelector: "[data-home-work-done]", placement: "top", whenMissing: "Press Next." },
+    ],
+    doIt: [
+      { targetSelector: '[data-home-tab="work"]', advance: "click", waitForMs: 8000, title: "Open Work", body: "Click Work.", placement: "bottom" },
+      { targetSelector: '[data-ida-needs="page"]', advance: "next", waitForMs: 8000, title: "Needs your OK", body: "Everything waiting for your OK. Answering an item is your own step: this walk does not press Allow, Approve or No. Press Next.", placement: "top", whenMissing: "Press Next." },
+      { targetSelector: '[data-home-work-chip="scheduled"]', advance: "click", waitForMs: 8000, title: "Open Scheduled", body: "Click Scheduled: your team's roles and when each one runs.", placement: "bottom" },
+      { targetSelector: '[data-home-work-chip="done"]', advance: "click", waitForMs: 8000, title: "Open Done", body: "Click Done: the documents IDA wrote, with Preview beside them. Then click Finish.", placement: "bottom" },
+    ],
+  },
+  {
+    id: HOME_TEAM_STEP_IDS.plan,
+    label: "Home: Plan",
+    sectionLabel: SECTION,
+    route: at("plan"),
+    keywords: ["home plan", "strategic business plan in home", "my plan", "plan tab"],
+    explain: {
+      title: "Plan: your Strategic Business Plan",
+      body: "Plan is your Strategic Business Plan, the same screen Ask IDA shows, now one tab from Home. Asking IDA from it opens the Ask IDA panel.",
+      more: "The pills pick the plan and its tabs work as they do in Ask IDA. Talk it through with IDA in the full chat opens Ask IDA's plan screen with the chat beside it, where the plan interview runs. The plan shows once IDA as your manager is switched on for your business.",
+      targetSelector: '[data-home-tab="plan"]',
+      placement: "bottom",
+    },
+    onPage: [
+      { title: "The plan, in Home", route: at("plan"), body: "Your Strategic Business Plan, exactly as Ask IDA shows it.", targetSelector: "[data-home-plan]", placement: "top", whenMissing: "The plan shows once IDA as your manager is switched on for your business. Press Next." },
+    ],
+    doIt: [
+      { targetSelector: '[data-home-tab="plan"]', advance: "click", waitForMs: 8000, title: "Open Plan", body: "Click Plan: your Strategic Business Plan. Then click Finish.", placement: "bottom" },
+    ],
+  },
+  {
+    id: HOME_TEAM_STEP_IDS.calendar,
+    label: "Home: Calendar",
+    sectionLabel: SECTION,
+    route: at("calendar"),
+    keywords: ["home calendar", "unified calendar", "my calendar", "month view"],
+    explain: {
+      title: "Calendar: everything in one month",
+      body: "Jobs, bookings, scheduled email and text campaigns and social posts, across your products, on one month grid. Click a day for its detail.",
+      more: "It is the calendar the old Home had, unchanged: the arrows move a month, Today comes back, and a day opens everything on it. Busy times from a connected Outlook calendar come in a later step.",
+      targetSelector: '[data-home-tab="calendar"]',
+      placement: "bottom",
+    },
+    doIt: [
+      { targetSelector: '[data-home-tab="calendar"]', advance: "click", waitForMs: 8000, title: "Open Calendar", body: "Click Calendar. Click any day to see what is on it, then click Finish.", placement: "bottom" },
+    ],
+  },
+  {
+    id: HOME_TEAM_STEP_IDS.files,
+    label: "Home: Files",
+    sectionLabel: SECTION,
+    route: at("files"),
+    keywords: ["home files", "my files", "price list for ida", "brand guide", "project files"],
+    explain: {
+      title: "Files: what you gave IDA",
+      body: "The files you added to your Ask IDA projects, by project, and how much room they use. Add a file in a project opens Ask IDA's Projects.",
+      more: "Today a file belongs to a project, and IDA reads it in that project's chats. One shared library that every manager can use, with each file saying which managers use it, comes next; until then that card says so plainly. The documents IDA wrote for you are in Work > Done.",
+      targetSelector: '[data-home-tab="files"]',
+      placement: "bottom",
+    },
+    onPage: [
+      { title: "Your project files", route: at("files"), body: "Each project with its files. Adding one is your own step, in Ask IDA's Projects.", targetSelector: "[data-home-files-projects]", placement: "right", whenMissing: "Press Next." },
+    ],
+    doIt: [
+      { targetSelector: '[data-home-tab="files"]', advance: "click", waitForMs: 8000, title: "Open Files", body: "Click Files: what you gave IDA, by project. Adding a file is your own step. Click Finish.", placement: "bottom" },
+    ],
+  },
+];
