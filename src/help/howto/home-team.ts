@@ -14,7 +14,7 @@ export const TOPIC: HelpTopic = {
   title: "Use Home: Overview, Work, Plan, Calendar and Files",
   short: "Home and its five tabs",
   answer:
-    "{path} has five tabs across the top. Overview is your briefing: what needs your OK, what your team is set to do, and what is on today. Work holds what IDA made and will make (Needs your OK, Scheduled, Done). Plan is your Strategic Business Plan. Calendar is everything on one month. Files is what you gave IDA.",
+    "{path} has five tabs across the top. Overview is your briefing: what needs your OK, what your team is set to do, and what is on today. Work holds what IDA made and will make (Needs your OK, Scheduled, Done). Plan is your Strategic Business Plan. Calendar is everything on one month, your Outlook meetings included. Files is what you gave IDA.",
   learn: "To see each tab in turn:",
   path: ["Home"],
   open: { label: "Open Home", route: "/app/overview" },
@@ -80,9 +80,10 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Calendar",
-      asks: ["where is the unified calendar", "how do I see this month"],
+      asks: ["where is the unified calendar", "how do I see this month", "how do I see my outlook meetings"],
       text: [
-        "Jobs, bookings, scheduled campaigns and social posts on one month grid. The arrows move a month, Today comes back, and a day opens everything on it.",
+        "Jobs, bookings, scheduled campaigns, social posts and your Outlook meetings on one month grid. The arrows move a month, Today comes back, and a day opens everything on it.",
+        "Your Outlook meetings are read live from Outlook each time you look and are never stored. A meeting marked Free in Outlook shows pale and stays open for bookings. The line above the calendar says whether Outlook is connected; its link opens Calendar sync, where you connect or reconnect it. The Show chips hide or show your products or your Outlook meetings.",
       ],
     },
     {

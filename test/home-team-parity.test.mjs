@@ -53,7 +53,7 @@ const ROWS = [
   [6, "TimeOffNeedsYou", ["<TimeOffNeedsYou />"], OVERVIEW],
   [7, "PayrollNeedsYou", ["<PayrollNeedsYou />"], OVERVIEW],
   [8, "CommandDashboard: quick actions, focus, invoicing links, phone money links, measures", ["<CommandDashboard />"], OVERVIEW],
-  [9, "CommandCalendar: brand activity, unified grid, filters, day detail", ["<CommandCalendar />"], CALENDAR],
+  [9, "CommandCalendar: brand activity, unified grid, filters, day detail", ["<CommandCalendar"], CALENDAR],
   [10, "CommandAlerts: engagement severity groups and other alerts", ["<CommandAlerts />"], OVERVIEW],
 ];
 
@@ -94,6 +94,9 @@ test("row 9: the month calendar is a tab of its own (the old Home's Calendar tab
   assert.ok(HOME_TABS.some((t) => t.id === "calendar"), "Home has a Calendar tab");
   assert.match(HOME, /\{tab === "calendar" && <CalendarTab \/>\}/);
   assert.match(CALENDAR, /import \{ CommandCalendar \} from "..\/..\/pages\/command\/CommandCalendar";/);
+  // Step 6: the new Home adds the owner's Outlook (withOutlook); the old Home's Calendar tab is the plain calendar.
+  assert.match(CALENDAR, /<CommandCalendar withOutlook \/>/);
+  assert.match(OLD, /\{tab === "calendar" && <CommandCalendar \/>\}/);
 });
 
 test("row 10: every alert is one click from Overview (the old Home's Alerts tab)", () => {

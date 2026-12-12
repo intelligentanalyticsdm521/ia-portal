@@ -64,7 +64,8 @@ export function OverviewBriefing() {
     const ymd = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}-${String(day.getDate()).padStart(2, "0")}`;
     setEvents(null);
     setCalendarError(null);
-    calendar.get<{ events: UnifiedEvent[] }>(`/calendar/unified?start=${ymd}&end=${ymd}`)
+    // external=1 (step 6): today's Outlook meetings too, read live and never stored.
+    calendar.get<{ events: UnifiedEvent[] }>(`/calendar/unified?start=${ymd}&end=${ymd}&external=1`)
       .then(result => {
         if (current) setEvents(result?.events ?? []);
       })
@@ -161,9 +162,9 @@ export function OverviewBriefing() {
               {today.shown.map(event => (
                 <div key={event.id} className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="text-sm font-medium">{clockOf(event.start)} · {event.title}</p>
+                    <p className="text-sm font-medium">{event.all_day ? "All day" : clockOf(event.start)} · {event.title}</p>
                     <p className="mt-1 text-xs text-gray-600">
-                      <span className="mr-2 rounded-full bg-gray-100 px-2 py-0.5">{event.source.toUpperCase()}</span>
+                      <span className="mr-2 rounded-full bg-gray-100 px-2 py-0.5">{event.source === "outlook" ? "Your Outlook" : event.source === "google" ? "Your Google Calendar" : event.source.toUpperCase()}</span>
                       {event.status || "Scheduled"}
                     </p>
                   </div>

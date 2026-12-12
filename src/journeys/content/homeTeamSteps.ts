@@ -37,7 +37,7 @@ export const HOME_TEAM_STEPS: JourneyStep[] = [
     onPage: [
       { title: "Needs your OK", body: "The first items waiting for your OK, from your chats, agents and workflows. Review in Work opens the full list, where you answer them.", targetSelector: '[data-home-briefing="needs-ok"]', placement: "bottom" },
       { title: "Team briefing", body: "One row per manager: how many of its roles are switched on, when it runs next, or the problem to fix. Click a row to open that agent.", targetSelector: '[data-home-briefing="team"]', placement: "right" },
-      { title: "Today", body: "What is on your calendar today: jobs, bookings, campaigns and posts. Open Calendar shows the whole month.", targetSelector: '[data-home-briefing="today"]', placement: "left" },
+      { title: "Today", body: "What is on your calendar today: jobs, bookings, campaigns, posts and your Outlook meetings. Open Calendar shows the whole month.", targetSelector: '[data-home-briefing="today"]', placement: "left" },
       { title: "IDA is doing for you", body: "The roles that are switched on, with when each one runs. Open in Work shows all of them.", targetSelector: '[data-home-briefing="standing-work"]', placement: "top" },
       { title: "Your numbers", body: "The measures and quick actions from the old Dashboard. See your numbers opens them in place; Back to Overview returns.", targetSelector: "[data-home-numbers-card]", placement: "top", whenMissing: "On a phone your numbers sit right under the greeting. Press Next." },
     ],
@@ -98,16 +98,21 @@ export const HOME_TEAM_STEPS: JourneyStep[] = [
     label: "Home: Calendar",
     sectionLabel: SECTION,
     route: at("calendar"),
-    keywords: ["home calendar", "unified calendar", "my calendar", "month view"],
+    keywords: ["home calendar", "unified calendar", "my calendar", "month view", "outlook", "outlook calendar", "my meetings"],
     explain: {
       title: "Calendar: everything in one month",
-      body: "Jobs, bookings, scheduled email and text campaigns and social posts, across your products, on one month grid. Click a day for its detail.",
-      more: "It is the calendar the old Home had, unchanged: the arrows move a month, Today comes back, and a day opens everything on it. Busy times from a connected Outlook calendar come in a later step.",
+      body: "Jobs, bookings, scheduled email and text campaigns, social posts and your own Outlook meetings, on one month grid. Click a day for its detail.",
+      more: "It is the calendar the old Home had, plus your Outlook: the arrows move a month, Today comes back, and a day opens everything on it. Your Outlook meetings show in Outlook blue; a meeting marked Free in Outlook shows pale and stays open for bookings. They are read live from Outlook each time and never stored. The line above the calendar says whether Outlook is connected, and its link opens Calendar sync to connect or reconnect it. The Show chips hide or show your products or your Outlook meetings.",
       targetSelector: '[data-home-tab="calendar"]',
       placement: "bottom",
     },
+    onPage: [
+      { title: "Your Outlook", body: "Says whether your Outlook calendar is connected. Its link opens Calendar sync, where you connect or reconnect it yourself.", targetSelector: "[data-home-outlook]", placement: "bottom" },
+      { title: "Show", body: "Each chip is a colour on the calendar and a switch: click Outlook to hide your meetings, click it again to bring them back.", targetSelector: "[data-home-calendar-filter]", placement: "bottom" },
+    ],
     doIt: [
-      { targetSelector: '[data-home-tab="calendar"]', advance: "click", waitForMs: 8000, title: "Open Calendar", body: "Click Calendar. Click any day to see what is on it, then click Finish.", placement: "bottom" },
+      { targetSelector: '[data-home-tab="calendar"]', advance: "click", waitForMs: 8000, title: "Open Calendar", body: "Click Calendar.", placement: "bottom" },
+      { targetSelector: '[data-home-calendar-chip="outlook"]', advance: "click", waitForMs: 8000, title: "Hide your meetings", body: "Click Outlook: your Outlook meetings leave the calendar. Click it again to bring them back, then click Finish.", placement: "bottom" },
     ],
   },
   {

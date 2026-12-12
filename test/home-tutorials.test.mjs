@@ -21,6 +21,8 @@ const SCREENS = [
   "src/components/home/PlanTab.tsx",
   "src/components/home/FilesTab.tsx",
   "src/components/ida/IdaNeedsYou.tsx",
+  // Home > Calendar draws CommandCalendar withOutlook: the Outlook line and the Show chips (step 6).
+  "src/pages/command/CommandCalendar.tsx",
 ].map(read).join("\n");
 
 /** `[data-x="y"]` or `[data-x]` -> is that attribute (and value) written in the built screens? */
@@ -31,7 +33,7 @@ function drawn(selector) {
   if (!new RegExp(`\\b${attr}\\b`).test(SCREENS)) return false;
   if (!value) return true;
   // A literal value, or the tab/chip ids the screens draw from a list (data-home-tab={item.id}).
-  return SCREENS.includes(`${attr}="${value}"`) || (attr === "data-home-tab" && HOME_TABS.some((t) => t.id === value)) || (attr === "data-home-work-chip" && ["needs", "scheduled", "done"].includes(value));
+  return SCREENS.includes(`${attr}="${value}"`) || (attr === "data-home-tab" && HOME_TABS.some((t) => t.id === value)) || (attr === "data-home-work-chip" && ["needs", "scheduled", "done"].includes(value)) || (attr === "data-home-calendar-chip" && ["products", "outlook", "google"].includes(value));
 }
 
 describe("the new Home's Tour and Self Guided", () => {
@@ -58,7 +60,8 @@ describe("the new Home's Tour and Self Guided", () => {
   });
   test("the Self Guided never presses an answer, a switch or an upload (the owner's own steps)", () => {
     const words = HOME_TEAM_STEPS.flatMap((s) => (s.doIt || []).filter((d) => d.advance === "click").map((d) => d.targetSelector));
-    for (const sel of words) assert.match(sel, /data-home-(tab|work-chip|numbers-open|numbers-back)/, sel);
+    // The calendar's Show chips only hide or show events on screen: a view, not an answer or a switch.
+    for (const sel of words) assert.match(sel, /data-home-(tab|work-chip|numbers-open|numbers-back|calendar-chip)/, sel);
   });
 });
 

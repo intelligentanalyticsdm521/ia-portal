@@ -8888,7 +8888,7 @@
     "Home"
    ],
    "route": "/app/overview",
-   "answer": "Home has five tabs across the top. Overview is your briefing: what needs your OK, what your team is set to do, and what is on today. Work holds what IDA made and will make (Needs your OK, Scheduled, Done). Plan is your Strategic Business Plan. Calendar is everything on one month. Files is what you gave IDA.",
+   "answer": "Home has five tabs across the top. Overview is your briefing: what needs your OK, what your team is set to do, and what is on today. Work holds what IDA made and will make (Needs your OK, Scheduled, Done). Plan is your Strategic Business Plan. Calendar is everything on one month, your Outlook meetings included. Files is what you gave IDA.",
    "asks": [
     "what are the five tabs on home",
     "where do I approve what ida made",

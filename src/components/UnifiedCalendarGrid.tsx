@@ -18,10 +18,12 @@ import { IadmModal } from "./IadmModal";
 import { dayAtPoint } from "../lib/calendarDay";
 import { countWord, type DayCount } from "./oliver/scheduling/calendarLib";
 import { overlapsByJob, overlapNote, overlapCountOfDay, dayCountText } from "../lib/oliver/jobOverlaps";
+import { OUTLOOK_COLOR, OUTLOOK_FREE_BACKGROUND, visibleEvents, type CalendarFilterKey, type ExternalCalendarRead } from "../lib/homeCalendar";
 
 export interface UnifiedEvent {
   id: string;
-  source: "oliver" | "spark" | "arion" | "consulting";
+  /** "outlook" / "google": the owner's own calendars, only with the `external` prop (Home > Calendar, 12 Dec 2026). */
+  source: "oliver" | "spark" | "arion" | "consulting" | "outlook" | "google";
   kind: "job" | "booking" | "campaign" | "email" | "sms" | "social_post" | string;
   title: string;
   start: string;     // ISO
@@ -42,6 +44,12 @@ export interface UnifiedEvent {
   reschedule_requested?: boolean | null;
   /** True only on a job booked over another with "Book it anyway" (migration 380). */
   overlap_chosen?: boolean | null;
+  // The owner's own calendars (oliver-api lib/calendarEvents.js, read live, never stored). Absent on other kinds.
+  location?: string | null;
+  all_day?: boolean | null;
+  /** False on a meeting marked Free in Outlook: shown, but the booking page treats the time as open. */
+  busy?: boolean | null;
+  show_as?: string | null;
 }
 
 /** How a consumer wants one chip drawn. */
@@ -104,6 +112,15 @@ interface Props {
   openCountOf?: (dayKey: string) => DayCount | undefined;
   /** The month the grid shows (its 1st), so a page can read that month's open times. */
   onMonthShown?: (monthStart: Date) => void;
+  /**
+   * 12 Dec 2026 (Home > Calendar, behind HOME_TEAM): also ask for the owner's own connected calendars
+   * (?external=1: Outlook meetings, Google busy blocks). Every other caller leaves it off and gets what it always got.
+   */
+  external?: boolean;
+  /** Hands up each connected calendar's live read (the response's external_calendars), for the connection line. */
+  onExternalRead?: (reads: ExternalCalendarRead[] | null) => void;
+  /** The filter chips' choice: events of these filter keys are not drawn (lib/homeCalendar.ts). */
+  hidden?: ReadonlySet<CalendarFilterKey>;
 }
 
 const KIND_LABEL: Record<string, string> = {
@@ -113,7 +130,20 @@ const KIND_LABEL: Record<string, string> = {
   sms:     "SMS",
   campaign:"Campaign",
   social_post: "Social Post",
+  outlook: "Outlook",
+  google: "Google Calendar",
 };
+
+/** The source words under a day's event (the owner's own calendars by name, the rest as before). */
+const SOURCE_LABEL: Record<string, string> = { outlook: "Your Outlook", google: "Your Google Calendar" };
+
+/** How an Outlook meeting marked Free is drawn: pale, so it reads as "open for bookings". */
+function externalLook(e: UnifiedEvent): EventPresentation | undefined {
+  if (e.kind === "outlook" && e.busy === false) {
+    return { background: OUTLOOK_FREE_BACKGROUND, color: OUTLOOK_COLOR, tip: `${e.title} (marked Free: open for bookings)` };
+  }
+  return undefined;
+}
 
 function ymd(d: Date) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -134,7 +164,7 @@ function addDays(d: Date, n: number) {
   return r;
 }
 
-export function UnifiedCalendarGrid({ kinds, className, locationId, onDropJob, reloadKey, renderDayBody, present, onEventClick, openCountOf, onMonthShown, initialDay }: Props) {
+export function UnifiedCalendarGrid({ kinds, className, locationId, onDropJob, reloadKey, renderDayBody, present, onEventClick, openCountOf, onMonthShown, initialDay, external, onExternalRead, hidden }: Props) {
   const { get, ready } = useOliverApi();
   // A day asked for in the address (?day=YYYY-MM-DD, IDA's "Open Tuesday Dec 15 on the Schedule"): its month, with
   // that day's own calendar open, so every job of the day shows (Ask IDA pass 5, Codex 8 Dec 2026: Tuesday's 8 jobs
@@ -163,6 +193,7 @@ export function UnifiedCalendarGrid({ kinds, className, locationId, onDropJob, r
       });
       if (kinds) qs.set("kinds", kinds);
       if (locationId && locationId !== "all") qs.set("location_id", locationId);
+      if (external) qs.set("external", "1");
       // 2026-06-20 envelope fix: useOliverApi.get already strips the
       // {data:…} envelope (lib/oliverApi.ts:74 — see memory feedback
       // oliver_api_envelope_unwrap). Reading r.data?.events was always
@@ -175,10 +206,11 @@ export function UnifiedCalendarGrid({ kinds, className, locationId, onDropJob, r
       // visible warning instead of a silently-empty grid. The previous
       // sub_status bug was invisible from the client side for two days
       // because the endpoint returned 200 with an empty events array.
-      const r = await get<{ events: UnifiedEvent[]; errors_by_kind?: Array<{ kind: string; message: string }> }>(
+      const r = await get<{ events: UnifiedEvent[]; errors_by_kind?: Array<{ kind: string; message: string }>; external_calendars?: ExternalCalendarRead[] }>(
         `/calendar/unified?${qs}`,
       );
       setEvents(r?.events || []);
+      if (external) onExternalRead?.(r?.external_calendars ?? null);
       const errs = r?.errors_by_kind || [];
       if (errs.length) {
         setError(`Partial calendar load: ${errs.map((e) => `${e.kind}: ${e.message}`).join("; ")}`);
@@ -188,23 +220,25 @@ export function UnifiedCalendarGrid({ kinds, className, locationId, onDropJob, r
     } finally {
       setLoading(false);
     }
-  }, [get, ready, gridStart, gridEnd, kinds, locationId, reloadKey]);
+  }, [get, ready, gridStart, gridEnd, kinds, locationId, reloadKey, external, onExternalRead]);
 
   useEffect(() => { load(); }, [load]);
 
   useEffect(() => { onMonthShown?.(cursor); }, [cursor, onMonthShown]);
 
   // Bucket events by YYYY-MM-DD (local date of start).
+  // The filter chips (Home > Calendar) hide whole groups; without `hidden` every event is drawn, as before.
+  const shownEvents = useMemo(() => (hidden ? visibleEvents(events, hidden) : events), [events, hidden]);
   const eventsByDay = useMemo(() => {
     const m: Record<string, UnifiedEvent[]> = {};
-    for (const e of events) {
+    for (const e of shownEvents) {
       const d = new Date(e.start);
       const key = ymd(d);
       if (!m[key]) m[key] = [];
       m[key].push(e);
     }
     return m;
-  }, [events]);
+  }, [shownEvents]);
   // Codex money-loop r6 (9 Dec 2026): jobs the owner chose to book on top of each other say so, on the chip, in the day's count and in the day's list.
   const overlaps = useMemo(() => overlapsByJob(events), [events]);
 
@@ -248,11 +282,13 @@ export function UnifiedCalendarGrid({ kinds, className, locationId, onDropJob, r
           {/* 2026-06-22 audit fix: distinguish "loaded zero" from "still
               loading" / "errored" so Brandon's complaint pattern
               ("calendar is broken") is faster to triage. */}
-          {!loading && !error && events.length === 0 && (
-            <span className="text-slate-500">No scheduled jobs, bookings, campaigns, or social posts in this view</span>
+          {!loading && !error && shownEvents.length === 0 && (
+            <span className="text-slate-500">
+              {external ? "Nothing scheduled and no meetings in this view" : "No scheduled jobs, bookings, campaigns, or social posts in this view"}
+            </span>
           )}
-          {!loading && events.length > 0 && (
-            <span className="text-slate-500">{events.length} events this view</span>
+          {!loading && shownEvents.length > 0 && (
+            <span className="text-slate-500">{shownEvents.length} events this view</span>
           )}
         </div>
       </div>
@@ -341,7 +377,7 @@ export function UnifiedCalendarGrid({ kinds, className, locationId, onDropJob, r
                     ? e.id.slice("job:".length)
                     : null;
                   const canDrag = !!onDropJob && !!jobId;
-                  const look = present?.(e);
+                  const look = present?.(e) ?? externalLook(e);
                   const note = overlapNote(overlaps.get(e.id), e.overlap_chosen);
                   const label = `${look?.label ?? e.title}${note ? " (overlap)" : ""}`;
                   const tip = `${look?.tip ?? e.title}${note ? `. ${note}` : ""}`;
@@ -371,6 +407,7 @@ export function UnifiedCalendarGrid({ kinds, className, locationId, onDropJob, r
                       } ${onEventClick ? "hover:brightness-95 focus:outline-none focus:ring-2 focus:ring-[#1A7DB5]" : ""}`}
                       style={{ background: look?.background ?? e.color, color: look?.color ?? "#fff", ...(note ? { outline: "2px solid #92400E", outlineOffset: -1 } : null) }}
                       data-job-overlap-chip={note ? "true" : undefined}
+                      data-calendar-kind={e.kind}
                     >
                       {label}
                     </Chip>
@@ -433,8 +470,8 @@ function DayDetailModal({ dayKey, events, overlaps, onClose, onOutsideClick, bod
         {events.map((e) => {
           const start = new Date(e.start);
           const end = e.end ? new Date(e.end) : null;
-          const time = start.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-          const endTime = end ? end.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : null;
+          const time = e.all_day ? "All day" : start.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+          const endTime = end && !e.all_day ? end.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : null;
           const refUrl = e.ref_url;
           return (
             <div key={e.id} className="border-l-4 rounded-md bg-white border border-slate-200 p-3" style={{ borderLeftColor: e.color }}>
@@ -444,15 +481,18 @@ function DayDetailModal({ dayKey, events, overlaps, onClose, onOutsideClick, bod
                     <span className="text-[9px] font-bold uppercase px-1.5 py-px rounded text-white" style={{ background: e.color }}>
                       {KIND_LABEL[e.kind] || e.kind}
                     </span>
-                    <span className="text-[9px] font-bold uppercase text-slate-500">{e.source}</span>
+                    <span className="text-[9px] font-bold uppercase text-slate-500">{SOURCE_LABEL[e.source] || e.source}</span>
                     {e.status && (
                       <span className="text-[10px] text-slate-600 capitalize">{e.status.replace(/_/g, " ")}</span>
                     )}
                   </div>
                   <div className="text-sm font-semibold text-slate-900">{e.title}</div>
                   <div className="text-[11px] text-slate-500 mt-0.5">
-                    {time}{endTime ? ` – ${endTime}` : ""}
+                    {time}{endTime ? ` – ${endTime}` : ""}{e.location ? ` · ${e.location}` : ""}
                   </div>
+                  {e.kind === "outlook" && e.busy === false && (
+                    <div className="mt-0.5 text-[11px] text-slate-600" data-calendar-free>Marked Free in Outlook: this time stays open for bookings.</div>
+                  )}
                   {overlapNote(overlaps.get(e.id), e.overlap_chosen) && (
                     <div className="mt-0.5 text-[11px] font-semibold text-amber-800" data-job-overlap>{overlapNote(overlaps.get(e.id), e.overlap_chosen)}</div>
                   )}
