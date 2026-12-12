@@ -441,7 +441,8 @@ describe("D. busy, errors, keyboard, screen reader, free help", () => {
     await ask(m.host, "Chase my late invoices");
     const note = m.host.querySelector("[data-do-note]");
     assert.equal(note.getAttribute("role"), "alert");
-    assert.equal(text(note), "IDA couldn't answer just now. Try again in a minute.");
+    assert.equal(text(note), "IDA couldn't answer just now. Try again in a minute. Try again", "the sentence, then the Try again button (ask-ida-pass9-1209)");
+    assert.ok(note.querySelector("[data-do-try-again]"));
     assert.doesNotMatch(text(m.host), /TypeError|500|html/);
     routes["POST /api/v1/argus/do"] = new Error("SPARK API 402: {}");
     await ask(m.host, "Chase my late invoices");
@@ -501,9 +502,10 @@ describe("F. Settings > IDA > What IDA may do", () => {
     m = ui.mount("rules");
     await settle();
     assert.deepEqual([...m.host.querySelectorAll("[data-ida-product]")].map((b) => b.getAttribute("data-ida-product")), ["ida", "arion", "spark", "oliver", "stella", "forge", "argus"]);
-    assert.equal(text(m.host.querySelector('[data-ida-product="ida"] [data-ida-product-words]')), "3 things IDA can do, 2 on Always");
-    assert.deepEqual([...m.host.querySelectorAll('[data-ida-product="ida"] thead th')].map(text), ["Area", "What IDA can do", "Allowed", "Limit"]);
-    assert.deepEqual([...m.host.querySelectorAll("[data-rule]")].map((r) => r.getAttribute("data-rule")), ["read", "draft", "helpers.turn_on"], "only Every product is open");
+    // Save your plan (asked each time) is the fourth: live, never on Always.
+    assert.equal(text(m.host.querySelector('[data-ida-product="ida"] [data-ida-product-words]')), "7 things IDA can do, 3 on Always"); // 22 Nov 2026: + Save drafts from your AI apps (Always) and Put a rewrite on a draft (LUMEN lines kept in step). 19 Nov 2026: + Write a morning summary of yesterday with AI (Never)
+    assert.deepEqual([...m.host.querySelectorAll('[data-ida-product="ida"] thead th')].map(text), ["Area", "What IDA can do", "Allowed", "Limit", "When a consultant's IDA works in your business"]); // the last column: 17 Nov 2026, test/ida-in-client.test.mjs F
+    assert.deepEqual([...m.host.querySelectorAll("[data-rule]")].map((r) => r.getAttribute("data-rule")), ["read", "draft", "ida.morning_summary", "draft.handoff", "draft.rewrite", "helpers.turn_on", "manager.plan_save"], "only Every product is open");
     assert.ok(row(m.host, "read").querySelector("[data-rule-fixed]"), "answering is always on: no switch");
     assert.equal(seg(row(m.host, "read"), "never"), null);
     assert.match(text(row(m.host, "read").querySelector("[data-fixed-note]")), /can't change/);
@@ -513,7 +515,7 @@ describe("F. Settings > IDA > What IDA may do", () => {
     assert.equal(row(m.host, "draft").querySelector("[data-rule-seg]").getAttribute("aria-label"), "What IDA may do: Write drafts in any product (nothing is sent)");
     assert.equal(text(m.host.querySelector("[data-owner-always]")), "Always asks the owner, whatever is set: users and sign-in, deleting data, paying out of the bank, plans and billing.");
     // The agents' counts say what is coming.
-    assert.match(text(m.host.querySelector('[data-ida-product="arion"] [data-ida-product-words]')), /^2 things IDA can do, 1 on Always, \d+ coming$/);
+    assert.match(text(m.host.querySelector('[data-ida-product="arion"] [data-ida-product-words]')), /^5 things IDA can do, 1 on Always, \d+ coming$/);  // 22 Nov 2026: + Plan a month of posts (content.plan_month). 9 Dec 2026: 5, + Post your words to social now (social.post_now, LUMEN's line, copied into the Portal registry by c0597e18)
     assert.equal(text(m.host.querySelector('[data-ida-product="forge"] [data-ida-product-words]')), "0 things IDA can do, 0 on Always, 1 coming");
   });
   test("F2 Coming lines have no switch; a guarded line says it always asks; a new server line shows in its area", async () => {
@@ -532,6 +534,23 @@ describe("F. Settings > IDA > What IDA may do", () => {
     assert.equal(text(row(m.host, "stella.bills_pay").querySelector("[data-rule-coming]")), "Always asks you");
     await openBlock(m.host, "spark");
     assert.ok(row(m.host, "spark.new_thing"), "a line the server added shows without a new screen");
+    assert.equal(calls.filter((c) => c.method === "PUT").length, 0);
+  });
+  test("F2b the three lines IDA asks about EVERY time show, live, saying so, with no switch (D-IDA-SETTINGS-REGISTRY-DRIFT)", async () => {
+    // LUMEN sends no rule for them (kinds.js rulesFrom leaves eachTime out): the Portal's copy draws them.
+    server({ "GET /api/v1/argus/do/permissions": IDA_RULES });
+    m = ui.mount("rules");
+    await settle();
+    await openBlock(m.host, "arion");
+    await openBlock(m.host, "stella");
+    for (const [kind, label] of [["manager.plan_save", "Save your plan"], ["social.plan_save", "Save your Social plan"], ["books.close_month", "Close a month's books"]]) {
+      const r = row(m.host, kind);
+      assert.ok(r, kind);
+      assert.equal(r.getAttribute("data-rule-live"), "yes", kind);
+      assert.match(text(r), new RegExp(label.replace(/'/g, ".")), kind);
+      assert.equal(text(r.querySelector("[data-rule-each-time]")), "Asks you each time", kind);
+      assert.equal(r.querySelectorAll("button").length, 0, `${kind}: no switch (no Always, no standing rule)`);
+    }
     assert.equal(calls.filter((c) => c.method === "PUT").length, 0);
   });
   test("F3 campaigns: Always waits for the most people (nothing sent); Save sends PUT { mode, limit } and says Saved.", async () => {
@@ -597,6 +616,15 @@ describe("F. Settings > IDA > What IDA may do", () => {
     assert.deepEqual(calls, []);
     assert.ok([...m.host.querySelectorAll("[data-rule-mode-button]")].every((b) => b.disabled));
   });
+  test("F7 GUARD read only (IDA Basic, no rules read): each line shows its own default, the morning summary Never, drafts Always (D-IDA-SETTINGS-READONLY-DEFAULTS)", async () => {
+    server({});
+    m = ui.mount("rules", { enabled: false });
+    await settle();
+    const on = (kind) => m.host.querySelector(`[data-rule="${kind}"] [role=radio][aria-checked=true]`)?.getAttribute("data-rule-mode-button");
+    assert.equal(on("ida.morning_summary"), "never", "the morning summary is Never by default, as in LUMEN");
+    assert.equal(on("draft"), "always", "drafts are Always by default");
+    assert.equal(on("helpers.turn_on"), "ask", "an agent's job is Ask first by default");
+  });
 });
 
 describe("G. Home: IDA, this morning", () => {
@@ -608,7 +636,7 @@ describe("G. Home: IDA, this morning", () => {
     assert.deepEqual(calls.map((c) => c.path), ["/api/v1/argus/do/summary?date=2026-11-11"], "yesterday's summary");
     const card = m.host.querySelector("[data-argus-summary]");
     assert.match(text(card), /^IDA, this morning Thursday, Nov 12/);
-    assert.match(text(card.querySelector("[data-summary-done]")), /^Done yesterday Sent "Spring is coming"/);
+    assert.match(text(card.querySelector("[data-summary-done]")), /^Done yesterday All agents Sent "Spring is coming"/);
     assert.match(text(card.querySelector("[data-summary-waiting]")), /^Waiting for your OK \(1\) Open Needs you Invoice for Lee, \$480 Allow$/);
     assert.equal(text(card.querySelector("[data-summary-worth]")), "Worth a look Fertilizer costs are up 18% this month.");
     assert.equal(text(card.querySelector("[data-summary-usage]")), "This month: 14% of your AI usage.");
@@ -652,7 +680,7 @@ describe("H. where the screens are wired", () => {
     const page = read("src/pages/argus/ArgusSettingsPage.tsx");
     assert.match(page, /if \(params\.get\("view"\) === IDA_SETTINGS_VIEW\) \{ return <IdaSettingsPage \/>; \}/);
     assert.match(page, /if \(params\.get\("view"\) === PERMISSIONS_VIEW\) \{ return <Navigate to=\{IDA_PERMISSIONS_ROUTE\} replace \/>; \}/);
-    assert.match(read("src/pages/ida/IdaSettingsPage.tsx"), /\{tab === "do" && <IdaPermissionsView api=\{api\} enabled=\{enabled\} \/>\}/);
+    assert.match(read("src/pages/ida/IdaSettingsPage.tsx"), /\{tab === "do" && <IdaPermissionsView api=\{api\} enabled=\{enabled\} offWords=\{basicOnly\} \/>\}/);
   });
   test("H3 no em dash and never 'tenant' in the words on these screens", () => {
     for (const f of ["src/lib/argusDo.ts", "src/components/argus/do/ArgusDoParts.tsx", "src/components/argus/do/ArgusDoChat.tsx", "src/components/argus/AskArgusPanel.tsx", "src/components/argus/do/ArgusDailySummary.tsx", "src/pages/ida/IdaPermissionsView.tsx", "src/pages/ida/IdaSettingsPage.tsx", "src/lib/idaSettings.ts", "src/lib/askIda.ts", "src/lib/idaRouting.ts", "src/components/ida/IdaParts.tsx", "src/pages/argus/AskArgusPage.tsx", "src/components/argus/ArgusChatbot.tsx"]) {
@@ -762,7 +790,7 @@ describe("J. Ask IDA v2: Needs you in the panel, Show work, the empty chat, the 
     return {
       seen,
       state: { items, counts, loading: false, loaded: true, failures: ["Your workflows could not be read just now."], said: {}, busy: null, readAt: 1 },
-      refresh() { seen.push(["refresh"]); },
+      refresh(maxAgeMs) { seen.push(maxAgeMs === undefined ? ["refresh"] : ["refresh", maxAgeMs]); },
       answer(item, choice, change) { seen.push(["answer", item.key, choice, change ?? null]); },
       decideApproval(item, d) { seen.push(["approval", item.key, d]); },
       decideRun(item, d) { seen.push(["run", item.key, d]); },
@@ -791,7 +819,9 @@ describe("J. Ask IDA v2: Needs you in the panel, Show work, the empty chat, the 
     await click(list.querySelector('[data-ida-needs-quick="allow_once"]'));
     await click(list.querySelector('[data-ida-needs-quick="send"]'));
     await click(list.querySelector('[data-ida-needs-quick="dont"]'));
-    assert.deepEqual(needs.seen.slice(1), [["answer", "chat:req-n", "allow_once", null], ["approval", "flow:a1", "approve"], ["approval", "flow:a1", "decline"]]);
+    // Pressing Needs you reads the list again whatever its age (19 Nov 2026, D-IDA-NEEDS-YOU-STALE-AFTER-SEND).
+    assert.deepEqual(needs.seen[1], ["refresh", 0], "pressing Needs you reads it again now");
+    assert.deepEqual(needs.seen.slice(2), [["answer", "chat:req-n", "allow_once", null], ["approval", "flow:a1", "approve"], ["approval", "flow:a1", "decline"]]);
     assert.equal(list.querySelector('[data-ida-needs-row="agent"] a').getAttribute("href"), "/app/services/argus_agent_arion?role=arion.social", "an agent's draft is reviewed on its role's Needs you");
     await click(list.querySelector('button[data-ida-needs-quick="review"]'));
     await click(list.querySelector("[data-ida-needs-full]"));

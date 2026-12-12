@@ -3,7 +3,7 @@ import { quoteLinkSeed } from "../../lib/oliver/quoteLinkSeed";
 import { useSearchParams } from "react-router-dom";
 import { FileText, ScrollText } from "lucide-react";
 import { useOliverApi } from "../../hooks/useOliverApi";
-import { DataTable, EmptyState, FilterBar, PageHeader, type Column } from "../../components/oliver/ui";
+import { Button, DataTable, EmptyState, FilterBar, PageHeader, type Column } from "../../components/oliver/ui";
 import { OliverPageWrapper } from "../../components/OliverPageWrapper";
 import { ReportBar } from "../../components/insights/ReportBar";
 import { useProductInsightsPayload } from "../../hooks/useProductInsightsPayload";
@@ -15,6 +15,8 @@ import { CreateProposalDrawer, ProposalDetailDrawer, type Proposal } from "./Oli
 import { useQuickAddParam } from "../../hooks/useQuickAddParam";
 import { quoteNumberOf, loadAllQuotes } from "../../lib/quoteNumber";
 import { amountWords } from "../../lib/proposalFlow/amountWords";
+import { useIsPhone } from "../../hooks/useBreakpoint";
+import { shownStatus, statusGroupOf, isSentUnanswered, splitSent, QUOTE_STATUS_PILLS, noneWaitingLine } from "../../lib/oliver/quoteValidity";
 import { ProposalFlow } from "../../components/proposalFlow/ProposalFlow";
 // D-04 / D-14 row buttons and the confirm, shared with the OLIVER customer
 // window's Proposals tab (D-CUSTOMER-WINDOW-ROWS-DONT-OPEN, 18 Nov 2026).
@@ -61,6 +63,8 @@ interface Row {
   /** The totals by billing basis in words, for a proposal with no single total. */
   amountWords?: string | null;
   status: string;
+  /** Valid-until of a quote: a sent one past it shows Expired (quoteValidity.ts). */
+  validUntil?: string | null;
   createdAt: string;
 }
 
@@ -84,7 +88,11 @@ const fmtMoney = (n?: number | null) =>
 // Which documents go for good and which are archived (D-14), and the row
 // buttons themselves: components/oliver/ProposalRowActions.tsx.
 
+/** Documents shown at first, and added by each Show more. */
+export const QUOTE_PAGE = 10;
+
 export function OliverQuotesProposalsPage() {
+  const isPhoneQ = useIsPhone();
   const insightsPayload = useProductInsightsPayload("oliver").payload;
   const { get, post, patch, del, ready } = useOliverApi();
   const api = useMemo(() => ({ get, post, patch, del }), [get, post, patch, del]);
@@ -93,7 +101,14 @@ export function OliverQuotesProposalsPage() {
   const [proposals, setProposals] = useState<Proposal[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<unknown>(null);
-  const [kindFilter, setKindFilter] = useState<"all" | "quote" | "proposal">("all");
+  // Codex r3 (9 Dec 2026, quote-customer-details): the list opens on the newest 10 with "Show more"; Sent quotes also puts the cursor in search.
+  const [shown, setShown] = useState(QUOTE_PAGE);
+  const [focusSearch, setFocusSearch] = useState(0);
+  // Codex money-loop r6 (9 Dec 2026, quote-to-job): the Quotes view (?type=quote) opens on quotes only; the list says Quotes or Proposals first.
+  const [kindFilter, setKindFilter] = useState<"all" | "quote" | "proposal">(() => {
+    const t = typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("type");
+    return t === "quote" || t === "proposal" ? t : "all";
+  });
   // The status pills the old pages had and the rewrite dropped — founder
   // noticed inside ten minutes, which is how essential they are.
   const [statusFilter, setStatusFilter] = useState("");
@@ -104,12 +119,15 @@ export function OliverQuotesProposalsPage() {
   // "Create a proposal" opens the builder, which asks blank-or-template as its
   // own first step (founder 2026-08-24's requirement, in one place instead of
   // two — see openProposalBuilder below).
+  useEffect(() => { setShown(QUOTE_PAGE); }, [kindFilter, statusFilter, search]);
   const [detail, setDetail] = useState<null | { kind: "quote" | "proposal"; id: string }>(null);
   const [flash, setFlash] = useState<string | null>(null);
   /** D-04 — the builder, opened straight off the row. */
   const [editProposalId, setEditProposalId] = useState<string | null>(null);
   /** Proposal flow: a draft opened on its review screen ("Preview as <customer>"). */
   const [reviewProposalId, setReviewProposalId] = useState<string | null>(null);
+  /** Slice 2: a sent proposal's row opens the review screen with Update information showing. */
+  const [reviewStart, setReviewStart] = useState<"refresh" | null>(null);
   // ?edit=<proposal id>: Ask ARGUS's "Open in the proposal builder" (ARGUS runs the business, 9 Nov 2026).
   // Read once and cleared, so Back does not open the builder again.
   const [linkParams, setLinkParams] = useSearchParams();
@@ -124,6 +142,15 @@ export function OliverQuotesProposalsPage() {
   // D-QUOTE-FOR-CUSTOMER-LINK-IGNORED (28 Nov 2026): the customer window's "+ Quote" (?for_customer=<id>)
   // and Service Requests' "Create quote" (?from_job=<id>) landed here and nothing opened: the page read
   // neither. Create a quote now opens on that customer or that job, the way Invoices already does.
+  // Codex phone r12: Home's "Quotes waiting for answer" opens this page on that filter (?status=waiting), read once and cleared.
+  useEffect(() => {
+    const st = linkParams.get("status");
+    if (st !== "waiting" && st !== "expired") return;
+    setStatusFilter(st);
+    const next = new URLSearchParams(linkParams);
+    next.delete("status");
+    setLinkParams(next, { replace: true });
+  }, [linkParams, setLinkParams]);
   const [quoteFor, setQuoteFor] = useState<{ contactId?: string; jobId?: string }>({});
   useEffect(() => {
     const seed = quoteLinkSeed(linkParams);
@@ -170,6 +197,7 @@ export function OliverQuotesProposalsPage() {
       total: Number(q.amount) || 0,
       perEvent: false,
       status: q.status,
+      validUntil: q.validUntil ?? null,
       createdAt: q.createdAt,
     }));
     const ps: Row[] = proposals.map((p) => ({
@@ -195,11 +223,8 @@ export function OliverQuotesProposalsPage() {
     const visibleQuotes = qs.filter((q) => !childQuoteIds.has(q.id));
     let all = [...visibleQuotes, ...ps].sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""));
     if (kindFilter !== "all") all = all.filter((r) => r.kind === kindFilter);
-    if (statusFilter) {
-      all = statusFilter === "declined"
-        ? all.filter((r) => r.status === "declined" || r.status === "rejected")
-        : all.filter((r) => r.status === statusFilter);
-    }
+    if (statusFilter === "sent") all = all.filter((r) => isSentUnanswered(r.status, r.validUntil));
+    else if (statusFilter) all = all.filter((r) => statusGroupOf(r.status, r.validUntil) === statusFilter);
     if (search.trim()) {
       const q = search.toLowerCase();
       all = all.filter((r) =>
@@ -215,17 +240,18 @@ export function OliverQuotesProposalsPage() {
   const stats = useMemo(() => {
     const childIds = new Set(proposals.map((p) => p.quote_id).filter(Boolean));
     const all = [
-      ...quotes.filter((q) => !childIds.has(q.id)).map((q) => ({ status: q.status, total: Number(q.amount) || 0 })),
+      ...quotes.filter((q) => !childIds.has(q.id)).map((q) => ({ status: q.status, validUntil: q.validUntil ?? null, total: Number(q.amount) || 0 })),
       /* D-164 — a per-event agreement contributes NOTHING to open or accepted
          value. It is not worth zero; it has no one figure, and inventing one
          here would put the same false sum into the pipeline headline that the
          amount column has stopped printing. */
       ...proposals.map((p) => ({
         status: p.status,
+        validUntil: null,
         total: p.pricing_basis === "per_event" ? 0 : Number(p.total) || 0,
       })),
     ];
-    const open = all.filter((r) => r.status === "sent" || r.status === "viewed");
+    const open = all.filter((r) => statusGroupOf(r.status, r.validUntil) === "waiting");
     const accepted = all.filter((r) => r.status === "accepted" || r.status === "invoiced");
     const decided = all.filter((r) => ["accepted", "invoiced", "declined", "rejected"].includes(r.status));
     return {
@@ -237,6 +263,24 @@ export function OliverQuotesProposalsPage() {
       drafts: all.filter((r) => r.status === "draft").length,
     };
   }, [quotes, proposals]);
+
+  // The status filters, each with its count for the type picked (Quotes, Proposals or All).
+  const kindCounts = useMemo(() => {
+    const childIds = new Set(proposals.map((p) => p.quote_id).filter(Boolean));
+    const q = quotes.filter((x) => !childIds.has(x.id)).length;
+    return { all: q + proposals.length, quote: q, proposal: proposals.length };
+  }, [quotes, proposals]);
+  const statusPills = useMemo(() => {
+    const counts: Record<string, number> = {};
+    const childIds = new Set(proposals.map((p) => p.quote_id).filter(Boolean));
+    const pool = [
+      ...(kindFilter === "proposal" ? [] : quotes.filter((q) => !childIds.has(q.id)).map((q) => statusGroupOf(q.status, q.validUntil ?? null))),
+      ...(kindFilter === "quote" ? [] : proposals.map((p) => statusGroupOf(p.status, null))),
+    ];
+    for (const g of pool) counts[g] = (counts[g] || 0) + 1;
+    counts.sent = (counts.waiting || 0) + (counts.expired || 0);
+    return QUOTE_STATUS_PILLS.map((p) => ({ ...p, count: counts[p.key] || 0 }));
+  }, [quotes, proposals, kindFilter]);
 
   const columns: Column<Row>[] = [
     {
@@ -296,7 +340,7 @@ export function OliverQuotesProposalsPage() {
       key: "status",
       header: "Status",
       render: (r) => {
-        const pill = STATUS_PILL[r.status] || STATUS_PILL.draft;
+        const pill = STATUS_PILL[shownStatus(r.status, r.validUntil)] || STATUS_PILL.draft;
         return (
           <span style={{ fontSize: 11, fontWeight: 600, padding: "3px 10px", borderRadius: 999, background: pill.bg, color: pill.color }}>
             {pill.label}
@@ -330,17 +374,33 @@ export function OliverQuotesProposalsPage() {
         <span style={{ display: "inline-flex", gap: 6, justifyContent: "flex-end" }}
           onClick={(e) => e.stopPropagation()}>
           {/* Proposal flow (17 Nov 2026): a draft opens on the customer's view,
-              with What's wrong and Send. Edit still opens Document Studio. */}
-          {r.kind === "proposal" && r.status === "draft" && (
+              with What's wrong and Send. Edit still opens Document Studio.
+              Slice 2 (Brandon 18 Nov 2026: "open them for edit, send them to the
+              customer (where applicable) or like create a copy/refresh"): every
+              proposal opens on Preview, and one already sent has Update
+              information, which makes a NEW draft with today's numbers. */}
+          {r.kind === "proposal" && (
             <button
               type="button"
               data-tour="oliver-proposal-preview"
               data-preview-proposal={r.id}
               style={rowBtn(false)}
-              title="See it as the customer will, with what is missing before it can be sent"
-              onClick={() => setReviewProposalId(r.id)}
+              title={r.status === "draft" ? "See it as the customer will, with what is missing before it can be sent" : "See it as the customer saw it"}
+              onClick={() => { setReviewStart(null); setReviewProposalId(r.id); }}
             >
               Preview
+            </button>
+          )}
+          {r.kind === "proposal" && r.status !== "draft" && (
+            <button
+              type="button"
+              data-tour="oliver-proposal-update-information"
+              data-refresh-proposal={r.id}
+              style={rowBtn(false)}
+              title="Make a new draft of this proposal with today's prices, dates, maps and the customer's locations"
+              onClick={() => { setReviewStart("refresh"); setReviewProposalId(r.id); }}
+            >
+              Update information
             </button>
           )}
           <ProposalRowActions row={r} onEdit={setEditProposalId} onRemove={() => setConfirmDelete(r)} />
@@ -443,21 +503,21 @@ export function OliverQuotesProposalsPage() {
 
       {/* Founder sketch: the two big create cards, below the stats, above the list. */}
       <div style={{ display: "flex", flexWrap: "wrap", gap: 16, margin: "14px 0", justifyContent: "center" }}>
-        <button style={card} data-tour="oliver-quote-create" onClick={() => setCreateOpen("quote")}>
+        <button className="phone-create-card" style={card} data-tour="oliver-quote-create" onClick={() => setCreateOpen("quote")}>
           <span style={{ ...iconWrap, background: "#E8F3F8", color: "#1A7DB5" }}><FileText size={18} /></span>
           <span>
             <span style={{ display: "block", fontSize: 14, fontWeight: 700, color: "#0B1C24" }}>Create a quote</span>
-            <span style={{ display: "block", fontSize: 11.5, color: "#5A7A8A", marginTop: 3, lineHeight: 1.45 }}>
+            <span className="phone-hide" style={{ display: "block", fontSize: 11.5, color: "#5A7A8A", marginTop: 3, lineHeight: 1.45 }}>
               A price for a known job: line items and totals the customer can
               accept. Accepted quotes flow straight to a job and an invoice.
             </span>
           </span>
         </button>
-        <button style={card} data-tour="oliver-proposal-create" onClick={openProposalBuilder}>
+        <button className="phone-create-card" style={card} data-tour="oliver-proposal-create" onClick={openProposalBuilder}>
           <span style={{ ...iconWrap, background: "#F1EDFB", color: "#7C3AED" }}><ScrollText size={18} /></span>
           <span>
             <span style={{ display: "block", fontSize: 14, fontWeight: 700, color: "#0B1C24" }}>Create a proposal</span>
-            <span style={{ display: "block", fontSize: 11.5, color: "#5A7A8A", marginTop: 3, lineHeight: 1.45 }}>
+            <span className="phone-hide" style={{ display: "block", fontSize: 11.5, color: "#5A7A8A", marginTop: 3, lineHeight: 1.45 }}>
               A pitch document: written sections, services pulled from your
               catalog with their descriptions, tracked send and
               click-to-accept. Use it when you're selling the work, not just
@@ -469,41 +529,90 @@ export function OliverQuotesProposalsPage() {
 
       {/* Kind on the left, status + search on the right — the default is the
           whole pipeline. */}
+      <div data-quotes-kind-filter style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginBottom: 8 }}>
+        <span style={{ fontSize: 12, fontWeight: 600, color: "#5A7A8A" }} title="Pick Quotes to leave proposals out. It stays picked when you change the status.">Type</span>
+        {(["all", "quote", "proposal"] as const).map((k) => (
+          <button key={k} data-quotes-type={k} style={filterPill(kindFilter === k)} onClick={() => setKindFilter(k)}>
+            {k === "all" ? "All" : k === "quote" ? "Quotes" : "Proposals"} <span style={{ opacity: 0.7 }}>{kindCounts[k]}</span>
+          </button>
+        ))}
+        {statusFilter === "waiting" && kindFilter === "all" && (
+          <span data-quotes-waiting-mixed style={{ fontSize: 12, color: "#5A7A8A" }}>Waiting for answer includes proposals. Pick Quotes for quotes only.</span>
+        )}
+      </div>
       <FilterBar
-        pills={[
-          { key: "", label: "All statuses" },
-          { key: "draft", label: "Drafts" },
-          { key: "sent", label: "Sent" },
-          { key: "viewed", label: "Viewed" },
-          { key: "accepted", label: "Accepted" },
-          { key: "declined", label: "Declined" },
-        ]}
+        // Codex phone r11 (trust 2): a "Sent (44)" pill inside Filters listed Expired quotes beside the two chips. On a phone the two chips
+        // (Waiting for answer, Expired) replace it, so a label and its list always say the same thing.
+        pills={[{ key: "", label: "All statuses" }, ...statusPills.filter((p) => !(isPhoneQ && p.key === "sent"))]}
         activePill={statusFilter}
         onPillChange={setStatusFilter}
         search={search}
         onSearchChange={setSearch}
         searchPlaceholder="Search documents…"
+        focusSearchSignal={focusSearch}
+        phoneChips={
+          // Codex phone r10: one "Sent" chip read as "showed expired". Two plain chips, each says what it holds.
+          <>
+            {([["waiting", "Waiting for answer"], ["expired", "Expired"]] as const).map(([k, label]) => (
+              <button key={k} type="button" data-quotes-phone-chip={k} aria-pressed={statusFilter === k} style={filterPill(statusFilter === k)}
+                onClick={() => setStatusFilter(statusFilter === k ? "" : k)}>
+                {label} <span style={{ opacity: 0.7 }}>({statusPills.find((p) => p.key === k)?.count ?? 0})</span>
+              </button>
+            ))}
+          </>
+        }
         rightSlot={
-          <div style={{ display: "flex", gap: 8 }}>
-            <button style={filterPill(kindFilter === "all")} onClick={() => setKindFilter("all")}>All</button>
-            <button style={filterPill(kindFilter === "quote")} onClick={() => setKindFilter("quote")}>Quotes</button>
-            <button style={filterPill(kindFilter === "proposal")} onClick={() => setKindFilter("proposal")}>Proposals</button>
+          <div data-quotes-awaiting-wrap style={{ display: "flex", gap: 8, alignItems: "center" }}>
+            {/* Codex desktop r2 (9 Dec 2026, quote-customer-details): "had to use both Sent and Quotes". One press, first in the row, named for what it shows. */}
+            <button data-quotes-awaiting style={filterPill(kindFilter === "quote" && statusFilter === "waiting")} title="Quotes you sent that the customer has not answered yet: proposals left out"
+              onClick={() => { setKindFilter("quote"); setStatusFilter("waiting"); setShown(QUOTE_PAGE); setFocusSearch((n) => n + 1); }}>Quotes waiting for an answer</button>
           </div>
         }
       />
 
-      {rows.length === 0 ? (
+      {rows.length === 0 && statusFilter === "waiting" && !search.trim() ? (
+        // Codex money-loop r4 (quote-to-job): an empty Waiting list says so and points at the expired ones.
+        <div data-quotes-none-waiting style={{ padding: "18px 4px", fontSize: 14, color: "#334155" }}>
+          <b>{noneWaitingLine(statusPills.find((p) => p.key === "expired")?.count ?? 0)}</b>
+          {(statusPills.find((p) => p.key === "expired")?.count ?? 0) > 0 && (
+            <> <button style={{ ...filterPill(false), marginLeft: 8 }} onClick={() => setStatusFilter("expired")}>Show the expired ones</button></>
+          )}
+        </div>
+      ) : rows.length === 0 ? (
         <EmptyState
           title={kindFilter === "all" ? "Nothing here yet" : `No ${kindFilter}s yet`}
           description="Create a quote to price a job, or a proposal to pitch the work: both land in this pipeline."
         />
       ) : (
+        <>
+        {statusFilter === "sent" ? (
+          // Codex phone r9: Sent holds two different things; each gets a header line that says which.
+          splitSent(rows).map((g) => (
+            <div key={g.key} data-quotes-sent-group={g.key} style={{ marginBottom: 12 }}>
+              <div style={{ fontSize: 13, fontWeight: 700, color: "#334155", margin: "8px 2px" }}>{g.header}</div>
+              <DataTable<Row>
+                rows={g.rows.slice(0, shown)}
+                rowKey={(r) => `${r.kind}:${r.id}`}
+                columns={columns}
+                onRowClick={(r) => setDetail({ kind: r.kind, id: r.id })}
+              />
+            </div>
+          ))
+        ) : (
         <DataTable<Row>
-          rows={rows}
+          rows={rows.slice(0, shown)}
           rowKey={(r) => `${r.kind}:${r.id}`}
           columns={columns}
           onRowClick={(r) => setDetail({ kind: r.kind, id: r.id })}
         />
+        )}
+        {rows.length > shown && (
+          <div style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 10, fontSize: 13 }} data-quotes-show-more>
+            <span style={{ color: "#64748B" }}>Showing the newest {shown} of {rows.length}.</span>
+            <Button variant="secondary" onClick={() => setShown((n) => n + QUOTE_PAGE)}>Show more</Button>
+          </div>
+        )}
+        </>
       )}
 
       {/* ── create editors, both owned here ─────────────────────────────── */}
@@ -538,7 +647,7 @@ export function OliverQuotesProposalsPage() {
         <ProposalFlow onClose={(msg) => { setCreateOpen(null); if (msg) setFlash(msg); reload(); }} />
       )}
       {reviewProposalId && (
-        <ProposalFlow reviewProposalId={reviewProposalId} onClose={(msg) => { setReviewProposalId(null); if (msg) setFlash(msg); reload(); }} />
+        <ProposalFlow reviewProposalId={reviewProposalId} startWith={reviewStart} onClose={(msg) => { setReviewProposalId(null); setReviewStart(null); if (msg) setFlash(msg); reload(); }} />
       )}
 
       {/* D-04 — Edit on the row opens the SAME builder the document was

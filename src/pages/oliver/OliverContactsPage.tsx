@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { contactsOwedCards, type InvoiceTotalsInput } from "../../lib/oliver/contactsTotals";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useMsal } from "@azure/msal-react";
 import { useActiveAccount } from "../../auth/useAccessToken";
@@ -24,6 +25,8 @@ import { Building2 } from "lucide-react";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import { type MixedCustomerRow, hasMoney } from "../../lib/customerModel";
 import { useQuickAddParam } from "../../hooks/useQuickAddParam";
+import { AddCustomerDrawer } from "../../components/customers/AddCustomerDrawer";
+import { PlaceholderPill } from "../../components/customers/PlaceholderPill";
 import { ContactActions } from "../../components/mobile/ContactActions";
 import { brandColor } from "../../config/brand";
 
@@ -159,19 +162,34 @@ export function OliverContactsPage() {
    */
   const [linkParams, setLinkParams] = useSearchParams();
   const [focusLocationId, setFocusLocationId] = useState<string | null>(null);
+  const [openOnQuote, setOpenOnQuote] = useState(false);
+  // Codex phone r8 (9 Dec 2026): "Open Casey" after "make Casey a homeowner customer too" opens the person as a Homeowner (works at Example), not the business.
+  const [pickedViewAs, setPickedViewAs] = useState<"homeowner" | null>(null);
   useEffect(() => {
     const raw = linkParams.get("customer");
-    if (!raw) return;
-    const [kind, id] = raw.split(":");
+    // ?focus=<OLIVER contact id>: the New customer drawer's "Open it" on an "Already a customer" match opens
+    // that person's record (D-CODEX-DUPLICATE-OPEN-IT-LIST-ONLY, 7 Dec 2026: it opened the list and the
+    // owner had to search for the person).
+    const focus = linkParams.get("focus");
+    if (!raw && !focus) return;
+    // &quote=1 (the match notice's Start a quote): the record opens on its New quote form.
+    if (focus) { setPickedId(focus); setOpenOnQuote(linkParams.get("quote") === "1"); setPickedViewAs(linkParams.get("as") === "homeowner" ? "homeowner" : null); }
+    const [kind, id] = (raw || "").split(":");
     if (kind === "company" && id) {
       setPickedCompany({ kind: "company", id });
       setFocusLocationId(linkParams.get("location"));
     }
     const next = new URLSearchParams(linkParams);
-    next.delete("customer"); next.delete("location");
+    next.delete("customer"); next.delete("location"); next.delete("focus"); next.delete("quote"); next.delete("as");
     setLinkParams(next, { replace: true });
   }, [linkParams, setLinkParams]);
   const [showCreate, setShowCreate] = useState(false);
+  /** The old New customer form, kept for the Gate D side-by-side walk. */
+  const [showOldCreate, setShowOldCreate] = useState(false);
+  // After a save the drawer closes; this line on the page still says who was saved (8 Dec 2026).
+  const [addedNotice, setAddedNotice] = useState<string | null>(null);
+  // Codex desktop r2 (9 Dec 2026): the new customer can be opened from the notice, so it is not a hunt in a long list.
+  const [addedOpenId, setAddedOpenId] = useState<string | null>(null);
   // The phone's Quick add → "New customer" (?new=customer).
   useQuickAddParam("customer", () => setShowCreate(true));
   const [exporting, setExporting] = useState(false);
@@ -226,7 +244,7 @@ export function OliverContactsPage() {
   const [showDuplicates, setShowDuplicates] = useState(false);
   const [inviteResults, setInviteResults] = useState<InviteResult[] | null>(null);
   const [invitePortalUrl, setInvitePortalUrl] = useState<string | null>(null);
-  const PER_PAGE = 100;
+  const PER_PAGE = 50;
 
   const filters: CustomerFilters = useMemo(() => {
     const f: CustomerFilters = {};
@@ -246,8 +264,13 @@ export function OliverContactsPage() {
     return q.toString();
   }, [filters]);
 
-  const reload = useCallback(async () => {
-    setLoading(true); setError(null);
+  // quiet: refresh the rows without the page's loading state. The page wrapper swaps its
+  // children for a spinner while loading, which unmounted the open Add drawer and threw away
+  // its "Saved." box (found clicking the shared Add drawer, 19 Nov 2026).
+  const [businessTotals, setBusinessTotals] = useState<InvoiceTotalsInput | null>(null);
+  const reload = useCallback(async (opts?: { quiet?: boolean }) => {
+    if (!opts?.quiet) setLoading(true);
+    setError(null);
     try {
       const q = new URLSearchParams(queryString);
       q.set("page", String(page));
@@ -266,6 +289,8 @@ export function OliverContactsPage() {
       ]);
       setContacts(rows || []);
       setSummary(sum || null);
+      // PBP-1 (28 Nov 2026): the business total, from the same read Invoices and the STELLA Dashboard use.
+      get<InvoiceTotalsInput>("/invoices/summary").then((s) => setBusinessTotals(s || null)).catch(() => setBusinessTotals(null));
       setTotal(sum?.total ?? (rows?.length || 0));
       setMixed(mix.data || []);
     } catch (e) { setError(e); }
@@ -307,12 +332,22 @@ export function OliverContactsPage() {
     }
     return map;
   }, [mixed]);
+  /** "Tagged Placeholder in both lists" (shared Add contact drawer, scope 3.4): read off the mixed list. */
+  const placeholderByOliverId = useMemo(() => {
+    const set = new Set<string>();
+    for (const m of mixed) {
+      if (m.customer_kind === "person" && m.oliver_contact_id && m.is_placeholder) set.add(m.oliver_contact_id.toUpperCase());
+    }
+    return set;
+  }, [mixed]);
 
   const filtered = contacts;
 
-  const totalOutstanding = summary?.outstanding ?? 0;
-  const totalOverdue = summary?.overdue ?? 0;
-  const withOverdue = summary?.with_overdue ?? 0;
+  // PBP-1: no filter on, the cards are the business total (one number, one rule); with a filter, the
+  // cards are about the customers listed and say so.
+  const owed = contactsOwedCards(!!queryString, summary, businessTotals);
+  const totalOutstanding = owed.outstanding.value;
+  const totalOverdue = owed.overdue.value;
   const activePaying = summary?.active_paying ?? 0;
 
   // ── the three bulk actions ────────────────────────────────────────────────
@@ -371,6 +406,7 @@ export function OliverContactsPage() {
       render: (c) => (
         <div>
           <strong style={{ color: "#0B1C24" }}>{contactName(c)}</strong>
+          {placeholderByOliverId.has((c.contact_id || "").toUpperCase()) && <span style={{ marginLeft: 8 }}><PlaceholderPill on /></span>}
           {(c.overdue_count ?? 0) > 0 && (
             <span style={{
               display: "inline-block", marginLeft: 8, fontSize: 10, fontWeight: 600,
@@ -449,12 +485,12 @@ export function OliverContactsPage() {
   ];
 
   return (
-    <OliverPageWrapper title="Customers" subtitle="Customer database" error={error} loading={loading}>
+    <OliverPageWrapper title="Contacts" subtitle="Customer database" error={error} loading={loading}>
       <ReportBar product="oliver" detail={insightsPayload?.detail} reports={[
         { id: 'oliver_top_customers', label: 'Top customers' },
       ]} />
       <PageHeader
-        title="Customers"
+        title="Contacts"
         subtitle="Companies and people. Search a name, an email, or a street, and it finds the customer whose building it is."
         actions={
           <>
@@ -472,6 +508,12 @@ export function OliverContactsPage() {
           </>
         }
       />
+      {addedNotice && (
+        <div role="status" data-testid="customer-saved-notice" style={{ padding: 12, margin: "8px 0", background: "#F0FDF4", border: "1px solid #BBF7D0", borderRadius: 8, color: "#15803D", fontSize: 13 }}>
+          <strong>{addedNotice}</strong>
+          {addedOpenId && <Button variant="secondary" data-testid="customer-saved-open" style={{ marginLeft: 12 }} onClick={() => setPickedId(addedOpenId)}>Open this customer</Button>}
+        </div>
+      )}
       {syncError && (
         <div style={{ padding: 12, margin: "8px 0", background: "#FEF2F2", border: "1px solid #FECACA", borderRadius: 8, color: "#991B1B", fontSize: 13 }}>
           Stripe sync failed: {syncError}
@@ -526,13 +568,13 @@ export function OliverContactsPage() {
             </div>
             <div className="stat-card">
               <div className="stat-lbl">Outstanding</div>
-              <div className="stat-val">{fmtMoneyShort(totalOutstanding)}</div>
-              <div className="stat-delta neu">across all customers</div>
+              <div className="stat-val" data-owed-from={owed.from}>{fmtMoney(totalOutstanding)}</div>
+              <div className="stat-delta neu">{owed.outstanding.note}</div>
             </div>
             <div className="stat-card">
               <div className="stat-lbl">Overdue</div>
-              <div className="stat-val" style={{ color: totalOverdue > 0 ? "#DC2626" : undefined }}>{fmtMoneyShort(totalOverdue)}</div>
-              <div className="stat-delta neu">{withOverdue} customer{withOverdue === 1 ? "" : "s"}</div>
+              <div className="stat-val" style={{ color: totalOverdue > 0 ? "#DC2626" : undefined }}>{fmtMoney(totalOverdue)}</div>
+              <div className="stat-delta neu">{owed.overdue.note}</div>
             </div>
           </div>
 
@@ -559,7 +601,7 @@ export function OliverContactsPage() {
           />
 
           {tags.length > 0 && (
-            <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 12, alignItems: "center" }}>
+            <div className="phone-one-row" style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 12, alignItems: "center" }}>
               <span style={{ fontSize: 12, color: "#64748B" }}>Tags:</span>
               {tags.map((t) => (
                 <TagChip
@@ -612,6 +654,7 @@ export function OliverContactsPage() {
                       <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
                         <Building2 size={14} color={brandColor("#0C4A60")} />
                         <strong style={{ color: "#0B1C24" }}>{c.name}</strong>
+                        <PlaceholderPill on={c.is_placeholder} />
                         {c.domain && <span style={{ fontSize: 11, color: "#5A7A8A" }}>{c.domain}</span>}
                       </span>
                     ),
@@ -684,7 +727,7 @@ export function OliverContactsPage() {
           onMerged={() => { void reload(); setSelected(new Set()); }}
         />
       )}
-      {pickedId && <CustomerModal customerId={pickedId} onClose={() => setPickedId(null)} api={{ get, post, patch, del }} onChanged={reload} />}
+      {pickedId && <CustomerModal customerId={pickedId} viewAs={pickedViewAs} initialCreating={openOnQuote ? "quote" : undefined} onClose={() => { setPickedId(null); setOpenOnQuote(false); setPickedViewAs(null); }} api={{ get, post, patch, del }} onChanged={() => { void reload({ quiet: true }); }} />}
       {pickedCompany && (
         <CustomerModal
           customerKind={pickedCompany.kind}
@@ -692,13 +735,25 @@ export function OliverContactsPage() {
           focusLocationId={focusLocationId ?? undefined}
           onClose={() => { setPickedCompany(null); setFocusLocationId(null); }}
           api={{ get, post, patch, del }}
-          onChanged={reload}
+          // quiet: a loud reload swaps the page for a spinner and closed this record the
+          // moment a location, person or note was added in it (D-OLIVER-RECORD-CLOSES-ON-ADD).
+          onChanged={() => { void reload({ quiet: true }); }}
         />
       )}
-      {showCreate && (
+      {/* THE shared add drawer (17 Nov 2026): Individual | Business, the same form SPARK opens.
+          NewContactModal below is kept (Gate D) behind "Compare with the old form" until
+          Brandon has walked both and passed the retire. */}
+      <AddCustomerDrawer
+        open={showCreate}
+        door="oliver-customers"
+        onClose={() => setShowCreate(false)}
+        onOpenOld={() => { setShowCreate(false); setShowOldCreate(true); }}
+        onCreated={(added) => { setAddedNotice(`${added.name} added to your customers.`); setAddedOpenId(added.legacy_oliver_uuid ? String(added.legacy_oliver_uuid) : null); void reload({ quiet: true }); }}
+      />
+      {showOldCreate && (
         <NewContactModal
-          onClose={() => setShowCreate(false)}
-          onCreated={() => { setShowCreate(false); reload(); }}
+          onClose={() => setShowOldCreate(false)}
+          onCreated={(name) => { setShowOldCreate(false); setAddedNotice(`${name} added to your customers.`); setAddedOpenId(null); reload(); }}
           create={(b) => post("/contacts", b)}
         />
       )}
@@ -706,7 +761,7 @@ export function OliverContactsPage() {
   );
 }
 
-function NewContactModal({ onClose, onCreated, create }: { onClose: () => void; onCreated: () => void; create: (body: Record<string, string | undefined>) => Promise<unknown> }) {
+function NewContactModal({ onClose, onCreated, create }: { onClose: () => void; onCreated: (name: string) => void; create: (body: Record<string, string | undefined>) => Promise<unknown> }) {
   const [first, setFirst] = useState("");
   const [last, setLast] = useState("");
   const [email, setEmail] = useState("");
@@ -727,7 +782,7 @@ function NewContactModal({ onClose, onCreated, create }: { onClose: () => void; 
         phone: phone.trim() || undefined,
         company_name: company.trim() || undefined,
       });
-      onCreated();
+      onCreated(`${first.trim()} ${last.trim()}`);
     } catch (e) {
       const msg = (e as Error).message || "";
       if (msg.includes("409")) setErr("A customer with this email already exists.");

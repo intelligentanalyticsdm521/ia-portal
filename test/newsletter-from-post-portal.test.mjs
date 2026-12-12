@@ -124,7 +124,7 @@ test("the box: the mockup's words, the website line by question 3 (b) until serv
   assert.equal(SERVER_PUBLISH, false, "question 3 (a) is not built");
   const w = newsletterBox(BOX);
   assert.equal(w.heading, "This post is Issue #8 of your newsletter");
-  assert.equal(w.lead, "Posts on this page are your newsletter. Newsletter Studio sends each one on your schedule.");
+  assert.equal(w.lead, "This post is on your Newsletters page, where each post is one issue of your newsletter. Newsletter Studio sends each one on your schedule.");
   assert.deepEqual(w.lines, ["Website: live as soon as you press Publish with the newsletter", "Email: Thu, Nov 26 at 8:30 AM to Newsletter (your email list)"]);
   assert.equal(w.note, null);
   assert.deepEqual(newsletterBox({ ...BOX, delivery: "email" }).lines, ["Email: Thu, Nov 26 at 8:30 AM to Newsletter (your email list)"]);
@@ -153,9 +153,11 @@ test("the words after a save and after Publish with the newsletter", () => {
 
 test("Website > Posts: the box in Set up the post and Details, Save draft | Publish with the newsletter, + New post from Newsletter Studio", () => {
   const hub = read("src/arion/sites/PostsHub.tsx");
-  assert.match(hub, /nl \? 'Publish with the newsletter' : f\.status === 'published' && post \? 'Update' : 'Publish'/);
+  // RR-a2 (28 Nov 2026): the button's words are one rule (postsWords.ts publishLabel): a later date reads Schedule for its day.
+  assert.match(hub, /publishLabel\(\{ newsletter: !!nl, editingPublished: f\.status === 'published' && !!post, publishedAt: f\.publishedAt \}\)/);
+  assert.match(read("src/arion/sites/postsWords.ts"), /if \(o\.newsletter\) return 'Publish with the newsletter';/);
   assert.equal((hub.match(/<NewsletterPostBox /g) || []).length, 2, "Set up the post and Details");
-  assert.match(hub, /params\.get\('newpost'\) !== 'newsletter'/);
+  assert.match(hub, /np !== 'newsletter' && np !== 'blog'/);
   assert.match(hub, /setF\(\(x\) => \(\{ \.\.\.x, \.\.\.startingTerms\(b, x\) \}\)\)/);
   assert.match(hub, /npost\.publishWithNewsletter\(siteId, domain, saved, nl, state\.terms\)/);
   assert.match(hub, /Filled from Newsletter settings/);
@@ -164,12 +166,14 @@ test("Website > Posts: the box in Set up the post and Details, Save draft | Publ
 test("Website Studio's top bar on a Newsletters post: Save draft (Save once published) | Publish with the newsletter", () => {
   const door = read("src/design/ui/DesignBuilderDoor.tsx");
   assert.match(door, /saveLabel: post\.status === "published" \? "Save" : "Save draft"/);
-  assert.match(door, /applyLabel=\{newsletter \? "Publish with the newsletter" : undefined\}/);
+  // 9 Dec 2026 (pages draft/publish): a page or a header in production reads Save draft | Publish; a newsletter post keeps its own words.
+  assert.match(door, /applyLabel=\{newsletter \? "Publish with the newsletter" : draftPublish \? "Publish" : undefined\}/);
   assert.match(door, /await save\(s, null, "save"\);/, "the body is saved before it is published");
   const b = read("src/design/ui/DesignBuilder.tsx");
   assert.match(b, /\{props\.saveLabel \?\? \(props\.onSaveDraft \? "Save draft" : "Save"\)\}/);
   assert.match(b, /if \(ok && props\.afterSave\)/);
-  assert.match(b, /if \(typeof ok === "string"\) setMessage\(ok\)/);
+  // 9 Dec 2026: a message can also be a note (Published, with its lines and Open it).
+  assert.match(b, /if \(typeof ok === "string" \|\| isNote\(ok\)\) setMessage\(ok\)/);
 });
 
 test("Newsletter Studio: + New post, From your Newsletters page, Refresh from the post, Open the post; nothing dropped (Gate D)", () => {
@@ -189,5 +193,6 @@ test("Newsletter Studio: + New post, From your Newsletters page, Refresh from th
 
 test("one publish: the Publish bar and Publish with the newsletter both compile through compileAndPublish", () => {
   assert.match(read("src/arion/sites/SitePublishBar.tsx"), /await compileAndPublishChecked\(ops, \{ siteId, env, site: prep\.site/);
-  assert.match(read("src/arion/sites/useNewsletterPost.ts"), /return compileAndPublishChecked\(ops, \{ siteId, env: 'production', site, kit/);
+  // 9 Dec 2026: the newsletter's publish sends the pages as they are live (planFor republish), never a draft.
+  assert.match(read("src/arion/sites/useNewsletterPost.ts"), /return compileAndPublishChecked\(ops, \{ siteId, env: 'production', site: plan\.site, kit/);
 });

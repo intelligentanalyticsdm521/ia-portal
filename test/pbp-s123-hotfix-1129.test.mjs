@@ -1,12 +1,13 @@
 // Page-by-page pre-walk, stages 1-3 (29 Nov 2026), the production hotfix half (Portal): numbers that disagreed and a
 // control that opened the wrong page. The rest of stages 1-3 rides the release (test/pbp-s123-fixes-1129.test.mjs).
-//   D-PBP-S2-HOME-UI              (production: oliver-api's count; the Dashboard's Do today rides the release)
+//   D-PBP-S2-HOME-UI              the Dashboard's Do today counts service requests with the count, not the preview list
 //   D-PBP-S1-INSIGHTS-INTEL-UI    Intelligence's forecast says it looks ahead; Overview and Trends say they look back
 //   D-PBP-S3-BANK-UI              a connected bank is never called "not connected" (Dashboard) or "not switched on" (Bank page)
 //   D-PBP-S1-SERVREQ-IDA          "where do i see new service requests" on Service Requests: you're on it, not the Dashboard
 // Run: node --import ./scripts/test-ts-loader.mjs --test test/pbp-s123-hotfix-1129.test.mjs
 //
 // MUTATION CHECKS (run by hand when this was written, each went red):
+//   - OliverDashboardPage openRequests back to ops?.open_requests?.length first   -> "Do today counts with the count"
 //   - modelMove forecast words back to "(52% in 3 months)"                         -> "a forecast says it looks ahead"
 //   - StellaGlanceCards without the leftOut sentence                               -> "connected accounts are never 'not connected'"
 //   - the whereis on-this-page rule removed from routeBubble                       -> "you're on it"
@@ -23,8 +24,11 @@ const read = (rel) => readFileSync(path.join(ROOT, rel), "utf8").replace(/\r\n/g
 const INDEX = JSON.parse(read("src/help/helpIndex.json"));
 const deps = () => ({ matchIntent: () => ({ intent: null, score: 0 }), searchSteps: () => [], help: { index: INDEX, features: null, flowNames: [] } });
 
-// D-PBP-S2-HOME-UI on production: the Dashboard has no Do today yet (it rides the release); its New service requests card
-// lists oliver-api's preview, which oliver f282e48 makes every source, and Home reads the one count (13).
+test("D-PBP-S2-HOME-UI: Do today counts with the count (13), never the preview list's length (5)", () => {
+  const src = read("src/pages/oliver/OliverDashboardPage.tsx");
+  assert.match(src, /openRequests: today\?\.open_requests \?\? ops\?\.open_requests\?\.length \?\? 0,/);
+  assert.doesNotMatch(src, /openRequests: ops\?\.open_requests\?\.length \?\? today/);
+});
 
 test("D-PBP-S1-INSIGHTS-INTEL-UI: a forecast says it looks ahead; the look-back pages say they look back", () => {
   const bi = read("src/analytics/insightsBI.ts");

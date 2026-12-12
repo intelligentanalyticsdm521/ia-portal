@@ -25,9 +25,17 @@ export const OWNER_WORDS = Object.freeze({
   // ask-ida-pass2-1208: the article one tap away, another piece one tap away, one question at a time in the chat.
   readArticle: "Read the article",
   hideArticle: "Hide the article",
+  // Codex r11 take-drafts-readable: a long article does not sit in the chat column; its start does, with this button.
+  readWhole: "Read the whole article",
+  // Codex r13: the whole article is in the chat; the Documents panel is a second place to read it, beside the chat.
+  openInDocuments: "Open it in Documents",
+  // Codex r12 notes-then-answers: one press from the article to the notes and answers.
+  writeNotes: "Write your notes",
+  // Codex r11 notes-then-answers: the notes and the questions are one step.
+  wordsHead: "Your notes and answers",
   readNow: "Read it now",
   answerInChat: "Answer it in the chat box below. IDA saves it here with the others; nothing is sent until you press Send my notes and answers.",
-  rewriting: "ARION is rewriting it with your notes and answers. Still writing",
+  rewriting: "ARION is rewriting it with your notes and answers.",
   newVersion: "The new version",
 });
 
@@ -39,7 +47,7 @@ export const OWNER_WORDS = Object.freeze({
 export function rewriteWaitWords(seconds: number): string {
   return seconds > 90
     ? "It's taking longer than usual. You can leave this chat: the new version shows here, and in Needs you, when it's done."
-    : "A rewrite takes about a minute. It shows here when it's done.";
+    : `${seconds ? `${seconds} s so far. ` : ""}A rewrite usually takes under a minute. It shows here when it's done.`;
 }
 
 /** The prompt line ARION leaves where the owner's part goes ("[Brandon: your personal hook goes here ...]"). */
@@ -60,6 +68,30 @@ export function ownerDraftHtml(md: string | null | undefined): string {
 /** How many places in the draft wait for the owner's words. PURE. */
 export function ownerSlotCount(md: string | null | undefined): number {
   return (ownerDraftHtml(md).match(/data-owner-slot/g) || []).length;
+}
+
+/**
+ * The start of an article for the chat: whole paragraphs up to about `max` characters (the first paragraph cut at a sentence
+ * when it alone is longer), and whether anything was left out. PURE.
+ */
+export function articleStart(md: string | null | undefined, max = 700): { md: string; cut: boolean } {
+  const text = String(md || "").trim();
+  if (text.length <= max) return { md: text, cut: false };
+  const paras = text.split(/\n{2,}/);
+  let out = "";
+  for (const p of paras) {
+    if (out && out.length + p.length + 2 > max) break;
+    out += `${out ? "\n\n" : ""}${p}`;
+    if (out.length >= max) break;
+  }
+  if (out.length > max * 1.4) {
+    const head = out.slice(0, max);
+    const at = Math.max(head.lastIndexOf(". "), head.lastIndexOf("? "), head.lastIndexOf("! "));
+    out = at > max * 0.4 ? head.slice(0, at + 1) : head.replace(/\s+\S*$/, "");
+  }
+  // Never end on a heading with nothing under it.
+  out = out.replace(/(\n+|^)#{1,6} [^\n]*$/, "").trimEnd();
+  return { md: out, cut: out.length < text.length };
 }
 
 /** A question as shown under its one number: any number or bullet it already starts with is dropped. PURE. */

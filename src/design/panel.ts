@@ -31,10 +31,10 @@ export type PanelGroup = (typeof PANEL_GROUP_ORDER)[number];
  * mode's own order.
  */
 const ORDER: Record<string, string[]> = {
-  Basic: ["group", "heading", "image", "text", "button", "buttons", "divider", "spacer", "icon", "anchor", "html", "code", "video", "audio", "map"],
-  General: ["icon-box", "image-box", "icon-list", "review-card", "product-card", "testimonial", "counter", "rating", "progress-bar", "alert", "tabs", "accordion", "toggle", "social-icons", "gallery", "carousel", "price-table", "plan-calculator", "ask-example", "flip-box", "cta", "countdown"],
-  Site: ["site-logo", "site-title", "nav-menu", "phone-hours", "site-search", "breadcrumbs", "form", "posts"],
-  Shop: ["shop-grid", "shop-product", "shop-cart", "donate"],
+  Basic: ["group", "heading", "image", "text", "button", "buttons", "book-now", "divider", "spacer", "icon", "text-path", "anchor", "html", "code", "video", "audio", "map", "hotspot"],
+  General: ["icon-box", "image-box", "icon-list", "review-card", "product-card", "testimonial", "counter", "rating", "progress-bar", "alert", "tabs", "accordion", "toggle", "social-icons", "gallery", "carousel", "price-table", "plan-calculator", "ask-example", "flip-box", "cta", "countdown", "off-canvas", "product-cards", "product-line-items", "custom-field", "price-list", "table-of-contents", "facebook-page", "facebook-embed", "email-posts"],
+  Site: ["site-logo", "site-title", "nav-menu", "phone-hours", "site-search", "breadcrumbs", "form", "login", "oliver-invoice", "posts", "posts-carousel", "author-box", "post-navigation", "sitemap"],
+  Shop: ["shop-grid", "shop-product", "shop-cart", "pay-button", "donate"],
   // The approved Canvas mockup's Design group, in its order (Canvas parity 16 Nov 2026).
   Design: ["template", "text-combo", "shape", "line", "graphic", "frame", "photo-grid", "chart", "table", "qr-code", "drawing", "mockup", "property-map", "your-designs"],
 };
@@ -66,6 +66,11 @@ export function panelGroupOf(def: Pick<WidgetDef, "type" | "group">): PanelGroup
 export const DESIGN_WIDGET_TIERS: Readonly<Record<string, WidgetTier>> = {
   form: "pro", posts: "pro", "nav-menu": "pro", "price-table": "pro", "plan-calculator": "pro", "flip-box": "pro", cta: "pro", countdown: "pro", carousel: "pro", code: "pro",
   "shop-grid": "pro", "shop-product": "pro", "shop-cart": "pro", donate: "pro",
+  // The offer file's `elementor_pro` list (26 Nov 2026). Product cards, Product line items and Custom field are IA's own: every plan.
+  "off-canvas": "pro", "posts-carousel": "pro", login: "pro",
+  // The 26 Nov 2026 port, by the same list: Book now, OLIVER invoice and Posts in an email are IA's own, and Text path is in
+  // the offer's free list: every plan. The rest are in its `elementor_pro` list.
+  "pay-button": "pro", "table-of-contents": "pro", "facebook-embed": "pro", "facebook-page": "pro", hotspot: "pro", sitemap: "pro", "author-box": "pro", "post-navigation": "pro", "price-list": "pro",
 };
 
 /**

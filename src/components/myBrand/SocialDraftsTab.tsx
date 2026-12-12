@@ -11,12 +11,21 @@
 //   TikTok    "Post it yourself" with the MP4 to download (question 11), until TikTok connect ships
 //
 // The same waiting drafts show in Ask IDA > Needs you and on Home (question 8): one list underneath.
+//
+// AI hand-off batches (approved 16 Nov 2026, walks/MOCKUP_AI_HANDOFF_BATCHES_2026-11-16.html section 3): drafts a
+// person's own AI app (Connect your AI), an import or our seeding saved land here too. ?batch=<id> (the Needs you
+// card's Open the drafts) shows that batch's list (HandoffDraftsList); ?draft=<itemId> opens one draft. Without
+// them, the open batches are listed above the week, each with Open the drafts. The week view is unchanged.
 import { useCallback, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
+import { HandoffDraftsList } from "./HandoffDraftsList";
+import { useHandoffDrafts } from "../../hooks/useHandoffDrafts";
+import { brandCounts, cardWhen, type Batch } from "../../lib/handoffBatches";
 import { Check, Download, Loader2, MessageSquare, Palette, SkipForward } from "lucide-react";
 import { useAgentKnowledge } from "../../hooks/useAgentKnowledge";
 import { apiErrorMessage } from "../../lib/apiErrorMessage";
 import { openAskArgus } from "../../lib/askArgusOpen";
+import { chatViewRoute } from "../../lib/agentNav";
 import {
   CANVAS_ROUTE, NETWORK_NAMES, TIKTOK_WORDS, approvable, approveWeekLabel, changeDraftAsk, downloadUrl, postItYourself, visualWords, weekHead,
   type SocialWeek, type WeekDraft,
@@ -68,7 +77,10 @@ export function DraftCard({ d, busy, onApprove, onSkip }: { d: WeekDraft; busy: 
   const waiting = d.status === "waiting" && !!d.outputId;
   const tiktok = postItYourself(d);
   return (
-    <article className="grid gap-3 rounded-xl border border-slate-200 bg-white p-3 sm:grid-cols-[220px_1fr]" data-draft={d.outputId || d.itemId || ""} data-draft-kind={d.kind}>
+    // The picture beside the words only when the card itself is 520 px wide (container query), not the window: with Ask IDA
+    // docked the card is about 380 px, and a 220 px picture left the words a sliver (N-HANDOFF-LIST-NARROW-WITH-IDA-OPEN sweep).
+    <article className="rounded-xl border border-slate-200 bg-white p-3 [container-type:inline-size]" data-draft={d.outputId || d.itemId || ""} data-draft-kind={d.kind}>
+      <div className="grid gap-3 [@container(min-width:520px)]:grid-cols-[220px_1fr]">
       <div>{d.kind === "reel" ? <ReelPreview d={d} /> : d.imageUrl ? <img src={d.imageUrl} alt={d.title || "Post picture"} className="w-full max-w-[220px] rounded-lg" /> : <div className="grid aspect-square w-full max-w-[220px] place-items-center rounded-lg bg-slate-100 p-3 text-center text-xs text-slate-600">{d.title}</div>}</div>
       <div className="min-w-0 space-y-2">
         <div className="flex flex-wrap items-center gap-2">
@@ -99,11 +111,48 @@ export function DraftCard({ d, busy, onApprove, onSkip }: { d: WeekDraft; busy: 
           {waiting && <button type="button" className={BTN} disabled={busy} onClick={() => onSkip(d)} data-draft-skip><SkipForward className="h-3.5 w-3.5" aria-hidden />Skip</button>}
         </div>
       </div>
+      </div>
     </article>
   );
 }
 
+/** The open hand-off batches above the week: one line each with Open the drafts (mockup section 2's card, in place). */
+function OpenBatches() {
+  const api = useHandoffDrafts();
+  const [batches, setBatches] = useState<Batch[]>([]);
+  // Every batch with a draft still waiting, a snoozed one too: Not now only quiets its Needs you card; the drafts stay here
+  // (found clicking on :5173, 19 Nov 2026: after Not now the batch was gone from Social Hub as well).
+  useEffect(() => { if (api.ready) api.batches(false).then((b) => setBatches(b.filter((x) => x.waiting > 0))).catch(() => setBatches([])); }, [api]);
+  if (!batches.length) return null;
+  return (
+    <section className="space-y-1.5 rounded-xl border border-slate-200 bg-white p-3" data-handoff-open-batches data-tour="handoff-open-batches">
+      <h3 className="text-sm font-bold text-slate-900">From your AI apps and imports</h3>
+      {batches.map((b) => (
+        <div key={b.batchId} className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-1.5 first:border-t-0 first:pt-0" data-handoff-open-batch={b.batchId}>
+          <span className="min-w-0 text-[12.5px] text-slate-800"><b>{b.title}</b> <span className="text-slate-500">{b.chip} · {cardWhen(b)}</span><br /><span className="text-[11px] text-slate-600">{b.homes.map((h) => h.short).join(" · ")}{brandCounts(b.brand).length ? ` · ${brandCounts(b.brand).map((c) => c.words).join(", ")}` : ""}</span></span>
+          <Link to={b.href} className={BTN} data-handoff-open-drafts>Open the drafts</Link>
+        </div>
+      ))}
+    </section>
+  );
+}
+
 export function SocialDraftsTab({ onCount }: { onCount?: (n: number) => void }) {
+  const [params] = useSearchParams();
+  const batchId = params.get("batch");
+  const draftId = params.get("draft");
+  if (batchId || draftId) {
+    return (
+      <div className="space-y-2">
+        <Link to="/app/services/my_brand_calendar?tab=drafts" className="text-[12px] font-semibold text-sky-700 underline" data-handoff-back>Back to next week's drafts</Link>
+        <HandoffDraftsList batchId={batchId} />
+      </div>
+    );
+  }
+  return <WeekDrafts onCount={onCount} />;
+}
+
+function WeekDrafts({ onCount }: { onCount?: (n: number) => void }) {
   const api = useAgentKnowledge();
   const [week, setWeek] = useState<SocialWeek | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -130,11 +179,13 @@ export function SocialDraftsTab({ onCount }: { onCount?: (n: number) => void }) 
     finally { setBusy(false); void load(); }
   };
 
-  if (error) return <p className="rounded border border-red-200 bg-red-50 p-2.5 text-xs text-red-700" role="alert">{error}</p>;
+  // A business whose week can't be read (no ARION Social Media) still sees its hand-off batches.
+  if (error) return <div className="space-y-3"><OpenBatches /><p className="rounded border border-red-200 bg-red-50 p-2.5 text-xs text-red-700" role="alert">{error}</p></div>;
   if (!week) return <p className="inline-flex items-center gap-1 text-xs text-slate-500" role="status"><Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />Reading next week's drafts...</p>;
   const n = approvable(week).length;
   return (
     <div className="space-y-3" data-social-drafts data-tour="social-drafts-tab">
+      <OpenBatches />
       <header className="rounded-xl border border-slate-200 bg-white p-3">
         <h2 className="text-base font-bold text-slate-900" data-drafts-head>{weekHead(week)}</h2>
         <p className="text-xs text-slate-600" data-drafts-usage>{week.usageWords}</p>
@@ -144,6 +195,7 @@ export function SocialDraftsTab({ onCount }: { onCount?: (n: number) => void }) 
             <Check className="h-3.5 w-3.5" aria-hidden />{approveWeekLabel(week)}
           </button>
           <button type="button" className={BTN} onClick={() => openAskArgus({ newChat: true, message: `About my social drafts for the ${week.label.toLowerCase()}: ` })} data-drafts-change-week><MessageSquare className="h-3.5 w-3.5" aria-hidden />Change something</button>
+          <Link to={chatViewRoute("documents")} className={BTN} data-drafts-open-documents>Blog and other written pieces: Ask IDA &gt; Documents</Link>
         </div>
         {said && <p className="mt-2 text-xs text-slate-800" role="status" data-drafts-said>{said}</p>}
       </header>

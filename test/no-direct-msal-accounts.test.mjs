@@ -29,7 +29,10 @@ import path from "node:path";
 const SRC = path.join(process.cwd(), "src");
 
 // The one module allowed to read the raw array: it IS the seam.
-const ALLOWED = [path.join("auth", "useAccessToken.ts")];
+// 9 Dec 2026: auth/signIns.ts joined the seam. signedInAccount() is the one pure helper that picks the ACTIVE
+// sign-in (MSAL active account, else accounts[0]) for several sign-ins in one browser (8 Dec, approved mockup).
+// Its accounts[0] is the deliberate fallback; every hook still gets its account through the seam.
+const ALLOWED = [path.join("auth", "useAccessToken.ts"), path.join("auth", "signIns.ts")];
 
 function sourceFiles(dir, out = []) {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {

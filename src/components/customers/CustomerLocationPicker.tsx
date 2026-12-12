@@ -38,9 +38,11 @@ import { useSparkApi } from "../../hooks/useSparkApi";
 import {
   type MixedCustomerRow, type CustomerLocation, type PersonRole, type BillingProfile,
   mustPickLocation, defaultLocationId, formatLocationAddress, jobSummary,
-  siteContactFor, personName, resolveBillTo,
+  siteContactFor, personName, resolveBillTo, pickerRowTypeLabel, orderPickerRows, mainLocationId,
 } from "../../lib/customerModel";
 import { brandColor } from "../../config/brand";
+import { AddCustomerDrawer } from "./AddCustomerDrawer";
+import { ADD_DOORS, seedFromTyped, type AddDoorKey } from "../../lib/customers/addCustomerModel";
 
 export interface PickedCustomer {
   kind: "company" | "person";
@@ -74,8 +76,22 @@ export interface CustomerLocationPickerProps {
   showSummary?: boolean;
   /** "+ New customer" in the results list. Omit to hide it. */
   onCreateCustomer?: (typed: string) => void;
+  /**
+   * The customer search's "+ New customer" opens THE shared add drawer here (17 Nov 2026)
+   * and comes back with the new customer picked. Used when the host has no create form
+   * of its own (the invoice form); a host that passes onCreateCustomer keeps its own.
+   */
+  createDoor?: AddDoorKey;
   /** Told whenever the locations load, so a caller can pre-fill its own state. */
   onLocationsLoaded?: (locations: CustomerLocation[]) => void;
+  /**
+   * Only "who": the same search box and "+ New customer", with no location pane (28 Nov 2026, RR-o2.1).
+   * For a form whose record has no place of work, a subscription: asking "which location?" there would be
+   * a question whose answer goes nowhere.
+   */
+  customerOnly?: boolean;
+  /** New job (Codex r8): with several locations and none flagged default, the main one is preselected (never an empty pane). */
+  preselectMain?: boolean;
 }
 
 const inputS: React.CSSProperties = {
@@ -102,15 +118,36 @@ interface LocationHit {
   customer: PickedCustomer;
 }
 
+const inlineInputS: React.CSSProperties = { padding: "6px 8px", fontSize: 12, border: "1px solid rgba(45,156,219,0.28)", borderRadius: 6, background: "#fff", minWidth: 0 };
+
 export function CustomerLocationPicker({
   value, onChange, multi = false, lockedCustomer = null,
-  scope = "all", showSummary = true, onCreateCustomer, onLocationsLoaded,
+  scope = "all", showSummary = true, onCreateCustomer, createDoor, onLocationsLoaded, customerOnly = false, preselectMain = false,
 }: CustomerLocationPickerProps) {
-  const { get, ready } = useSparkApi();
+  const [adding, setAdding] = useState(false);
+  const { get, post, ready } = useSparkApi();
   const customer = lockedCustomer ?? value.customer;
+  // Codex r3 (9 Dec 2026, add-homeowner-then-quote): a customer with no service address gets it added right here.
+  const [siteTick, setSiteTick] = useState(0);
+  const [newSite, setNewSite] = useState({ street: "", city: "", state: "", zip: "" });
+  const [savingSite, setSavingSite] = useState(false);
+  async function addServiceAddress() {
+    if (!customer || !newSite.street.trim()) return;
+    setSavingSite(true); setErr(null);
+    try {
+      await post(`/api/v1/customers/${customer.kind}/${customer.id}/locations`, {
+        name: "Service address", address_line1: newSite.street.trim(), city: newSite.city.trim() || null,
+        state: newSite.state.trim() || null, postal_code: newSite.zip.trim() || null, is_default: true,
+      });
+      setNewSite({ street: "", city: "", state: "", zip: "" });
+      setSiteTick((n) => n + 1);
+    } catch (e) { setErr((e as Error).message); } finally { setSavingSite(false); }
+  }
 
   // ── the search half ──────────────────────────────────────────────────────
   const [typed, setTyped] = useState("");
+  // The name typed when "+ New customer" was pressed: it starts the drawer's boxes.
+  const [seedName, setSeedName] = useState("");
   const [results, setResults] = useState<MixedCustomerRow[]>([]);
   const [locationHits, setLocationHits] = useState<LocationHit[]>([]);
   const [searching, setSearching] = useState(false);
@@ -204,14 +241,14 @@ export function CustomerLocationPicker({
     // onLocationsLoaded deliberately not a dependency — a caller that passes an
     // inline arrow would re-fetch on every render of its parent.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [customerId, get, ready]);
+  }, [customerId, get, ready, siteTick]);
 
   // Preselect only when the answer is not a guess: one location, or a flagged
   // default. Several with no default leaves the pane empty and the user picks.
   const selectedIds = value.locationIds;
   useEffect(() => {
     if (!locations.length || selectedIds.length) return;
-    const pre = defaultLocationId(locations);
+    const pre = preselectMain ? mainLocationId(locations) : defaultLocationId(locations);
     if (pre) onChange({ customer: value.customer, locationIds: [pre] });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [locations]);
@@ -234,7 +271,7 @@ export function CustomerLocationPicker({
     return () => { live = false; };
   }, [chosenLocation, get, ready]);
 
-  const forced = mustPickLocation(locations);
+  const forced = !customerOnly && mustPickLocation(locations);
   const siteContact = siteContactFor(roles, selectedIds[0] || null);
   const billTo = resolveBillTo(customerProfile, locProfile);
   const billingContactName = useMemo(() => {
@@ -306,7 +343,8 @@ export function CustomerLocationPicker({
         )}
 
         {open && !customer && typed.trim().length >= 2 && (
-          <div style={{
+          // data-customer-results: a Self Guided card keeps clear of this list (keepClear; PBP-15, 28 Nov 2026).
+          <div data-customer-results style={{
             position: "absolute", top: 62, left: 0, right: 0, zIndex: 30, background: "#fff",
             border: "1px solid #E2E8F0", borderRadius: 8, boxShadow: "0 12px 32px rgba(0,0,0,0.12)",
             overflow: "hidden", maxHeight: 320, overflowY: "auto",
@@ -345,25 +383,27 @@ export function CustomerLocationPicker({
                 Nothing matches “{typed.trim()}”.
               </div>
             )}
-            {results.map((row) => (
-              <button key={`${row.customer_kind}:${row.customer_id}`} type="button" style={optS} onClick={() => pickCustomer(row)}>
+            {orderPickerRows(results, typed).map((row) => (
+              <button key={`${row.customer_kind}:${row.customer_id}`} type="button" data-picker-row-kind={row.customer_kind} style={optS} onClick={() => pickCustomer(row)}>
                 <span style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
                   {row.customer_kind === "company"
                     ? <Building2 className="h-3.5 w-3.5" style={{ color: brandColor("#0C4A60"), flexShrink: 0 }} />
                     : <span style={{ width: 14, flexShrink: 0 }} />}
                   <strong style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{row.name}</strong>
+                  <span data-picker-row-type style={{ color: "#5A7A8A", fontSize: 12 }}>· {pickerRowTypeLabel(row)}</span>
                   {row.email && <span style={{ color: "#5A7A8A", fontSize: 12 }}>· {row.email}</span>}
-                </span>
+                                  </span>
                 <span style={{ fontSize: 11, color: "#5A7A8A", whiteSpace: "nowrap" }}>
                   {row.location_count === 1 ? "1 location" : `${row.location_count} locations`}
                 </span>
               </button>
             ))}
-            {onCreateCustomer && (
+            {(onCreateCustomer || createDoor) && (
               <button
                 type="button"
+                data-testid="picker-new-customer"
                 style={{ ...optS, borderTop: "1px solid #E2E8F0", color: brandColor("#0C4A60"), fontWeight: 600 }}
-                onClick={() => onCreateCustomer(typed.trim())}
+                onClick={() => { if (onCreateCustomer) onCreateCustomer(typed.trim()); else { setSeedName(typed.trim()); setOpen(false); setAdding(true); } }}
               >
                 <span style={{ display: "flex", alignItems: "center", gap: 8 }}><Plus className="h-3.5 w-3.5" /> New customer</span>
               </button>
@@ -371,19 +411,49 @@ export function CustomerLocationPicker({
           </div>
         )}
 
+        {createDoor && (
+          <AddCustomerDrawer
+            open={adding}
+            door={createDoor}
+            seed={seedFromTyped(ADD_DOORS[createDoor].type, seedName)}
+            onClose={() => setAdding(false)}
+            onCreated={(added) => {
+              // Back with the new customer picked: a business by its company id, a person by theirs.
+              const id = added.kind === "company" ? added.account_id : added.contact_id;
+              setAdding(false);
+              setTyped("");
+              if (id != null) {
+                onChange({ customer: { kind: added.kind, id: String(id), name: added.name, oliverContactId: added.legacy_oliver_uuid ?? null }, locationIds: [] });
+              }
+            }}
+          />
+        )}
         {err && <div style={{ fontSize: 11, color: "#991B1B" }}>{err}</div>}
         {!customer && (
           <p style={{ fontSize: 11, color: "#5A7A8A", lineHeight: 1.4, margin: 0 }}>
-            Type a name, an email, a company or an address. Picking a location fills in its customer too.
-            A homeowner has one location, so the location pane never appears for them.
+            {customerOnly
+              ? "Type a name, an email, a company or an address."
+              : "Type a name, an email, a company or an address. Picking a location fills in its customer too. A homeowner has one location, so the location pane never appears for them."}
           </p>
         )}
-        {customer && !forced && !loadingSites && (
+        {customer && !forced && !loadingSites && !customerOnly && (
           <p style={{ fontSize: 11, color: "#5A7A8A", margin: 0 }}>
             {locations.length === 1
               ? `One location: ${locations[0].name}.`
-              : "No locations on this customer yet: add one from their record to put the work at an address."}
+              : "No service address on this customer yet. Add it here to put the work at an address."}
           </p>
+        )}
+        {customer && !forced && !loadingSites && !customerOnly && locations.length === 0 && (
+          <div data-testid="inline-service-address" style={{ display: "grid", gridTemplateColumns: "2fr 1.4fr 0.6fr 0.8fr auto", gap: 6, alignItems: "center" }}>
+            <input aria-label="Street" placeholder="Street" value={newSite.street} onChange={(e) => setNewSite((s) => ({ ...s, street: e.target.value }))} style={inlineInputS} />
+            <input aria-label="City" placeholder="City" value={newSite.city} onChange={(e) => setNewSite((s) => ({ ...s, city: e.target.value }))} style={inlineInputS} />
+            <input aria-label="State" placeholder="State" value={newSite.state} onChange={(e) => setNewSite((s) => ({ ...s, state: e.target.value }))} style={inlineInputS} />
+            <input aria-label="ZIP" placeholder="ZIP" value={newSite.zip} onChange={(e) => setNewSite((s) => ({ ...s, zip: e.target.value }))} style={inlineInputS} />
+            <button type="button" data-testid="inline-service-address-save" disabled={savingSite || !newSite.street.trim()} onClick={() => void addServiceAddress()}
+              style={{ padding: "6px 10px", fontSize: 12, fontWeight: 600, borderRadius: 6, border: "none", color: "#fff", background: brandColor("#0C4A60"), opacity: savingSite || !newSite.street.trim() ? 0.5 : 1 }}>
+              {savingSite ? "Adding…" : "Add address"}
+            </button>
+          </div>
         )}
       </div>
 
@@ -453,7 +523,7 @@ export function CustomerLocationPicker({
 
       {/* One location and nothing to choose: the summary still says what will
           happen, because "no picker" must not mean "no answer shown". */}
-      {!forced && showSummary && chosenLocation && (
+      {!forced && showSummary && chosenLocation && !customerOnly && (
         <div style={{
           padding: "10px 12px", borderRadius: 8, background: "#F2F6F9",
           fontSize: 12, color: "#334155", display: "flex", flexDirection: "column", gap: 2,

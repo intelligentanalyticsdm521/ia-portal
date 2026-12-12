@@ -1,4 +1,6 @@
 import { emergencyActAsHeaders } from './emergencyActAs';
+import { shareInFlight } from './newestRead';
+import { forgetSitesCache, writesSiteList } from '../arion/sitesCache';
 import { getCurrentTenantOverride } from './tenantContext';
 import { decidePathOk } from './team';
 import { ARION_PLAN_PATHS, ARION_SCOPE_PREFIX, SLOW_MODEL_MS } from './agentKnowledge';
@@ -271,7 +273,19 @@ function fetchWithTimeout(url: string, options: RequestInit, timeoutMs = 20000):
     .finally(() => clearTimeout(id));
 }
 
-async function requestJson<T>(params: {
+/** The same read asked twice at once is one request (Codex phone r8, 9 Dec 2026: one site switch read forms and spam-summary 3 times each). */
+const getsInFlight = new Map<string, Promise<unknown>>();
+function requestJson<T>(params: Parameters<typeof requestJsonOnce>[0]): Promise<T> {
+  if ((params.method && params.method !== 'GET') || params.body !== undefined) {
+    const done = requestJsonOnce<T>(params);
+    // A write under /arion/sites (provision, a staging switch, a rename or delete) makes the recent site list old.
+    if (writesSiteList(params.method, params.path)) void done.then(forgetSitesCache, forgetSitesCache);
+    return done;
+  }
+  return shareInFlight(getsInFlight, `${params.tenantId}|${params.baseUrl}${params.path}`, () => requestJsonOnce<T>(params)) as Promise<T>;
+}
+
+async function requestJsonOnce<T>(params: {
   baseUrl: string;
   path: string;
   bearerToken: string;
@@ -339,6 +353,11 @@ async function requestJson<T>(params: {
 
 export async function listArionSites(params: { baseUrl: string; bearerToken: string; tenantId: string }) {
   return requestJson<{ tenant: OverviewResponse['tenant']; sites: ArionSiteSummary[] }>({ ...params, path: '/arion/sites' });
+}
+
+/** The ARION storage meter (arion-api GET /arion/sites/storage): what the websites, kept pictures and Media Library hold. Ask IDA reads it for "how much storage do I have". */
+export async function getArionStorage(params: { baseUrl: string; bearerToken: string; tenantId: string }) {
+  return requestJson<{ data: { usedBytes: number; limitBytes: number | null; limitGb: number | null; full: boolean } }>({ ...params, path: '/arion/sites/storage' });
 }
 
 // ─── ARGUS AI Data Pack ──────────────────────────────────────────────────
@@ -2970,6 +2989,8 @@ export interface ArionSitePage {
   status: PageStatus | string;
   type: string;
   modified: string | null;
+  /** The website's post date: a scheduled post's planned publish date, a published post's publish date. Sent when the website knows it. */
+  date?: string | null;
   permalink: string | null;
   /** True when at least one section on the page is one we can edit here. */
   iaManaged: boolean;

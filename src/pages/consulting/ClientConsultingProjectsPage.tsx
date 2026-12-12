@@ -22,6 +22,7 @@ import { Folder, Clock } from "lucide-react";
 import { useOliverApi } from "../../hooks/useOliverApi";
 import { ClientConsultingProjectModal } from "../../components/consulting/ClientConsultingProjectModal";
 import { BookConsultationCTA } from "../../components/consulting/BookConsultationCTA";
+import { formatDeadlineDay } from "../../lib/businessDates";
 
 interface ClientProject {
   project_id: string;
@@ -304,7 +305,7 @@ export function ClientConsultingProjectsPage() {
                   <Clock className="h-3 w-3" /> Updated {fmtRelative(p.updated_at)}
                 </span>
                 {p.target_completion_date && (
-                  <span>Target: {new Date(p.target_completion_date).toLocaleDateString()}</span>
+                  <span>Target: {formatDeadlineDay(p.target_completion_date, { year: "numeric", month: "numeric", day: "numeric" })}</span>
                 )}
               </div>
             </button>

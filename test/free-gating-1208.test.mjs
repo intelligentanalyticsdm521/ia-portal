@@ -57,7 +57,11 @@ test("1. SparkPageShell shows the lock card for it (page and embedded), and the 
   assert.match(shell, /<ComingSoonLock title=\{title\} message=\{error\.message\} \/>/);
   assert.match(shell, /<FeatureLocked name=\{title\} requiredPlan="Coming soon" heading="Coming soon" sentence=\{message\} hidePlans \/>/);
   assert.doesNotMatch(shell, /error instanceof Error \? error\.message : String\(error\)/, "no raw message under 'Something went wrong'");
-  assert.equal((shell.match(/\{apiErrorMessage\(error\)\}/g) || []).length, 2);
+  // review/1117: the shell's error boxes are the shared PageError (src/components/oliver/ui/PageState.tsx), whose
+  // words come from apiErrorMessage, so any other error is the API's sentence there too, never its JSON.
+  assert.equal((shell.match(/<PageError error=\{error\}/g) || []).length >= 2, true);
+  const state = read("src/components/oliver/ui/PageState.tsx");
+  assert.match(state, /if \(error instanceof Error\) return apiErrorMessage\(error\);/);
   const lock = read("src/components/FeatureLocked.tsx");
   assert.match(lock, /\{heading \|\| "Not in your plan"\}/, "every other lock card keeps its words");
   assert.match(lock, /\{!hidePlans && <a/);

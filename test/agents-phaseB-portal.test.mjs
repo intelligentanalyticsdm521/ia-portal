@@ -440,7 +440,7 @@ test("the bubble IS Ask IDA: it opens the bigger panel (or the small chat by the
   const p = stripComments(panel);
   assert.match(p, /data-app-chrome/, "a printed statement never carries the panel");
   // 16 Nov 2026: with the conversation so far (IDA Basic follows "disconnect it") and the business's name.
-  assert.match(p, /const route = routeBubble\(text, pathname, \{ \.\.\.free\.localDeps, turns, business: free\.business \}\);\s*assertFree\(route\);/);
+  assert.match(p, /const route = routeBubble\(text, pathname, \{ \.\.\.free\.localDeps, turns, business: free\.business, idaBasicOnly, meaning: semanticMap\(near\) \}\);\s*assertFree\(route\);/);
   assert.match(p, /newChat\(s, \{ id, now: nowIso\(\), via: "bubble", projectId: draftProject \}\)/, "its chats are marked as started in the bubble (in the project it was started from)");
   // 9 Nov 2026: one session with AI Projects and Chat (lib/askArgusSession.ts), loaded from the server first.
   assert.match(p, /const \{ session, snap \} = useAskArgusChats\(businessId\);/, "on the server, the same copy as AI Projects and Chat's");

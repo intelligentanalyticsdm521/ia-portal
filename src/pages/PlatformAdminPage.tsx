@@ -11,6 +11,7 @@
 import { Link } from 'react-router-dom';
 import { Shield, Database, Users as UsersIcon, Settings as SettingsIcon, Target, TrendingUp, AlertTriangle, Inbox, Hammer, Brain, Bot, Phone, ShieldCheck, Globe, MailWarning, Mail, Building2 } from 'lucide-react';
 import { AGENCY_PLATFORM_ENABLED } from '../config/featureFlags';
+import { MostAskedAppsCard } from './admin/MostAskedAppsCard';
 
 export function PlatformAdminPage() {
   return (
@@ -176,7 +177,7 @@ export function PlatformAdminPage() {
             Mailboxes waiting
           </div>
           <div className="mt-1 text-xs text-gray-500">
-            Business mailboxes waiting for a Hostinger step in hPanel: buy the email, finish its setup or add a seat, then Try again.
+            Business mailboxes and cold sending domains waiting for a Hostinger step in hPanel: buy or turn on the email, finish its setup or add a seat, then Try again (a mailbox) or Done, check now (a cold sending domain).
           </div>
         </Link>
         <Link
@@ -219,6 +220,11 @@ export function PlatformAdminPage() {
           description="Per-business feature flag overrides"
         />
       </div>
+
+      {/* Most asked apps (25 Nov 2026, Integrations redesign 3.4): what businesses asked for under
+          Integrations, counted per app. Founder only: the card draws nothing for anyone else, and
+          the API refuses anyone else on its own. */}
+      <MostAskedAppsCard />
     </div>
   );
 }

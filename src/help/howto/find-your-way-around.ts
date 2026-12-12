@@ -9,6 +9,9 @@ import type { HelpTopic } from "./types";
 // src/components/argus/ArgusChatbot.tsx (Ask ARGUS, bottom right).
 // 9 Nov 2026 (SCOPE_ARGUS_RUNS_THE_BUSINESS section 5): On a phone, from src/lib/phoneStop.ts and
 // src/components/mobile/PhoneStop.tsx (the stop for the hands-on editors) and the approved mockup's lists.
+// 29 Nov 2026 (D-PBP-S6-HOWTO-FIRSTLOGIN): the rail list names Consulting (always on the rail, IconRail.tsx
+// PRODUCTS) and the lock; the menu sentence says which menus start with Dashboard (SubNav.tsx SUB_NAV_CONFIGS:
+// Automations is Workflows, Connections, Insights); the consulting section says which view is whose.
 export const TOPIC: HelpTopic = {
   id: "find-your-way-around",
   group: "start",
@@ -35,6 +38,7 @@ export const TOPIC: HelpTopic = {
     "platform.find_gear",
     "platform.find_help",
     "platform.find_ask_argus",
+    "settings.settings_account",
   ],
   asks: [
     "how do I find my way around",
@@ -53,7 +57,7 @@ export const TOPIC: HelpTopic = {
     "why can't I edit on my phone",
   ],
   minutes: 3,
-  updated: "2026-11-17",
+  updated: "2026-12-08",
   sections: [
     {
       heading: "What you see",
@@ -80,13 +84,13 @@ export const TOPIC: HelpTopic = {
         "is ask ida free",
       ],
       steps: [
-        "Look at the left rail. Each button is a product, named for what it does: Digital Presence (your website, SEO, listings and Creative Studio), Invoicing & Administration, CRM & Marketing, Ledger & Reporting, Custom Software and Automations. Home is at the top.",
-        "Click a product. Its menu opens beside the rail: Dashboard and Insights at the top, then its groups. Click a group's name to open its pages. For example, CRM & Marketing → Outreach → Campaigns.",
+        "Look at the left rail. Ask IDA and Home are at the top. Each button below them is a product, named for what it does: Digital Presence (your website, SEO, listings and Creative Studio), Invoicing & Administration, CRM & Marketing, Ledger & Reporting, Custom Software and Automations. Then Consulting: your work with your agency, or your clients if you are a consultant or agency.",
+        "Click a product. Its menu opens beside the rail. Digital Presence, Invoicing & Administration, CRM & Marketing and Ledger & Reporting start with Dashboard and end with Insights, with their groups between. Automations has Workflows, Connections and Insights. Custom Software shows the software your business has. Click a group's name to open its pages. For example, CRM & Marketing → Outreach → Campaigns.",
         "A product with a lock is one you don't have yet. You can still open it and look around; each page says which plan has it.",
-        "Click your name at the top right. The account menu has My account (Account Settings, Tutorials and Install the app), then Business settings: Your business, Business Profile, Brand Identity, Plan & Pricing, AI and agent usage, Team Members, Connected Accounts, Email Sender Domain and IDA Learning. Data & Privacy, All settings and Sign out are at the bottom.",
-        "Click the gear at the bottom of the rail. Settings opens with one group per product (ARION, OLIVER, SPARK, STELLA, ARGUS): the pages you set up once, like Settings (the gear) → SPARK → Senders.",
-        "Click Help (the ? at the top). Every topic is listed by product, each with Tour, Self Guided and How To.",
-        "On a phone the top bar has no ?: press Menu at the bottom, then Help at the top of the menu. It opens the same Help.",
+        "Click your name at the top right. The account menu has My account (Account Settings, Tutorials and Install the app), then Business settings: Your business, Business Profile, Brand Identity, Plan & Pricing, AI and agent usage, Team Members, Connected Accounts, Email Sender Domain, IDA Learning and Close account. Data & Privacy, All settings, Sign out of this sign-in and Sign out of all are at the bottom (several sign-ins: see Use several sign-ins in one browser).",
+        "Click the gear at the bottom of the rail. Settings opens with one group for IDA and one per product (IDA, ARION, OLIVER, SPARK, STELLA, ARGUS): the pages you set up once, like Settings (the gear) → SPARK → Senders.",
+        "Click Help (the ? at the top). When the page you are on has its own walkthrough, a This page line at the top of the list has its Tour and Self Guided: one click. Each group of the left rail is listed below it; open one for its full walkthrough or a section, each with Tour, Self Guided and Read it. The search box at the top finds a group, a section, a page or a word inside a How To (for example, how long does a boost last).",
+        "On a phone the top bar has no ?: press Menu at the bottom, then Help at the top of the menu. It opens the same Help. The menu opens on the product you are in, with its pages already listed; from Home it opens on the product you used last. Press another product on its left to swap the pages at once.",
         "Click Ask IDA at the bottom right and ask in your own words, for example \"how do I create an email campaign\". It says what the thing is and where it lives, then offers Tour, Self Guided, Read it and a button to open the page. Read it opens that How To, for example When you reach a plan limit, written out with its steps. It is free (IDA Basic).",
         "To read every How To, click Help (the ? at the top), then Every How To, to read at the foot of the list. Each product lists its walkthroughs and sections, then its How Tos (How To: When you reach a plan limit, How To: Add or remove an add-on, and so on).",
         "To go back to where you started, click Home at the top of the rail.",
@@ -133,16 +137,18 @@ export const TOPIC: HelpTopic = {
         "next step strip under the top bar",
         "the tour is stuck",
         "this stop could not be shown",
+        "skip a tour stop that could not be shown",
         "i need a new site built in setup",
       ],
       text: [
         "Most pages also have Explain this page at the top: it tours just that screen.",
         "A tour never changes anything. Self Guided waits for you to click and type; it stops before anything is sent or paid.",
-        "If a Tour stop cannot be shown (its page did not open, or it needs a plan you do not have), a small card says This stop could not be shown, with End tour. Press End tour, or Escape at any time, to leave the Tour; nothing on the page has changed.",
+        "If a Tour stop cannot be shown (its page did not open, or it needs a plan you do not have), a small card says This stop could not be shown, with Next and End tour. Next goes on to the next stop; End tour (or Escape at any time) leaves the Tour. Nothing on the page has changed.",
         "Home shows a Finish setup card until your business is set up: press Finish setup (Continue setup once you have saved a step) and go through your business profile, your own details, how your sales work and each product's setup. What you entered anywhere in the Portal is already filled in, every step saves as you go, and the product steps are optional. Press Save & Finish on the last step and the card goes away. Nothing is emailed. On the website step, picking I need a new site built starts building your site, so leave it unpicked to do it later.",
         "The name, logo, colors, tab icon and sign-in page follow the web address you opened the Portal from, so IDA's address shows IDA AI and an agency's address shows that agency's logo and its own sign-in words. It is the same Portal: your sign-in, your businesses and your data are the same on either, and the pages and steps in every Tour and How To are the same.",
         "Your plans live in one place: click your name, then Plan & Pricing (a product you do not have yet is bought on the pricing page; the How To Pick your plans shows both). Each product's card shows its plan; STELLA's card, for example, shows Free with See paid plans, or a paid plan with Move to STELLA Free (the move happens when the paid period ends, and your books stay).",
         "Home also has Get started: the next few things to do in each product you have (your first contacts, quote, invoice, crew and so on). Each one ticks itself once it is done, and stays ticked. Press Done beside a step to tick it yourself, or the X at the top of the list to hide the whole list. Both stick for this business on every computer you sign in on. The slim next step strip under the top bar has its own X that works the same way. To bring either back, open Tutorials from the account menu (top right) and turn on Get started on Home or Next step under the header.",
+        "Home also shows a Needs you line, Waiting on your reply, while anybody is waiting on you: it counts the unread messages in Conversations, the website inquiries in your Lead Inbox nobody has answered, and the service requests nobody has answered, together (one row per person). Press See who and one list opens, the one waiting longest first, each row marked Conversations or Service Requests; press a row (Reply) to open the place where you answer it. It is not shown when nobody is waiting.",
       ],
     },
     // 16 Nov 2026 (D-ASKIDA-BASIC-MISSES-HOWTO-AND-TROUBLESHOOTING): what IDA Basic answers from.
@@ -182,6 +188,9 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Where to find: the consulting workspace (for a consultant or agency)",
+      text: [
+        "Consulting shows two different menus. A consultant or agency sees Overview, Work, Projects, Deliverables, Document Library and Clients: the steps below. A business an agency works for sees its own side instead: Consulting → Home, Requests, Projects, Files and Access, under Your work with (the agency's name).",
+      ],
       asks: [
         "where are my consulting projects",
         "where do I keep documents for my clients",
@@ -253,7 +262,7 @@ export const TOPIC: HelpTopic = {
       steps: [
         "Open Account menu (top right) → Account Settings. It opens on the Profile tab (the other tabs are Notifications and Sign-in).",
         "Type your First name and Last name. This is the name shown on anything you send or approve inside the platform.",
-        "Press Save changes. It says Name saved. Until you change something the button is gray and says No unsaved changes.",
+        "Press Save changes. It says Name saved. Until you change something the Save changes button is gray, and No unsaved changes shows beside it.",
         "Email shows the address you signed in with. It cannot be changed on this page (see the Sign-in tab).",
         "There is no profile photo to upload: the circle beside your name shows your initials.",
         "Account Settings holds no phone number, job title or time zone for you. The business's phone is on Business Profile and the business's time zone is on Your business, both under Business settings in the account menu.",
@@ -278,7 +287,7 @@ export const TOPIC: HelpTopic = {
       open: { label: "Open Account Settings", route: "/app/account?tab=sign-in" },
       steps: [
         "Open Account menu (top right) → Account Settings and press the Sign-in tab. Signed in as shows your sign-in email, and Password & two-factor says Managed by your sign-in provider. There is no password field in the Portal: we never store or see your password.",
-        "Press Sign out (on that tab, or the last line of the account menu).",
+        "Press Sign out (on that tab), or Sign out of this sign-in in the account menu.",
         "On the sign-in screen, choose Forgot password. A reset goes to your sign-in email. Follow it and choose the new password.",
         "Sign in with the new password. This is the only way to change it: nobody here, including us, can set a password for you.",
         "Two-factor is managed by the sign-in provider too, as the tab says. There is no switch for it in the Portal.",
@@ -321,10 +330,10 @@ export const TOPIC: HelpTopic = {
       ],
       open: { label: "Open Account Settings", route: "/app/account?tab=sign-in" },
       steps: [
-        "Click your name at the top right. Sign out is the last line of the account menu, in red.",
+        "Click your name at the top right. Sign out of this sign-in is near the bottom of the account menu, in red: it signs out only the email in use. Sign out of all, the last line, removes every sign-in from this browser (use it on a shared computer).",
         "The same button is on Account menu (top right) → Account Settings, on the Sign-in tab.",
         "After 90 minutes without using the Portal a box asks Still there? and counts down 60 seconds. Press Stay signed in to keep working, or Sign out now.",
-        "If the count runs out you are signed out, to keep your account safe. Sign in again and carry on. The 90 minutes is the same for everyone and there is no setting to change it.",
+        "If the count runs out the sign-in in use is signed out, to keep your account safe (any other sign-ins in this browser stay). Sign in again and carry on. The 90 minutes is the same for everyone and there is no setting to change it.",
         "Signing out is not disconnecting. The accounts your business connected (Google, your bank, your social channels) stay connected for everyone; to cut one off, use Disconnect on its own page.",
       ],
     },
@@ -342,12 +351,13 @@ export const TOPIC: HelpTopic = {
         "find a page by its name",
         "can search find a contact or an invoice",
         "look up a walkthrough by name",
+        "search shows a walkthrough i do not have",
       ],
       steps: [
-        "Press Search in the header at the top of any page, or press Ctrl and K together (Command and K on a Mac). On a narrow screen it is the magnifying glass.",
-        "The box asks Where do you want to go? Type a page or a walkthrough, for example Contacts, cold email or agents.",
+        "Press Search in the header at the top of any page, or press Ctrl and K together (Command and K on a Mac). On a narrow screen it is the magnifying glass, and Search opens as a sheet over the top of the screen: tap the dimmed page below it, press the X or press Escape to close it.",
+        "The box asks Where do you want to go? Under each result a line says where the words matched, with them highlighted; the best match is on top, highlighted; results are listed under Matches all your words (five at a time: press Show more for the rest), then Partial matches (only the words they hold), then Only mentioned in a How To. Type a page or a walkthrough, for example Contacts, cold email or agents.",
         "Under each page's name a gray line says where it is in the menu, for example Digital Presence > Creative Studio > Social Hub. A page with no menu row of its own shows the menu group it belongs to. Use the up and down arrows and press Enter to open the page.",
-        "Under Walkthroughs each result has Tour, Self Guided and Read it.",
+        "Under Walkthroughs each result has Tour, Self Guided and Read it. It lists only the walkthroughs of what your own menu has: a custom software your business does not have is not listed.",
         "It finds pages and walkthroughs. It does not look through your contacts, invoices or other records: open that list, or ask IDA.",
       ],
     },
@@ -369,9 +379,9 @@ export const TOPIC: HelpTopic = {
       open: { label: "Open All settings", route: "/app/settings" },
       steps: [
         "Settings are in three places. Your own (your name, your notifications, how you sign in): Account menu (top right) → Account Settings.",
-        "The business's: click your name at the top right and look under Business settings, or press All settings at the bottom of that menu. All settings is one page with a tile for each: Your business, The Responder, Business Profile, Brand Identity, Plan & Pricing, AI and agent usage, Team Members, Connected Accounts & Integrations, Email Sender Domain, Phone & texting and IDA Learning, then Account Settings, Data & Privacy and Tutorials.",
+        "The business's: click your name at the top right and look under Business settings, or press All settings at the bottom of that menu. All settings is one page with a tile for each: Your business, The Responder, Business Profile, Brand Identity, Plan & Pricing, AI and agent usage, Team Members, Connected Accounts & Integrations, Social Channels, Email Sender Domain, Phone & texting and IDA Learning, an OLIVER group (Team Access, Locations, Templates, Booking Page, Territories, SLA Policies), then Account Settings, Data & Privacy, Close account and Tutorials.",
         "Each product's setup: click the gear at the bottom of the left rail. Its menu has a group for IDA, ARION, OLIVER, SPARK, STELLA and ARGUS, for example Settings (the gear) → SPARK → Senders.",
-        "On any settings page, All settings at the top left goes back to the tiles.",
+        "On most settings pages, All settings at the top left goes back to the tiles (on The Responder it says Settings; Account Settings has none).",
       ],
     },
     {
@@ -399,7 +409,7 @@ export const TOPIC: HelpTopic = {
         "Under What you are shown are four switches: Welcome walk-through (the tour that plays by itself once you finish setup), Builder tips (the short welcome box when you start building a page, an email or a proposal), Get started on Home (the list of first steps on Home) and Next step under the header (the slim strip under the top bar). The last two are for this business only.",
         "Press a switch to turn it off or on. It saves at once. Turning one off never takes a tour away: you can still take any of them from Help (the ? at the top).",
         "Run onboarding again walks you back through your setup from the first question. Everything you already entered is filled in, and nothing is cleared.",
-        "The table lists each Walkthrough with Last taken, and Tour and Self Guided to take it again.",
+        "The Last taken table lists each walkthrough with the date you last took its Tour and its Self Guided. To take one again, press Help (the ? at the top).",
       ],
     },
     {

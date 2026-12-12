@@ -164,7 +164,7 @@ export const TOPIC: HelpTopic = {
         "clear the ticked pictures",
       ],
       steps: [
-        "Open Digital Presence → Creative Studio → Media Studio and click Upload asset.",
+        "Open Digital Presence → Creative Studio → Media Studio and click Upload at the top.",
         "Drag a picture or a video onto the box, or click to pick one, then click Upload asset. A bar shows how far it has got.",
         "To use pictures in a post, tick them in the library and click Send selected to Social. They arrive in the Social Hub composer. Clear unticks them.",
         "To remove one, open it and delete it. A confirmation asks first (Delete asset?), so you cannot do it by accident.",
@@ -188,7 +188,7 @@ export const TOPIC: HelpTopic = {
       open: { label: "Open Canvas Studio", route: "/app/services/my_brand_templates" },
       steps: [
         "Open Digital Presence → Creative Studio → Canvas Studio. To start something new, click New Canvas: start blank at the size you pick, or from a template that is already in your colors, fonts and logo.",
-        "Hover a design to see its two small buttons. The first makes a copy of this design. The second is Delete this design.",
+        "Hover a design to see its three small buttons: the pencil renames it, the second makes a copy of this design, and the bin is Delete this design.",
         "Delete this design asks Delete this design? Click Delete design to confirm. That removes it for good, so make a copy first if you may want it again.",
         "A design that exists only in this browser (never saved to your account) has a different bin button, Remove this copy from this browser. It clears that local copy only.",
       ],
@@ -204,7 +204,7 @@ export const TOPIC: HelpTopic = {
         "wrong colors on my design",
       ],
       steps: [
-        "A picture will not upload: open Digital Presence → Creative Studio → Media Studio and click Upload asset. Check it is a picture or a video, and try a smaller file. A very large file can take a while, so watch the progress bar before trying again.",
+        "A picture will not upload: open Digital Presence → Creative Studio → Media Studio and click Upload. Check it is a picture or a video, and try a smaller file. A very large file can take a while, so watch the progress bar before trying again.",
         "A design looks wrong: open it in Digital Presence → Creative Studio → Canvas Studio and check your colors, fonts and logo in Settings (the gear) → ARION → Brand kit. Designs take their look from there.",
         "A design disappeared: it may have been deleted from Canvas Studio. Deleted designs cannot be recovered, so ask a teammate who may have made a copy.",
         "A picture is not in the Social Hub composer: go back to Media Studio, tick it again and click Send selected to Social.",
@@ -226,7 +226,7 @@ export const TOPIC: HelpTopic = {
       open: { label: "Open Canvas Studio", route: "/app/services/my_brand_templates" },
       steps: [
         "Open Digital Presence → Creative Studio → Canvas Studio and open a design, or start one with New Canvas.",
-        "To put words on it, use the text buttons: Add a heading for the big line, Add a subheading for the smaller line under it, and Add body text for the paragraph.",
+        "To put words on it, click Heading in the list on the left for a big line, or Text for a paragraph.",
         "Click the words on the design to type your own, and use the controls beside the design to change how they look. Fonts and colors start from your brand kit.",
       ],
     },
@@ -245,7 +245,7 @@ export const TOPIC: HelpTopic = {
         "which studio do i use",
       ],
       steps: [
-        "Your pictures and videos (your Media Library: upload, keep, pick for a post or a page) and your logo editor are in Digital Presence → Creative Studio → Media Studio. Upload asset adds a file; + New Media and Make or edit your logo make a logo, icon or banner.",
+        "Your pictures and videos (your Media Library: upload, keep, pick for a post or a page) and your logo editor are in Digital Presence → Creative Studio → Media Studio. Upload adds a file; + New Media and Make or edit your logo make a logo, icon or banner.",
         "Designs you lay out yourself (a social post, a flyer, a reel, a business card) are made in Digital Presence → Creative Studio → Canvas Studio. + New Canvas starts one; Templates starts from a ready design in your brand.",
         "Digital Presence → Website → Media is not a library: it shows how many of your website's pictures are optimized so they load fast, with Run bulk optimization.",
         "Social posts are written in Digital Presence → Creative Studio → Social Hub. A picture made in Canvas Studio or kept in Media Studio is attached there.",

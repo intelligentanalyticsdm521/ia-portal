@@ -14,7 +14,8 @@ import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import { getForecast } from "../../../lib/salesApi";
 import { chartMonths, expectedThisMonth, FORECAST_WORDS as W, next90, rateWords, type SalesForecast } from "../../../lib/salesForecast";
-import { money } from "../../../lib/salesBoard";
+import { money, openDealsLine } from "../../../lib/salesBoard";
+import type { SalesDeal } from "../../../lib/salesBoard";
 import { ForecastChart } from "./ForecastChart";
 
 export const FORECAST_REPORT_ROUTE = "/app/services/spark_sales_forecast";
@@ -24,8 +25,8 @@ export function reportRoute(pipelineId: number | null): string {
   return pipelineId ? `${FORECAST_REPORT_ROUTE}?pipeline_id=${pipelineId}` : FORECAST_REPORT_ROUTE;
 }
 
-export function DealsForecastCard({ get, pipelineId, refreshKey }: {
-  get: <T>(path: string) => Promise<T>; pipelineId: number | null; refreshKey: number;
+export function DealsForecastCard({ get, pipelineId, refreshKey, deals }: {
+  get: <T>(path: string) => Promise<T>; pipelineId: number | null; refreshKey: number; deals?: SalesDeal[];
 }) {
   const [all, setAll] = useState<SalesForecast | null>(null);
   const [soon, setSoon] = useState<SalesForecast | null>(null);
@@ -64,6 +65,7 @@ export function DealsForecastCard({ get, pipelineId, refreshKey }: {
           </div>
         ))}
       </div>
+      {deals && <p className="mt-2 text-xs text-slate-600" data-forecast-open-line>{openDealsLine(deals)}</p>}
       <div className="mt-3">
         {failed ? <p className="text-xs text-slate-500">The forecast could not be read just now. Reload the page in a minute.</p> : <ForecastChart months={chartMonths(all)} />}
       </div>

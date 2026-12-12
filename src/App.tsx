@@ -20,6 +20,8 @@ import { AUTHORIZE_PATH, PENDING_KEY } from './lib/connectYourAi';
 // F3 — Scope Change Revisions public surface (no auth, token IS the auth).
 import { PublicRevisionPage } from './pages/public/PublicRevisionPage';
 import { PublicFormPage } from './pages/public/PublicFormPage';
+// STELLA Payroll's old public "Your pay" address: folded into the crew app's Pay tab (decision D5), so it redirects there.
+import { YourPayPage } from './pages/public/YourPayPage';
 import { PublicFeesPage } from './pages/public/PublicFeesPage';
 // ARION Free: Report this site (MOCKUP_FREE_SITES screen 3, approved 16 Nov 2026). Public, no sign-in.
 import { ReportSitePage } from './pages/public/ReportSitePage';
@@ -148,7 +150,9 @@ const ConsultingClientsPageAdmin = lazy(() => import('./pages/consulting/Consult
 const ArgusWebhooksPage = lazy(() => import('./pages/argus/ArgusWebhooksPage'));
 // 16 Nov 2026: ARGUS > Connections > Integrations > Payroll (ARGUS payroll connections, approved mockup).
 const ArgusPayrollPage = lazy(() => import('./pages/argus/ArgusPayrollPage'));
+const IntegrationAppPage = lazy(() => import('./pages/argus/IntegrationAppPage'));
 const ForgePlansPage = lazy(() => import('./pages/forge/ForgePlansPage'));
+const ArgusConnectYourAiPage = lazy(() => import('./pages/argus/ArgusConnectYourAiPage'));
 // 2026-07-24 — Service Requests rewired onto consulting.service_request (the
 // 7-stage pipeline + OLIVER bridge). ConsultingTicketsBoardPage read the
 // abandoned lumen.consulting_ticket fork (0 rows in prod) and is retired.
@@ -156,6 +160,7 @@ const ConsultingRequestsBoardPageAdmin = lazy(() => import('./pages/consulting/C
 // Sept-A F7 — founder-only client-facing error log viewer.
 const ErrorLogPageAdmin = lazy(() => import('./pages/admin/ErrorLogPage'));
 // Business groups, phase 1 (11 Nov 2026): All businesses and Add a business to your group.
+const WaitingOnReplyPage = lazy(() => import('./components/WaitingOnReply'));
 const AllBusinessesPage = lazy(() => import('./pages/businesses/AllBusinessesPage'));
 const AddBusinessPage = lazy(() => import('./pages/businesses/AddBusinessPage'));
 // Foundation §3A3 — founder queue for ARION website change requests.
@@ -197,6 +202,15 @@ import { FeatureUnavailable } from './components/FeatureUnavailable';
 const ClientConsultingProjectsPage = lazy(() => import('./pages/consulting/ClientConsultingProjectsPage'));
 const ClientConsultingDeliverablesPage = lazy(() => import('./pages/consulting/ClientConsultingDeliverablesPage'));
 const ClientConsultingServiceRequestsPage = lazy(() => import('./pages/consulting/ClientConsultingServiceRequestsPage'));
+// 17 Nov 2026 — the CLIENT side redesign (approved mockup), behind CONSULTING_CLIENT_V2.
+import { ClientConsultingLayoutV2 } from './components/consulting/v2/ClientConsultingLayoutV2';
+import { CONSULTING_CLIENT_V2 } from './config/featureFlags';
+const ClientHomePageV2 = lazy(() => import('./pages/consulting/v2/ClientHomePage'));
+const ClientRequestsPageV2 = lazy(() => import('./pages/consulting/v2/ClientRequestsPage'));
+const ClientProjectsPageV2 = lazy(() => import('./pages/consulting/v2/ClientProjectsPage'));
+const ClientProjectPageV2 = lazy(() => import('./pages/consulting/v2/ClientProjectPage'));
+const ClientFilesPageV2 = lazy(() => import('./pages/consulting/v2/ClientFilesPage'));
+const ClientAccessPageV2 = lazy(() => import('./pages/consulting/v2/ClientAccessPage'));
 
 function AdminRouteLoading() {
   return (
@@ -282,6 +296,11 @@ export function App() {
               form, and submits (mirrors /p/proposals). */}
           <Route path="/p/forms/:token" element={<PublicFormPage />} />
 
+          {/* STELLA Payroll's old "Your pay" (decision 5, 7 Dec 2026) folded into the crew app's Pay tab (decision D5):
+              both addresses redirect there (Gate D: src/lib/yourPayParity.ts, test/your-pay-folded-parity.test.mjs). */}
+          <Route path="/p/your-pay" element={<YourPayPage />} />
+          <Route path="/p/your-pay/:token" element={<YourPayPage />} />
+
           {/* Public Business Card page — no auth. The vCard QR encodes this URL;
               scanning opens the card. Brandon can also "Add to Home Screen" on
               his phone for a one-tap widget. */}
@@ -319,6 +338,8 @@ export function App() {
 
             {/* Overview */}
             <Route path="overview" element={<OverviewPage />} />
+            {/* Home > Needs you > Waiting on your reply: Conversations and Service Requests in one list (8 Dec 2026, Q5). */}
+            <Route path="waiting-on-reply" element={<Suspense fallback={null}><WaitingOnReplyPage /></Suspense>} />
 
             {/* Business groups (approved mockup MOCKUP_BUSINESS_GROUP_2026-11-11): the top-bar
                 business picker's All businesses, and Add a business to your group. */}
@@ -670,6 +691,19 @@ export function App() {
               path="services/argus/payroll"
               element={<Suspense fallback={<AdminRouteLoading />}><ArgusPayrollPage /></Suspense>}
             />
+            {/* ARGUS > Connections > Integrations > an app (19 Nov 2026, approved hub redesign screen 4: the
+                QuickBooks Online page, the template every app uses). Every business sees it (question 2). */}
+            <Route
+              path="services/argus/integrations/:app"
+              element={<Suspense fallback={<AdminRouteLoading />}><IntegrationAppPage /></Suspense>}
+            />
+            {/* ARGUS > Connections > Integrations > Connect your AI (16 Nov 2026, Brandon's answer 5: a free
+                integration whose page has each AI app's steps). Every business may read it; the address shows
+                only where Connect your AI is on and the IDA usage plan allows it (LUMEN GET /argus/connect-ai). */}
+            <Route
+              path="services/argus/connect-your-ai"
+              element={<Suspense fallback={<AdminRouteLoading />}><ArgusConnectYourAiPage /></Suspense>}
+            />
             {/* The old flat URLs were live only briefly; redirect them rather
                 than 404 a bookmark. Non-FORGE keys fall through untouched. */}
             <Route path="services/:legacyForgeKey/:id" element={<LegacyForgeRedirect withId />} />
@@ -689,6 +723,22 @@ export function App() {
                 IconRail "Consulting" target in deriveProduct(). Declared
                 BEFORE the /services/:serviceKey catch-all and AFTER the
                 /consulting/intake route so each child path resolves first. */}
+            {CONSULTING_CLIENT_V2 ? (
+              // The client side redesign (approved 17 Nov 2026, switch
+              // VITE_CONSULTING_CLIENT_V2; src/pages/consulting/v2): Home /
+              // Requests / Projects (+ a project's page) / Files / Access. The
+              // old Deliverables address goes to Files.
+              <Route path="consulting" element={<ClientConsultingLayoutV2 />}>
+                <Route index element={<Navigate to="home" replace />} />
+                <Route path="home" element={<Suspense fallback={<AdminRouteLoading />}><ClientHomePageV2 /></Suspense>} />
+                <Route path="requests" element={<Suspense fallback={<AdminRouteLoading />}><ClientRequestsPageV2 /></Suspense>} />
+                <Route path="projects" element={<Suspense fallback={<AdminRouteLoading />}><ClientProjectsPageV2 /></Suspense>} />
+                <Route path="projects/:projectId" element={<Suspense fallback={<AdminRouteLoading />}><ClientProjectPageV2 /></Suspense>} />
+                <Route path="files" element={<Suspense fallback={<AdminRouteLoading />}><ClientFilesPageV2 /></Suspense>} />
+                <Route path="access" element={<Suspense fallback={<AdminRouteLoading />}><ClientAccessPageV2 /></Suspense>} />
+                <Route path="deliverables" element={<Navigate to="/app/consulting/files" replace />} />
+              </Route>
+            ) : (
             <Route path="consulting" element={<ClientConsultingLayout />}>
               <Route index element={<Navigate to="projects" replace />} />
               <Route
@@ -715,7 +765,13 @@ export function App() {
                   </Suspense>
                 }
               />
+              {/* Switch off: the new addresses land on the old screens. */}
+              <Route path="home" element={<Navigate to="/app/consulting/projects" replace />} />
+              <Route path="files" element={<Navigate to="/app/consulting/deliverables" replace />} />
+              <Route path="access" element={<Navigate to="/app/consulting/projects" replace />} />
+              <Route path="projects/:projectId" element={<Navigate to="/app/consulting/projects" replace />} />
             </Route>
+            )}
 
             {/* All feature-specific pages routed by service key */}
             <Route path="services/:serviceKey" element={<ServiceRouter />} />

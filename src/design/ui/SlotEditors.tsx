@@ -423,8 +423,8 @@ function ImageEditor({ spec, value, onChange, pickImage }: { spec: SlotSpec; val
       <input style={field} placeholder="Picture address" value={img?.src ?? ""} onChange={(e) => set({ src: e.target.value })} aria-label="Picture address" />
       <input style={field} placeholder="Describe the picture (alt text)" value={img?.alt ?? ""} onChange={(e) => set({ alt: e.target.value })} aria-label="Describe the picture" />
       <div style={{ display: "flex", gap: 6 }}>
-        <input style={field} type="number" placeholder="Width" value={img?.width ?? ""} onChange={(e) => set({ width: e.target.value ? Number(e.target.value) : undefined })} aria-label="Width in pixels" />
-        <input style={field} type="number" placeholder="Height" value={img?.height ?? ""} onChange={(e) => set({ height: e.target.value ? Number(e.target.value) : undefined })} aria-label="Height in pixels" />
+        <input style={{ ...field, minWidth: 0 }} type="number" placeholder="Width" value={img?.width ?? ""} onChange={(e) => set({ width: e.target.value ? Number(e.target.value) : undefined })} aria-label="Width in pixels" />
+        <input style={{ ...field, minWidth: 0 }} type="number" placeholder="Height" value={img?.height ?? ""} onChange={(e) => set({ height: e.target.value ? Number(e.target.value) : undefined })} aria-label="Height in pixels" />
       </div>
     </div>
   );

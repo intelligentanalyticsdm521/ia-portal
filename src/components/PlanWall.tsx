@@ -16,7 +16,7 @@ import { useMemo, type ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
 import { featureContext, planWallLocks, requirementLabel } from './navVisibility';
 import { useProductAccess } from '../hooks/useProductAccess';
-import { gateExemptServiceKey } from '../lib/productAccess';
+import { gateExemptServiceKey, planWallSkipsView } from '../lib/productAccess';
 import FeatureLocked from './FeatureLocked';
 import { productColor, productOfServiceKey } from '../config/productTheme';
 import { SERVICE_CATALOG } from '../config/serviceCatalog';
@@ -37,7 +37,7 @@ const LOCK_EXTRAS: Record<string, (needs: string) => ReactNode> = {
 
 export function PlanWall({ serviceKey, children }: { serviceKey: string | null | undefined; children: ReactNode }) {
   const product = productOfServiceKey(serviceKey);
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const { payload } = useProductAccess(pathname);
   const service = useMemo(
     () => SERVICE_CATALOG.find((s) => s.key === serviceKey) ?? null,
@@ -49,7 +49,7 @@ export function PlanWall({ serviceKey, children }: { serviceKey: string | null |
   const tabbed = tabbedPageLocks(serviceKey, ctx);
   const locked = !!serviceKey && (tabbed !== null ? tabbed : planWallLocks(serviceKey, ctx, gateExemptServiceKey(serviceKey)));
 
-  if (!locked || !service) return <>{children}</>;
+  if (!locked || !service || planWallSkipsView(serviceKey, search)) return <>{children}</>;
   return (
     <FeatureLocked
       name={service.displayName}

@@ -32,18 +32,27 @@ export function searchPageAllowed(
 /** One of the client's own Consulting pages, as the top bar Search lists it. */
 export interface ClientConsultingSearchRow { key: string; label: string; route: string; description: string }
 
-/**
- * The client's own Consulting menu (AppShell clientConsultingSubNav: Service Requests, Deliverables, Projects), with
- * the words Search matches on. Brandon, 7 Dec 2026: a client signed in to Consulting must find their own pages in
- * Search. The 29 Nov fix took the agency's rows away from a client and left none (D-SEARCH-CLIENT-OWN-CONSULTING).
- */
-export const CLIENT_CONSULTING_SEARCH_ROWS: readonly ClientConsultingSearchRow[] = Object.freeze([
-  { key: "client_consulting_requests", label: "Service Requests", route: "/app/consulting/requests", description: "Ask for work, a change or help, and see where each request stands. Consulting requests, tickets, support." },
-  { key: "client_consulting_deliverables", label: "Deliverables", route: "/app/consulting/deliverables", description: "The files and documents delivered to you. Consulting files, reports, downloads." },
-  { key: "client_consulting_projects", label: "Projects", route: "/app/consulting/projects", description: "The projects being built with you, their steps and what is waiting on you. Consulting project status." },
-]);
+/** The words Search matches on for each of the client's Consulting pages, by menu key. */
+const CLIENT_ROW_WORDS: Readonly<Record<string, string>> = Object.freeze({
+  client_consulting_home: "What is waiting on you, what is being worked on and what was delivered lately. Consulting home, overview, summary.",
+  client_consulting_requests: "Ask for work, a change or help, and see where each request stands. Consulting requests, service requests, tickets, support.",
+  client_consulting_projects: "The projects being built with you, their steps and what is waiting on you. Consulting project status.",
+  client_consulting_files: "The files and documents delivered to you. Consulting files, deliverables, reports, downloads.",
+  client_consulting_deliverables: "The files and documents delivered to you. Consulting files, reports, downloads.",
+  client_consulting_access: "Who can open your account to do the work, and when they did. Consulting access, access log, permissions.",
+});
 
-/** The client's own Consulting rows for Search: the people who get the client menu (not IA as itself, not an agency's people). */
-export function clientConsultingSearchRows(who: { isFounder: boolean; agencyWorkspace: boolean }): readonly ClientConsultingSearchRow[] {
-  return who.isFounder || who.agencyWorkspace ? [] : CLIENT_CONSULTING_SEARCH_ROWS;
+/**
+ * The client's own Consulting rows for Search: exactly the rows of the client's menu (AppShell clientConsultingSubNav:
+ * Home, Requests, Projects, Files, Access with the client redesign on, with locked rows already left out; Service
+ * Requests, Deliverables, Projects with it off), for the people who get that menu (not IA as itself, not an agency's
+ * people). Brandon, 7 Dec 2026: a client signed in to Consulting must find their own pages in Search; the 29 Nov fix
+ * took the agency's rows away from a client and left none (D-SEARCH-CLIENT-OWN-CONSULTING). PURE: the menu is passed in.
+ */
+export function clientConsultingSearchRows(
+  who: { isFounder: boolean; agencyWorkspace: boolean },
+  menu: ReadonlyArray<{ key: string; label: string; route: string }>,
+): ClientConsultingSearchRow[] {
+  if (who.isFounder || who.agencyWorkspace) return [];
+  return menu.map((r) => ({ key: r.key, label: r.label, route: r.route, description: CLIENT_ROW_WORDS[r.key] || `${r.label}. Consulting.` }));
 }

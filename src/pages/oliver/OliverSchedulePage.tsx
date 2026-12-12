@@ -18,7 +18,7 @@ import { withLocation } from "../../lib/oliverLocations";
 import { OliverPageWrapper } from "../../components/OliverPageWrapper";
 import { PageHeader } from "../../components/oliver/ui";
 import { UnifiedCalendarGrid, type UnifiedEvent, type EventPresentation } from "../../components/UnifiedCalendarGrid";
-import { CustomerModal } from "../../components/oliver/customer/CustomerModal";
+import { JobModal } from "../../components/oliver/customer/JobModal";
 import { JobColorGuide } from "../../components/oliver/JobColors";
 import { jobColor, factsFromUnifiedEvent } from "../../oliver/jobStatusColors";
 import { NeedsSchedulingRail } from "../../components/oliver/NeedsSchedulingRail";
@@ -26,6 +26,12 @@ import { AssignWorkerPanel } from "../../components/oliver/AssignWorkerPanel";
 import { DaySchedulePanel } from "../../components/oliver/DaySchedulePanel";
 import { apiErrorMessage } from "../../lib/apiErrorMessage";
 import { useBreakpoint } from "../../hooks/useBreakpoint";
+// Paid time off (mockup MOCKUP_STELLA_PAYROLL_PTO_2026-12-08 part 3 screen 3, approved 7 Dec 2026): Off days and paid holidays
+// on the week, and moving a job onto a day someone on it is off asks first.
+import { WhoIsOffWeek, useAskFirst, offOnNewDay } from "../../components/oliver/TimeOffSchedule";
+
+import { OPEN_COUNT_MINUTES, monthDaysFromToday } from "../../lib/oliver/monthOpenDays";
+import { fetchDayAvailability, openCountOfDay } from "../../lib/oliver/dayAvailability";
 
 import { ReportBar } from '../../components/insights/ReportBar';
 import { useProductInsightsPayload } from '../../hooks/useProductInsightsPayload';
@@ -63,6 +69,7 @@ function presentOliverEvent(e: UnifiedEvent): EventPresentation {
 export function OliverSchedulePage() {
   const insightsPayload = useProductInsightsPayload('oliver').payload;
   const { get, post, patch, del, ready } = useOliverApi();
+  const [askFirstWindow, askFirst] = useAskFirst();
   const navigate = useNavigate();
   // ?day=YYYY-MM-DD (IDA links an overbooked day): that day's calendar opens on the grid.
   const askedDay = dayFromSearch(useLocation().search);
@@ -137,6 +144,9 @@ export function OliverSchedulePage() {
     from?: { startIso: string; endIso?: string },
   ) => {
     setScheduleNote(null);
+    // Someone on the job is off that day (approved time off or a paid holiday): ask first.
+    const offWords = await offOnNewDay(get, jobId, dateYmd);
+    if (offWords && !(await askFirst(offWords))) return false;
     try {
       const [y, m, d] = dateYmd.split("-").map(Number);
       const prev = from ? new Date(from.startIso) : null;
@@ -180,7 +190,7 @@ export function OliverSchedulePage() {
       setScheduleNote({ kind: "err", text: `Couldn't move that job: ${apiErrorMessage(e)}` });
       return false;
     }
-  }, [patch, loadKpis]);
+  }, [patch, loadKpis, get, askFirst]);
 
   const today = useMemo(() => ymd(new Date()), []);
   // Phone (mobile app scope; the audit: "an agenda/day list on a phone instead
@@ -190,6 +200,37 @@ export function OliverSchedulePage() {
   const upcomingCount = events.filter((e) => new Date(e.start) > new Date()).length;
   const bookingCount = events.filter((e) => e.kind === "booking").length;
   const jobCount = events.filter((e) => e.kind === "job").length;
+  // Codex 7 Dec 2026 (find-open-days-and-schedule): each remaining day of the month on screen says how many
+  // one-hour times are open, the count Schedule job's calendar shows (GET /schedule/slots, the booking engine).
+  const [shownMonth, setShownMonth] = useState<Date | null>(null);
+  const [openCounts, setOpenCounts] = useState<Record<string, number | "error">>({});
+  useEffect(() => {
+    if (!shownMonth || isPhone) return;
+    let live = true;
+    const days = monthDaysFromToday(shownMonth, new Date());
+    setOpenCounts({});
+    void Promise.all(days.map(async (k) => {
+      try {
+        // The same two functions the Schedule dialog's week picker uses (lib/oliver/dayAvailability).
+        return [k, openCountOfDay(await fetchDayAvailability(get, k, OPEN_COUNT_MINUTES))] as const;
+      } catch {
+        return [k, "error"] as const;
+      }
+    })).then((got) => { if (live) setOpenCounts(Object.fromEntries(got)); });
+    return () => { live = false; };
+  }, [shownMonth, isPhone, get, reloadKey]);
+
+  // A job booked from Needs scheduling's Schedule it (phone and computer): refresh, then offer who takes it, as a drop does.
+  const railScheduled = (jobId: string, startIso: string, words: string) => {
+    const start = new Date(startIso);
+    setReloadKey((k) => k + 1);
+    loadKpis();
+    setJustScheduled({ jobId, dateYmd: ymd(start) });
+    setScheduleNote({
+      kind: "ok",
+      text: `Scheduled for ${start.toLocaleDateString()} at ${start.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}.${words ? ` ${words}` : ""} Pick who takes it in the box below.`,
+    });
+  };
 
   return (
     <OliverPageWrapper title="Schedule" subtitle="Jobs + booking-page reservations" error={error} loading={loading && !loadedOnce}>
@@ -224,6 +265,10 @@ export function OliverSchedulePage() {
         </div>
       )}
 
+      {/* Paid time off (D13): who is off this week, and paid holidays for everyone. */}
+      <WhoIsOffWeek reloadKey={reloadKey} />
+      {askFirstWindow}
+
       {/* Assignment is offered right after scheduling — that is when you know
           who should take it. Nothing is auto-assigned (decision 3). */}
       {justScheduled && (
@@ -241,12 +286,14 @@ export function OliverSchedulePage() {
           <NeedsSchedulingRail
             reloadKey={reloadKey}
             locationId={loc.selectedLocationId}
-            onPickDate={(jobId, dateYmd) => { void scheduleJobOnDay(jobId, dateYmd); }}
+            onScheduled={railScheduled}
           />
         </div>
       ) : (
       <div className="grid gap-4 lg:grid-cols-[minmax(220px,280px)_1fr]">
-        <NeedsSchedulingRail reloadKey={reloadKey} locationId={loc.selectedLocationId} />
+        {/* Codex 7 Dec 2026 (find-open-days-and-schedule): clicking an undated card did nothing on a computer;
+            each card has Schedule it, the same shared scheduler the phone uses. Drag still works. */}
+        <NeedsSchedulingRail reloadKey={reloadKey} locationId={loc.selectedLocationId} onScheduled={railScheduled} />
         <div className="iadm-card">
           <div className="iadm-card-body">
             <UnifiedCalendarGrid
@@ -257,6 +304,8 @@ export function OliverSchedulePage() {
               reloadKey={reloadKey}
               present={presentOliverEvent}
               onEventClick={openEvent}
+              openCountOf={(k) => (k in openCounts ? openCounts[k] : undefined)}
+              onMonthShown={setShownMonth}
               // Clicking a day opens a real day calendar — hours down the side,
               // jobs in place, free time you can click into. Only OLIVER passes
               // this; the Command Center's day modal stays the plain event list.
@@ -276,8 +325,8 @@ export function OliverSchedulePage() {
       )}
 
       {focusJobId && (
-        <CustomerModal
-          focusJobId={focusJobId}
+        <JobModal
+          jobId={focusJobId}
           onClose={() => setFocusJobId(null)}
           onChanged={() => { setReloadKey((k) => k + 1); loadKpis(); }}
           api={{ get, post, patch, del }}

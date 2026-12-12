@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { CustomerLocationPicker, type CustomerLocationSelection } from "../../components/customers/CustomerLocationPicker";
 import { useOliverApi } from "../../hooks/useOliverApi";
 import { OliverPageWrapper } from "../../components/OliverPageWrapper";
 import {
   PageHeader, FilterBar, DataTable, EmptyState,
-  StatusBadge, Button, DetailDrawer, TimeRangeSelector, rangeForPreset, type Column,
+  StatusBadge, Button, DetailDrawer, TimeRangeSelector, rangeForPreset, type Column, Pager, usePhonePaging,
 } from "../../components/oliver/ui";
 import {
   ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Cell, Legend,
@@ -87,6 +88,9 @@ function fmtDate(d?: string) {
   if (!d) return "—";
   return new Date(d).toLocaleDateString();
 }
+
+/** The Subscriptions list's first order: by customer. */
+const SUBS_SORT = { key: "customer", direction: "asc" } as const;
 
 export function OliverRecurringPage() {
   // Reports covering THIS function (Brandon 2026-08-14). Above any early
@@ -379,14 +383,19 @@ export function OliverRecurringPage() {
     { key: "status", header: "Status", render: (r) => <StatusBadge status={r.status} /> },
   ];
 
+
+  // D-PHONE390-SUBSCRIPTIONS (29 Nov 2026): at 390 the page ran to about 8.9 screens. A phone pages each list, ten
+  // cards a page, with the shared Pager; a computer keeps the whole list.
+  const subsPage = usePhonePaging(filteredSubs, subColumns, SUBS_SORT, `${filter}|${search}`);
+  const recPage = usePhonePaging(recurring, recColumns, null);
   return (
-    <OliverPageWrapper title="Recurring & Subscriptions" subtitle="Manage Stripe subscriptions and recurring job templates" error={error} loading={loading}>
+    <OliverPageWrapper title="Subscriptions" subtitle="Manage Stripe subscriptions and recurring job templates" error={error} loading={loading}>
       <ReportBar product="oliver" detail={insightsPayload?.detail} reports={[
         { id: 'oliver_subscription_health', label: 'Recurring revenue' },
         { id: 'oliver_recurring_contracts', label: 'Recurring contracts' },
       ]} />
       <PageHeader
-        title="Recurring & Subscriptions"
+        title="Subscriptions"
         subtitle="Sync, monitor, and cancel customer subscriptions backed by Stripe"
         actions={
           <div style={{ display: "flex", gap: 8 }}>
@@ -535,13 +544,15 @@ export function OliverRecurringPage() {
               searchPlaceholder="Search service, customer, or email…"
             />
             <DataTable
-              rows={filteredSubs}
+              rows={subsPage.rows}
+              {...subsPage.tableSort}
               columns={subColumns}
               rowKey={(s) => s.id}
               onRowClick={(s) => setOpenModalId(s.id)}
-              initialSort={{ key: "customer", direction: "asc" }}
+              initialSort={SUBS_SORT}
               emptyMessage="No subscriptions match these filters."
             />
+            {subsPage.isPhone && <Pager {...subsPage.pager} prevTitle="The subscriptions before these" nextTitle="The next subscriptions" testId="subscriptions-pager" />}
           </>
         )
       )}
@@ -553,12 +564,16 @@ export function OliverRecurringPage() {
             description="Create job templates that automatically generate jobs on a schedule (weekly lawn care, monthly maintenance, quarterly checkups)."
           />
         ) : (
-          <DataTable
-            rows={recurring}
-            columns={recColumns}
-            rowKey={(r) => r.id}
-            emptyMessage="No recurring templates."
-          />
+          <>
+            <DataTable
+              rows={recPage.rows}
+              {...recPage.tableSort}
+              columns={recColumns}
+              rowKey={(r) => r.id}
+              emptyMessage="No recurring templates."
+            />
+            {recPage.isPhone && <Pager {...recPage.pager} prevTitle="The recurring jobs before these" nextTitle="The next recurring jobs" testId="recurring-pager" />}
+          </>
         )
       )}
     </OliverPageWrapper>
@@ -629,6 +644,8 @@ function SubscriptionDrawer({ mode, subId, api, onClose, onSaved }: {
   const [offerings, setOfferings] = useState<CatalogOffering[]>([]);
   const [coupons, setCoupons] = useState<CouponLite[]>([]);
   const [contactId, setContactId] = useState("");
+  // RR-o2.1 (28 Nov 2026): the same customer search box as New invoice, in place of a plain list.
+  const [picked, setPicked] = useState<CustomerLocationSelection>({ customer: null, locationIds: [] });
   const [lines, setLines] = useState<NewLine[]>([]);
   const [trialDays, setTrialDays] = useState("");
   const [taxRate, setTaxRate] = useState(""); // % applied to the subscription
@@ -801,15 +818,25 @@ function SubscriptionDrawer({ mode, subId, api, onClose, onSaved }: {
       {mode === "new" ? (
         <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
           <div>
-            <Lbl>Customer</Lbl>
-            <select style={inS} value={contactId} onChange={(e) => setContactId(e.target.value)}>
-              <option value="">Select a customer</option>
-              {contacts.map((c) => (
-                <option key={c.contact_id} value={c.contact_id}>
-                  {c.company_name || `${c.first_name ?? ""} ${c.last_name ?? ""}`.trim() || c.email}
-                </option>
-              ))}
-            </select>
+            <div data-tour="oliver-subscription-customer">
+              <CustomerLocationPicker
+                value={picked}
+                createDoor="oliver-customer-search"
+                scope="oliver"
+                customerOnly
+                showSummary={false}
+                onChange={(next) => {
+                  setPicked(next);
+                  // The plan is still written against the OLIVER contact; the picker decides which one.
+                  setContactId(next.customer?.oliverContactId || "");
+                }}
+              />
+            </div>
+            {picked.customer && !contactId && (
+              <div style={{ fontSize: 11, color: "#92400E", marginTop: 4 }}>
+                {picked.customer.name} is not an invoicing customer yet. Add them under Customers first, then start the plan.
+              </div>
+            )}
           </div>
           <div>
             <Lbl>Add recurring item (from catalog)</Lbl>

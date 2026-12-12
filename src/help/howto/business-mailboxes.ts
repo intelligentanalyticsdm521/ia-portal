@@ -11,6 +11,9 @@ import type { HelpTopic } from "./types";
 // Prices are not written here: the refusal says the price from the catalog, and Plan & Pricing > Add-ons
 // shows it before anything is charged. IDA staff's Mailboxes waiting page is one of the platform team's
 // own pages, which Help leaves out (scripts/gen-help-index.mjs).
+// 17 Nov 2026: that staff page also lists cold sending domains waiting on a person (state M of
+// knowledge-base/walks/MOCKUP_COLD_SENDER_CARD_2026-11-17.html). It is still a platform team page, so
+// there is nothing to add here; the owner side is in help/howto/set-up-lead-gen.ts.
 export const TOPIC: HelpTopic = {
   id: "business-mailboxes",
   group: "arion",
@@ -43,6 +46,9 @@ export const TOPIC: HelpTopic = {
       heading: "What you get",
       asks: [
         "does my plan come with email",
+        // D-PBP-S5-MAILBOXES-IDA (29 Nov 2026): while the page says Coming Soon, IDA says so first (idaBasic/route.ts comingSoonLine).
+        "are business mailboxes available yet",
+        "the mailboxes page says coming soon",
         "mailboxes on standard pro and business",
         "does the free plan include a mailbox",
         "how much mail does a mailbox hold",

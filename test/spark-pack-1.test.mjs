@@ -34,7 +34,7 @@ function code(rel) {
 
 test("no Portal file gates Lead Gen on who you are any more", () => {
   const sites = [
-    "App.tsx", "components/SidebarNav.tsx", "components/GlobalSearch.tsx",
+    "App.tsx", "components/GlobalSearch.tsx",
     "pages/ServiceRouter.tsx", "components/AppShell.tsx",
   ];
   for (const rel of sites) {

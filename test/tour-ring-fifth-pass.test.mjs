@@ -45,9 +45,10 @@ test("a target wider than the room there is never counts as off sideways", () =>
 });
 
 test("the Tour and Self Guided scroll along the side the target is cut off on", () => {
-  assert.deepEqual(tourScrollOptions(true, false), { behavior: "smooth", block: "center", inline: "nearest" });
-  assert.deepEqual(tourScrollOptions(false, true), { behavior: "smooth", block: "nearest", inline: "center" });
-  assert.deepEqual(tourScrollOptions(true, true), { behavior: "smooth", block: "center", inline: "center" });
+  // 29 Nov 2026 (D-TOUR-DP-STOP15-RING-LATE): the scroll is instant; the card waits for the target to settle.
+  assert.deepEqual(tourScrollOptions(true, false), { behavior: "instant", block: "center", inline: "nearest" });
+  assert.deepEqual(tourScrollOptions(false, true), { behavior: "instant", block: "nearest", inline: "center" });
+  assert.deepEqual(tourScrollOptions(true, true), { behavior: "instant", block: "center", inline: "center" });
   for (const file of ["src/components/GuidedTour.tsx", "src/components/walkthroughs/InteractiveWalkthroughRunner.tsx"]) {
     const src = read(file);
     assert.match(src, /tourTargetOffSideways\([a-zA-Z]+, sideScrollParentBox\(el\), window\.innerWidth\)/, file);

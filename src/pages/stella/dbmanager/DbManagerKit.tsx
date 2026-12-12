@@ -10,6 +10,8 @@ import { useState, isValidElement, type ReactNode } from "react";
 import { Lock, Inbox, AlertCircle } from "lucide-react";
 import { STELLA_RASPBERRY, STELLA_PETAL } from "../StellaShell";
 import { isTierGateError } from "../../../hooks/useStellaApi";
+import { useBreakpoint } from "../../../hooks/useBreakpoint";
+import { DataTable, type PhoneRole } from "../../../components/oliver/ui/DataTable";
 
 export const CARD: React.CSSProperties = {
   background: "#fff",
@@ -159,7 +161,8 @@ export function Pill({ children, tone = "neutral" }: { children: ReactNode; tone
   );
 }
 
-export type DbColumn = { key: string; label: string; type?: string };
+/** phone: where the column goes on a phone card when the table asks for phoneCards (DataTable's roles). */
+export type DbColumn = { key: string; label: string; type?: string; phone?: PhoneRole };
 
 /** Render a value the way its declared type deserves. */
 export function renderCell(value: unknown, type?: string): ReactNode {
@@ -184,8 +187,11 @@ export function renderCell(value: unknown, type?: string): ReactNode {
     }
     case "int":
       return <span style={{ fontVariantNumeric: "tabular-nums" }}>{Number(value).toLocaleString()}</span>;
-    case "date":
-      return String(value).slice(0, 10);
+    case "date": {
+      // D-PBP-S3-MILEAGE-UI (29 Nov 2026): the day as every other STELLA page prints it (11/19/2026), never 2026-11-19.
+      const [y, mo, day] = String(value).slice(0, 10).split("-").map(Number);
+      return y && mo && day ? new Date(y, mo - 1, day).toLocaleDateString() : String(value).slice(0, 10);
+    }
     case "datetime": {
       const d = new Date(String(value));
       return isNaN(d.getTime()) ? String(value) : d.toLocaleString();
@@ -213,14 +219,37 @@ function rowKey(r: Record<string, unknown>, i: number): string {
  * The data table. Horizontal scroll lives on the wrapper, not the page — a
  * wide view must never make the whole shell scroll sideways.
  */
-export function DbTable({ columns, rows, onRowClick, sort, dir, onSort, empty }: {
+export function DbTable({ columns, rows, onRowClick, sort, dir, onSort, empty, phoneCards }: {
   columns: DbColumn[];
   rows: Record<string, unknown>[];
   onRowClick?: (row: Record<string, unknown>) => void;
   sort?: string; dir?: string; onSort?: (key: string) => void;
   empty?: ReactNode;
+  /** On a phone, one card per row (the base structure's DataTable cards) instead of a table that runs off the
+   *  right edge (D-PHONE390-RECEIPTS, -MILEAGE, 29 Nov 2026). Every column stays on the card; a column's
+   *  phone role places it. A tablet or a computer keeps the table. */
+  phoneCards?: boolean;
 }) {
+  const { isPhone } = useBreakpoint();
   if (!rows.length) return <>{empty ?? <DbEmpty title="Nothing to show yet" />}</>;
+  if (phoneCards && isPhone) {
+    const keyed = rows.map((r, i) => ({ r, k: rowKey(r, i) }));
+    return (
+      <div data-db-phone-cards>
+        <DataTable
+          rows={keyed}
+          rowKey={(x) => x.k}
+          onRowClick={onRowClick ? (x) => onRowClick(x.r) : undefined}
+          columns={columns.map((c) => ({
+            key: c.key, header: c.label, phone: c.phone,
+            align: c.type === "decimal" || c.type === "int" ? "right" as const : undefined,
+            // A row with nothing in its controls column (a booked receipt) leaves the card's foot empty, not a dash.
+            render: (x: { r: Record<string, unknown> }) => (c.phone === "full" && (x.r[c.key] == null || x.r[c.key] === "") ? null : renderCell(x.r[c.key], c.type)),
+          }))}
+        />
+      </div>
+    );
+  }
   return (
     <div style={{ overflowX: "auto" }}>
       <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12 }}>

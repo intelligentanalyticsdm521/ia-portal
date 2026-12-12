@@ -41,8 +41,8 @@ test("Your website, step 1 of 5 lights the first page in the list, not + New pag
   // draws the cards instead of the table, so the page only ever shows one mark).
   assert.equal((list.match(/pages-first-page/g) || []).length, 2);
   assert.match(list, /<strong data-testid="platform-page-row" data-tour=\{r\.path === rows\[0\]\.path \? 'pages-first-page' : undefined\}>/);
-  // Step 2 still lights the row's Edit, and the + New page button keeps its own mark.
-  assert.match(list, /data-testid="platform-page-edit" data-tour="pages-row-edit"/);
+  // Step 2 still lights the row's Edit (9 Dec 2026: on the first row only, like the first-page mark), and the + New page button keeps its own mark.
+  assert.match(list, /data-testid="platform-page-edit" data-tour=\{r\.path === first \? 'pages-row-edit' : undefined\}/);
   assert.match(read("src/arion/pages/website/WebsitePages.tsx"), /data-testid="pages-new" data-tour="pages-new"/);
 });
 

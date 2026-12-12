@@ -68,7 +68,8 @@ const PARITY = [
   [13, "Canvas Studio animation, MP4 export, 6 reel templates", "used to make every reel by code", "Uses it",
     () => has("src/render/socialRender.ts", "makeVideo({ kind: \"mp4\"") && has("src/design/socialReel.ts", "REEL_TEMPLATES") && has("vite.config.ts", "render/social.html")],
   [14, "Calendar (month grid and list), Posts and results, composer, Approvals", "same", "Same",
-    () => has(HUB, "<CalendarView") && has(HUB, "<ListView") && has(HUB, "<SocialHubPosts />") && has(HUB, "<SocialComposerModal") && SOCIAL_HUB_TABS.some((t) => t.key === "approvals")],
+    // RR-a5.3 (28 Nov 2026): Approvals is a header button with its count, not a tab (it always opened SPARK > Approvals).
+    () => has(HUB, "<CalendarView") && has(HUB, "<ListView") && has(HUB, "<SocialHubPosts />") && has(HUB, "<SocialComposerModal") && has(HUB, "to={APPROVALS_ROUTE}") && has(HUB, "{approvalsLabel(approvalsWaiting)}")],
   [15, "agent drafts wait on ARION - Social > Needs you", "also Social Hub > Drafts by week, with reel previews and Approve the week", "New Q8",
     () => has(HUB, "<SocialDraftsTab") && has(DRAFTS, "data-drafts-approve-week") && has(DRAFTS, "<ReelPlayer") && has("src/components/social/SocialMedia.tsx", "data-draft-video")],
   [16, "Facebook and Instagram take reels; LinkedIn text only; TikTok not connected", "LinkedIn video here (arion-func); TikTok Post it yourself with the MP4", "New Q11",
@@ -100,11 +101,13 @@ describe("A. Gate D parity: the mockup's section 6 table", () => {
 // ── B. Social Hub's Plan and Drafts ─────────────────────────────────────────────────────────────────
 
 describe("B. Social Hub", () => {
-  test("the tabs in the mockup's order; Calendar stays the default (today's page)", () => {
-    assert.deepEqual(SOCIAL_HUB_TABS.map((t) => t.label), ["Calendar", "Drafts", "Plan", "Posts and results", "Approvals"]);
+  test("the tabs in the 28 Nov order (RR-a5.2); Calendar stays the default (today's page)", () => {
+    assert.deepEqual(SOCIAL_HUB_TABS.map((t) => t.label), ["Calendar", "Drafts", "Posts and results", "Plan"]);
     assert.equal(tabFrom(new URLSearchParams("")), "calendar");
     assert.equal(tabFrom(new URLSearchParams("tab=plan")), "plan");
     assert.equal(tabFrom(new URLSearchParams("tab=drafts")), "drafts");
+    assert.equal(tabFrom(new URLSearchParams("tab=posts")), "posts");
+    assert.equal(tabFrom(new URLSearchParams("posts=google")), "posts", "the old Business Profile > Posts address opens Posts and results");
     assert.equal(tabFrom(new URLSearchParams("tab=whatever")), "calendar");
   });
 
@@ -375,7 +378,7 @@ describe("G. what the mockup draws that the first run left out", () => {
 
   test("the empty chat: Plan my social media comes before the starts, so I'm stuck stays last", () => {
     const code = read(DOCHAT);
-    assert.ok(code.indexOf("data-do-start-social") < code.indexOf("doEmptyStarts(entry?.name || null).map"));
+    assert.ok(code.indexOf("data-do-start-social") < code.indexOf("doEmptyStarts(entry?.name || null).filter"));
   });
 
   test("the Website Tour stays the last section of Digital Presence; the social plan's steps come before the website build", () => {

@@ -55,7 +55,9 @@ test("1: one chat per strategy and year, opened by the plan page's button; a sta
   // chat is made and nothing is sent, whether or not the doing chat is on (test/sbp-plan-page F holds the rest).
   const open = page.slice(page.indexOf("const openStrategyChat = ("), page.indexOf("const openInterview = "));
   assert.doesNotMatch(open, /setAutoAsk\(|send\(|askInPlan\(|newChat\(|claimDraft/, "no starter is sent and no chat is made");
-  assert.match(open, /navigate\(planWorkRoute\(chatViewRoute\("plan"\), ref\.piece, ref\.year\)\);/);
+  // 7 Dec 2026: on the plan screen (pills + seven tabs) it opens in the Ask IDA panel; the old page keeps its address.
+  // 8 Dec 2026: planHere is the plan's address, with ?old=1 kept while the old page is walked beside the tabs.
+  assert.match(open, /planWorkRoute\(planHere, ref\.piece, ref\.year\) : planTabsRoute\(ref\.piece, "strategy", \{ panel: "interview"/);
   const chat = read("src/components/argus/do/ArgusDoChat.tsx");
   assert.match(chat, /const starter = onStrategy \? strategyStarterOf\(text\) : null;\n\s*if \(starter\) \{ setInput\(""\); onStrategy!\(starter\); return; \}/);
   assert.match(page, /setAutoAsk\(null\);/, "an asked starter is spent");
@@ -131,7 +133,8 @@ test("4: plan cards show the text itself: Use it / Change it / Skip", () => {
   assert.deepEqual(cardButtons({ column: "you", kind: "draft", draft: "We help small businesses." }, false).map((b) => b.label), ["Use it", "Change it", "Skip"]);
   assert.deepEqual(cardButtons({ column: "you", kind: "draft", draft: null }, false).map((b) => b.label), ["Write it", "Skip"], "never a yes to a promise: the text first");
   assert.deepEqual(cardButtons({ column: "ida", kind: "action" }, false).map((b) => b.label), ["Yes, go ahead", "Change it", "Skip"]);
-  assert.deepEqual(cardButtons({ column: "consultant", kind: "action" }, false).map((b) => b.label), ["Ask IA about this", "Skip"]);
+  assert.deepEqual(cardButtons({ column: "consultant", kind: "action" }, false).map((b) => b.label), ["Ask IDA about this", "Skip"], "no agency linked: IDA");
+  assert.deepEqual(cardButtons({ column: "consultant", kind: "action" }, false, "Northside Marketing").map((b) => b.label), ["Ask Northside Marketing about this", "Skip"], "an agency linked: its name, from the plan");
   assert.deepEqual(cardButtons({ column: "consultant", kind: "action" }, true).map((b) => b.label), ["I'll do it", "Change it", "Skip"], "on IA's own business the consultant is the owner");
   assert.equal(cardReplyWords({ status: "approved", change: null, reason: null }), "Use it");
   assert.equal(cardReplyWords({ status: "approved", change: null, reason: null, column: "you", kind: "draft", text: "We help." }), "Use it");

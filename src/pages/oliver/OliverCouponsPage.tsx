@@ -154,12 +154,14 @@ export function OliverCouponsPage() {
       ),
     },
     {
+      // PBP-9 (28 Nov 2026, his words-to-remove list): what the code is good for, in plain words,
+      // in place of "Stripe" / "Synced" / "Local only". Same field, same two states.
       key: "stripe",
-      header: "Stripe",
+      header: "Online checkout",
       render: (c) => (
         c.stripe_promotion_code_id
-          ? <span style={{ fontSize: 11, padding: "2px 8px", borderRadius: 999, background: "#D1FAE5", color: "#047857", fontWeight: 600 }}>Synced</span>
-          : <span style={{ fontSize: 11, padding: "2px 8px", borderRadius: 999, background: "#FEF3C7", color: "#92400E", fontWeight: 600 }}>Local only</span>
+          ? <span style={{ fontSize: 11, padding: "2px 8px", borderRadius: 999, background: "#D1FAE5", color: "#047857", fontWeight: 600 }}>Works online too</span>
+          : <span style={{ fontSize: 11, padding: "2px 8px", borderRadius: 999, background: "#FEF3C7", color: "#92400E", fontWeight: 600 }}>Invoices and quotes only</span>
       ),
     },
     {
@@ -190,13 +192,13 @@ export function OliverCouponsPage() {
   ];
 
   return (
-    <OliverPageWrapper title="Coupons" subtitle="Discount codes synced with Stripe" error={error} loading={loading && !coupons.length}>
+    <OliverPageWrapper title="Coupons" subtitle="Discount codes" error={error} loading={loading && !coupons.length}>
       <ReportBar product="oliver" detail={insightsPayload?.detail} reports={[
         { id: 'oliver_coupons', label: 'Discount usage' },
       ]} />
       <PageHeader
         title="Coupons"
-        subtitle="Create discount codes that customers can apply at checkout. Synced bidirectionally with Stripe Promotion Codes."
+        subtitle="Create discount codes for your invoices and quotes. Customers can also type a code when they pay online."
         actions={
           <Button variant="primary" onClick={() => setShowCreate(true)}>+ New coupon</Button>
         }
@@ -229,7 +231,7 @@ export function OliverCouponsPage() {
       {coupons.length === 0 && !loading ? (
         <EmptyState
           title="No coupons yet"
-          description="Create your first discount code to use on invoices and quotes: automatically synced with Stripe so customers can also enter it at hosted checkout."
+          description="Create your first discount code to use on invoices and quotes. Customers can also type it when they pay online."
           action={<Button variant="primary" onClick={() => setShowCreate(true)}>+ New coupon</Button>}
         />
       ) : (
@@ -297,8 +299,8 @@ function CreateCouponDrawer({
       const res = await post<{ code: string; stripe_synced: boolean; sync_error: string | null }>("/coupons", payload);
       onCreated(
         res.stripe_synced
-          ? `Created coupon "${res.code}" and synced with Stripe.`
-          : `Created coupon "${res.code}" locally${res.sync_error ? ` (Stripe sync failed: ${res.sync_error})` : ""}.`,
+          ? `Created coupon "${res.code}". It works on invoices, quotes and when customers pay online.`
+          : `Created coupon "${res.code}" for invoices and quotes. It could not be set up for paying online just now.`,
       );
     } catch (e: unknown) {
       setErr(e instanceof Error ? e.message : "Failed to create coupon");

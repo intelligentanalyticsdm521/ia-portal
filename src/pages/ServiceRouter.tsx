@@ -10,7 +10,8 @@ import { agentPageRedirect } from '../lib/agentNav';
 import { ARGUS_AI_KEY } from '../lib/askArgus';
 import { ARGUS_SETTINGS_KEY, ARGUS_SETTINGS_OLD_KEY, ARGUS_SETTINGS_ROUTE } from '../lib/argusSettings';
 import { useIsFounder } from '../hooks/useIsFounder';
-import { LEADGEN_LOCKED_KEYS } from '../config/featureFlags';
+import { CONSULTING_CLIENT_V2, LEADGEN_LOCKED_KEYS } from '../config/featureFlags';
+import { clientConsultingRedirect } from '../lib/consultingClient';
 import { useLeadgenAccess } from '../hooks/useLeadgenAccess';
 import { productOfServiceKey } from '../config/productTheme';
 import { managerOfPage } from '../lib/managers';
@@ -151,7 +152,9 @@ const ArgusAutomationsPage = lazyNamed(() => import('./argus/ArgusAutomationsPag
 const WebhookConnectionsPage = lazyNamed(() => import('./flows/WebhookConnectionsPage'), 'WebhookConnectionsPage');
 // Settings → ARGUS (2026-10-08): the real settings page that replaced the
 // argus_coming "Coming soon" placeholder; the old key redirects to it.
-const ArgusConnectionsPage = lazyNamed(() => import('./argus/ArgusConnectionsPage'), 'ArgusConnectionsPage');
+// 19 Nov 2026: the Integrations hub (approved redesign) replaces the five-card ArgusConnectionsPage at the same
+// address; the old file stays until Brandon walks both (Gate D, test/integrations-hub-parity.test.mjs).
+const IntegrationsHubPage = lazyNamed(() => import('./argus/IntegrationsHubPage'), 'IntegrationsHubPage');
 const ArgusSettingsPage = lazyNamed(() => import('./argus/ArgusSettingsPage'), 'ArgusSettingsPage');
 const ReportsHubPage = lazyNamed(() => import('../components/insights/ReportsHubPage'), 'ReportsHubPage');
 
@@ -286,6 +289,8 @@ const OliverJobBoardPage = lazyNamed(() => import('./oliver/OliverJobBoardPage')
 const OliverJobsArchivePage = lazyNamed(() => import('./oliver/OliverJobsArchivePage'), 'OliverJobsArchivePage');
 const OliverSchedulePage = lazyNamed(() => import('./oliver/OliverSchedulePage'), 'OliverSchedulePage');
 const OliverDispatchPage = lazyNamed(() => import('./oliver/OliverDispatchPage'), 'OliverDispatchPage');
+const OliverCoveragePage = lazyNamed(() => import('./oliver/OliverCoveragePage'), 'OliverCoveragePage');
+const OliverAppVersionsPage = lazyNamed(() => import('./oliver/OliverAppVersionsPage'), 'OliverAppVersionsPage');
 // ARGUS → Agents (2026-10-15, scope SCOPE_PLATFORM_AGENTS §2.5). One page per
 // agent and the Overview replaced, and deleted, the three employee pages (which
 // had replaced the per-product Agents pages); every old key redirects
@@ -296,7 +301,6 @@ const OliverWorkersPage = lazyNamed(() => import('./oliver/OliverWorkersPage'), 
 const OliverCrewPerformancePage = lazyNamed(() => import('./oliver/OliverCrewPerformancePage'), 'OliverCrewPerformancePage');
 // Pay estimate (approved 16 Nov 2026): OLIVER > Team, and STELLA > Ledger read only.
 const OliverPayEstimatePage = lazyNamed(() => import('./oliver/OliverPayEstimatePage'), 'OliverPayEstimatePage');
-const StellaPayEstimatePage = lazyNamed(() => import('./stella/StellaPayEstimatePage'), 'StellaPayEstimatePage');
 // 16 Nov 2026: STELLA > Payroll > Payroll runs (ARGUS payroll connections, approved mockup).
 const StellaPayrollRunsPage = lazyNamed(() => import('./stella/StellaPayrollRunsPage'), 'StellaPayrollRunsPage');
 const OliverContactsPage = lazyNamed(() => import('./oliver/OliverContactsPage'), 'OliverContactsPage');
@@ -349,7 +353,6 @@ const StellaLedgerInboxPage = lazyNamed(() => import('./stella/StellaLedgerInbox
 const StellaTransactionsPage = lazyNamed(() => import('./stella/StellaTransactionsPage'), 'StellaTransactionsPage');
 const StellaCoaPage = lazyNamed(() => import('./stella/StellaCoaPage'), 'StellaCoaPage');
 const StellaVendorsPage = lazyNamed(() => import('./stella/StellaVendorsPage'), 'StellaVendorsPage');
-const StellaComingSoonPage = lazyNamed(() => import('./stella/StellaComingSoonPage'), 'StellaComingSoonPage');
 // STELLA pack 2 — what you owe, what you own, what you planned, and the tax you
 // charge. All four are real pages over real routes; none of them is a sheet.
 const StellaBillsPage = lazyNamed(() => import('./stella/StellaBillsPage'), 'StellaBillsPage');
@@ -428,6 +431,12 @@ const CONSULTING_FOUNDER_RELOCATIONS: Record<string, string> = {
 
 /** Deleted SPARK automation pages; their old links land on Journeys. */
 export const RETIRED_AUTOMATION_KEYS = ['spark_workflows_automations', 'spark_automations', 'spark_workflow_triggers'];
+
+/** Decision D6 (7 Dec 2026): the old Pay estimate address goes to STELLA > Payroll > Start a payroll run. */
+function PayEstimateMoved() {
+  const { search } = useLocation();
+  return <Navigate to={`/app/services/stella_pay_estimate${search}`} replace />;
+}
 
 function ServiceRouterInner() {
   const { serviceKey } = useParams<{ serviceKey: string }>();
@@ -789,7 +798,10 @@ function ServiceRouterInner() {
       case 'stella_ledger_reports': stellaPage = <StellaIAInsights />; break;
       case 'stella_ledger_receipts': stellaPage = <StellaReceiptsPage />; break;
       case 'stella_ledger_accounting': stellaPage = <StellaAccountingPage />; break;
-      case 'stella_pay_estimate': stellaPage = <StellaPayEstimatePage />; break;
+      // Decision D6 (7 Dec 2026): the Pay estimate folded into STELLA Payroll as "Start a payroll run": the whole
+      // editable page in STELLA's frame (read-only for those who may not change hours, as this row was before).
+      // Gate D: test/pay-estimate-folded-parity.test.mjs.
+      case 'stella_pay_estimate': stellaPage = <OliverPayEstimatePage home="stella" />; break;
       case 'stella_payroll_runs': stellaPage = <StellaPayrollRunsPage />; break;
       // STELLA pack 2 — bills (accounts payable), the asset register and the
       // budget. Daily-work nav, beside the ledger.
@@ -811,11 +823,10 @@ function ServiceRouterInner() {
       // IA Insights — Trends + Intelligence build AFTER the Aug-6 insights
       // redesign, following that structure (founder direction 2026-07-30).
       // Reports (stella_ledger_reports) is the live financial-statements page.
-      // 23 Oct 2026: Trends is STELLA Insights (its report areas, unscored);
-      // Intelligence has no areas yet and redirects there (insightsRedirect).
+      // 7 Dec 2026 (Brandon: "this should be exactly like the other insights"): STELLA Insights is scored by the
+      // same engine as the other products, and Intelligence is its own page of the same BI view, like theirs.
       case 'stella_ia_insights_trends': stellaPage = <StellaIAInsights />; break;
-      case 'stella_ia_insights_intelligence':
-        stellaPage = <StellaComingSoonPage service={service} minTier={features?.[service.key]?.min_tier ?? null} />; break;
+      case 'stella_ia_insights_intelligence': stellaPage = <StellaIAInsights />; break;
       // The planned Books plan row is the Financial Strategy (the Strategic Business Plan, approved 17 Nov 2026,
       // question 5 A): the managers' page, Report first; its Report holds the Profit Analyst's What your jobs earn and
       // One job type; the Profit plan's Your plan and How it's counted moved to Ask IDA > Strategic Business Plan.
@@ -849,7 +860,7 @@ function ServiceRouterInner() {
     if (service.key === 'forge_integrations') {
       return (
         <PageErrorBoundary scope="argus/connections">
-          <Suspense fallback={<RouteLoading />}><ArgusConnectionsPage /></Suspense>
+          <Suspense fallback={<RouteLoading />}><IntegrationsHubPage /></Suspense>
         </PageErrorBoundary>
       );
     }
@@ -877,8 +888,12 @@ function ServiceRouterInner() {
       case 'oliver_jobs_archive': oliverPage = <OliverJobsArchivePage />; break;
       case 'oliver_schedule': oliverPage = <OliverSchedulePage />; break;
       case 'oliver_dispatch': oliverPage = <OliverDispatchPage />; break;
+      case 'oliver_coverage': oliverPage = <OliverCoveragePage />; break;
+      case 'oliver_app_versions': oliverPage = <OliverAppVersionsPage />; break;
       case 'oliver_workers': oliverPage = <OliverWorkersPage />; break;
-      case 'oliver_pay_estimate': oliverPage = <OliverPayEstimatePage />; break;
+      // Decision D6: OLIVER > Team > Pay estimate moved to STELLA > Payroll > Start a payroll run; the old address
+      // (bookmarks, the OLIVER row, the Tour's links) lands there with its ?start= kept.
+      case 'oliver_pay_estimate': oliverPage = <PayEstimateMoved />; break;
       case 'oliver_crew_performance': oliverPage = <OliverCrewPerformancePage />; break;
       case 'oliver_contacts': oliverPage = <OliverContactsPage />; break;
       case 'oliver_customer_import': oliverPage = <OliverCustomerImportPage />; break;
@@ -1152,20 +1167,20 @@ function ServiceRouterInner() {
       // client entry point (FeatureLocked link, old bookmarks, stale nav)
       // now lands on the real client surface at /app/consulting/*.
       case 'consulting_overview':
-        if (!effectiveIsFounder) return <Navigate to="/app/consulting/projects" replace />;
+        if (!effectiveIsFounder) return <Navigate to={clientConsultingRedirect('consulting_overview', CONSULTING_CLIENT_V2)} replace />;
         consultingPage = <ConsultingWorkOverviewPage />;
         break;
       case 'consulting_deliverables':
-        if (!effectiveIsFounder) return <Navigate to="/app/consulting/deliverables" replace />;
+        if (!effectiveIsFounder) return <Navigate to={clientConsultingRedirect('consulting_deliverables', CONSULTING_CLIENT_V2)} replace />;
         consultingPage = <ConsultingDeliverablesPage />;
         break;
       case 'consulting_calendar':
-        if (!effectiveIsFounder) return <Navigate to="/app/consulting/projects" replace />;
+        if (!effectiveIsFounder) return <Navigate to={clientConsultingRedirect('consulting_calendar', CONSULTING_CLIENT_V2)} replace />;
         consultingPage = <ConsultingCalendarPage />;
         break;
       // Founder-only utility surfaces (still accessible by URL)
       case 'consulting_access_log':
-        if (!effectiveIsFounder) return <Navigate to="/app/consulting/projects" replace />;
+        if (!effectiveIsFounder) return <Navigate to={clientConsultingRedirect('consulting_access_log', CONSULTING_CLIENT_V2)} replace />;
         consultingPage = <ConsultingAccessLogPage />;
         break;
       // Legacy "Build Your X" per-engagement task/deliverable pages —

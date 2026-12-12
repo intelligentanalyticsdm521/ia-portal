@@ -33,7 +33,7 @@ import { Link } from "react-router-dom";
 import { Send, Trash2 } from "lucide-react";
 import { AgentApprovalCard } from "../../agents/AgentApprovalCard";
 import {
-  YOUR_BUSINESS_ROUTE, approveAllowed, briefCitedLine, cardKind, cardRow,
+  YOUR_BUSINESS_ROUTE, approveAllowed, approveLabelFor, briefCitedLine, cardKind, cardRow, heldWordsOf, isHeldRow,
   localToIso, skipPrompt, tomorrowAtTen, type NeedsYouRow,
 } from "../../../lib/team";
 import type { DecideInput } from "../../../hooks/useNeedsYou";
@@ -45,6 +45,7 @@ import { useArionTeam } from "../../../hooks/useTeam";
 import { useMockupBrand } from "../../../hooks/useMockupBrand";
 import { DraftPreview } from "./DraftPreview";
 import { DraftEditor, type DraftSaved } from "./DraftEditor";
+import { DraftFacts } from "./DraftFacts";
 
 /**
  * A draft written from the month plan (scope SCOPE_AGENT_KNOWLEDGE_AND_LEARNING
@@ -114,9 +115,11 @@ interface Props {
   onDecide: (row: NeedsYouRow, which: "approve" | "skip" | "publish", input?: DecideInput) => Promise<{ ok: boolean; words: string }>;
   /** Read the list again (after a builder saved the draft). */
   onChanged?: () => void;
+  /** Open the editor at once on a held post (Ask IDA's Needs you > Edit the words: one press, not two; Codex 9 Dec 2026 r2). */
+  openEditor?: boolean;
 }
 
-export function NeedsYouCard({ row, jobName, onDecide, onChanged }: Props) {
+export function NeedsYouCard({ row, jobName, onDecide, onChanged, openEditor = false }: Props) {
   const d = row.decide || {};
   const [busy, setBusy] = useState<string | null>(null);
   const [said, setSaid] = useState<{ ok: boolean; words: string } | null>(null);
@@ -131,7 +134,7 @@ export function NeedsYouCard({ row, jobName, onDecide, onChanged }: Props) {
   const brand = useMockupBrand();
   const draftKind = draftKindOf(row);
   const view = useMemo(() => draftView(row), [row]);
-  const [building, setBuilding] = useState(false);
+  const [building, setBuilding] = useState(() => openEditor && isHeldRow(row) && (draftKind === "blog" || draftKind === "social"));
   // What a builder saved: sent with Approve too, and it lifts a held draft's "change a word first".
   const [saved, setSaved] = useState<DraftSaved | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
@@ -150,7 +153,9 @@ export function NeedsYouCard({ row, jobName, onDecide, onChanged }: Props) {
       {cited.link ? <Link to={YOUR_BUSINESS_ROUTE} className="underline">{cited.words}</Link> : cited.words}
     </p>
   ) : null;
-  const note = citedLine || plan ? <>{citedLine}{plan && <PlannedDraftLines plan={plan} outputId={String(row.id)} />}</> : null;
+  const factsLine = <DraftFacts row={row} />;
+  const hasFacts = !!(row.detail?.business_facts || row.detail?.season_note || row.detail?.offers_note);
+  const note = citedLine || plan || hasFacts ? <>{citedLine}{plan && <PlannedDraftLines plan={plan} outputId={String(row.id)} />}{factsLine}</> : null;
   const saidLine = said && (
     <p className={`mt-1 text-xs ${said.ok ? "text-emerald-800" : "text-rose-700"}`} role={said.ok ? "status" : "alert"}>{said.words}</p>
   );
@@ -272,10 +277,12 @@ export function NeedsYouCard({ row, jobName, onDecide, onChanged }: Props) {
       loadPreview={row.source === "arion" ? (path) => arion.post(path, {}) : undefined}
     />
   );
+  // Why it is held, when it is: the editor says it and points at the words (Codex r8 edit-clears-hold).
+  const heldWords = isHeldRow(row) ? heldWordsOf(row) : null;
   const onSaved = (s: DraftSaved) => {
     setSaved(s);
-    setSaid({ ok: true, words: s.words });
-    setBuilding(false);
+    setSaid({ ok: s.ok !== false, words: s.words });
+    if (!s.keepOpen) setBuilding(false);
     setRefreshKey((k) => k + 1);
     if (s.saved) onChanged?.();
   };
@@ -296,13 +303,14 @@ export function NeedsYouCard({ row, jobName, onDecide, onChanged }: Props) {
     <div>
       <AgentApprovalCard
         row={shown}
-        approveLabel={approve.label}
+        approveLabel={approveLabelFor(row, approve)}
         busy={busy}
         secondaryLabel="Skip"
-        requireEditsToApprove={!approveAllowed(approve, !!saved)}
+        requireEditsToApprove={!approveAllowed(approve, !!saved && !saved.stillHeld)}
         declineNoteOptional={d.skip?.reason !== "required"}
         declinePrompt={skipPrompt(d.skip?.reason)}
         canEdit={canEdit}
+        held={!!heldWords}
         note={note}
         extra={extra}
         preview={preview}
@@ -332,7 +340,7 @@ export function NeedsYouCard({ row, jobName, onDecide, onChanged }: Props) {
       {saidLine}
       {building && (
         <DraftEditor kind={draftKind} view={shownView} brand={brand} onClose={() => setBuilding(false)} onSaved={onSaved}
-          row={row} scheduleWhen={when} onScheduleWhen={setWhen} onAsked={() => onChanged?.()} />
+          row={row} scheduleWhen={when} onScheduleWhen={setWhen} onAsked={() => onChanged?.()} held={heldWords} />
       )}
     </div>
   );

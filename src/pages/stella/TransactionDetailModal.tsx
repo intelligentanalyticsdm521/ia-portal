@@ -22,7 +22,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useStellaApi } from "../../hooks/useStellaApi";
 import { MatchPanel } from "./MatchPanel";
 import { useOliverApi } from "../../hooks/useOliverApi";
-import { IadmModal, IadmButton } from "../../components/IadmModal";
+import { IadmModal } from "../../components/IadmModal";
+import { useBreakpoint } from "../../hooks/useBreakpoint";
+import { ConfirmDialog, type ConfirmAsk } from "../../components/ConfirmDialog";
+import { RecordWindowFooter } from "../../components/RecordWindowFooter";
 import { STELLA_RASPBERRY, STELLA_PETAL, fmtMoney } from "./StellaShell";
 import { jobOptionLabel, type CoaAccount, type JobLite } from "./RecordTransactionModal";
 // STELLA pack 1, item 9 — split an existing register line (this modal is also
@@ -31,6 +34,8 @@ import { SplitEditor, emptySplit, splitsReady, splitsForApi, type SplitLine } fr
 // 23 Oct 2026: a transaction's tags, added and taken off right here (TagsTab.tsx).
 import { TransactionTags } from "./TagsTab";
 import { canMarkPersonal } from "./inboxBulk";
+import { CoaPicker } from "./CoaPicker";
+import { shownStatus } from "./transactionsRows";
 
 /** Minimal row shape the modal needs — Transactions rows satisfy it directly;
  *  Inbox items are mapped into it by the caller. */
@@ -121,6 +126,10 @@ export function TransactionDetailModal({
   const [coaAccountId, setCoaAccountId] = useState(txn.coa_account_id || "");
   const [jobId, setJobId] = useState(txn.job_id || "");
   const [memo, setMemo] = useState(txn.memo || "");
+  // The memo as the books hold it. A match or an undo rewrites it on the server, so it moves with them;
+  // "unsaved changes" means what the owner typed, never what a match wrote (D-MATCH-CLOSE-ASKS-UNSAVED,
+  // found clicking 29 Nov 2026: Pay this bill, then Close, asked "Leave with unsaved changes?").
+  const [bookMemo, setBookMemo] = useState(txn.memo || "");
   const [postedDate, setPostedDate] = useState(() => (txn.posted_date ? String(txn.posted_date).slice(0, 10) : ""));
   const [isReimbursable, setIsReimbursable] = useState(!!txn.is_reimbursable);
   const [reimbursedAt, setReimbursedAt] = useState<string | null>(txn.reimbursed_at || null);
@@ -133,6 +142,8 @@ export function TransactionDetailModal({
   const [err, setErr] = useState<string | null>(null);
   // Track "did anything PATCH" so backdrop/Esc close still reloads the list.
   const changedRef = useRef(false);
+  const { isPhone } = useBreakpoint();
+  const [ask, setAsk] = useState<ConfirmAsk | null>(null);
 
   // Splits (pack 1, item 9). Loaded from the row's own detail endpoint, which
   // returns them with the transaction — a second round trip here is how a
@@ -208,7 +219,7 @@ export function TransactionDetailModal({
   const dirty =
     coaAccountId !== (txn.coa_account_id || "") ||
     jobId !== (txn.job_id || "") ||
-    memo !== (txn.memo || "") ||
+    memo !== bookMemo ||
     postedDate !== (txn.posted_date ? String(txn.posted_date).slice(0, 10) : "") ||
     isReimbursable !== !!txn.is_reimbursable ||
     splitDirty;
@@ -327,8 +338,16 @@ export function TransactionDetailModal({
     }
   }
 
-  async function voidTxn() {
-    if (!confirm("Void this transaction? It stays in the ledger for audit but drops out of every report.")) return;
+  // BASE-10: the app's own question box, never the browser's.
+  function voidTxn() {
+    setAsk({
+      title: "Void this transaction?",
+      body: "It stays in the ledger for audit but drops out of every report.",
+      confirmLabel: "Yes, void it",
+      onConfirm: () => void runVoid(),
+    });
+  }
+  async function runVoid() {
     setBusy("void");
     setErr(null);
     try {
@@ -347,8 +366,15 @@ export function TransactionDetailModal({
   // reimbursed is bad accounting — it should be deletable). Imported rows keep
   // Void/Personal: deleting a bank/OLIVER row would just re-import on sync.
   const isDeletable = txn.raw_source === "manual" || txn.raw_source === "recurring_template";
-  async function deleteTxn() {
-    if (!confirm("Delete this manual entry permanently? Unlike Void, it leaves no trace in the ledger. Use this for test entries and mistakes that never really happened.")) return;
+  function deleteTxn() {
+    setAsk({
+      title: "Delete this manual entry for good?",
+      body: "Unlike Void, it leaves no trace in the ledger. Use this for test entries and mistakes that never really happened.",
+      confirmLabel: "Yes, delete it",
+      onConfirm: () => void runDelete(),
+    });
+  }
+  async function runDelete() {
     setBusy("delete");
     setErr(null);
     try {
@@ -362,13 +388,35 @@ export function TransactionDetailModal({
     }
   }
 
-  const pill = STATUS_PILL[status] || STATUS_PILL.needs_categorization;
+  // The header never says "categorized" beside no account or a placeholder one (Codex 8 Dec 2026, Shell Oil).
+  const shown = shownStatus(status, coaAccountId, accounts.find((a) => a.coa_account_id === coaAccountId)?.name);
+  const pill = STATUS_PILL[shown] || STATUS_PILL.needs_categorization;
   const optionFor = (a: CoaAccount) => (
     <option key={a.coa_account_id} value={a.coa_account_id}>
       {a.code ? `${a.code}: ${a.name}` : a.name}
     </option>
   );
   const activeAccounts = accounts.filter((a) => a.is_active !== false && a.is_active !== 0);
+
+  // The Match box (19 Oct 2026; money out since 28 Nov): for a bank line, never one that is itself
+  // waiting to be paid back, nor money in from a personal card. One element, placed by screen size.
+  const matchBox = !locked && isBankLine && !(isReimbursable && !reimbursedAt) && !(!isExpense && personalAllowed) ? (
+    <MatchPanel
+      transactionId={txn.transaction_id}
+      kind={isExpense ? "reimbursement" : "deposit"}
+      onChanged={() => {
+        setSavedNote(null); changedRef.current = true; void loadOwed();
+        // The header's status follows a match or an undo (it read "needs categorization" on a line
+        // that had just been matched; found clicking, 28 Nov 2026).
+        get<{ status?: string; memo?: string | null }>(`/ledger/transactions/${txn.transaction_id}`).then((t) => {
+        if (t?.status) setStatus(t.status);
+        // The memo a match wrote comes and goes with it; one the owner is typing is left alone.
+        setMemo((cur) => (cur === bookMemo || cur.startsWith("The bank's copy of ") ? (t?.memo || "") : cur));
+        setBookMemo(t?.memo || "");
+      }).catch(() => {});
+      }}
+    />
+  ) : null;
 
   return (
     <IadmModal
@@ -378,87 +426,65 @@ export function TransactionDetailModal({
       size="info"
       title={txn.counterparty_name || txn.description || "Transaction"}
       subtitle={`${fmtDate(txn.posted_date)} · ${amount >= 0 ? "+" : "−"}${fmtMoney(Math.abs(amount))}`}
+      // BASE-12: the header's right side is the line's status.
+      headerActions={
+        <span data-tour="stella-txn-status" style={{ display: "inline-block", padding: "4px 10px", borderRadius: 99, background: pill.bg, color: pill.color, fontSize: 11, fontWeight: 600 }}>
+          {shown.replace(/_/g, " ")}
+        </span>
+      }
+      // BASE-15: changes that are not saved are asked about before the window closes. save() closes the
+      // window itself when it works, so the question never closes it a second time.
+      dirty={dirty && !locked && busy == null}
+      onSaveBeforeClose={saveBlocked ? undefined : async () => { await save(); return false; }}
       footer={
-        <>
-          {!isVoid && !isPersonal && (
-            <span style={{ display: "inline-flex", gap: 8, marginRight: "auto" }}>
-              {isDeletable && (
-                <button
-                  type="button"
-                  onClick={deleteTxn}
-                  disabled={busy != null}
-                  title="Manual entry: safe to delete permanently (test entries, mistakes)"
-                  className="inline-flex items-center gap-1 rounded px-3 py-1.5 text-xs font-semibold transition-colors disabled:opacity-50"
-                  style={{ background: "#B91C1C", color: "#fff", border: "1px solid #B91C1C" }}
-                >
-                  {busy === "delete" ? "Deleting…" : "Delete"}
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={voidTxn}
-                disabled={busy != null}
-                title={isDeletable ? "Keep the row for audit but drop it from every report" : "Imported rows can't be deleted (they'd re-import on the next sync): Void keeps the record and drops it from every report"}
-                className="inline-flex items-center gap-1 rounded px-3 py-1.5 text-xs font-semibold transition-colors disabled:opacity-50"
-                style={{ background: "#fff", color: "#B91C1C", border: "1px solid #FECACA" }}
-              >
-                {busy === "void" ? "Voiding…" : "Void"}
-              </button>
-              {personalAllowed && (
-                <button
-                  type="button"
-                  onClick={markPersonal}
-                  disabled={busy != null}
-                  title="Take this out of your business books: it stays on the bank record but leaves every report and total"
-                  className="inline-flex items-center gap-1 rounded px-3 py-1.5 text-xs font-semibold transition-colors disabled:opacity-50"
-                  style={{ background: "#fff", color: "#475569", border: "1px solid #CBD5E1" }}
-                >
-                  {busy === "personal" ? "Updating…" : isExpense ? "This is a personal expense" : "This is personal"}
-                </button>
-              )}
-            </span>
-          )}
-          {isPersonal && (
-            <button
-              type="button"
-              onClick={addBackToBooks}
-              disabled={busy != null}
-              title="Bring this expense back into your business books and reports"
-              className="inline-flex items-center gap-1 rounded px-3 py-1.5 text-xs font-semibold transition-colors disabled:opacity-50"
-              style={{ background: "#fff", color: STELLA_RASPBERRY, border: `1px solid ${STELLA_RASPBERRY}55`, marginRight: "auto" }}
-            >
-              {busy === "personal" ? "Updating…" : "Add back to business books"}
-            </button>
-          )}
-          <IadmButton variant="primary" onClick={close} disabled={busy != null}>Close</IadmButton>
-          {/* The reason Save is off is TEXT beside the button, not a tooltip: a
-              tooltip on a disabled button often never fires, and "greyed out
-              with no explanation" is the complaint that follows. */}
-          {saveBlocked && (
+        // BASE-11 and BASE-14: Delete and Void on the left as red-outline buttons, Save changes as the one
+        // accent button, two ghost buttons beside it. Every action the old footer had is here
+        // (test/ledger-window-parity.test.mjs): Delete (manual entries), Void, This is a personal expense,
+        // Add back to business books, Close, Save changes, and the line saying why Save is off.
+        <RecordWindowFooter
+          product="stella"
+          note={saveBlocked ? (
+            // The reason Save is off is TEXT beside the button, not a tooltip: a tooltip on a disabled
+            // button often never fires, and "greyed out with no explanation" is the complaint that follows.
             <span style={{ fontSize: 11, color: "#B91C1C", alignSelf: "center", marginRight: 4 }}>
               The split lines have to add up to the charge.
             </span>
-          )}
-          <IadmButton
-            variant="accent" product="stella" onClick={save}
-            disabled={busy != null || !dirty || locked || saveBlocked}
-          >
-            {busy === "save" ? "Saving…" : saveBlocked ? "Split does not add up" : !dirty && savedNote ? "Saved ✓" : "Save changes"}
-          </IadmButton>
-        </>
+          ) : null}
+          actions={[
+            { key: "save", tone: "accent", tour: "stella-txn-save", onClick: () => void save(), disabled: busy != null || !dirty || locked || saveBlocked,
+              label: busy === "save" ? "Saving\u2026" : saveBlocked ? "Split does not add up" : !dirty && savedNote ? "Saved \u2713" : "Save changes" },
+            { key: "close", label: "Close", closes: true, disabled: busy != null },
+            !isVoid && !isPersonal && personalAllowed && { key: "personal", onClick: () => void markPersonal(), disabled: busy != null,
+              label: busy === "personal" ? "Updating\u2026" : isExpense ? "This is a personal expense" : "This is personal",
+              title: "Take this out of your business books: it stays on the bank record but leaves every report and total" },
+            isPersonal && { key: "add-back", onClick: () => void addBackToBooks(), disabled: busy != null,
+              label: busy === "personal" ? "Updating\u2026" : "Add back to business books", title: "Bring this expense back into your business books and reports" },
+            !isVoid && !isPersonal && isDeletable && { key: "delete", tone: "danger", onClick: deleteTxn, disabled: busy != null,
+              label: busy === "delete" ? "Deleting\u2026" : "Delete", title: "Manual entry: safe to delete permanently (test entries, mistakes)" },
+            !isVoid && !isPersonal && { key: "void", tone: "danger", onClick: voidTxn, disabled: busy != null,
+              label: busy === "void" ? "Voiding\u2026" : "Void",
+              title: isDeletable ? "Keep the row for audit but drop it from every report" : "Imported rows can't be deleted (they'd re-import on the next sync): Void keeps the record and drops it from every report" },
+          ]}
+        />
       }
     >
-      <div style={{ padding: "20px 24px", display: "grid", gap: 16, maxWidth: 720 }}>
+      <ConfirmDialog ask={ask} product="stella" onClose={() => setAsk(null)} z={60} />
+      {/* BASE-13: summary first, then the form across the window's width in two columns (it was one 720 px
+          strip in a 1200 px window). One row if it fits, else one column; an empty column takes no room. */}
+      <style>{`.stella-txn-col:empty{display:none}`}</style>
+      <div data-tour="stella-txn-body" style={{ padding: "20px 24px", display: "grid", gap: 16 }}>
         {/* Headline strip — amount + status */}
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
           <div style={{ fontSize: 26, fontWeight: 700, fontVariantNumeric: "tabular-nums", color: amount >= 0 ? "#047857" : "#0B1C24" }}>
             {amount >= 0 ? "+" : "−"}{fmtMoney(Math.abs(amount))}
           </div>
-          <span style={{ display: "inline-block", padding: "4px 10px", borderRadius: 99, background: pill.bg, color: pill.color, fontSize: 11, fontWeight: 600 }}>
-            {status.replace(/_/g, " ")}
-          </span>
         </div>
 
+        {/* On a phone the Match box sits with the line, right under the amount: it is why the owner opened
+            a line that is already in the books (N-PHONE-MATCH-BOX-BELOW-FORM, 28 Nov 2026). */}
+        {isPhone && matchBox}
+        <div data-record-columns style={{ display: "flex", gap: 24, flexWrap: "wrap", alignItems: "flex-start" }}>
+        <div className="stella-txn-col" style={{ flex: "1 1 420px", minWidth: 0, display: "grid", gap: 16, alignContent: "start" }}>
         {/* Fields */}
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
           <div>
@@ -473,10 +499,9 @@ export function TransactionDetailModal({
           </label>
           <label>
             <span style={fLabel}>Account</span>
-            <select style={fInput} value={coaAccountId} onChange={(e) => setCoaAccountId(e.target.value)} disabled={locked || splitting}>
-              <option value="">Uncategorized</option>
-              {activeAccounts.map(optionFor)}
-            </select>
+            <CoaPicker inputStyle={fInput} accounts={activeAccounts} value={coaAccountId} onChange={setCoaAccountId}
+              disabled={locked || splitting} emptyLabel="Uncategorized" placeholder="Uncategorized: type to find an account (fuel, rent…)"
+              preferredType={Number(txn.amount_signed) >= 0 ? "revenue" : "expense"} ariaLabel="Search accounts" />
             {splitting && (
               <span style={{ display: "block", fontSize: 10, color: "#94A3B8", marginTop: 3, lineHeight: 1.4 }}>
                 This charge is split: the accounts are on the split lines below.
@@ -559,6 +584,8 @@ export function TransactionDetailModal({
           <TransactionTags transactionId={txn.transaction_id} />
         </div>
 
+        </div>
+        <div className="stella-txn-col" style={{ flex: "1 1 420px", minWidth: 0, display: "grid", gap: 16, alignContent: "start" }}>
         {/* Reimbursement — expense rows only */}
         {isExpense && !locked && (
           <div
@@ -623,13 +650,10 @@ export function TransactionDetailModal({
             the open reimbursable lines, money in to booked customer payments.
             Not for a line that is itself waiting to be paid back, nor money in
             from a personal card (that is the owner paying the card). */}
-        {!locked && isBankLine && !(isReimbursable && !reimbursedAt) && !(!isExpense && personalAllowed) && (
-          <MatchPanel
-            transactionId={txn.transaction_id}
-            kind={isExpense ? "reimbursement" : "deposit"}
-            onChanged={() => { setSavedNote(null); changedRef.current = true; void loadOwed(); }}
-          />
-        )}
+        {!isPhone && matchBox}
+
+        </div>
+        </div>
 
         {savedNote && !err && (
           <div style={{ padding: 10, fontSize: 12, background: "#ECFDF5", color: "#047857", border: "1px solid #A7F3D0", borderRadius: 6 }}>

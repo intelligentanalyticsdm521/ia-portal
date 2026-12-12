@@ -7,6 +7,7 @@
 import { Fragment, useState, type CSSProperties, type ReactNode } from "react";
 import { businessDayIso } from "../../lib/businessDates";
 import { brandColor } from "../../config/brand";
+import { useBreakpoint } from "../../hooks/useBreakpoint";
 import {
   PAY_WORDS, money, moneyOrHidden, hrs, dayWords, shortDay, statusWords, needsLookWords, jobLabel, onListWords, sideBySide,
   recordedWords, bankLineWords, cadenceShort, CADENCE_OPTIONS,
@@ -152,11 +153,20 @@ export interface RowActions {
 }
 
 function LinesRow({ p, a, hide }: { p: PayPerson; a: RowActions; hide?: boolean }) {
-  const can = !p.locked;
   return (
     <tr>
       <td colSpan={8} style={{ padding: "0 8px 10px 22px", background: "#F8FBFF" }}>
-        <div style={{ borderLeft: `3px solid ${PE.oliver}`, padding: "6px 0 0 10px" }} data-tour="pay-estimate-lines">
+        <LinesBody p={p} a={a} hide={hide} />
+      </td>
+    </tr>
+  );
+}
+
+/** "Where <name>'s hours came from": the same block under a table row and inside a phone card. */
+function LinesBody({ p, a, hide }: { p: PayPerson; a: RowActions; hide?: boolean }) {
+  const can = !p.locked;
+  return (
+        <div style={{ borderLeft: `3px solid ${PE.oliver}`, padding: "6px 0 0 10px", overflowX: "auto" }} data-tour="pay-estimate-lines">
           <div style={{ fontSize: 11, fontWeight: 700, color: PE.muted, textTransform: "uppercase", letterSpacing: ".04em", margin: "4px 0" }}>Where {p.first_name}'s hours came from</div>
           {p.pay_type === "salary" && <div style={{ fontSize: 11, color: PE.muted, margin: "0 0 4px" }}>Paid a salary: {hide ? "the amount is hidden" : p.pay_basis || "no amount yet"}. Hours are shown for your records; they do not change the pay.</div>}
           {p.pay_type === "per_job" && <div style={{ fontSize: 11, color: PE.muted, margin: "0 0 4px" }}>Paid per job: {hide ? "the amount is hidden" : p.pay_basis || "no amount yet"}. A job pays once it is finished.</div>}
@@ -223,8 +233,6 @@ function LinesRow({ p, a, hide }: { p: PayPerson; a: RowActions; hide?: boolean 
             </div>
           )}
         </div>
-      </td>
-    </tr>
   );
 }
 
@@ -236,6 +244,72 @@ export function PeopleTable({ side, people, actions, readOnly, payHidden }: {
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const mine = people.filter((p) => p.type === side);
   const sum = (k: "hours" | "pay_from_hours" | "extras_total" | "estimated") => mine.reduce((s, p) => s + Number(p[k] || 0), 0);
+  // PBP-19 (28 Nov 2026): on a phone the table scrolled sideways and Pay, the number that matters,
+  // started off screen. A phone gets a card per person: the name, then Estimated pay, then the rest.
+  const { isPhone } = useBreakpoint();
+  if (isPhone) {
+    return (
+      <div style={{ ...card, overflowX: "visible" }} data-tour={side === "employee" ? "pay-estimate-employees" : "pay-estimate-contractors"} data-pay-cards>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "baseline", justifyContent: "space-between", marginBottom: 6 }}>
+          <b style={{ fontSize: 14 }}>{side === "employee" ? PAY_WORDS.employees : PAY_WORDS.contractors}</b>
+          <span style={faint}>{side === "employee" ? PAY_WORDS.employeesNote : PAY_WORDS.contractorsNote}</span>
+        </div>
+        {mine.length === 0 && <div style={{ ...faint, padding: "8px 0" }}>No {side === "employee" ? "employees" : "contractors"} have hours in this pay period.</div>}
+        {/* minmax(0, 1fr): an opened hours block scrolls inside its card; it pushed the card past the
+            screen's edge (found clicking at 390, 28 Nov). */}
+        <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 8 }}>
+          {mine.map((p) => {
+            const isOpen = !!open[p.worker_id];
+            const line = (label: string, value: ReactNode) => (
+              <div style={{ display: "flex", justifyContent: "space-between", gap: 12, fontSize: 13 }}>
+                <span style={{ color: PE.muted }}>{label}</span><span style={{ textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{value}</span>
+              </div>
+            );
+            return (
+              <div key={p.worker_id} data-pay-card={p.worker_id} style={{ minWidth: 0, border: `1px solid ${PE.line}`, borderRadius: 10, padding: "10px 12px", background: isOpen ? "#F8FBFF" : "#fff" }}>
+                <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 10 }}>
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontSize: 15, fontWeight: 700, color: PE.ink, overflowWrap: "anywhere" }}>{p.name}</div>
+                    <div style={{ fontSize: 11, color: PE.faint, marginTop: 2 }}>
+                      <TypePill type={p.type} small /> <span style={{ color: PE.muted, fontWeight: 600 }}>{p.pay_type_words || "Hourly"}</span>
+                    </div>
+                  </div>
+                  <div style={{ textAlign: "right", flexShrink: 0 }}>
+                    <div style={{ fontSize: 11, color: PE.muted }}>Estimated pay</div>
+                    <div style={{ fontSize: 17, fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>{hide ? "Hidden" : p.estimated == null ? "" : money(p.estimated)}</div>
+                  </div>
+                </div>
+                {p.needs_look > 0 && <div style={{ color: PE.bad, fontWeight: 600, fontSize: 12, marginTop: 4 }}>{needsLookWords(p.needs_look)}</div>}
+                <div style={{ display: "grid", gap: 3, marginTop: 8 }}>
+                  {line("Hours", hrs(p.hours))}
+                  {line("Rate", hide ? "Hidden" : p.no_rate ? <span style={{ color: PE.bad, fontWeight: 600 }}>{p.missing_pay_words || "Add a rate"}</span> : p.pay_type && p.pay_type !== "hourly" ? p.pay_basis : money(p.rate))}
+                  {line("Pay from hours", hide ? "Hidden" : p.pay_from_hours == null ? "" : money(p.pay_from_hours))}
+                  {line("Extras", moneyOrHidden(p.extras_total, hide))}
+                  {line("Status", <span style={p.status === "paid" ? pill(PE.goodSoft, PE.good) : pill("#F1F5F9", "#334155")}>{hide && p.status === "paid" && p.payment ? `Paid, ${shortDay(p.payment.paid_on)}` : statusWords(p)}</span>)}
+                </div>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 10 }}>
+                  <button type="button" style={{ ...btn(), minHeight: 44 }} aria-expanded={isOpen} onClick={() => setOpen((o) => ({ ...o, [p.worker_id]: !isOpen }))}>
+                    {isOpen ? "Hide the hours" : "Where the hours came from"}
+                  </button>
+                  {!readOnly && actions.onAdjust && (
+                    <button type="button" style={{ ...btn(), minHeight: 44 }} onClick={() => actions.onAdjust!(p)} data-tour="pay-estimate-adjust">{p.locked ? "Open" : "Adjust"}</button>
+                  )}
+                </div>
+                {isOpen && <div style={{ marginTop: 8 }}><LinesBody p={p} a={readOnly ? {} : actions} hide={hide} /></div>}
+              </div>
+            );
+          })}
+        </div>
+        <div style={{ display: "grid", gap: 3, borderTop: `1px solid ${PE.line}`, marginTop: 10, paddingTop: 8, fontSize: 13 }}>
+          <div style={{ display: "flex", justifyContent: "space-between" }}><b>{side === "employee" ? "Employees total" : "Contractors total"}</b><b>{moneyOrHidden(sum("estimated"), hide)}</b></div>
+          <div style={{ display: "flex", justifyContent: "space-between", color: PE.muted }}><span>Hours</span><span>{hrs(sum("hours"))}</span></div>
+          <div style={{ display: "flex", justifyContent: "space-between", color: PE.muted }}><span>Pay from hours</span><span>{moneyOrHidden(sum("pay_from_hours"), hide)}</span></div>
+          <div style={{ display: "flex", justifyContent: "space-between", color: PE.muted }}><span>Extras</span><span>{moneyOrHidden(sum("extras_total"), hide)}</span></div>
+        </div>
+        {side === "contractor" && <p style={{ ...faint, marginTop: 8 }}>{PAY_WORDS.contractorsFoot}</p>}
+      </div>
+    );
+  }
   return (
     <div style={card} data-tour={side === "employee" ? "pay-estimate-employees" : "pay-estimate-contractors"}>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "baseline", justifyContent: "space-between", marginBottom: 6 }}>
@@ -318,6 +392,10 @@ function CheckCard({ title, side, sideKey, onExplain, onUnexplain, stellaLinks, 
   const [note, setNote] = useState("");
   const [picking, setPicking] = useState<null | Array<{ transaction_id: string; posted_date: string; description: string; amount: number }>>(null);
   const rows = sideBySide(side);
+  // D-PHONE390-OLIVERPAYEST / -STELLAPAYEST (29 Nov 2026): at 390 this side-by-side table was 784px in a 356px box
+  // and the bank line's Amount sat off the right edge. A phone gets one card per pair (what you recorded as paid,
+  // then the bank line with Not this period or Undo), and the two totals; a tablet or a computer keeps the table.
+  const { isPhone } = useBreakpoint();
   const status = side.status === "adds_up" ? <span style={{ color: PE.good, fontWeight: 600, fontSize: 11 }}>{side.words}</span>
     : side.status === "does_not_add_up" ? <span style={{ color: PE.bad, fontWeight: 600, fontSize: 11 }}>{side.words}</span>
       : <span style={faint}>{side.words}</span>;
@@ -329,31 +407,68 @@ function CheckCard({ title, side, sideKey, onExplain, onUnexplain, stellaLinks, 
       {!side.account_found && (
         <p style={{ ...faint, marginBottom: 6 }}>Your chart of accounts has no {side.account} account, so no bank lines are counted here.</p>
       )}
-      <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 760 }}>
-        <thead><tr><th style={th}>You recorded as paid</th><th style={{ ...th, ...r }}>Amount</th><th style={th}>Bank lines in {side.account}</th><th style={{ ...th, ...r }}>Amount</th></tr></thead>
-        <tbody>
+      {isPhone ? (
+        <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 8 }} data-pay-check-cards={sideKey}>
           {rows.map((x, i) => (
-            <tr key={i}>
-              <td style={td}>{x.left ? recordedWords(x.left) : ""}</td>
-              <td style={{ ...td, ...r }}>{x.left ? money(x.left.amount) : ""}</td>
-              <td style={td}>
-                {x.right ? bankLineWords(x.right) : ""}
-                {x.right && !x.right.moved_in && move.onMoveOut && (
-                  <button type="button" style={{ ...btn({ link: true }), marginLeft: 6, fontWeight: 500 }} onClick={() => move.onMoveOut!(sideKey, x.right!.transaction_id)} data-tour="pay-estimate-not-this-period">{PAY_WORDS.notThisPeriod}</button>
-                )}
-                {x.right && x.right.moved_in && move.onUndoMove && (
-                  <button type="button" style={{ ...btn({ link: true }), marginLeft: 6, fontWeight: 500 }} onClick={() => move.onUndoMove!(sideKey, x.right!.transaction_id)}>Undo</button>
-                )}
-              </td>
-              <td style={{ ...td, ...r }}>{x.right ? money(x.right.amount) : ""}</td>
-            </tr>
+            <div key={i} data-pay-check-card style={{ minWidth: 0, border: `1px solid ${PE.line}`, borderRadius: 10, padding: "10px 12px", display: "grid", gap: 8 }}>
+              {x.left && (
+                <div>
+                  <div style={{ fontSize: 11, color: PE.muted }}>You recorded as paid</div>
+                  <div style={{ display: "flex", justifyContent: "space-between", gap: 12, fontSize: 13 }}>
+                    <span style={{ minWidth: 0, overflowWrap: "anywhere" }}>{recordedWords(x.left)}</span>
+                    <b style={{ flexShrink: 0, fontVariantNumeric: "tabular-nums" }}>{money(x.left.amount)}</b>
+                  </div>
+                </div>
+              )}
+              {x.right && (
+                <div style={x.left ? { borderTop: `1px dashed ${PE.line}`, paddingTop: 8 } : undefined}>
+                  <div style={{ fontSize: 11, color: PE.muted }}>Bank lines in {side.account}</div>
+                  <div style={{ display: "flex", justifyContent: "space-between", gap: 12, fontSize: 13 }}>
+                    <span style={{ minWidth: 0, overflowWrap: "anywhere" }}>{bankLineWords(x.right)}</span>
+                    <b style={{ flexShrink: 0, fontVariantNumeric: "tabular-nums" }}>{money(x.right.amount)}</b>
+                  </div>
+                  {!x.right.moved_in && move.onMoveOut && (
+                    <button type="button" style={{ ...btn(), minHeight: 44, marginTop: 6 }} onClick={() => move.onMoveOut!(sideKey, x.right!.transaction_id)} data-tour="pay-estimate-not-this-period">{PAY_WORDS.notThisPeriod}</button>
+                  )}
+                  {x.right.moved_in && move.onUndoMove && (
+                    <button type="button" style={{ ...btn(), minHeight: 44, marginTop: 6 }} onClick={() => move.onUndoMove!(sideKey, x.right!.transaction_id)}>Undo</button>
+                  )}
+                </div>
+              )}
+            </div>
           ))}
-          <tr>
-            <td style={td}><b>Total</b></td><td style={{ ...td, ...r }}><b>{money(side.recorded_total)}</b></td>
-            <td style={td}><b>Total</b></td><td style={{ ...td, ...r }}><b>{money(side.bank_total)}</b></td>
-          </tr>
-        </tbody>
-      </table>
+          <div style={{ display: "grid", gap: 3, borderTop: `1px solid ${PE.line}`, paddingTop: 8, fontSize: 13 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}><b>You recorded as paid: Total</b><b>{money(side.recorded_total)}</b></div>
+            <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}><b>Bank lines in {side.account}: Total</b><b>{money(side.bank_total)}</b></div>
+          </div>
+        </div>
+      ) : (
+        <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 760 }}>
+          <thead><tr><th style={th}>You recorded as paid</th><th style={{ ...th, ...r }}>Amount</th><th style={th}>Bank lines in {side.account}</th><th style={{ ...th, ...r }}>Amount</th></tr></thead>
+          <tbody>
+            {rows.map((x, i) => (
+              <tr key={i}>
+                <td style={td}>{x.left ? recordedWords(x.left) : ""}</td>
+                <td style={{ ...td, ...r }}>{x.left ? money(x.left.amount) : ""}</td>
+                <td style={td}>
+                  {x.right ? bankLineWords(x.right) : ""}
+                  {x.right && !x.right.moved_in && move.onMoveOut && (
+                    <button type="button" style={{ ...btn({ link: true }), marginLeft: 6, fontWeight: 500 }} onClick={() => move.onMoveOut!(sideKey, x.right!.transaction_id)} data-tour="pay-estimate-not-this-period">{PAY_WORDS.notThisPeriod}</button>
+                  )}
+                  {x.right && x.right.moved_in && move.onUndoMove && (
+                    <button type="button" style={{ ...btn({ link: true }), marginLeft: 6, fontWeight: 500 }} onClick={() => move.onUndoMove!(sideKey, x.right!.transaction_id)}>Undo</button>
+                  )}
+                </td>
+                <td style={{ ...td, ...r }}>{x.right ? money(x.right.amount) : ""}</td>
+              </tr>
+            ))}
+            <tr>
+              <td style={td}><b>Total</b></td><td style={{ ...td, ...r }}><b>{money(side.recorded_total)}</b></td>
+              <td style={td}><b>Total</b></td><td style={{ ...td, ...r }}><b>{money(side.bank_total)}</b></td>
+            </tr>
+          </tbody>
+        </table>
+      )}
       {(side.moved_out?.length ?? 0) > 0 && (
         <div style={{ fontSize: 11, color: PE.muted, marginTop: 6 }}>
           {PAY_WORDS.movedOutLead}{" "}

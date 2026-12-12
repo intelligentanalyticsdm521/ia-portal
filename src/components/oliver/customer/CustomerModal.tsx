@@ -27,9 +27,14 @@
  *   Payments      — list; click → the Payments page's own payment drawer
  *   Subscriptions — list; click → SubscriptionDetailPanel inline
  */
+import { firstRows, showAllLabel, paidRowCap } from "../../../lib/oliver/phoneRows";
+import { useIsPhone } from "../../../hooks/useBreakpoint";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { DetailDrawer, Button, StatusBadge } from "../ui";
+import { customerRecordType, recordTitle, type ViewAs } from "../../../lib/oliver/customerRecordType";
+import { DetailDrawer, Button, StatusBadge, DataTable } from "../ui";
 import { JobDetailPanel } from "./JobDetailPanel";
+import { isStripeNotConnected, type StripeNotConnectedError } from "../../../lib/stripeNotConnected";
+import { StripeNotConnectedNotice } from "../StripeNotConnectedNotice";
 import { SubscriptionDetailPanel } from "./SubscriptionDetailPanel";
 import {
   JobCreatePanel, QuoteCreatePanel, InvoiceCreatePanel, SubscriptionCreatePanel,
@@ -43,6 +48,7 @@ import { PhoneInput } from "../../PhoneInput";
 // to "who is the billing contact" on both screens (spec section 7 point 2).
 import { useSparkApi } from "../../../hooks/useSparkApi";
 import { BillingCard, LocationsCard, NotesCard, ActivityCard, type LocationRow } from "../../customers/CustomerCards";
+import { ContactPointsCard } from "../../customers/ContactPointsCard";
 import { RolesCard } from "../../customers/RolesCard";
 // D-136 — the account's own files (the MSA, the COI). A SITE's files live on
 // the location page; these are the ones that cover every site.
@@ -58,6 +64,16 @@ import { ProposalFlow } from "../../proposalFlow/ProposalFlow";
 import { amountWords } from "../../../lib/proposalFlow/amountWords";
 import { ProposalRowActions, ProposalDeleteConfirm, type ProposalRowRef } from "../ProposalRowActions";
 import type { Proposal } from "../../../pages/oliver/OliverProposalsPage";
+// Who to chase (Brandon, 7 Dec 2026): the window carries Outstanding / Late /
+// All / Paid / Drafts and a search on its Invoices tab, says "Company (Person)",
+// and its footer offers Send a reminder (asked first) like every record window.
+import {
+  INVOICE_FILTERS, passesInvoiceFilter, matchesInvoiceSearch, invoiceFilterSummary, splitInvoiceGroups, customerWindowTitle,
+  isLateRow, orderOwedFirst, customerOwedLine, type InvoiceFilter,
+} from "../../../lib/oliver/customerInvoiceFilter";
+import { invoiceStatusWord } from "../../../lib/invoiceList";
+import { RecordWindowFooter } from "../../RecordWindowFooter";
+import { ConfirmDialog, type ConfirmAsk } from "../../ConfirmDialog";
 
 /** The list pages' own drawers, loaded when a row is first opened, so every
  *  page that shows this window does not carry Document Studio up front. */
@@ -113,6 +129,8 @@ interface ContactDetail {
   spark_only?: boolean;
   spark_contact_id?: number;
   lifecycle_stage?: string | null;
+  /** The company a PERSON works for (GET /customers/:kind/:id `company`). */
+  person_company?: string | null;
   /** Customer-model facts, from GET /customers/:kind/:id. */
   customer_kind?: "company" | "person";
   lumen_id?: string;
@@ -127,6 +145,8 @@ interface CustomerRecord {
   lumen_id: number;
   account_id: number | null;
   name: string;
+  /** The company a person works for (null for a company). */
+  company?: string | null;
   email: string | null;
   phone: string | null;
   domain: string | null;
@@ -146,7 +166,12 @@ interface Activity {
     /** "$2,826 per storm · $840 once a season", from the server. */
     basis_totals_words?: string | null;
   }>;
-  invoices: Array<{ invoice_id: string; invoice_number: string; status: string; total: number; amount_paid: number; balance_due: number; source?: string; created_at: string }>;
+  invoices: Array<{
+    invoice_id: string; invoice_number: string; status: string; total: number; amount_paid: number; balance_due: number;
+    source?: string; created_at: string; due_date?: string | null;
+    /** Owed / late by the server's one rule (oliver-api lib/lateInvoices.js). */
+    is_owed?: number | boolean | null; is_late?: number | boolean | null; days_late?: number | null;
+  }>;
   payments: Array<{ payment_id: string; paid_at: string; invoice_number?: string; type: string; amount: number; status: string }>;
   subscriptions?: Array<{
     subscription_id: string;
@@ -164,9 +189,13 @@ interface Activity {
   }>;
 }
 
-function contactName(c: ContactDetail): string {
+function contactName(c: ContactDetail, viewAs?: ViewAs): string {
   // display_name carries the customer record's name (reload() sets it from
   // rec.name and leaves first/last null) — without it the header read the email.
+  // A person at a company reads "Company (Person)", the money screens' rule (7 Dec 2026).
+  if (c.customer_kind === "person" && c.person_company) {
+    return recordTitle(c.display_name || "", c.person_company, customerRecordType(c.customer_kind, c.person_company, viewAs), customerWindowTitle);
+  }
   return c.company_name || c.display_name || `${c.first_name ?? ""} ${c.last_name ?? ""}`.trim() || c.email || "—";
 }
 function fmtMoney(n?: number | null) {
@@ -191,11 +220,15 @@ export interface CustomerModalProps {
    * record, and the one nobody opens from the list is the one that rots.
    */
   customerKind?: "company" | "person";
+  /** Codex r4: open a person who is also a business contact as their own Homeowner record ("Quote Casey as a homeowner"). */
+  viewAs?: ViewAs;
   customerLumenId?: string;
   /** Open straight onto a location (the Companies page links here). */
   focusLocationId?: string;
   /** Optional — open straight to invoices/payments section. */
   initialSection?: Tab;
+  /** Open the Invoices tab on this filter (Who to chase opens it on "outstanding"). */
+  initialInvoiceFilter?: InvoiceFilter;
   /** Optional — open the section's "+ New X" panel immediately. Used by the
    *  Job Board's "+ New job" launcher so the user lands ready to type. */
   initialCreating?: "job" | "quote" | "invoice" | "subscription";
@@ -203,7 +236,7 @@ export interface CustomerModalProps {
   /** Optional — when opening straight into the job create panel from the
    *  Calendar Day View, prefill scheduled_start / scheduled_end with the
    *  clicked timeslot. Format: local `YYYY-MM-DDTHH:MM` (no tz). */
-  prefillJob?: { scheduled_start?: string; scheduled_end?: string };
+  prefillJob?: { scheduled_start?: string; scheduled_end?: string; service_address_id?: string | null };
 
   onClose: () => void;
   onChanged?: () => void;
@@ -223,9 +256,11 @@ export function CustomerModal({
   focusJobId,
   focusSubscriptionId,
   customerKind: initialKind,
+  viewAs,
   customerLumenId: initialLumenId,
   focusLocationId,
   initialSection,
+  initialInvoiceFilter,
   initialCreating,
   prefillJob,
   onClose,
@@ -271,6 +306,18 @@ export function CustomerModal({
     if (typeof window !== "undefined") window.sessionStorage.setItem(tabStorageKey, tab);
   }, [tab, tabStorageKey]);
   const [focusedJobId, setFocusedJobId] = useState<string | null>(focusJobId || null);
+  /** The Invoices tab's filter and search (7 Dec 2026). */
+  const [invoiceFilter, setInvoiceFilter] = useState<InvoiceFilter>(initialInvoiceFilter || "all");
+  const [invoiceSearch, setInvoiceSearch] = useState("");
+  /** The All view's folded groups that are open (Unpaid is always shown). */
+  const [openInvGroups, setOpenInvGroups] = useState<Set<string>>(new Set());
+  // Codex phone r10: the customer window's unpaid list opens on its first 5 rows at 390, then "Show all N".
+  const phoneList = useIsPhone();
+  const [showAllUnpaid, setShowAllUnpaid] = useState(false);
+  const [showAllPaid, setShowAllPaid] = useState(false);
+  /** Send a reminder: asked first, never sent on one press. */
+  const [ask, setAsk] = useState<ConfirmAsk | null>(null);
+  const [reminding, setReminding] = useState(false);
   const [focusedSubId, setFocusedSubId] = useState<string | null>(focusSubscriptionId || null);
 
   // Inline "+ New X" mode — when set, the matching section renders the create
@@ -404,6 +451,7 @@ export function CustomerModal({
       setDetail({
         contact_id: rec.oliver_contact_ids?.[0] ?? "",
         display_name: rec.name,
+        person_company: rec.kind === "person" ? (rec.company ?? null) : null,
         first_name: null,
         last_name: null,
         email: rec.email,
@@ -469,9 +517,13 @@ export function CustomerModal({
   // leave this drawer on "Loading customer…" with a 404 line and no job. The job
   // is still a job; it opens, with a banner saying the customer is missing.
   const customerMissing = !!(loadErr || resolveErr) && !detail && !!focusedJobId;
-  const title = detail ? contactName(detail) : (customerMissing ? "Customer record missing" : (resolveErr ? "Couldn't load" : "Loading customer…"));
+  const title = detail ? contactName(detail, viewAs) : (customerMissing ? "Customer record missing" : (resolveErr ? "Couldn't load" : "Loading customer…"));
   const subtitle = detail
     ? [
+        customerRecordType(detail.customer_kind, detail.person_company, viewAs),
+        detail.customer_kind === "person" && detail.person_company && customerRecordType(detail.customer_kind, detail.person_company, viewAs) === "Business" ? `Contact at ${detail.person_company}` : null,
+        // Codex phone r8: a person opened as their own Homeowner record still says which business they work at.
+        detail.customer_kind === "person" && detail.person_company && customerRecordType(detail.customer_kind, detail.person_company, viewAs) === "Homeowner" ? `Works at ${detail.person_company}` : null,
         detail.email,
         detail.phone,
         locations.length ? `${locations.length} ${locations.length === 1 ? "location" : "locations"}` : null,
@@ -490,6 +542,43 @@ export function CustomerModal({
     (j) => (j as { service_address_id?: string }).service_address_id === focusedLocationId,
   );
 
+  // ── Who to chase (7 Dec 2026): the money on this customer, and a reminder ──
+  const invoiceRows = activity?.invoices || [];
+  const invSummary = invoiceFilterSummary(invoiceRows);
+  const lateRows = invoiceRows.filter(isLateRow);
+  const shownInvoices = orderOwedFirst(invoiceRows.filter((i) => passesInvoiceFilter(i, invoiceFilter) && matchesInvoiceSearch(i, invoiceSearch)));
+  const showOwed = () => { setTab("invoices"); setCreating(null); setInvoiceFilter("outstanding"); };
+  /** One reminder per late invoice, through the Reminders page's own send (POST /reminders/send/:id). */
+  const sendReminders = async () => {
+    setReminding(true);
+    let ok = 0; const failed: string[] = [];
+    for (const i of lateRows) {
+      try { await api.post(`/reminders/send/${i.invoice_id}`); ok++; }
+      catch { failed.push(i.invoice_number); }
+    }
+    setReminding(false);
+    setDocSaid(failed.length
+      ? { ok: false, text: `${ok} reminder${ok === 1 ? "" : "s"} sent; ${failed.join(", ")} could not be sent. Open the invoice to check its email address.` }
+      : { ok: true, text: `${ok} reminder${ok === 1 ? "" : "s"} sent to ${detail?.email || "the customer"}.` });
+  };
+  const askReminder = () => setAsk({
+    title: "Send a payment reminder?",
+    body: `${detail ? contactName(detail, viewAs) : "This customer"}: ${lateRows.length} late invoice${lateRows.length === 1 ? "" : "s"} (${fmtMoney(invSummary.late)}): ${lateRows.map((i) => i.invoice_number).join(", ")}. Each one is emailed${detail?.email ? ` to ${detail.email}` : ""} with its pay link. This covers only the late invoices; they owe ${fmtMoney(invSummary.owed)} in all, so ${fmtMoney(Math.max(0, invSummary.owed - invSummary.late))} of it is not late and is not mentioned. Nothing else changes.`,
+    confirmLabel: lateRows.length === 1 ? "Yes, send the reminder" : `Yes, send ${lateRows.length} reminders`,
+    onConfirm: () => { void sendReminders(); },
+  });
+  const footer = detail && activity && !detail.spark_only ? (
+    <RecordWindowFooter product="oliver" actions={[
+      // Codex 7 Dec 2026 (chase-in-one-place): the button says what it covers.
+      lateRows.length > 0 && { key: "remind", label: `Remind about ${lateRows.length} late invoice${lateRows.length === 1 ? "" : "s"}`, tone: "accent", onClick: askReminder, busy: reminding, tour: "customer-send-reminder",
+        title: "Email a payment reminder for each late invoice (you are asked first)" },
+      invSummary.counts.outstanding > 0 && { key: "owed", label: `What they owe (${fmtMoney(invSummary.owed)})`, onClick: showOwed, tour: "customer-show-owed",
+        title: "The invoices this customer still owes" },
+      !!customerId && { key: "new-invoice", label: "+ New invoice", onClick: () => { setTab("invoices"); setCreating("invoice"); },
+        title: "Raise an invoice for this customer" },
+    ]} />
+  ) : undefined;
+
   return (
     <DetailDrawer
       open
@@ -498,6 +587,7 @@ export function CustomerModal({
       subtitle={subtitle}
       size="fixed"
       width="xl"
+      footer={footer}
       headerActions={detail ? (
         <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
           {/* On-site flow Phase B (1 Oct 2026): "Card on file •••• 1234" when
@@ -511,9 +601,17 @@ export function CustomerModal({
           {/* Proposal flow (approved 17 Nov 2026): the customer is already
               answered, so this opens on the template step. */}
           {customerId && (
-            <button type="button" data-tour="customer-new-proposal" data-customer-new-proposal onClick={() => setProposalFlowOpen(true)}
+            <button type="button" data-tour="customer-new-proposal" data-customer-new-proposal title="A designed document for the customer: pick the Simple quote template to send a quote this way" onClick={() => setProposalFlowOpen(true)}
               style={{ border: "1px solid #CBD5E1", background: "#fff", borderRadius: 6, padding: "7px 13px", fontWeight: 600, fontSize: 13, cursor: "pointer", color: "#0B1C24" }}>
               + New proposal
+            </button>
+          )}
+          {/* 8 Dec 2026 (Codex): a direct New quote, the customer already filled in: the customer's own Quotes tab form. */}
+          {customerId && (
+            <button type="button" data-customer-new-quote onClick={() => { setTab("quotes"); setCreating("quote"); }}
+              title="A plain quote for this customer, priced and ready to send"
+              style={{ border: "1px solid #CBD5E1", background: "#fff", borderRadius: 6, padding: "7px 13px", fontWeight: 600, fontSize: 13, cursor: "pointer", color: "#0B1C24" }}>
+              + New quote
             </button>
           )}
           {customerId && (
@@ -624,7 +722,7 @@ export function CustomerModal({
             <LocationPanel
               customerKind={subject.kind}
               customerId={subject.id}
-              customerName={contactName(detail)}
+              customerName={contactName(detail, viewAs)}
               locationId={focusedLocationId}
               location={locations.find((l) => l.location_id === focusedLocationId) || null}
               roles={roles}
@@ -661,7 +759,9 @@ export function CustomerModal({
                     <div className="stat-lbl">Avg invoice</div>
                     <div className="stat-val">{fmtMoney(detail.financial_snapshot.avg_invoice_value)}</div>
                   </div>
-                  <div className="stat-card">
+                  <div className="stat-card" role="button" tabIndex={0} data-tour="customer-outstanding-card" onClick={showOwed}
+                    onKeyDown={(e) => { if (e.key === "Enter") showOwed(); }}
+                    title="Open the invoices this customer still owes" style={{ cursor: "pointer" }}>
                     <div className="stat-lbl">Outstanding</div>
                     <div className="stat-val">{fmtMoney(detail.financial_snapshot.outstanding_balance)}</div>
                     <div className="stat-delta neu">last paid: {fmtDate(detail.financial_snapshot.last_payment_date)}</div>
@@ -683,6 +783,8 @@ export function CustomerModal({
                     accent="#2D9CDB"
                     onChanged={() => { reloadModel(); }}
                   />
+                  {/* The labeled emails and phones the shared Add drawer saves (mockup section 3). */}
+                  <ContactPointsCard customerKind={subject.kind} customerId={subject.id} accent="#2D9CDB" onChanged={() => { reloadModel(); }} />
                   <RolesCard
                     customerKind={subject.kind}
                     customerId={subject.id}
@@ -694,7 +796,7 @@ export function CustomerModal({
                     <LocationsCard
                       customerKind={subject.kind}
                       customerId={subject.id}
-                      customerName={contactName(detail)}
+                      customerName={contactName(detail, viewAs)}
                       locations={locations}
                       roles={roles}
                       jobCounts={jobCountsByLocation}
@@ -763,7 +865,7 @@ export function CustomerModal({
           {tab === "jobs" && (
             creating === "job" && customerId && subject ? (
               <JobCreatePanel
-                customerName={detail ? contactName(detail) : undefined}
+                customerName={detail ? contactName(detail, viewAs) : undefined}
                 customerId={customerId}
                 subject={subject}
                 api={api}
@@ -794,7 +896,7 @@ export function CustomerModal({
                     onClick={() => setFocusedJobId(null)}
                     style={{ background: "none", border: "none", color: "#1A7DB5", cursor: "pointer", fontSize: 12, fontWeight: 500, marginBottom: 10 }}
                   >
-                    ← All jobs for {contactName(detail)}
+                    ← All jobs for {contactName(detail, viewAs)}
                   </button>
                 }
               />
@@ -826,14 +928,35 @@ export function CustomerModal({
           {/* ── Quotes (list / create panel) ── */}
           {tab === "quotes" && (
             creating === "quote" && customerId && subject ? (
+              <>
+              {/* 8 Dec 2026 (Codex): a quote needs a service location. Said before the form, and the address is added HERE
+                  (the Locations card's own add form), not by cancelling to Overview. */}
+              {detail && locations.length === 0 && (
+                <div data-quote-needs-location style={{ marginBottom: 12 }}>
+                  <div style={{ background: "#FEF3C7", border: "1px solid #FDE68A", color: "#92400E", borderRadius: 6, padding: "8px 12px", fontSize: 12, marginBottom: 8 }}>
+                    A quote needs the address of the work, and {contactName(detail, viewAs)} has none yet. Add it below (a name for the place and the street address), then finish the quote.
+                  </div>
+                  <LocationsCard
+                    customerKind={subject.kind}
+                    customerId={subject.id}
+                    customerName={contactName(detail, viewAs)}
+                    locations={locations}
+                    roles={roles}
+                    accent="#2D9CDB"
+                    onChanged={() => { reloadModel(); onChanged?.(); }}
+                  />
+                </div>
+              )}
               <QuoteCreatePanel
-                customerName={detail ? contactName(detail) : undefined}
+                key={`quote-${locations.length}`}
+                customerName={detail ? contactName(detail, viewAs) : undefined}
                 customerId={customerId}
                 subject={subject}
                 api={api}
                 onCancel={() => setCreating(null)}
                 onCreated={() => { setCreating(null); reload(); onChanged?.(); }}
               />
+              </>
             ) : (
               <>
                 <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 10 }}>
@@ -908,7 +1031,7 @@ export function CustomerModal({
           {tab === "invoices" && (
             creating === "invoice" && customerId && subject ? (
               <InvoiceCreatePanel
-                customerName={detail ? contactName(detail) : undefined}
+                customerName={detail ? contactName(detail, viewAs) : undefined}
                 customerId={customerId}
                 subject={subject}
                 api={api}
@@ -917,45 +1040,118 @@ export function CustomerModal({
               />
             ) : (
               <>
-                <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 10 }}>
-                  <Button variant="primary" onClick={() => setCreating("invoice")}>+ New invoice</Button>
-                </div>
-                <table className="tbl">
-                  <thead><tr>
-                    <th>Invoice #</th><th>Status</th>
-                    <th style={{ textAlign: "right" }}>Total</th>
-                    <th style={{ textAlign: "right" }}>Paid</th>
-                    <th style={{ textAlign: "right" }}>Balance</th>
-                    <th>Source</th><th>Date</th>
-                    <th>Actions</th>
-                  </tr></thead>
-                  <tbody>
-                    {activity.invoices.length === 0 ? (
-                      <tr><td colSpan={8} style={{ textAlign: "center", padding: "20px 0", color: "#5A7A8A" }}>No invoices yet</td></tr>
-                    ) : activity.invoices.map((i) => (
-                      /* The Invoices page's own drawer: Send invoice (a
-                         draft), Duplicate, Edit, the PDF, Refund. */
-                      <tr key={i.invoice_id} data-customer-invoice-row={i.invoice_id} style={{ cursor: "pointer" }} onClick={() => setOpenDoc({ kind: "invoice", id: i.invoice_id })}>
-                        <td><strong>{i.invoice_number}</strong></td>
-                        <td><StatusBadge status={i.status} /></td>
-                        <td style={{ textAlign: "right" }}>{fmtMoney(i.total)}</td>
-                        <td style={{ textAlign: "right" }}>{fmtMoney(i.amount_paid)}</td>
-                        <td style={{ textAlign: "right" }}>{fmtMoney(i.balance_due)}</td>
-                        <td style={{ fontSize: 10, textTransform: "uppercase", color: "#5A7A8A" }}>{i.source || "oliver"}</td>
-                        <td>{fmtDate(i.created_at)}</td>
-                        <td onClick={(e) => e.stopPropagation()}>
-                          <InvoiceRowActions
-                            invoiceId={i.invoice_id}
-                            isPaid={i.status === "paid"}
-                            balance={Number(i.balance_due ?? i.total)}
-                            api={api}
-                            onCharged={() => { reload(); onChanged?.(); }}
-                          />
-                        </td>
-                      </tr>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 10 }}>
+                  <div className="ptabs" data-tour="customer-invoice-filter" style={{ marginBottom: 0 }}>
+                    {INVOICE_FILTERS.map((f) => (
+                      <button key={f.key} type="button" title={f.title} data-invoice-filter={f.key}
+                        className={`ptab${invoiceFilter === f.key ? " active" : ""}`} onClick={() => setInvoiceFilter(f.key)}>
+                        {f.label} <span style={{ opacity: 0.7, fontSize: 11 }}>{invSummary.counts[f.key]}</span>
+                      </button>
                     ))}
-                  </tbody>
-                </table>
+                  </div>
+                  <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                    <input type="search" value={invoiceSearch} onChange={(e) => setInvoiceSearch(e.target.value)}
+                      placeholder="Search invoice #" aria-label="Search this customer's invoices" data-tour="customer-invoice-search"
+                      style={{ width: 170, padding: "6px 10px", border: "1px solid rgba(45,156,219,0.22)", borderRadius: 6, fontSize: 12 }} />
+                    <Button variant="primary" onClick={() => setCreating("invoice")}>+ New invoice</Button>
+                  </div>
+                </div>
+                <div data-customer-owed-line style={{ fontSize: 12, color: "#5A7A8A", marginBottom: 8 }}>
+                  {customerOwedLine(invoiceRows, shownInvoices.length, invoiceFilter, fmtMoney)}
+                </div>
+                {/* The base list structure (DataTable): a table on desktop, one card per invoice on a phone
+                    (D-CODEX-CUSTOMER-WINDOW-INVOICES-PHONE, 7 Dec 2026). */}
+                {(() => {
+                  const table = (rows: typeof shownInvoices) => (
+                <DataTable
+                  rows={rows}
+                  rowKey={(i) => i.invoice_id}
+                  onRowClick={(i) => setOpenDoc({ kind: "invoice", id: i.invoice_id })}
+                  rowAttrs={(i) => ({ "data-customer-invoice-row": i.invoice_id })}
+                  emptyMessage={activity.invoices.length === 0 ? "No invoices yet" : "No invoices match this filter."}
+                  columns={[
+                    { key: "invoice_number", header: "Invoice #", phone: "title", render: (i) => <strong>{i.invoice_number}</strong> },
+                    { key: "status", header: "Status", phone: "status", render: (i) => (
+                      <StatusBadge status={invoiceStatusWord(i.status, isLateRow(i))} />
+                    ) },
+                    { key: "total", header: "Total", align: "right", phone: "line", render: (i) => fmtMoney(i.total) },
+                    { key: "amount_paid", header: "Paid", align: "right", phone: "line", render: (i) => fmtMoney(i.amount_paid) },
+                    { key: "balance_due", header: "Balance", align: "right", phone: "amount", render: (i) => fmtMoney(i.balance_due) },
+                    { key: "source", header: "Source", phone: "hide", render: (i) => <span style={{ fontSize: 10, textTransform: "uppercase", color: "#5A7A8A" }}>{i.source || "oliver"}</span> },
+                    // Codex 7 Dec 2026 (who-to-chase-first): "Date" did not say which date; the due date carries
+                    // how late it is beside it, and the issued date has its own name.
+                    { key: "due_date", header: "Due date", render: (i) => (
+                      <span data-customer-invoice-due>
+                        {i.due_date ? fmtDate(i.due_date) : "No due date set"}
+                        {isLateRow(i) && <span style={{ fontSize: 10, color: "#B91C1C", marginLeft: 6 }}>{i.days_late} day{Number(i.days_late) === 1 ? "" : "s"} late</span>}
+                      </span>
+                    ) },
+                    { key: "created_at", header: "Issued", phone: "hide", render: (i) => fmtDate(i.created_at) },
+                    { key: "actions", header: "Actions", phone: "full", render: (i) => (
+                      <span onClick={(e) => e.stopPropagation()}>
+                        <InvoiceRowActions
+                          invoiceId={i.invoice_id}
+                          isPaid={i.status === "paid"}
+                          balance={Number(i.balance_due ?? i.total)}
+                          api={api}
+                          onCharged={() => { reload(); onChanged?.(); }}
+                        />
+                      </span>
+                    ) },
+                  ]}
+                />
+                  );
+                  if (invoiceFilter !== "all") return table(shownInvoices);
+                  const g = splitInvoiceGroups(shownInvoices);
+                  const group = (key: "paid" | "other", label: string, rows: typeof shownInvoices, total: string) => rows.length === 0 ? null : (
+                    <div key={key} data-invoice-group={key} style={{ marginTop: 10 }}>
+                      <button type="button" aria-expanded={openInvGroups.has(key)} data-invoice-group-toggle={key}
+                        onClick={() => setOpenInvGroups((s) => { const n = new Set(s); if (n.has(key)) n.delete(key); else n.add(key); return n; })}
+                        style={{ width: "100%", textAlign: "left", padding: "8px 10px", border: "1px solid rgba(45,156,219,0.22)", borderRadius: 6, background: "#F2F6F9", fontSize: 13, fontWeight: 600, cursor: "pointer" }}>
+                        {openInvGroups.has(key) ? "▾" : "▸"} {label} ({rows.length}){total ? ` · ${total}` : ""}
+                      </button>
+                      {openInvGroups.has(key) && <div style={{ marginTop: 6 }}>{table(rows)}</div>}
+                    </div>
+                  );
+                  return (
+                    <>
+                      <div data-invoice-group="unpaid">
+                        <div data-invoice-group-head="unpaid" style={{ fontSize: 13, fontWeight: 600, marginBottom: 6 }}>
+                          Unpaid ({g.unpaid.length}) · {fmtMoney(g.unpaidTotal)} owed
+                        </div>
+                        {g.unpaid.length ? table(phoneList ? firstRows(g.unpaid, showAllUnpaid) : g.unpaid) : <div style={{ fontSize: 12, color: "#5A7A8A" }}>Nothing unpaid.</div>}
+                        {phoneList && !showAllUnpaid && showAllLabel(g.unpaid.length) && (
+                          <button type="button" data-invoice-show-all onClick={() => setShowAllUnpaid(true)}
+                            style={{ width: "100%", marginTop: 6, minHeight: 40, border: "1px solid rgba(45,156,219,0.35)", borderRadius: 6, background: "#fff", fontSize: 13, fontWeight: 600, color: "#1A7DB5" }}>
+                            {showAllLabel(g.unpaid.length)}
+                          </button>
+                        )}
+                      </div>
+                      {phoneList && g.paid.length > 0 ? (
+                        // Codex phone r11 (chase layout 3): the Paid history is a compact list under the unpaid summary, first 3 rows, not collapsed.
+                        <div data-invoice-group="paid" data-invoice-paid-compact style={{ marginTop: 10 }}>
+                          <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 4 }}>Paid ({g.paid.length}) · {fmtMoney(g.paidTotal)} paid</div>
+                          <div style={{ border: "1px solid rgba(45,156,219,0.22)", borderRadius: 6, background: "#fff" }}>
+                            {firstRows(g.paid, showAllPaid, paidRowCap(g.paid.length)).map((i) => (
+                              <button key={i.invoice_id} type="button" data-customer-invoice-row={i.invoice_id} onClick={() => setOpenDoc({ kind: "invoice", id: i.invoice_id })}
+                                style={{ display: "flex", justifyContent: "space-between", gap: 8, width: "100%", minHeight: 40, alignItems: "center", padding: "0 10px", border: 0, borderBottom: "1px solid #EEF3F6", background: "transparent", fontSize: 13, textAlign: "left" }}>
+                                <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}><strong>{i.invoice_number}</strong> · Paid · {fmtDate(i.created_at)}</span>
+                                <span style={{ fontVariantNumeric: "tabular-nums" }}>{fmtMoney(i.total)}</span>
+                              </button>
+                            ))}
+                          </div>
+                          {!showAllPaid && g.paid.length > paidRowCap(g.paid.length) && (
+                            <button type="button" data-invoice-paid-show-all onClick={() => setShowAllPaid(true)}
+                              style={{ width: "100%", marginTop: 6, minHeight: 40, border: "1px solid rgba(45,156,219,0.35)", borderRadius: 6, background: "#fff", fontSize: 13, fontWeight: 600, color: "#1A7DB5" }}>
+                              Show all {g.paid.length} paid
+                            </button>
+                          )}
+                        </div>
+                      ) : group("paid", "Paid", g.paid, `${fmtMoney(g.paidTotal)} paid`)}
+                      {group("other", "Drafts and other", g.other, "")}
+                    </>
+                  );
+                })()}
               </>
             )
           )}
@@ -988,7 +1184,7 @@ export function CustomerModal({
           {tab === "subscriptions" && (
             creating === "subscription" && customerId && subject ? (
               <SubscriptionCreatePanel
-                customerName={detail ? contactName(detail) : undefined}
+                customerName={detail ? contactName(detail, viewAs) : undefined}
                 customerId={customerId}
                 subject={subject}
                 api={api}
@@ -1025,7 +1221,7 @@ export function CustomerModal({
                     onClick={() => setFocusedSubId(null)}
                     style={{ background: "none", border: "none", color: "#1A7DB5", cursor: "pointer", fontSize: 12, fontWeight: 500, marginBottom: 10 }}
                   >
-                    ← All subscriptions for {contactName(detail)}
+                    ← All subscriptions for {contactName(detail, viewAs)}
                   </button>
                 }
               />
@@ -1078,6 +1274,8 @@ export function CustomerModal({
       {proposalFlowOpen && customerId && (
         <ProposalFlow customerId={customerId} onClose={(msg) => { setProposalFlowOpen(false); if (msg) setProposalFlowSaid(msg); }} />
       )}
+
+      <ConfirmDialog ask={ask} product="oliver" onClose={() => setAsk(null)} />
 
       {/* What a drawer or a confirm did, said here (the list pages' flash). */}
       {docSaid && (
@@ -1259,11 +1457,11 @@ function CustomerInfoCard({
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
             <div style={{ gridColumn: "1 / -1" }}>
               <label style={labelS}>Display name <span style={{ fontWeight: 400, textTransform: "none", letterSpacing: 0, color: "#7C97A6" }}>: appears on invoices</span></label>
-              <input value={displayName} onChange={(e) => setDisplayName(e.target.value)} style={inputS} placeholder="e.g. Summit Lawn & Landscape, LLC" />
+              <input value={displayName} onChange={(e) => setDisplayName(e.target.value)} style={inputS} placeholder="Customer name" />
             </div>
             <div style={{ gridColumn: "1 / -1" }}>
               <label style={labelS}>Business name</label>
-              <input value={company} onChange={(e) => setCompany(e.target.value)} style={inputS} placeholder="The legal entity, e.g. Summit Lawn & Landscape, LLC" />
+              <input value={company} onChange={(e) => setCompany(e.target.value)} style={inputS} placeholder="The legal entity name, if different" />
             </div>
             <div>
               <label style={labelS}>Customer first name</label>
@@ -1580,6 +1778,7 @@ function InvoiceRowActions({
 }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [noStripe, setNoStripe] = useState<StripeNotConnectedError | null>(null);
   const [linkUrl, setLinkUrl] = useState<string | null>(null);
 
   if (isPaid) {
@@ -1591,7 +1790,7 @@ function InvoiceRowActions({
 
   async function charge() {
     if (!confirm(`Charge the default card on file for $${balance.toFixed(2)}?`)) return;
-    setBusy("charge"); setErr(null);
+    setBusy("charge"); setErr(null); setNoStripe(null);
     try {
       const res = await api.post<{ status?: string; client_secret?: string; data?: any }>(`/payments/invoices/${invoiceId}/charge`, {});
       const status = (res as any)?.data?.status || (res as any)?.status;
@@ -1605,14 +1804,16 @@ function InvoiceRowActions({
     } catch (e) {
       const msg = (e as Error).message || "";
       // Surface human-friendly variants
-      if (msg.includes("No payment method")) {
+      if (isStripeNotConnected(e)) {
+        setNoStripe(e);
+      } else if (msg.includes("No payment method")) {
         setErr("No card on file: add one in Overview, or send a payment link.");
       } else { setErr(msg); }
     } finally { setBusy(null); }
   }
 
   async function paymentLink() {
-    setBusy("link"); setErr(null); setLinkUrl(null);
+    setBusy("link"); setErr(null); setNoStripe(null); setLinkUrl(null);
     try {
       const res = await api.post<{ url?: string; data?: { url?: string } }>(`/payments/invoices/${invoiceId}/payment-link`, {});
       const url = (res as any)?.url || (res as any)?.data?.url;
@@ -1620,7 +1821,10 @@ function InvoiceRowActions({
       setLinkUrl(url);
       // Auto-copy to clipboard so the admin can paste into an email/text.
       try { await navigator.clipboard.writeText(url); } catch { /* ignore — show link in UI */ }
-    } catch (e) { setErr((e as Error).message); }
+    } catch (e) {
+      if (isStripeNotConnected(e)) setNoStripe(e);
+      else setErr((e as Error).message);
+    }
     finally { setBusy(null); }
   }
 
@@ -1657,6 +1861,9 @@ function InvoiceRowActions({
           ✓ Link copied to clipboard
           <a href={linkUrl} target="_blank" rel="noopener noreferrer" style={{ marginLeft: 4, color: "#1A7DB5" }}>open</a>
         </div>
+      )}
+      {noStripe && (
+        <div style={{ maxWidth: 240 }}><StripeNotConnectedNotice message={noStripe.message} settingsPath={noStripe.settingsPath} compact /></div>
       )}
       {err && (
         <div style={{ fontSize: 10, color: "#991B1B", maxWidth: 200 }}>{err}</div>

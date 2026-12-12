@@ -163,6 +163,13 @@ export function isSelectableDevBusiness(
 export interface DevTenantInputs {
   /** A LIVE emergency act-as target (the caller has already checked expiry). */
   emergencyTarget?: string | null;
+  /**
+   * The client a Consultant Workspace tab was opened on (Consulting > Clients > View as: the tab's
+   * `iadm.portal.consultantTargetTid.v1`, read only while its workspace flag is on). 19 Nov 2026, "IDA works
+   * in a client business": before this the workspace tab kept naming the consultant's own business, so View as
+   * could not be clicked on dev at all.
+   */
+  consultantTarget?: string | null;
   /** `lib/actAsSession.ts` — the business THIS TAB was switched to, by either picker. */
   actAsTenantId?: string | null;
   /** AppState's persisted active business. */
@@ -177,6 +184,7 @@ export interface DevTenantInputs {
  * storage and calls this.
  *
  *   1. a live emergency act-as target — a time-boxed session already in flight
+ *   1b. the client of a Consultant Workspace tab (View as), while the tab is one
  *   2. the per-tab business pick (lib/actAsSession.ts), from either picker
  *   3. AppState's persisted active business
  *   4. the `VITE_DEV_TENANT` env pin
@@ -191,6 +199,25 @@ export interface DevTenantInputs {
  * The founder tenant is never returned from steps 1-3. The env pin is trusted
  * blindly, exactly as before — and the backends refuse it anyway.
  */
+/**
+ * DEV ONLY (20 Nov 2026): the business a tab with NO pick of its own takes as its own, the first time it names one;
+ * null when the tab needs none (it has its own pick, or an emergency act-as / Consultant Workspace target names its
+ * business) or nothing selectable is there.
+ *
+ * Without it a tab with no pick built `x-dev-tenant` from AppState's persisted business (step 3 below), which every
+ * other tab's AppGate rewrites on each boot, so it followed whichever tab switched last: the green Dev business picker
+ * was in effect shared across tabs and walks landed on the wrong business. lib/devAuth.ts writes the answer to the
+ * per-tab key (lib/actAsSession.ts), so the shared value is only the tab's FIRST default. PURE.
+ */
+export function devTabDefault(inputs: DevTenantInputs, founderTenantId: string): string | null {
+  if (norm(inputs.emergencyTarget) || norm(inputs.consultantTarget)) return null;
+  if (isSelectableDevBusiness(norm(inputs.actAsTenantId), founderTenantId)) return null;
+  const active = norm(inputs.activeTenantId);
+  if (isSelectableDevBusiness(active, founderTenantId)) return active;
+  const pin = norm(inputs.envPin);
+  return isSelectableDevBusiness(pin, founderTenantId) ? pin : null;
+}
+
 export function resolveDevTenantId(
   inputs: DevTenantInputs,
   founderTenantId: string,
@@ -199,6 +226,9 @@ export function resolveDevTenantId(
 
   const emergency = norm(inputs.emergencyTarget);
   if (emergency && emergency !== founder) return emergency;
+
+  const workspace = norm(inputs.consultantTarget);
+  if (workspace && workspace !== founder) return workspace;
 
   const actAs = norm(inputs.actAsTenantId);
   if (isSelectableDevBusiness(actAs, founderTenantId)) return actAs;

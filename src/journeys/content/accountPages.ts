@@ -26,13 +26,37 @@ const INVITE_PRACTICE: JourneyStep["doIt"] = [
   { targetSelector: '[data-tour="team-remove"]', advance: "next", waitForMs: 4000, title: "Remove someone", body: "Remove at the end of a person's row takes them off the business. It asks first (Yes, remove or Keep); they lose access right away and their work stays under their name. You can't remove yourself or the last admin. This practice changes nothing: press Next.", whenMissing: "Remove shows on every row but your own, once someone else is on the team.", placement: "left" },
 ];
 
+// Data & Privacy and Account Settings (D-PBP-S6-NO-SELFGUIDED, 29 Nov 2026: the two pages had no Self Guided). Words
+// read from src/pages/settings/TenantSettings.tsx (DataPrivacyTab) and src/pages/settings/PersonalSettings.tsx
+// (ProfileTab, the tabs). Request data export files a real request and emails people, so the practice points at it
+// and never presses it; Save changes on Account Settings is the person's own step.
+const DATA_PRIVACY_PRACTICE: JourneyStep["doIt"] = [
+  { targetSelector: '[data-tour="privacy-export"]', advance: "next", waitForMs: 6000, title: "Ask for a copy of your data", body: "Request data export files a request; a person prepares the export and emails you, with a reference number. It is not an instant download. This practice doesn't press it: press Next.", whenMissing: "An open request shows here instead, with its reference.", placement: "bottom" },
+  { targetSelector: '[data-tour="privacy-retention"]', advance: "next", waitForMs: 4000, title: "How long it is kept", body: "Your data is kept while you have a plan and for 90 days after you cancel; then the personal details are deleted for good. Press Next.", placement: "top" },
+  { targetSelector: '[data-tour="privacy-contact"]', advance: "next", waitForMs: 4000, title: "Who to ask", body: "For questions about your data, or to have it deleted sooner, write to the address shown here: the company that looks after your account. Press Finish.", placement: "top" },
+];
+const DATA_PRIVACY_STOPS: JourneyStep["onPage"] = [
+  { title: "Data export", body: "Request data export: a person prepares a copy of your data and emails you.", targetSelector: '[data-tour="privacy-export"]', placement: "bottom" },
+  { title: "Data retention policy", body: "Kept while you have a plan and 90 days after you cancel, and the address to write to about it.", targetSelector: '[data-tour="privacy-retention"]', placement: "top" },
+];
+const ACCOUNT_PRACTICE: JourneyStep["doIt"] = [
+  { targetSelector: '[data-tour="account-first-name"]', advance: "next", waitForMs: 6000, title: "Your first name", body: "This is your own name, the one shown on anything you send or approve. Change it here if you want to, then press Next.", whenMissing: "Open the Profile tab.", placement: "bottom" },
+  { targetSelector: '[data-tour="account-last-name"]', advance: "next", waitForMs: 4000, title: "Your last name", body: "Then press Next.", placement: "bottom" },
+  { targetSelector: '[data-tour="account-save"]', advance: "next", waitForMs: 4000, title: "Save changes is your step", body: "Save changes keeps a new name; it stays grey until something changed. Your email is the address you sign in with and is changed on the Sign-in tab. Press Next.", placement: "top" },
+  { targetSelector: '[data-tour="account-tab-notifications"]', advance: "next", waitForMs: 4000, title: "Notifications and Sign-in", body: "Notifications is what reaches your phone; Sign-in is how to change your password or the address you sign in with. Press Finish.", placement: "bottom" },
+];
+const ACCOUNT_STOPS: JourneyStep["onPage"] = [
+  { title: "Your name", body: "First name and last name: the name shown on anything you send or approve. Save changes keeps it.", targetSelector: '[data-tour="account-first-name"]', placement: "bottom" },
+  { title: "The tabs", body: "Profile, Notifications (what reaches your phone) and Sign-in (your password and the address you sign in with).", targetSelector: '[data-tour="account-tab-profile"]', placement: "bottom" },
+];
+
 // IDA Learning (Brandon, 16 Nov 2026, changed decision: one switch, on by default, opt out;
 // help/howto/ida-learning.ts): the Self Guided shows the switch, See full details and the Terms link, and
 // never changes the switch: turning it off is the business's own choice, so every practice step is Next.
 const IDA_LEARNING_PRACTICE: JourneyStep["doIt"] = [
   { targetSelector: '[data-ida-learning-switch]', advance: "next", waitForMs: 6000, title: "The switch", body: "IDA Learning is on unless an owner or admin turns it off. Switching it saves at once, so change it only when you mean to. Press Next.", placement: "bottom" },
   { targetSelector: '[data-ida-learning-details]', advance: "next", waitForMs: 4000, title: "See full details", body: "IDA uses a combination of AI models and is learning all the time. Opting out means IDA never uses your business to learn, and only the established AI providers write your content. Press Next.", placement: "bottom" },
-  { targetSelector: '[data-ida-learning-terms]', advance: "next", waitForMs: 4000, title: "The Terms", body: "Read the full terms opens the IDA Learning part of the Terms in a new tab. The line under the switch says who changed it last and when. Press Next to finish.", placement: "top" },
+  { targetSelector: '[data-ida-learning-terms]', advance: "next", waitForMs: 4000, title: "The Terms", body: "Read the full terms opens the IDA Learning part of the Terms in a new tab. The line under the switch says who changed it last and when. Press Finish.", placement: "top" },
 ];
 
 // Close account (D-MISSING-CLOSE-ACCOUNT, 16 Nov 2026): the Tour and Self Guided of the How To
@@ -60,6 +84,36 @@ export const CLOSE_ACCOUNT_STEP: JourneyStep = {
   ],
 };
 
+// Business hours (N-IDA-BASIC-NO-BUSINESS-HOURS-HOWTO, 19 Nov 2026): the Tour and Self Guided of the How To
+// "Set your business hours" (help/howto/business-hours.ts). Words read from src/pages/settings/TenantSettings.tsx
+// (OrganizationTab: Business hours, BusinessHoursEditor, Save business profile). The practice lets the person
+// change a day and tick Closed, and stops before Save business profile: saving changes the hours every booking
+// page and the customer portal show, so it is the person's own step.
+export const BUSINESS_HOURS_STEP: JourneyStep = {
+  ...step(
+    "business_hours",
+    "Business hours",
+    "/app/settings/business-profile",
+    "Business hours: when you're open, set once",
+    "Account menu, Business settings, Business Profile, Business hours. Each day has an opening and a closing time, or Closed. Your booking pages, the customer portal, invoices and email signatures show these hours, and a booking page follows them unless you give it its own. Press Save business profile to keep them.",
+    "Your account",
+    [
+      { targetSelector: '[data-tour="business-hours"]', advance: "next", waitForMs: 6000, title: "Your business hours", body: "One row per day, Monday to Sunday. With no hours saved yet, the box says so and shows Monday to Friday, 9 to 5, for you to adjust. Press Next.", placement: "top" },
+      { targetSelector: '[data-tour="business-hours-day"]', advance: "next", waitForMs: 4000, title: "Opening and closing time", body: "Click Monday's first time and set when you open, then the second for when you close. Change any day the same way. Then press Next.", placement: "bottom" },
+      { targetSelector: '[data-tour="business-hours-closed"]', advance: "next", waitForMs: 4000, title: "A day you don't work", body: "Tick Closed for that day: its times clear. Untick it to open the day again. Press Next.", placement: "left" },
+      { targetSelector: '[data-tour="business-profile-save"]', advance: "next", waitForMs: 4000, title: "Save business profile is your step", body: "Save business profile keeps your changes, and every booking page that follows your hours changes with them. It stays grey until something changed. This practice doesn't press it: leave the page without saving and nothing changes.", placement: "top" },
+    ],
+  ),
+  onPage: [
+    { title: "Your business hours", body: "One row per day: an opening time, a closing time, or Closed. They are kept here once for every product.", targetSelector: '[data-tour="business-hours"]', placement: "top" },
+    { title: "Opening and closing time", body: "Set when you open and when you close for each day.", targetSelector: '[data-tour="business-hours-day"]', placement: "bottom" },
+    { title: "Closed", body: "Tick Closed for a day you don't work.", targetSelector: '[data-tour="business-hours-closed"]', placement: "left" },
+    // D-PBP-S5-BIZPROFILE-DUP (29 Nov 2026): one home for the logo and the brand colors.
+    { title: "Logo and brand colors", body: "Your logo and brand colors show here so you can see them, but they are changed in one place: Edit on Brand Identity. Invoices, quotes, portals, emails and your website all read them from there.", targetSelector: '[data-tour="business-profile-brand"]', placement: "top" },
+    { title: "Save business profile", body: "Press it to keep your hours. Booking pages, the customer portal, invoices and email signatures then show them.", targetSelector: '[data-tour="business-profile-save"]', placement: "top" },
+  ],
+};
+
 // Runs itself (approved 9 Nov 2026, MOCKUP_RUNS_ITSELF_NOTIFICATIONS_2026-11-09): the
 // Notifications tab of Account Settings, the Tour and Self Guided of the How To
 // "What reaches your phone" (help/howto/what-reaches-your-phone.ts). The address opens the
@@ -76,13 +130,13 @@ export const NOTIFICATIONS_STEP: JourneyStep = {
     [
       { targetSelector: '[data-tour="notify-this-phone"]', advance: "next", waitForMs: 6000, title: "This phone", body: "The switch turns notifications on for the phone (or computer) you are holding. Your browser asks for permission the first time. On an iPhone, add the Portal to your Home Screen first and open it from that icon.", placement: "bottom" },
       { targetSelector: '[data-tour="notify-test"]', advance: "next", waitForMs: 4000, title: "Send a test notification", body: "Once the switch is on, press Send a test notification. A notification called Test notification should appear on this phone in a few seconds. It goes only to your own devices.", placement: "bottom" },
-      { targetSelector: '[data-tour="notify-topics"]', advance: "next", waitForMs: 4000, title: "Choose what reaches you", body: "Five switches, each saved the moment you press it. Posts, expenses and the weekly report start on; New Google reviews and Anything else start off. Nobody else in your business is affected.", placement: "top" },
+      { targetSelector: '[data-tour="notify-topics"]', advance: "next", waitForMs: 4000, title: "Choose what reaches you", body: "Five switches, each saved the moment you press it. Posts, expenses and the weekly report start on; New Google reviews and Anything else start off. Nobody else in your business is affected. Emails to you are separate: the ones about bookings, quotes, payments and tickets are set on OLIVER's Notifications page (Search, then Notifications), on its Alert me on my phone card.", placement: "top" },
     ],
   ),
   onPage: [
     { title: "This phone", body: "The switch turns notifications on for this phone. Your browser asks for permission the first time.", targetSelector: '[data-tour="notify-this-phone"]', placement: "bottom" },
     { title: "Send a test notification", body: "Proves the phone is set up: a notification called Test notification arrives on your own devices only.", targetSelector: '[data-tour="notify-test"]', placement: "bottom" },
-    { title: "What reaches you", body: "Posts ready for my OK opens the post's job in Settings, IDA, on its Needs you. Expenses that need a category opens Ledger & Reporting, Inbox. My weekly report opens your Insights Overview. Each switch saves at once.", targetSelector: '[data-tour="notify-topics"]', placement: "top" },
+    { title: "What reaches you", body: "Posts ready for my OK opens the post's job in Settings, IDA, on its Needs you. Expenses that need a category opens Ledger & Reporting, Inbox. My weekly report opens your Insights Overview. Each switch saves at once. Emails to you are set on OLIVER's Notifications page (Search, then Notifications).", targetSelector: '[data-tour="notify-topics"]', placement: "top" },
   ],
 };
 
@@ -156,6 +210,29 @@ export const SWITCH_BUSINESSES_STEP: JourneyStep = {
   ),
   onPage: [
     { title: "Your businesses", body: "Switches between the businesses you belong to. A business from the other brand opens at its own address, and you stay signed in.", targetSelector: '[data-tour="business-picker"]', placement: "bottom", whenMissing: "The business picker shows when you belong to two or more businesses." },
+  ],
+};
+
+// Several sign-ins in one browser (approved mockup MOCKUP_MULTI_SIGNIN_2026-12-08, built 8 Dec 2026, Gate B): the
+// Tour and Self Guided of the How To "Use several sign-ins in one browser" (help/howto/several-sign-ins.ts). Words
+// read 8 Dec 2026 from components/AccountMenu.tsx. The practice opens the menu and points: Switch, Add another
+// sign-in and the sign-outs are the person's own choice, so it never presses them.
+export const SEVERAL_SIGNINS_STEP: JourneyStep = {
+  ...step(
+    "settings_several_signins",
+    "Several sign-ins",
+    "/app/overview",
+    "Several sign-ins in one browser",
+    "When you have more than one email, this browser keeps up to five sign-ins. The account menu says which one is in use (Signed in as), lists the others under Switch sign-in with the business each last opened, and has Add another sign-in. Sign out of this sign-in signs out only the one in use; Sign out of all removes every one. Several businesses under one email stay in the business picker.",
+    "Your account",
+    [
+      { targetSelector: '[data-tour="account-menu"]', advance: "click", waitForMs: 6000, title: "Open the account menu", body: "Click your name at the top right.", placement: "bottom" },
+      { targetSelector: '[data-tour="account-signins"]', advance: "next", waitForMs: 4000, title: "Switch sign-in", body: "Signed in as shows the email in use. Each other sign-in in this browser is listed with its business: press one to open the Portal as it. Add another sign-in opens Microsoft's sign-in and asks which account. Press Next.", placement: "left" },
+      { targetSelector: '[data-tour="account-signout"]', advance: "next", waitForMs: 4000, title: "Sign out of one, or all", body: "Sign out of this sign-in signs out only the email in use; the others stay. Sign out of all removes every sign-in from this browser. This practice signs nobody out: press Next, and press Escape to close the menu.", placement: "left" },
+    ],
+  ),
+  onPage: [
+    { title: "Several sign-ins", body: "The account menu (top right) shows Signed in as, Switch sign-in, Add another sign-in, Sign out of this sign-in and Sign out of all.", targetSelector: '[data-tour="account-menu"]', placement: "bottom" },
   ],
 };
 
@@ -324,8 +401,8 @@ export const PLAN_PRICING_STEP: JourneyStep = {
     // HESTIA for Nonprofits (16 Nov 2026, sold on the pricing page and here). 19 Nov 2026 (approved FORGE Plan & Pricing
     // mockup): the FORGE card opens FORGE Plan & Pricing (Manage plan, or See FORGE plans); the plans live there.
     { title: "The FORGE card", body: "With HESTIA, the card says your HESTIA plan and when it renews, with Manage plan and Payment method & invoices. Without it, See FORGE plans. Both open FORGE Plan & Pricing: HESTIA for Nonprofits (Standard, Pro or Premium, with 5, 10 or 25 staff users; volunteers are free), IDA Visual Analytics & Custom Reports and FORGE Database, picked at the top.", targetSelector: '[data-plan-card="forge"]', placement: "right", whenMissing: "The FORGE card shows once the page has loaded your plan." },
-    { title: "The ARGUS card", body: "ARGUS Free comes with every IDA account. The card says your ARGUS plan, or the level your Pro or Business plan on any product already includes. See plans shows Free, Standard, Pro and Business, Monthly or Yearly (10% off yearly), each with Choose ARGUS and its plan; a paid plan can move to ARGUS Free at the end of its period.", targetSelector: '[data-plan-card="argus"]', placement: "right", whenMissing: "The ARGUS card shows once the page has loaded your plan." },
-    { title: "Add-ons", body: "Extras for the products you have, one card each for OLIVER, ARION and SPARK: extra users, storage, Booking pages, the custom domain (one purchase covers your website and SPARK), mailboxes and senders, Digital Marketing, the IDA Shop, Newsletter Studio and texts. Each goes on your plan's monthly bill. Instead of a button, some say why, with your plan's name: Included in Business (you have it already), Not on Pro (a higher plan has it), On your plan (you added it) or Coming soon. The Client Experience add-on is retired: the customer portal look and your own domain are on Invoicing & Administration, Customers, Customer & Crew Portals, Edit portal.", targetSelector: '[data-addons]', placement: "top", whenMissing: "Add-ons show here once your business has OLIVER, ARION or SPARK." },
+    { title: "The ARGUS card", body: "The card says your ARGUS plan. A Pro or Business plan on any product already includes ARGUS at the same level, so the card then shows that level at $0 and says which plan includes it; every other account has ARGUS Free. See plans shows Free, Standard, Pro and Business, Monthly or Yearly (10% off yearly), each with Choose ARGUS and its plan; a paid plan can move to ARGUS Free at the end of its period.", targetSelector: '[data-plan-card="argus"]', placement: "right", whenMissing: "The ARGUS card shows once the page has loaded your plan." },
+    { title: "Add-ons", body: "Extras for the products you have, one card each for OLIVER, ARION and SPARK: extra users, storage, Booking pages, the custom domain (one purchase covers your website and SPARK), mailboxes and senders, Digital Marketing, the IDA Shop, Newsletter Studio and texts. Each goes on your plan's monthly bill.", more: "Instead of a button, some say why, with your plan's name: Included in Business (you have it already), Not on Pro (a higher plan has it), On your plan (you added it) or Coming soon. The Client Experience add-on is retired: the customer portal look and your own domain are on Invoicing & Administration, Customers, Customer & Crew Portals, Edit portal.", targetSelector: '[data-addons]', placement: "top", whenMissing: "Add-ons show here once your business has OLIVER, ARION or SPARK." },
   ],
 };
 
@@ -390,16 +467,18 @@ export const SPARK_PLAN_STEP: JourneyStep = {
 // already has products changes plans; the Self Guided is Plan & Pricing's own practice (it never presses a button).
 const PLANS_ROUTE = "/app/settings/plan-pricing";
 const PLANS_SECTION = "Your account";
-const planStep = (id: string, label: string, title: string, body: string, keywords: string[]): JourneyStep => ({
+// `more`: the rest, for the How To only; the Tour's card shows `body` (PBP-40, 28 Nov 2026).
+const planStep = (id: string, label: string, title: string, body: string, keywords: string[], more?: string): JourneyStep => ({
   id: `settings.${id}`, label, sectionLabel: PLANS_SECTION, route: PLANS_ROUTE, keywords,
-  explain: { title, body, placement: "center" },
+  explain: { title, body, ...(more ? { more } : {}), placement: "center" },
 });
 export const PICK_PLANS_STEPS: JourneyStep[] = [
   planStep("plans_where", "Where you pick a plan", "Pick your plans: two places",
     "A product you do not have yet is bought on the pricing page. The Start and plan buttons on getida.ai open it with your choice already filled in. A product you already have is changed here, in Plan & Pricing. Either way you see the plan, what it includes and the full price before anything is charged.",
     ["pricing page", "sign up", "choose a plan", "pick a plan", "buy a product", "which plan"]),
-  planStep("plans_cards", "One card for each product", "One card for each product",
-    "ARION, SPARK, OLIVER, STELLA and ARGUS are bought from their cards: pick one, then its plan. FORGE's card sells HESTIA for Nonprofits: See HESTIA plans opens Standard, Pro and Premium, each with its staff users (5, 10 or 25; volunteers are free). FORGE's other lines, Custom Data Solutions and IDA Visual Analytics, say Book a discovery call, because they are built with you. Consulting is not on the pricing page.",
+  // 8 Dec 2026: the pricing page opens on the job picker (src/pages/signup/JobPicker.tsx); the id stays for the Tour.
+  planStep("plans_cards", "Start from the job", "Start from the job",
+    "The pricing page asks What do you want to get done first? Press a job (Get a website, Find and keep customers, Quote, schedule and get paid, Keep the books, Automate the routine, Run my nonprofit) and its product opens with the price, what you get to start and Plans and prices, every plan with what it includes and the add-ons. Run my nonprofit sells HESTIA for Nonprofits: See HESTIA plans opens Standard, Pro and Premium, each with its staff users (5, 10 or 25; volunteers are free). FORGE's other lines, Custom Data Solutions and IDA Visual Analytics, say Book a discovery call, because they are built with you. Consulting is not on the pricing page.",
     ["forge discovery call", "book a discovery call", "custom software", "products on the pricing page", "hestia plans", "buy hestia"]),
   planStep("plans_cycle_free", "Monthly, Annual and Free", "Monthly or Annual, and the Free plans",
     "Monthly or Annual: Annual takes 10% off and shows the yearly total on each plan. Free plans need no card: ARION Free, SPARK Free, STELLA Free and ARGUS Free. You can move to a paid plan any time.",
@@ -410,39 +489,60 @@ export const PICK_PLANS_STEPS: JourneyStep[] = [
   planStep("plans_stella_argus", "STELLA and ARGUS plans", "STELLA and ARGUS: Free first",
     "STELLA starts on STELLA Free: real books, and bank data by importing statements. Automatic bank sync and the paid plans are extra. ARGUS Free comes with every account: workflow templates, Automations, Needs you, a health watch over your business and the accounts your products connect. ARGUS Standard switches on 3 workflows and lets you build your own, Pro switches on 10, and Business 50 with webhook connections. ARGUS Pro and Business are also included with any Pro or Business plan on any product. Outside apps are coming soon.",
     ["argus plans", "argus free", "argus standard", "workflow limit", "how many workflows", "stella free"]),
+  // STELLA Payroll plans (approved 7 Dec 2026, MOCKUP_STELLA_PAYROLL_PLANS part 1): the add-on row on the STELLA card.
+  // Self Guided opens Compare plans, looks at the cards and the deposits link, and leaves with Close: tapping a plan is the
+  // person's own step (it opens the confirm window; Add and set up payroll adds the add-on).
+  {
+    ...planStep("plans_stella_payroll", "STELLA Payroll plans", "STELLA Payroll: three plans on the STELLA card",
+      "On the STELLA card, under Add-ons, STELLA Payroll shows its starting price and one line for each plan: Essentials, Growth and Authority, each a monthly price plus a price for each person paid. Compare plans opens the three cards, priced for the people on your People list; tap one to see the confirm window before anything is added. Nothing is charged while you set up.",
+      ["payroll plans", "compare plans", "stella payroll price", "essentials growth authority", "change payroll plan", "penalty promise"],
+      "Each card says only what that plan adds: Essentials runs full payroll; Growth adds the IDA Payroll Checker, next-day deposits and priority support; Authority adds same-day deposits, forecasts, the quarterly payroll review and the IDA-guided switch. How deposits and the penalty promise work opens two panes. A business that has STELLA Payroll sees its plan on the row with Change plan: moving up starts right away, moving down starts next month. STELLA Free shows Not on Free and See paid plans."),
+    onPage: [
+      { title: "STELLA Payroll on the STELLA card", body: "The row under Add-ons: its starting price, one line for each plan, and Compare plans. With STELLA Payroll added it shows your plan, Open Run payroll and Change plan.", targetSelector: '[data-stella-payroll-addon]', placement: "top", whenMissing: "The STELLA Payroll row shows on the STELLA card once the page has loaded your plan. Press Next." },
+      { title: "Deposit speed and the promise", body: "On the same row: when each plan pays your team, what faster deposits need, and the Penalty promise with your cap. No need to open Change plan to read them.", targetSelector: '[data-stella-payroll-deposits-promise]', placement: "top", whenMissing: "This shows once the plans have loaded. Press Next." },
+    ],
+    doIt: [
+      { targetSelector: '[data-tour="payroll-compare-plans"], [data-tour="payroll-change-plan"]', advance: "click", waitForMs: 8000, title: "Open the plans", body: "On the STELLA card, under Add-ons, press Compare plans (Change plan when you already have STELLA Payroll). Nothing is added by looking.", placement: "top", whenMissing: "Compare plans shows on the STELLA card once your business has a paid STELLA plan and STELLA Payroll is for sale. Press Next." },
+      { targetSelector: '[data-tour="payroll-plan-cards"]', advance: "next", waitForMs: 6000, title: "Three plans", body: "Each card: the plan's price, what it comes to for your people, and what it adds. On a phone one plan shows at a time; the buttons above switch. Tapping a card picks it, which is your own step: it opens the confirm window. Press Next.", placement: "bottom", whenMissing: "The plan cards show once the window has loaded. Press Next." },
+      { targetSelector: '[data-tour="payroll-plans-deposits-link"]', advance: "next", waitForMs: 4000, title: "Deposits and the penalty promise", body: "This link opens two panes: when your team is paid on each plan, and the penalty promise. Press Next, then Close to leave without picking a plan.", placement: "top", whenMissing: "Press Next, then Close." },
+    ],
+  },
   // After you pay (16 Nov 2026, PLAN_IDA_WORK 9.1, MOCKUP_SELF_SERVE_FIXES_2026-11-10): the page after payment waits for
   // the real product (src/pages/signup/OnboardingFlow.tsx WaitingForPayment) and a cart with ARION gets every product's steps.
   planStep("plans_after_payment", "After you pay", "After you pay: the steps for what you bought",
-    "Right after paying, the page says Your payment went through. We are setting up your account. It moves on by itself as soon as your account is ready, usually in under a minute, and Check again asks at once. After a Free plan it says We are setting up your account. Then the steps follow everything you bought. ARION alone: create your sign-in, then build your website. ARION with another product: 1 Create your sign-in, 2 Your company (Tell us about your business, once for every product), 3 Build your website (ARION), 4 Open my portal. Any other product: Tell us about your business, then create your sign-in.",
-    ["after payment", "after I pay", "setting up your account", "check again", "payment went through", "arion and spark together", "build your website after payment"]),
+    "Right after paying, the page says Your payment went through. We are setting up your account. It moves on by itself as soon as your account is ready, usually in under a minute, and Check again asks at once.",
+    ["after payment", "after I pay", "setting up your account", "check again", "payment went through", "arion and spark together", "build your website after payment"],
+    "After a Free plan it says We are setting up your account. Then the steps follow everything you bought. ARION alone: create your sign-in, then build your website. ARION with another product: 1 Create your sign-in, 2 Your company (Tell us about your business, once for every product), 3 Build your website (ARION), 4 Open my portal. Any other product: Tell us about your business, then create your sign-in."),
 ];
 
 export const ACCOUNT_STEPS: JourneyStep[] = [
-  step("portal_overview", "Home", "/app/overview", "Home: where every day starts", "Every product you have, and what needs you today. Until your business is set up, Finish setup sits near the top: it walks you through your profile and each product, saves as you go, and goes away when you finish. The left rail opens each product; the account menu at the top right holds your settings. The name and logo follow the web address you opened the Portal from; your account and data are the same on either."),
+  step("portal_overview", "Home", "/app/overview", "Home: where every day starts", "Every product you have, and what needs you today. Until your business is set up, Finish setup sits near the top: it walks you through your profile and each product, saves as you go, and goes away when you finish. The left rail opens each product; the account menu at the top right holds your settings. The name and logo follow the web address you opened the Portal from; your account and data are the same on either.", "Home"),
   step("settings_hub", "All settings", "/app/settings", "All settings: one page for your business's setup", "Every business setting in one place: your business, brand, plan, AI and agent usage, team, connected accounts, Social Channels, sender domain, phone and texting, Data & Privacy and Close account. Open any tile to change it."),
   step("settings_your_business", "Your business", "/app/settings/your-business", "Your business: what every agent reads", "What a new hire would ask: what you do, what you sell, where you work, your hours, how you talk and your time zone. Fill it in once; every agent and every draft reads it."),
   step("settings_responder", "The Responder", "/app/settings/responder", "The Responder: your receptionist", "Who it answers, what it drafts, and what it may send on its own when a message comes in."),
-  step("settings_business_profile", "Business Profile", "/app/settings/business-profile", "Business Profile: name, address, phone, logo", "The details that show on your emails, invoices and pages. Change them here once."),
+  step("settings_business_profile", "Business Profile", "/app/settings/business-profile", "Business Profile: name, address, phone, hours", "The details that show on your emails, invoices and pages. Change them here once. Your logo and brand colors show here too, with Edit on Brand Identity: Brand Identity is their one home."),
+  BUSINESS_HOURS_STEP,
   step("settings_brand_identity", "Brand Identity", "/app/settings/brand-identity", "Brand Identity: your look everywhere", "Your logo, colors, fonts, voice and tagline. Designs, emails and images use them."),
   PLAN_PRICING_STEP,
   ADDONS_STEP,
   SPARK_PLAN_STEP,
   ...PICK_PLANS_STEPS,
-  step("settings_usage_plan", "AI and agent usage", "/app/settings/usage-plan", "AI and agent usage: this month's meter", "How much of this month's AI and agent usage you have used, what each agent used, boosts and bigger plans, and switching agents on. At 100% work waits; nothing is charged automatically."),
+  step("settings_usage_plan", "AI and agent usage", "/app/settings/usage-plan", "AI and agent usage: this month's meter", "How much of this month's AI and agent usage you have used, what each agent used, boosts and bigger plans, and which agents your plan includes (Included or Coming soon; you switch agents on or off on Settings > IDA > Agents). At 100% work waits; nothing is charged automatically."),
   step("settings_team_members", "Team Members", "/app/settings/team-members", "Team Members: invite your team", "Invite people to your business; each gets their own sign-in and a role (Admin, User or Read only). Remove at the end of a person's row takes them off the business: they lose access right away and their work stays. Your accountant can also get the Accountant role in Settings (the gear), OLIVER, Team Access.", "Your account", INVITE_PRACTICE),
   step("settings_integrations", "Connected Accounts", "/app/settings/integrations", "Connected Accounts: Google, Bing, Stripe", "Connect the accounts the platform reads from: Google, Bing, your payments, and your lead sources."),
   step("settings_sender_domain", "Email Sender Domain", "/app/settings/sender-domain", "Email Sender Domain: send as your business", "The records that prove your email domain is yours, and the check that they are right. Until it is verified, email can't go out from your own address."),
   step("settings_phone_texting", "Phone & texting", "/app/settings/phone-texting", "Phone & texting: your numbers", "Your business numbers, texts used this month, the texting registration, and who asked you to stop texting them."),
   step("settings_ida_learning", "IDA Learning", "/app/settings/ida-learning", "IDA Learning: on unless you turn it off", "IDA uses a specialized AI model which learns your business and industry standards. Opting out of IDA Learning means IDA cannot use your business to learn and grow. It learns from activity by ID (never names, emails or phone numbers) and from writing your team wrote or approved; never AI drafts nobody changed or pasted text. Only an owner or admin can change it; a consultant or agency can't.", "Your account", IDA_LEARNING_PRACTICE),
-  step("settings_data_privacy", "Data & Privacy", "/app/settings/data-privacy", "Data & Privacy", "Ask for a copy of your data, and how long we keep it."),
+  { ...step("settings_data_privacy", "Data & Privacy", "/app/settings/data-privacy", "Data & Privacy", "Ask for a copy of your data, and how long we keep it.", "Your account", DATA_PRIVACY_PRACTICE), onPage: DATA_PRIVACY_STOPS },
   CLOSE_ACCOUNT_STEP,
   step("help", "Help", "/app/help", "Help: the How To guides", "Every walkthrough written out as numbered steps, the same steps the Tour shows, listed by the left rail's groups and their sections. To take a Tour or do it Self Guided, press Help (the ? at the top of every page)."),
   step("settings_tutorials", "Tutorials", "/app/settings/tutorials", "Tutorials: your switches for the built-in help", "Turn the welcome walk-through and builder tips on or off, show or hide Get started and the next step strip on Home for this business, run onboarding again, and see when you last took each walkthrough. These are yours: nobody else in your business is affected."),
-  step("settings_account", "Account Settings", "/app/account", "Account Settings", "Your name, the address you sign in with, what reaches your phone (the Notifications tab), and how to change your password."),
+  { ...step("settings_account", "Account Settings", "/app/account", "Account Settings", "Your name, the address you sign in with, what reaches your phone (the Notifications tab), and how to change your password.", "Your account", ACCOUNT_PRACTICE), onPage: ACCOUNT_STOPS },
   NOTIFICATIONS_STEP,
   INSTALL_APP_STEP,
   BUSINESS_PICKER_STEP,
   SWITCH_BUSINESSES_STEP,
+  SEVERAL_SIGNINS_STEP,
   ALL_BUSINESSES_STEP,
   ADD_BUSINESS_STEP,
   GROUP_BILL_STEP,
@@ -450,7 +550,6 @@ export const ACCOUNT_STEPS: JourneyStep[] = [
   GROUP_CONTACT_OVERLAP_STEP,
   step("team_access", "Team access", "/app/team-access", "Team access: who sees which product", "Which products each person on your team can open."),
   ADD_WEBSITE_STEP,
-  step("consulting_client_projects", "Your projects", "/app/consulting/projects", "Your projects: the work we are doing for you", "Each project with its milestones and what is next.", "Consulting"),
-  step("consulting_client_deliverables", "Your deliverables", "/app/consulting/deliverables", "Your deliverables", "Everything we delivered: logos, copy, designs and documents, to review and download.", "Consulting"),
-  step("consulting_client_requests", "Your requests", "/app/consulting/requests", "Your requests", "Ask us for work and follow each request.", "Consulting"),
+  // A client's Consulting stops moved to the Consulting walkthrough (PBP-38 + PBP6-5, 28 Nov 2026):
+  // journeys/consultingJourney.ts, from journeys/content/consultingClientPages.ts.
 ];

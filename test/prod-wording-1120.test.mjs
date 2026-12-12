@@ -25,7 +25,8 @@ test("plainCode says a stored code in plain words and leaves typed text alone", 
 
 test("Customers tag chips and the Schedule rail show codes in words", () => {
   assert.match(read("src/components/oliver/customer/CustomerListActions.tsx"), /\{plainCode\(name\)\}/);
-  assert.match(read("src/components/oliver/NeedsSchedulingRail.tsx"), /\{plainCode\(j\.status\)\}/);
+  // The rail no longer prints the stored status code at all (phone r6): it says "No date yet" in words.
+  assert.match(read("src/components/oliver/NeedsSchedulingRail.tsx"), /No date yet/);
 });
 
 test("Menus, Media and Domain & DNS do not run WordPress checks on a Studio site", () => {

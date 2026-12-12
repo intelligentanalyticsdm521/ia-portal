@@ -116,6 +116,8 @@ export interface TemplateEntry {
   useCase: string;
   /** The trades and situations it suits, as one line. */
   bestFor: string;
+  /** A second line under the card's one line: your own template says when it was last edited and that its earlier wording is kept. */
+  note?: string;
   /** Shown before everything else, alphabetically among themselves. */
   featured?: boolean;
   /**

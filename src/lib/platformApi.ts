@@ -636,6 +636,8 @@ export interface ConsultingClient {
 }
 export interface ConsultingAccessEntry {
   user_email: string | null;
+  /** The person's name from core.users (platform-api, 17 Nov 2026); null for an unknown email. */
+  user_name?: string | null;
   action: string;
   summary: string | null;
   metadata_json: string | null;
@@ -672,7 +674,7 @@ export function getConsultingClients(params: {
 
 export function getConsultingManaged(params: {
   baseUrl: string; bearerToken: string; tenantId: string;
-}): Promise<{ managed: boolean; activeGrants: number }> {
+}): Promise<{ managed: boolean; activeGrants: number; people?: Array<{ name: string | null }> }> {
   return consultingGet({ ...params, path: '/consulting/managed' });
 }
 
@@ -1273,7 +1275,17 @@ export function deleteConnectedAi(params: TeamCallParams & { grantId: string }) 
 
 export function getMcpClient(params: TeamCallParams & { clientId: string; redirectUri: string }) {
   const q = new URLSearchParams({ client_id: params.clientId, redirect_uri: params.redirectUri });
-  return teamRequest<{ name: string | null; whoMayConnect?: string }>(params, `/oauth/mcp/client?${q.toString()}`);
+  return teamRequest<{ name: string | null; whoMayConnect?: string; returnsTo?: string | null }>(params, `/oauth/mcp/client?${q.toString()}`);
+}
+
+/* Who may connect an AI app to this business (Brandon, 16 Nov 2026, answer 4): admins only by default, or members
+   too. Read by anyone in the business; changed by an admin (platform-api writes it to the Audit Log). */
+export function getConnectAiPolicy(params: TeamCallParams) {
+  return teamRequest<unknown>(params, '/me/connected-ai/policy');
+}
+
+export function putConnectAiPolicy(params: TeamCallParams & { whoMayConnect: 'admins' | 'members' }) {
+  return teamRequest<unknown>(params, '/me/connected-ai/policy', { method: 'PUT', body: { whoMayConnect: params.whoMayConnect } });
 }
 
 export function postMcpConsent(params: TeamCallParams & { body: Record<string, string> }) {

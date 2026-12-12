@@ -11,6 +11,7 @@ import { emergencyActAsHeaders } from "./emergencyActAs";
 import { PlatformApiError } from "./platformApi";
 import { normalizeCatalog, normalizeRuns, normalizeTemplates, parseDefinition, parseTags, type CatalogConnector, type FlowDefinition, type FlowRun, type FlowTemplate, type ValidateResult } from "./flowDefinition";
 import { createdInbound, normalizeInbound, type InboundConnection } from "./webhookConnections";
+import { catalogPath, withoutConnectedApps } from "./flowConnectedApps";
 
 export interface FlowCallParams {
   baseUrl: string;
@@ -233,8 +234,15 @@ export async function retryRun(params: FlowCallParams, flowId: string, runId: st
   await flowRequest<unknown>(params, `/me/flows/${encodeURIComponent(flowId)}/runs/${encodeURIComponent(runId)}/retry`, { method: "POST", body: {} });
 }
 
-export async function getCatalog(params: FlowCallParams): Promise<CatalogConnector[]> {
-  return normalizeCatalog(await flowRequest<unknown>(params, "/me/flows/catalog"));
+/**
+ * The step list. `apps: true` (the workflow builder with VITE_WORKFLOW_CONNECTED_APPS on) also asks
+ * for outside apps as connectors (QuickBooks Online, Gusto, Xero: lib/flowConnectedApps.ts). Every
+ * other caller gets the catalog as it was, and an answer that carries apps nobody asked for is
+ * stripped here, so a half-built step never reaches a screen that did not ask for it.
+ */
+export async function getCatalog(params: FlowCallParams, opts: { apps?: boolean } = {}): Promise<CatalogConnector[]> {
+  const c = normalizeCatalog(await flowRequest<unknown>(params, catalogPath(opts.apps === true, "/me/flows/catalog")));
+  return opts.apps === true ? c : withoutConnectedApps(c);
 }
 
 export async function listApprovals(params: FlowCallParams, flowId: string): Promise<FlowApproval[]> {

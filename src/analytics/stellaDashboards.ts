@@ -21,25 +21,43 @@
 // order of the catalog when they do. Unit Economics' first section (17 Nov 2026)
 // holds the Profit Analyst's profit per hour of work by kind of job (Ultra only).
 //
-// Metrics: the Trends pages are still "coming soon" for STELLA, and nothing
-// computes a STELLA metric series yet. A metric declared here with no producer
-// would be a fabricated catalog entry (feedback_no_fabricated_catalog), so the
-// sections carry none until the Trends feed exists.
-import type { DashboardDef } from "./catalog";
+// Metrics (7 Dec 2026, Brandon on Ledger & Reporting > Insights: "this should be
+// exactly like the other insights. We've talked about this several times"):
+// STELLA is scored by the SAME engine as ARION, SPARK and OLIVER (catalog.ts
+// buildDashboards over scoring.ts), so it has its STELLA score, Score by area,
+// Trends and Intelligence like them. Its metrics are the monthly series its own
+// statements already carry (oliver-api GET /ledger/insights-detail: the Profit &
+// Loss's Income, Expenses and Net profit, the cash flow statement's Net change in
+// cash and Operating), read into a metrics payload by stellaMetricsFrom below:
+// every metric has a producer, none is invented (feedback_no_fabricated_catalog).
+// A section whose statements carry no monthly series (aging, tax, the ledger, the
+// Profit Analyst's job types) declares none and stays a statement section: its
+// reports and what they say are shown as before, and it is not scored.
+import { met, buildDashboards, type DashboardDef } from "./catalog";
+import type { MetricsPayload } from "./arionDashboards";
+import type { DetailPayload } from "./detail";
+import type { DashboardScore } from "./scoring";
 
 export const STELLA_DASHBOARDS: DashboardDef[] = [
   {
     key: "profitability", label: "Profitability",
     question: "Am I making money?",
     sections: [
-      { key: "statements", label: "Profit & Loss", weight: 1, metrics: [] },
+      { key: "statements", label: "Profit & Loss", weight: 1, metrics: [
+        met("stella_income", "Income", "currency", "line", true, 0.3, "Money earned in the month, from your Profit & Loss."),
+        met("stella_expenses", "Expenses", "currency", "line", false, 0.2, "Money spent running the business in the month, from your Profit & Loss."),
+        met("stella_net_profit_amount", "Net profit", "currency", "line", true, 0.5, "Income less expenses: what the business made, or lost, in the month."),
+      ] },
     ],
   },
   {
     key: "cash_flow", label: "Cash Flow",
     question: "Where did the cash go, and what do I own and owe?",
     sections: [
-      { key: "position", label: "Cash flow & balance sheet", weight: 1, metrics: [] },
+      { key: "position", label: "Cash flow & balance sheet", weight: 1, metrics: [
+        met("stella_cash_change", "Change in cash", "currency", "line", true, 0.5, "How much your bank accounts went up or down in the month."),
+        met("stella_cash_operating", "Cash from operations", "currency", "line", true, 0.5, "Cash the day-to-day work brought in, less what it paid out."),
+      ] },
     ],
   },
   {
@@ -75,6 +93,50 @@ export const STELLA_DASHBOARDS: DashboardDef[] = [
     ],
   },
 ];
+
+/**
+ * Where each STELLA metric's monthly series comes from: a statement in the
+ * /ledger/insights-detail payload and the row of it that carries the series.
+ * The ONE list: the scored metrics above and the BI page's data points
+ * (insightsBI REPORT_DATA_POINTS) are the same five numbers.
+ */
+export const STELLA_METRIC_SOURCES: ReadonlyArray<{ key: string; report: string; item: string }> = Object.freeze([
+  { key: "stella_income", report: "stella_net_profit", item: "Income" },
+  { key: "stella_expenses", report: "stella_net_profit", item: "Expenses" },
+  { key: "stella_net_profit_amount", report: "stella_net_profit", item: "Net profit" },
+  { key: "stella_cash_change", report: "stella_cash_flow", item: "Net change in cash" },
+  { key: "stella_cash_operating", report: "stella_cash_flow", item: "Operating" },
+]);
+
+/**
+ * STELLA's metrics payload, read from its statements' own monthly series (no
+ * second read, no second definition: the Profit & Loss's Income IS the Income
+ * metric). null when the statements carry no series yet (new books), so the
+ * page says what the statements say and scores nothing. PURE.
+ */
+export function stellaMetricsFrom(detail: DetailPayload | undefined | null): MetricsPayload | null {
+  if (!detail) return null;
+  const metrics: Record<string, Array<number | null>> = {};
+  let months: string[] = [];
+  for (const src of STELLA_METRIC_SOURCES) {
+    const report = detail[src.report];
+    const series = report?.items?.find((it) => it.name === src.item)?.series;
+    if (!Array.isArray(series) || series.filter((v) => v != null).length < 2) continue;
+    metrics[src.key] = series.map((v) => (v == null ? null : Number(v)));
+    if (!months.length && Array.isArray(report?.monthLabels)) months = report!.monthLabels!;
+  }
+  if (!Object.keys(metrics).length) return null;
+  return { source: "prod", months, metrics, detail };
+}
+
+function unmeasuredForStella(): { reason: string; kind: "connect" | "plan" | "data" } {
+  return { reason: "Record income and expenses in your books to fill STELLA Insights.", kind: "data" };
+}
+
+/** STELLA's scored Trends areas, by the engine every product uses. */
+export function buildStellaDashboards(payload: MetricsPayload): DashboardScore[] {
+  return buildDashboards(STELLA_DASHBOARDS, payload, unmeasuredForStella);
+}
 
 /** dashboard key → the feature name an owner recognises (catalog headings). */
 export const STELLA_FEATURE_LABEL: Record<string, string> = {

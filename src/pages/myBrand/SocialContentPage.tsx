@@ -36,6 +36,13 @@ const PLATFORM_BRAND: Record<string, { color: string; label: string }> = {
   linkedin:  { color: "#0A66C2", label: "LinkedIn" },
 };
 
+/**
+ * The networks the platform filter offers (20 Nov 2026, D-SOCIAL-X-FILTER-CHIP): the ones a post can
+ * go to. X was dropped on 16 Nov 2026 (no account, no connections, no paid API; the composer already
+ * leaves it out), so it is not a filter; PLATFORM_BRAND keeps its label for an old row only.
+ */
+const FILTER_NETWORKS = ["facebook", "instagram", "linkedin"];
+
 interface ContentTarget {
   platform: string;
   status: string;
@@ -197,7 +204,7 @@ export function SocialContentPage({ embedded = false }: { embedded?: boolean } =
           <span className="mx-1 h-4 w-px bg-slate-200" />
           <button type="button" onClick={() => setPlatformFilter("all")}
             className={`spark-pill ${platformFilter === "all" ? "spark-pill-active" : ""}`}>All platforms</button>
-          {Object.entries(PLATFORM_BRAND).map(([key, def]) => (
+          {Object.entries(PLATFORM_BRAND).filter(([key]) => FILTER_NETWORKS.includes(key)).map(([key, def]) => (
             <button
               key={key}
               type="button"

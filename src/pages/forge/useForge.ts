@@ -61,8 +61,9 @@ export function useForgeAccess(): MyAccess | null {
  */
 export function useForgeAccessState(load = true): { access: MyAccess | null; settled: boolean } {
   const { ready, withParams, tenantId } = useForgeApi();
-  const [access, setAccess] = useState<MyAccess | null>(null);
-  const [settled, setSettled] = useState(!accessEnabled);
+  // Kept WITH the organization it was read for (code sweep 1210 S10): after an
+  // in-app business switch the previous organization's access is not used.
+  const [got, setGot] = useState<{ tid: string; access: MyAccess | null } | null>(null);
 
   useEffect(() => {
     /* Before the Phase 3 access release there is no /me/access to ask, and
@@ -77,51 +78,61 @@ export function useForgeAccessState(load = true): { access: MyAccess | null; set
       accessCache.set(tenantId, hit);
       hit.promise.catch(() => accessCache.delete(tenantId));
     }
+    const tid = tenantId;
     hit.promise
-      .then((a) => { if (!cancelled) { setAccess(a); setSettled(true); } })
-      .catch((err) => { if (!cancelled) setSettled(true); console.error(err); });
+      .then((a) => { if (!cancelled) setGot({ tid, access: a }); })
+      .catch((err) => { if (!cancelled) setGot({ tid, access: null }); console.error(err); });
     return () => { cancelled = true; };
   }, [load, ready, tenantId, withParams]);
 
-  return { access, settled };
+  const mine = got && tenantId && got.tid === tenantId ? got : null;
+  return { access: mine ? mine.access : null, settled: !accessEnabled || Boolean(mine) };
 }
+
+const NO_MEMBERS: OrgMember[] = [];
+const NO_LOOKUPS: LookupSets = {};
 
 /** The organization's members, for "Assigned to". Names only. */
 export function useOrgMembers() {
-  const { ready, withParams } = useForgeApi();
-  const [members, setMembers] = useState<OrgMember[]>([]);
-  const [error, setError] = useState<string | null>(null);
-  const [loaded, setLoaded] = useState(false);
-  const started = useRef(false);
+  const { ready, withParams, tenantId } = useForgeApi();
+  // Read once PER ORGANIZATION and kept with it (code sweep 1210 S10): the
+  // `started` flag used to stop any read after an in-app business switch, so
+  // "Assigned to" kept listing the previous organization's people.
+  const [got, setGot] = useState<{ tid: string; members: OrgMember[]; error: string | null; loaded: boolean } | null>(null);
+  const startedFor = useRef<string | null>(null);
 
   useEffect(() => {
     if (!accessEnabled) return; // no /members before the Phase 3 access release
-    if (!ready || started.current) return;
-    started.current = true;
+    if (!ready || !tenantId || startedFor.current === tenantId) return;
+    startedFor.current = tenantId;
+    const tid = tenantId;
     withParams(listOrgMembers)
-      .then((m) => { setMembers(m); setLoaded(true); })
-      .catch((err) => { setError(describeError(err, 'the list of people in your organization')); console.error(err); });
-  }, [ready, withParams]);
+      .then((m) => { setGot({ tid, members: m, error: null, loaded: true }); })
+      .catch((err) => { setGot({ tid, members: NO_MEMBERS, error: describeError(err, 'the list of people in your organization'), loaded: false }); console.error(err); });
+  }, [ready, withParams, tenantId]);
 
-  return { members, error, loaded };
+  const mine = got && got.tid === tenantId ? got : null;
+  return { members: mine ? mine.members : NO_MEMBERS, error: mine ? mine.error : null, loaded: mine ? mine.loaded : false };
 }
 
 /** Lookups are small and shared across every screen — fetched once per mount. */
 export function useForgeLookups() {
-  const { ready, withParams } = useForgeApi();
-  const [lookups, setLookups] = useState<LookupSets>({});
-  const [error, setError] = useState<string | null>(null);
-  const loaded = useRef(false);
+  const { ready, withParams, tenantId } = useForgeApi();
+  // Per organization, kept with it (code sweep 1210 S10): see useOrgMembers.
+  const [got, setGot] = useState<{ tid: string; lookups: LookupSets; error: string | null } | null>(null);
+  const loadedFor = useRef<string | null>(null);
 
   useEffect(() => {
-    if (!ready || loaded.current) return;
-    loaded.current = true;
+    if (!ready || !tenantId || loadedFor.current === tenantId) return;
+    loadedFor.current = tenantId;
+    const tid = tenantId;
     withParams(getLookups)
-      .then(setLookups)
-      .catch((err) => { setError(describeError(err, 'lookup lists')); console.error(err); });
-  }, [ready, withParams]);
+      .then((l) => setGot({ tid, lookups: l, error: null }))
+      .catch((err) => { setGot({ tid, lookups: NO_LOOKUPS, error: describeError(err, 'lookup lists') }); console.error(err); });
+  }, [ready, withParams, tenantId]);
 
-  return { lookups, error };
+  const mine = got && got.tid === tenantId ? got : null;
+  return { lookups: mine ? mine.lookups : NO_LOOKUPS, error: mine ? mine.error : null };
 }
 
 /** Debounced value, for search boxes that must not fire per keystroke. */

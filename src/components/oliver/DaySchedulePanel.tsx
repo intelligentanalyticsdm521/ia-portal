@@ -17,6 +17,7 @@
 // Slots come from GET /schedule/slots, the same availability engine as the
 // public booking page. Rendered through the shared calendar's day-body render
 // prop, so the Command Center's day view is untouched.
+import { overlapsByJob, overlapNote } from "../../lib/oliver/jobOverlaps";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Plus, Clock } from "lucide-react";
 import { useOliverApi } from "../../hooks/useOliverApi";
@@ -43,6 +44,7 @@ export interface DayEvent {
   customer_name?: string | null;
   worker_count?: number | null;
   reschedule_requested?: boolean | null;
+  overlap_chosen?: boolean | null;
 }
 
 interface Props {
@@ -66,8 +68,8 @@ const hhmm = (d: Date) => d.toLocaleTimeString([], { hour: "numeric", minute: "2
 interface PendingCreate {
   customerId: string;
   kind: "job" | "quote";
-  subject: { kind: "company" | "person"; id: string } | null;
-  prefill?: { scheduled_start: string; scheduled_end: string };
+  subject: { kind: "company" | "person"; id: string; viewAs?: "homeowner" | "business" | null } | null;
+  prefill?: { scheduled_start?: string; scheduled_end?: string; service_address_id?: string | null };
 }
 
 /** An instant as the `YYYY-MM-DDTHH:MM` local value New job's time boxes read. PURE. */
@@ -83,6 +85,7 @@ const ROW_H = 26;
 const SLOT_MIN = 30;
 
 export function DaySchedulePanel({ dayKey, events, onDone, onOpenEvent }: Props) {
+  const dayOverlaps = useMemo(() => overlapsByJob(events), [events]);
   const { get, post, patch, del } = useOliverApi();
   const api = useMemo(() => ({ get, post }), [get, post]);
 
@@ -170,14 +173,14 @@ export function DaySchedulePanel({ dayKey, events, onDone, onOpenEvent }: Props)
   // pressed, and a New quote pick still made a job. Continue now only opens
   // the customer window at the panel that was picked; the time rides along
   // into New job's start and end, and the job exists only after Create job.
-  function openCreate(slot: Slot, r: { customerId: string; kind: "job" | "quote"; subject?: { kind: "company" | "person"; id: string } | null }) {
+  function openCreate(slot: Slot, r: { customerId: string; kind: "job" | "quote"; locationId?: string | null; subject?: { kind: "company" | "person"; id: string; viewAs?: "homeowner" | "business" | null } | null }) {
     setBooking(null);
     setPending({
       customerId: r.customerId,
       kind: r.kind,
       subject: r.subject ?? null,
       prefill: r.kind === "job"
-        ? { scheduled_start: localInputValue(slot.startUtc), scheduled_end: localInputValue(slot.endUtc) }
+        ? { scheduled_start: localInputValue(slot.startUtc), scheduled_end: localInputValue(slot.endUtc), service_address_id: r.locationId ?? null }
         : undefined,
     });
   }
@@ -208,6 +211,12 @@ export function DaySchedulePanel({ dayKey, events, onDone, onOpenEvent }: Props)
           </button>
         )}
       </div>
+
+      {/* D-CODEX-DAY-DETAIL-HELP-BELOW-FOLD (7 Dec 2026): how to book is said ABOVE the hour grid, where it is seen
+          at 1280x800 without scrolling (it sat under the grid, out of sight). */}
+      <p data-day-help className="mb-2 text-[11px] text-slate-600">
+        Click a free time to select it, or double-click to book straight away.
+      </p>
 
       {resp?.using_default_hours && !loading && (
         <p className="mb-2 text-[11px] text-slate-500">
@@ -268,7 +277,9 @@ export function DaySchedulePanel({ dayKey, events, onDone, onOpenEvent }: Props)
               const c = jobColor(factsFromUnifiedEvent(e));
               const name = e.kind === "job" ? (e.job_title || e.title) : "Booking request";
               const who = e.customer_name ? ` · ${e.customer_name}` : "";
-              const text = `${hhmm(new Date(e.start))} ${name}${who}`;
+              // Codex money-loop r6: a job the owner chose to book over another says so on its block.
+              const clash = overlapNote(dayOverlaps.get(e.id), e.overlap_chosen);
+              const text = `${hhmm(new Date(e.start))} ${name}${who}${clash ? `. ${clash}` : ""}`;
               const tip = `${text}\n${c.label}: ${c.meaning}`;
               const place = {
                 top: top + 1, height, background: c.solid, color: c.onSolid,
@@ -302,10 +313,6 @@ export function DaySchedulePanel({ dayKey, events, onDone, onOpenEvent }: Props)
         </div>
       </div>
 
-      <p className="mt-2 text-[11px] text-slate-400">
-        Click a free time to select it, or double-click to book straight away.
-      </p>
-
       {/* Phone-call flow: pick or CREATE the customer, then the job lands on the
           slot that was chosen. Same launcher the Job Board uses, so there is one
           "new customer" experience rather than two. */}
@@ -323,6 +330,7 @@ export function DaySchedulePanel({ dayKey, events, onDone, onOpenEvent }: Props)
           customerId={pending.customerId || undefined}
           customerKind={pending.subject?.kind}
           customerLumenId={pending.subject?.id}
+          viewAs={pending.subject?.viewAs}
           initialSection={pending.kind === "quote" ? "quotes" : "jobs"}
           initialCreating={pending.kind}
           prefillJob={pending.prefill}

@@ -15,7 +15,7 @@
  */
 import { pagePathOf } from "./compile";
 import { addPage, copySection } from "./editOps";
-import { relink, slugFor } from "./pagesOps";
+import { relink, setHomePage, slugFor } from "./pagesOps";
 import type { DesignDoc, DesignSite, PartChoice, Section } from "./schema";
 import { addToEveryMenu } from "./siteParts";
 import { NAV_MENU } from "./widgets/site";
@@ -40,6 +40,22 @@ export function addressFor(site: DesignSite, name: string, parent = ""): string 
   let n = 2;
   while (taken.has(`/${slug}/`)) slug = `${pre}/${base}-${n++}`;
   return slug;
+}
+
+/**
+ * When the address made from the name is already another page's, what the page will use instead and why (Codex 9 Dec 2026 r3:
+ * "Fall Aeration Special" silently got /fall-aeration-special-2/). null when the made address is free, or no name yet. PURE.
+ */
+export function addressTakenNote(site: DesignSite, name: string, parent = ""): string | null {
+  if (!name.trim()) return null;
+  const used = addressFor(site, name, parent);
+  const pre = parentAddress(site, parent);
+  const base = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "page";
+  const wanted = pre ? `${pre}/${base}` : base;
+  if (used === wanted) return null;
+  const i = site.pages.findIndex((p, k) => pagePathOf(p, k) === `/${wanted}/`);
+  const owner = i >= 0 ? (site.pages[i].title || "another page") : "another page";
+  return `/${wanted} is already ${owner}'s address, so this page will use /${used}.`;
 }
 
 /** A parent page's address without slashes ("services"; the home page and none: ""). */
@@ -80,15 +96,25 @@ export interface NewPageFields {
   addToMenu: boolean;
   /** The page it sits under (its id), or "" for the top level. */
   parent?: string;
+  /**
+   * Make this the home page ("/"). Codex 9 Dec 2026: the first page made became the home page without a word, so the
+   * "Fall Aeration Special" offer became the home page. On by default only while the website has no home page yet.
+   */
+  makeHome?: boolean;
   /** Its own header and footer (a part id or "none"); absent = the rules in Brand & Layout. */
   parts?: PartChoice;
+}
+
+/** Whether a page of the website is at "/" (its home page). */
+export function hasHomePage(site: DesignSite): boolean {
+  return site.pages.some((p, i) => pagePathOf(p, i) === "/");
 }
 
 /** The screen's starting fields for a name. */
 export function startingFields(site: DesignSite, name: string, business: string): NewPageFields {
   return {
     name, address: addressFor(site, name), searchTitle: suggestSearchTitle(name, business),
-    searchDescription: suggestSearchDescription(name, business), image: "", showInSearch: true, addToMenu: true, parent: "", parts: {},
+    searchDescription: suggestSearchDescription(name, business), image: "", showInSearch: true, addToMenu: true, parent: "", parts: {}, makeHome: !hasHomePage(site),
   };
 }
 
@@ -106,14 +132,16 @@ export function createPage(site: DesignSite, f: NewPageFields, from?: DesignSite
   const name = f.name.trim() || "New page";
   const r = addPage(site, name);
   let next = r.site;
-  // The first page of a website is its home page, at "/".
-  const slug = site.pages.length === 0 ? "" : cleanAddress(f.address) || addressFor(site, name);
+  let index = r.index;
+  // A home page only when asked (the box is on while the website has none): any other page has an address of its own.
+  const wantHome = f.makeHome ?? !hasHomePage(site);
+  const slug = wantHome && site.pages.length === 0 ? "" : cleanAddress(f.address) || addressFor(site, name);
   const meta: NonNullable<DesignDoc["meta"]> = { slug };
   if (f.searchTitle.trim()) meta.title = f.searchTitle.trim();
   if (f.searchDescription.trim()) meta.description = f.searchDescription.trim();
   if (f.image) meta.image = f.image;
   if (!f.showInSearch) meta.noindex = true;
-  if (f.parent && site.pages.some((p) => p.id === f.parent)) meta.parent = f.parent;
+  if (!wantHome && f.parent && site.pages.some((p) => p.id === f.parent)) meta.parent = f.parent;
   let sections: Section[] = [];
   const tpl = from?.pages[0];
   if (tpl) {
@@ -123,15 +151,17 @@ export function createPage(site: DesignSite, f: NewPageFields, from?: DesignSite
   const own: PartChoice = {};
   if (f.parts?.header) own.header = f.parts.header;
   if (f.parts?.footer) own.footer = f.parts.footer;
-  next = { ...next, pages: next.pages.map((p, i) => (i === r.index ? { ...p, meta, sections, ...(own.header || own.footer ? { parts: own } : {}) } : p)) };
-  if (f.addToMenu) next = addToMenus(next, name, pagePathOf(next.pages[r.index], r.index));
-  return { site: next, index: r.index };
+  next = { ...next, pages: next.pages.map((p, i) => (i === index ? { ...p, meta, sections, ...(own.header || own.footer ? { parts: own } : {}) } : p)) };
+  // Home asked on a website that has pages: it moves to the front, "/" is its address, the old home page gets one of its own.
+  if (wantHome && site.pages.length > 0) { next = setHomePage(next, index); index = 0; }
+  if (f.addToMenu) next = addToMenus(next, name, pagePathOf(next.pages[index], index));
+  return { site: next, index };
 }
 
 /** This page > Page: a new address; every link to the old one follows (menus, buttons, any link). */
 export function setAddress(site: DesignSite, index: number, address: string): DesignSite {
   const p = site.pages[index];
-  if (!p || index === 0) return site;
+  if (!p || (index === 0 && pagePathOf(p, 0) === "/")) return site;
   const before = pagePathOf(p, index);
   const slug = cleanAddress(address);
   const next = { ...site, pages: site.pages.map((x, i) => (i === index ? { ...x, meta: { ...x.meta, slug: slug || undefined } } : x)) };

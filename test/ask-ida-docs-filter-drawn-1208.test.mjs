@@ -10,5 +10,5 @@ const src = readFileSync(new URL("../src/components/argus/do/ArgusDoParts.tsx", 
 test("docs_filter is grouped as a card, and the card switch draws DocsFilterLine", () => {
   const cardList = src.slice(src.indexOf("const card = p.type"), src.indexOf("const last = groups[groups.length - 1];"));
   assert.match(cardList, /p\.type === "docs_filter"/);
-  assert.match(src, /case "docs_filter":\s*\n\s*\/\/[^\n]*\n\s*return <DocsFilterLine hide=\{p\.hide\} titles=\{p\.titles\} at=\{p\.at\} \/>;/);
+  assert.match(src, /case "docs_filter":\s*\n\s*\/\/[^\n]*\n\s*return <DocsFilterLine hide=\{p\.hide\} titles=\{p\.titles\} at=\{p\.at\} scope=\{p\.scope\} \/>;/);
 });

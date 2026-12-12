@@ -54,7 +54,10 @@ describe("Email Studio is a mode of the one Design Builder", () => {
     assert.equal(MODES.email.label, "Email Studio");
     const types = widgetsForMode("email").map((d) => d.type);
     for (const t of ["heading", "text", "button", "image", "site-logo", "divider", "spacer", "image-box", "testimonial", "social-icons", "video", "email-footer"]) assert.ok(types.includes(t), t);
-    for (const t of ["form", "nav-menu", "map", "carousel", "accordion", "tabs", "flip-box", "html", "posts", "shop-grid", "qr-code"]) assert.ok(!types.includes(t), `${t} is not offered in email`);
+    for (const t of ["form", "nav-menu", "map", "carousel", "accordion", "tabs", "flip-box", "posts", "shop-grid", "qr-code"]) assert.ok(!types.includes(t), `${t} is not offered in email`);
+    // Raw HTML: the older email builder offered it (offer file, newsletter: html), this studio's 22 Oct 2026 list left it out.
+    // Gate D (26 Nov 2026): ported, and held behind the offered-widgets switch until Brandon says which stands. Off (production): not offered.
+    assert.ok(!widgetsForMode("email", false).map((d) => d.type).includes("html"), "html is not offered in email while the switch is off");
     assert.deepEqual(plannedForMode("email"), []);
   });
 

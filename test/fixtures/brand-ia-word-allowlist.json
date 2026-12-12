@@ -10,7 +10,7 @@
     "why": "the WordPress plugin's own name (IA Plugin / 'Intelligent Analytics'); renaming it is a plugin release"
   },
   "src/arion/pages/search/SearchIndexing.tsx": {
-    "count": 2,
+    "count": 1,
     "group": "d",
     "why": "the WordPress plugin's own name (IA Plugin / 'Intelligent Analytics'); renaming it is a plugin release"
   },
@@ -40,7 +40,7 @@
     "why": "the WordPress plugin's own name (IA Plugin / 'Intelligent Analytics'); renaming it is a plugin release"
   },
   "src/components/consulting/OnboardingWizardModal.tsx": {
-    "count": 6,
+    "count": 5,
     "group": "b+c+d",
     "why": "Iowa, the US state abbreviation; the WordPress plugin's own name (IA Plugin / 'Intelligent Analytics'); renaming it is a plugin release; Intelligent Analytics' own account or books (its master Google/Hostinger/Stripe/Ads accounts, staff), where IA itself is the subject"
   },
@@ -94,11 +94,6 @@
     "group": "c",
     "why": "Iowa, the US state abbreviation"
   },
-  "src/journeys/content/arionPages.ts": {
-    "count": 8,
-    "group": "d",
-    "why": "the WordPress plugin's own name (IA Plugin / 'Intelligent Analytics'); renaming it is a plugin release | 22 Nov 2026: 7 more, the Strategic Business Plan \"Who does what\" / \"Ask IA about this\" steps; same open question as lib/strategyFlow.ts, waiting on Brandon (D-TESTS-RED-ON-MAIN-1122)"
-  },
   "src/journeys/content/sparkPages.ts": {
     "count": 1,
     "group": "c",
@@ -123,16 +118,6 @@
     "count": 1,
     "group": "d",
     "why": "the WordPress plugin's own name (IA Plugin / 'Intelligent Analytics'); renaming it is a plugin release"
-  },
-  "src/pages/arion/ArionPluginProvisioningPage.tsx": {
-    "count": 1,
-    "group": "d",
-    "why": "the WordPress plugin's own name (IA Plugin / 'Intelligent Analytics'); renaming it is a plugin release"
-  },
-  "src/pages/consulting/ConsultingOnboardClientPageV2.tsx": {
-    "count": 1,
-    "group": "c",
-    "why": "Iowa, the US state abbreviation"
   },
   "src/pages/settings/YourBusinessPage.tsx": {
     "count": 1,
@@ -164,39 +149,9 @@
     "group": "c",
     "why": "the IA white label's static app files (manifest short_name, offline page title, index.html app title); the IDA address swaps its own (ida-manifest.webmanifest, lib/brandChrome.ts sets the app title)"
   },
-  "src/components/ida/StrategyFlow.tsx": {
+  "src/components/customers/LocationRows.tsx": {
     "count": 1,
-    "group": "d",
-    "why": "WAITING ON BRANDON (22 Nov 2026, D-TESTS-RED-ON-MAIN-1122): the strategy plan says \"Ask IA about this\", \"IA sends a quote first\", \"Consultant: IA can do this for you\" in code. That is right when the business is served by the house agency IA and wrong for a business served by another agency (the name should come from data, as lib/planInterview.ts ownConsultant already knows). Left as is until he decides; the count is exact so a new one still fails."
-  },
-  "src/help/howto/ask-ida.ts": {
-    "count": 3,
-    "group": "d",
-    "why": "WAITING ON BRANDON (22 Nov 2026, D-TESTS-RED-ON-MAIN-1122): the strategy plan says \"Ask IA about this\", \"IA sends a quote first\", \"Consultant: IA can do this for you\" in code. That is right when the business is served by the house agency IA and wrong for a business served by another agency (the name should come from data, as lib/planInterview.ts ownConsultant already knows). Left as is until he decides; the count is exact so a new one still fails."
-  },
-  "src/help/howto/manager-howto.ts": {
-    "count": 1,
-    "group": "d",
-    "why": "WAITING ON BRANDON (22 Nov 2026, D-TESTS-RED-ON-MAIN-1122): the strategy plan says \"Ask IA about this\", \"IA sends a quote first\", \"Consultant: IA can do this for you\" in code. That is right when the business is served by the house agency IA and wrong for a business served by another agency (the name should come from data, as lib/planInterview.ts ownConsultant already knows). Left as is until he decides; the count is exact so a new one still fails."
-  },
-  "src/help/howto/strategic-business-plan.ts": {
-    "count": 11,
-    "group": "d",
-    "why": "WAITING ON BRANDON (22 Nov 2026, D-TESTS-RED-ON-MAIN-1122): the strategy plan says \"Ask IA about this\", \"IA sends a quote first\", \"Consultant: IA can do this for you\" in code. That is right when the business is served by the house agency IA and wrong for a business served by another agency (the name should come from data, as lib/planInterview.ts ownConsultant already knows). Left as is until he decides; the count is exact so a new one still fails."
-  },
-  "src/journeys/askIdaJourney.ts": {
-    "count": 1,
-    "group": "d",
-    "why": "WAITING ON BRANDON (22 Nov 2026, D-TESTS-RED-ON-MAIN-1122): the strategy plan says \"Ask IA about this\", \"IA sends a quote first\", \"Consultant: IA can do this for you\" in code. That is right when the business is served by the house agency IA and wrong for a business served by another agency (the name should come from data, as lib/planInterview.ts ownConsultant already knows). Left as is until he decides; the count is exact so a new one still fails."
-  },
-  "src/lib/planInterview.ts": {
-    "count": 3,
-    "group": "d",
-    "why": "WAITING ON BRANDON (22 Nov 2026, D-TESTS-RED-ON-MAIN-1122): the strategy plan says \"Ask IA about this\", \"IA sends a quote first\", \"Consultant: IA can do this for you\" in code. That is right when the business is served by the house agency IA and wrong for a business served by another agency (the name should come from data, as lib/planInterview.ts ownConsultant already knows). Left as is until he decides; the count is exact so a new one still fails."
-  },
-  "src/lib/strategyFlow.ts": {
-    "count": 4,
-    "group": "d",
-    "why": "WAITING ON BRANDON (22 Nov 2026, D-TESTS-RED-ON-MAIN-1122): the strategy plan says \"Ask IA about this\", \"IA sends a quote first\", \"Consultant: IA can do this for you\" in code. That is right when the business is served by the house agency IA and wrong for a business served by another agency (the name should come from data, as lib/planInterview.ts ownConsultant already knows). Left as is until he decides; the count is exact so a new one still fails."
+    "group": "c",
+    "why": "Iowa, the US state abbreviation, in the example address under the locations box (Clive, IA 50325); review line only (22 Nov 2026, D-TESTS-RED-ON-MAIN-1122)"
   }
 }

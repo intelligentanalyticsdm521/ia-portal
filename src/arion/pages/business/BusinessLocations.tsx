@@ -5,6 +5,8 @@ import { useArionData } from '../../useArionData';
 import { Card, EmptyPanel, Loading, InfoCard, TierGate, ConsultingUpsell } from '../../components/Ui';
 import type { BusinessLocation } from '../../../lib/arionApi';
 import { brandColor } from "../../../config/brand";
+import { DataTable, type Column } from '../../../components/oliver/ui/DataTable';
+import { GBP_CONNECT_PATH_WORDS, GBP_OVERVIEW_ROUTE } from './GbpStatusCard';
 
 /**
  * Business Locations — Onboarding V3 Phase 3
@@ -24,6 +26,18 @@ function addressLine(loc: BusinessLocation): string {
   const cityRegion = [loc.city, loc.region].filter(Boolean).join(', ');
   const tail = [cityRegion, loc.postal_code].filter(Boolean).join(' ');
   return [loc.address_line1, tail].filter(Boolean).join(' — ');
+}
+
+/**
+ * The ONE primary location (D-PBP-S5-LOCATIONS-PRIMARY, 29 Nov 2026). A business has one primary (arion-api
+ * setPrimaryLocation demotes the rest; sync promotes only an unambiguous match), but rows written another way can hold
+ * two (the DEV Summit Lawn seed: one row per website, both is_primary), and both read Primary / Current primary at once.
+ * The API's meta.primary is the one; with none sent, the first flagged row in the API's order. PURE.
+ */
+export function primaryLocationId(locations: Pick<BusinessLocation, 'location_id' | 'is_primary'>[], metaPrimary?: string | null): string | null {
+  const flagged = locations.filter((l) => l.is_primary === true || (l.is_primary as unknown) === 1);
+  if (metaPrimary && flagged.some((l) => l.location_id === metaPrimary)) return metaPrimary;
+  return flagged[0]?.location_id ?? null;
 }
 
 function fmtTimestamp(ts: string | null): string {
@@ -65,7 +79,7 @@ export function BusinessLocations() {
       setToast(`Multi-location management needs ${multiNeeds}.`);
       return;
     }
-    if (loc.is_primary) return;
+    if (loc.location_id === primaryLocationId(locations, meta?.primary ?? null)) return;
     setPendingId(loc.location_id);
     setToast(null);
     try {
@@ -95,9 +109,9 @@ export function BusinessLocations() {
       const msg = e?.message || 'Sync failed.';
       // Friendly mapping for known backend codes
       if (/NOT_CONNECTED/i.test(msg) || /No Google-connected/i.test(msg)) {
-        setToast('No Google-connected site found for this business. Connect Google in Settings → Connected Accounts first.');
+        setToast(`No Google-connected website found for this business. Connect Google on ${GBP_CONNECT_PATH_WORDS} first (press Connect Google).`);
       } else if (/AUTH_EXPIRED/i.test(msg) || /authorization expired/i.test(msg)) {
-        setToast('Google authorization expired. Reconnect Google in Settings → Connected Accounts.');
+        setToast('Google needs you to sign in again. Open Account menu (top right) → Business settings → Connected Accounts and press Reconnect on the Google Business Profile card.');
       } else if (/GBP_QUOTA_EXCEEDED/i.test(msg)) {
         setToast('Google Business Profile API quota not allocated. Request quota in Google Cloud Console.');
       } else if (/GBP_API_DISABLED/i.test(msg)) {
@@ -122,9 +136,7 @@ export function BusinessLocations() {
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <a
               className="abtn abtn-sky"
-              // D-PBP-S5-BIZPROFILE-CONNECT hotfix (29 Nov 2026): /app/settings/tenant is no page (it bounced to
-              // Home); Connect Google is on Google Business Profile > Overview.
-              href="/app/services/arion_business_overview"
+              href={GBP_OVERVIEW_ROUTE}
               style={{ textDecoration: 'none', display: 'inline-block' }}
             >
               Connect Google Business Profile
@@ -138,6 +150,60 @@ export function BusinessLocations() {
       </div>
     );
   }
+
+  const primaryId = primaryLocationId(locations, meta?.primary ?? null);
+  const isPrimaryRow = (loc: BusinessLocation) => loc.location_id === primaryId;
+  const columns: Column<BusinessLocation>[] = [
+    { key: 'location', header: 'Location', phone: 'title', render: (loc) => (
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        {isPrimaryRow(loc) && (
+          <span title="Primary location" style={{ width: 8, height: 8, borderRadius: '50%', background: '#16A34A', display: 'inline-block', flexShrink: 0 }} />
+        )}
+        <div>
+          <div style={{ fontWeight: 600, color: brandColor('#0C4A60') }}>{loc.display_name || '(Unnamed location)'}</div>
+          {loc.primary_category && <div style={{ fontSize: 11, color: '#5A7A8A', marginTop: 2 }}>{loc.primary_category}</div>}
+        </div>
+      </div>
+    ) },
+    { key: 'status', header: 'Status', phone: 'status', render: (loc) => {
+      const isVerified = loc.is_verified === true || (loc.is_verified as unknown) === 1;
+      return (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+          {isPrimaryRow(loc)
+            ? <span className="status-pill active" style={{ width: 'fit-content' }}>Primary</span>
+            : <span style={{ fontSize: 11, color: '#5A7A8A' }}>Secondary</span>}
+          {isVerified
+            ? <span style={{ fontSize: 11, color: '#16A34A', display: 'inline-flex', alignItems: 'center', gap: 4 }}><span aria-hidden="true">✓</span> Verified</span>
+            : <span style={{ fontSize: 11, color: '#B45309' }}>Unverified</span>}
+        </div>
+      );
+    } },
+    { key: 'address', header: 'Address', render: (loc) => (
+      <div style={{ color: '#334155' }}>
+        <div>{addressLine(loc) || '—'}</div>
+        {loc.phone && <div style={{ fontSize: 11, color: '#5A7A8A', marginTop: 2 }}>{loc.phone}</div>}
+        {loc.website && (
+          <div style={{ fontSize: 11, marginTop: 2, wordBreak: 'break-all' }}>
+            <a href={loc.website} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--arion-sky)' }}>{loc.website}</a>
+          </div>
+        )}
+      </div>
+    ) },
+    { key: 'synced', header: 'Last synced', render: (loc) => <span style={{ color: '#5A7A8A', fontSize: 11 }}>{fmtTimestamp(loc.last_synced_at)}</span> },
+    { key: 'actions', header: 'Actions', align: 'right', phone: 'full', render: (loc) => isPrimaryRow(loc) ? (
+      <span style={{ fontSize: 11, color: '#16A34A' }}>Current primary</span>
+    ) : (
+      <button
+        className="abtn abtn-sky"
+        data-testid="location-set-primary"
+        onClick={(e) => { e.stopPropagation(); handleSetPrimary(loc); }}
+        disabled={pendingId === loc.location_id || !canManageMulti}
+        title={canManageMulti ? 'Promote this location to primary' : `Multi-location management needs ${multiNeeds}`}
+      >
+        {pendingId === loc.location_id ? 'Saving...' : 'Set as primary'}
+      </button>
+    ) },
+  ];
 
   return (
     <div>
@@ -162,101 +228,11 @@ export function BusinessLocations() {
           </div>
         }
       >
-        {locations.length === 0 ? (
-          <EmptyPanel message="No locations to display." />
-        ) : (
-          <div style={{ overflowX: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
-              <thead>
-                <tr style={{ textAlign: 'left', color: '#5A7A8A', borderBottom: '1px solid #E5E7EB' }}>
-                  <th style={{ padding: '8px 10px' }}>Location</th>
-                  <th style={{ padding: '8px 10px' }}>Address</th>
-                  <th style={{ padding: '8px 10px' }}>Status</th>
-                  <th style={{ padding: '8px 10px' }}>Last synced</th>
-                  <th style={{ padding: '8px 10px', textAlign: 'right' }}>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {locations.map((loc) => {
-                  const isPrimary = loc.is_primary === true || loc.is_primary === 1;
-                  const isVerified = loc.is_verified === true || loc.is_verified === 1;
-                  const isPending = pendingId === loc.location_id;
-                  return (
-                    <tr key={loc.location_id} style={{ borderBottom: '1px solid #F1F5F9' }}>
-                      <td style={{ padding: '10px', verticalAlign: 'top' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                          {isPrimary && (
-                            <span
-                              title="Primary location"
-                              style={{
-                                width: 8, height: 8, borderRadius: '50%',
-                                background: '#16A34A', display: 'inline-block', flexShrink: 0,
-                              }}
-                            />
-                          )}
-                          <div>
-                            <div style={{ fontWeight: 600, color: brandColor('#0C4A60') }}>
-                              {loc.display_name || '(Unnamed location)'}
-                            </div>
-                            {loc.primary_category && (
-                              <div style={{ fontSize: 11, color: '#5A7A8A', marginTop: 2 }}>
-                                {loc.primary_category}
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                      </td>
-                      <td style={{ padding: '10px', verticalAlign: 'top', color: '#334155' }}>
-                        <div>{addressLine(loc) || '—'}</div>
-                        {loc.phone && <div style={{ fontSize: 11, color: '#5A7A8A', marginTop: 2 }}>{loc.phone}</div>}
-                        {loc.website && (
-                          <div style={{ fontSize: 11, marginTop: 2, wordBreak: 'break-all' }}>
-                            <a href={loc.website} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--arion-sky)' }}>
-                              {loc.website}
-                            </a>
-                          </div>
-                        )}
-                      </td>
-                      <td style={{ padding: '10px', verticalAlign: 'top' }}>
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                          {isPrimary ? (
-                            <span className="status-pill active" style={{ width: 'fit-content' }}>Primary</span>
-                          ) : (
-                            <span style={{ fontSize: 11, color: '#5A7A8A' }}>Secondary</span>
-                          )}
-                          {isVerified ? (
-                            <span style={{ fontSize: 11, color: '#16A34A', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                              <span aria-hidden="true">✓</span> Verified
-                            </span>
-                          ) : (
-                            <span style={{ fontSize: 11, color: '#B45309' }}>Unverified</span>
-                          )}
-                        </div>
-                      </td>
-                      <td style={{ padding: '10px', verticalAlign: 'top', color: '#5A7A8A', fontSize: 11 }}>
-                        {fmtTimestamp(loc.last_synced_at)}
-                      </td>
-                      <td style={{ padding: '10px', verticalAlign: 'top', textAlign: 'right' }}>
-                        {isPrimary ? (
-                          <span style={{ fontSize: 11, color: '#16A34A' }}>Current primary</span>
-                        ) : (
-                          <button
-                            className="abtn abtn-sky"
-                            onClick={() => handleSetPrimary(loc)}
-                            disabled={isPending || !canManageMulti}
-                            title={canManageMulti ? 'Promote this location to primary' : `Multi-location management needs ${multiNeeds}`}
-                          >
-                            {isPending ? 'Saving...' : 'Set as primary'}
-                          </button>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
+        {/* The base structure's DataTable (D-PBP-S5-LOCATIONS-PHONE, 29 Nov 2026): at 390 the five columns ran past the
+            screen and hid Actions; a phone now gets one card per location with Set as primary on it. */}
+        <div data-testid="business-locations">
+          <DataTable rows={locations} columns={columns} rowKey={(l) => l.location_id} emptyMessage="No locations to display." />
+        </div>
         {toast && (
           <div style={{ marginTop: 12, fontSize: 12, color: '#5A7A8A' }}>{toast}</div>
         )}
@@ -283,9 +259,8 @@ export function BusinessLocations() {
       >
         <Card title="Multi-location features">
           <p style={{ margin: 0, color: '#334155', fontSize: 13 }}>
-            Each location gets its own GBP performance metrics,
-            review thread, and posting calendar. The primary location is what your single-page
-            Business Overview, Reviews, Posts, and Insights tabs are anchored to.
+            Each location gets its own Google performance numbers, reviews and Google posts. The primary
+            location is the one Business Profile's Overview, Reviews, Performance and Services pages show.
           </p>
         </Card>
       </TierGate>

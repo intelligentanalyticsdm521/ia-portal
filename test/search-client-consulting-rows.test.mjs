@@ -32,32 +32,38 @@ test("a client's other pages are never held back, and the Search applies the rul
 });
 
 // 7 Dec 2026 (Brandon: consulting clients must find their own Consulting pages, D-SEARCH-CLIENT-OWN-CONSULTING):
-// the 29 Nov fix above left a client with NO Consulting row. The client's own menu rows are now in Search.
+// the 29 Nov fix above left a client with NO Consulting row. The client's own menu rows are now in Search: the SAME
+// rows AppShell's client menu draws (Home, Requests, Projects, Files, Access with the redesign on; the old three off).
 // MUTATION-TESTED: clientConsultingSearchRows returns [] for a client -> the first test below is red.
-import { clientConsultingSearchRows, CLIENT_CONSULTING_SEARCH_ROWS } from "../src/lib/searchPageAllowed.ts";
+import { clientConsultingSearchRows } from "../src/lib/searchPageAllowed.ts";
+import { CLIENT_MENU_V1, CLIENT_MENU_V2, clientMenuRows } from "../src/lib/consultingClient.ts";
 
 test("a client's Search lists every page of the client's own Consulting menu, at the menu's own routes and labels", () => {
-  const rows = clientConsultingSearchRows(client);
-  assert.ok(rows.length >= 3);
-  const shell = readFileSync(new URL("../src/components/AppShell.tsx", import.meta.url), "utf8");
-  const menu = shell.slice(shell.indexOf("const clientConsultingSubNav"), shell.indexOf("const subNavConfig"));
-  const menuRows = [...menu.matchAll(/key: "(client_consulting_[a-z_]+)", label: "([^"]+)", route: "([^"]+)"/g)].map((m) => ({ key: m[1], label: m[2], route: m[3] }));
-  assert.ok(menuRows.length >= 3, "the client menu is read from AppShell");
-  for (const m of menuRows) {
-    const r = rows.find((x) => x.key === m.key);
-    assert.ok(r, `${m.label} is in Search`);
-    assert.equal(r.label, m.label);
-    assert.equal(r.route, m.route);
-    assert.ok(r.description.length > 20);
+  for (const menu of [CLIENT_MENU_V2, CLIENT_MENU_V1]) {
+    const rows = clientConsultingSearchRows(client, menu);
+    assert.deepEqual(rows.map((r) => [r.key, r.label, r.route]), menu.map((m) => [m.key, m.label, m.route]));
+    for (const r of rows) assert.ok(r.description.length > 30 && /consulting/i.test(r.description), `${r.label} has words Search can match`);
   }
-  assert.equal(rows.length, menuRows.length, "and nothing the menu does not have");
+  assert.deepEqual(clientConsultingSearchRows(client, CLIENT_MENU_V2).map((r) => r.label), ["Home", "Requests", "Projects", "Files", "Access"]);
 });
 
-test("IA's founder and an agency's people get no client row (they keep their own), and Search adds the client rows", () => {
-  assert.deepEqual([...clientConsultingSearchRows({ isFounder: true, agencyWorkspace: false })], []);
-  assert.deepEqual([...clientConsultingSearchRows({ isFounder: false, agencyWorkspace: true })], []);
-  assert.ok(CLIENT_CONSULTING_SEARCH_ROWS.every((r) => r.route.startsWith("/app/consulting/")));
+test("a locked page leaves Search as it leaves the menu", () => {
+  const locked = clientMenuRows({ unlock: { requests: true, projects: false, files: false }, counts: {} });
+  assert.deepEqual(clientConsultingSearchRows(client, locked).map((r) => r.label), ["Home", "Requests", "Access"]);
+});
+
+test("IA's founder and an agency's people get no client row (they keep their own), and Search reads the menu AppShell draws", () => {
+  assert.deepEqual(clientConsultingSearchRows({ isFounder: true, agencyWorkspace: false }, CLIENT_MENU_V2), []);
+  assert.deepEqual(clientConsultingSearchRows({ isFounder: false, agencyWorkspace: true }, CLIENT_MENU_V2), []);
   const search = readFileSync(new URL("../src/components/GlobalSearch.tsx", import.meta.url), "utf8");
-  assert.match(search, /clientConsultingSearchRows\(who\)\.map/);
+  assert.match(search, /CONSULTING_CLIENT_V2 \? clientMenuRows\(clientNav\) : CLIENT_MENU_V1/);
+  assert.match(search, /clientConsultingSearchRows\(who, clientMenu\)\.map/);
   assert.match(search, /return \[\.\.\.catalogRows, \.\.\.clientRows\]/);
+  const shell = readFileSync(new URL("../src/components/AppShell.tsx", import.meta.url), "utf8");
+  assert.match(shell, /CONSULTING_CLIENT_V2\s*\? clientMenuRows\(clientNav\)/, "the same menu AppShell draws");
+});
+
+test("Search opens empty: the last search is not left in the box (D-SEARCH-KEEPS-LAST-QUERY, 7 Dec 2026)", () => {
+  const search = readFileSync(new URL("../src/components/GlobalSearch.tsx", import.meta.url), "utf8");
+  assert.match(search, /useEffect\(\(\) => \{ if \(open\) setQuery\(""\); \}, \[open\]\);/);
 });

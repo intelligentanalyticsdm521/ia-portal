@@ -31,13 +31,14 @@ import { buildOliverDashboards, demoOliverMetrics } from "./oliverDashboards";
 import { demoOliverDetail } from "./oliverDetail";
 import { buildArgusDashboards, demoArgusMetrics, argusMetricsFrom, hasAnyNumber, NO_METRICS, type PlatformRollup } from "./argusDashboards";
 import { demoArgusDetail, argusDetailFrom } from "./argusDetail";
-import { STELLA_DASHBOARDS } from "./stellaDashboards";
-import { buildIntelligenceMirror, ARION_MIRROR, SPARK_MIRROR, OLIVER_MIRROR, ARGUS_MIRROR, type MirrorConfig } from "./intelligenceMirror";
+import { STELLA_DASHBOARDS, buildStellaDashboards, stellaMetricsFrom } from "./stellaDashboards";
+import { buildIntelligenceMirror, ARION_MIRROR, SPARK_MIRROR, OLIVER_MIRROR, STELLA_MIRROR, ARGUS_MIRROR, type MirrorConfig } from "./intelligenceMirror";
 import { platformHealth, priorIntelligence, demoBusinessPulse, rollupScore, blend5050, withoutLastMonth, type DemoPulse } from "./healthSummary";
 import { monthLabels } from "./deepReport";
 import { businessPulse } from "./scoring";
 import { rankMovers } from "./insightGen";
 import { productWhy, pulseWhy } from "./whySentence";
+import { noScoreWhy } from "../lib/noScoreWhy";
 import { buildAreas, unscoredDashboards, INSIGHTS_KEYS, type InsightsProduct, type ProductInsightsModel } from "./insightsNav";
 
 export interface ScoreTile {
@@ -141,7 +142,7 @@ export function productData(
     {
       key: "platform", label: `${name} Score`, score: h.platformScore, prior: h.platformPrior,
       sentence: productWhy(diff(h.platformScore, h.platformPrior), rankMovers(trendDs))?.text ?? null,
-      none: "No score yet: it needs a month of data to compare.",
+      none: noScoreWhy(product),
     },
     { key: "trend", label: "Trend Score", score: h.trendScore, prior: h.trendPrior, sentence: "Where you are and which way you are moving, across the Trends areas below." },
     // The mirror carries no prior of its own; last month's is the mirror re-run
@@ -264,14 +265,42 @@ export function oliverData(
 
 // ── STELLA ──────────────────────────────────────────────────────────────────
 
-/** STELLA: its report areas, unscored, holding the statements from /ledger/insights-detail. */
+// ONE source for the product scores (Codex rest r6, product-scores-agree): Home's At a glance chips, the Automations
+// Insights Score by product, each product's Insights hero and tile read their numbers here: the Business Pulse roll-up
+// (businessPulseFor) and STELLA's own score (stellaProductScore). No screen computes a score of its own
+// (test/rest-r6-1209.test.mjs walks them).
+
+/** The Business Pulse roll-up: ARION, SPARK, OLIVER and ARGUS scores, each with last month's. */
+export const businessPulseFor = demoBusinessPulse;
+
+/** STELLA's score and last month's, the platform tile of its own Insights page. null/null when the books have nothing to score yet. */
+export function stellaProductScore(detail: DetailPayload | undefined): { score: number | null; prior: number | null } {
+  const t = stellaData(detail).tiles.find((x) => x.key === "platform");
+  return { score: t?.score ?? null, prior: t?.prior ?? null };
+}
+
+/**
+ * STELLA, exactly like the other products (7 Dec 2026): its statements from /ledger/insights-detail, with the five
+ * numbers they carry month by month scored by the same engine (stellaDashboards buildStellaDashboards), the same
+ * Intelligence models over them (STELLA_MIRROR) and the same score strip and history. Books with no monthly series
+ * yet (a new business) have nothing to score: the areas hold the statements and what they say, unscored, as before.
+ */
 export function stellaData(detail: DetailPayload | undefined, keep?: Record<string, string>): ProductInsightsData {
-  const model: ProductInsightsModel = {
-    product: "stella", name: "STELLA", keep,
-    trends: buildAreas("stella", "trends", unscoredDashboards(STELLA_DASHBOARDS), detail, [], { scored: false }),
-    intelligence: [],
-  };
-  return { model, tiles: [] };
+  const metrics = stellaMetricsFrom(detail);
+  if (!metrics) {
+    const model: ProductInsightsModel = {
+      product: "stella", name: "STELLA", keep,
+      trends: buildAreas("stella", "trends", unscoredDashboards(STELLA_DASHBOARDS), detail, [], { scored: false }),
+      intelligence: [],
+    };
+    return { model, tiles: [] };
+  }
+  // The models read the statements' series only; the statements themselves stay in the Trends areas.
+  const { intel, prior } = mirror({ ...metrics, detail: undefined }, STELLA_MIRROR, {});
+  const data = productData("stella", buildStellaDashboards(metrics), detail, intel, prior, null);
+  data.model.keep = keep;
+  data.history = platformHistory(lastMonthsOf({ ...metrics, detail: undefined }), buildStellaDashboards, STELLA_MIRROR);
+  return data;
 }
 
 // ── ARGUS ───────────────────────────────────────────────────────────────────
@@ -302,6 +331,8 @@ export function argusData(opts: {
   sparkPayload: MetricsPayload | null;
   oliverPayload: MetricsPayload | null;
   others: ProductInsightsModel[];
+  /** STELLA's score (stellaProductScore), so Score by product shows the number Home shows. */
+  stellaScore?: { score: number | null; prior: number | null } | null;
   sample?: boolean;
   now?: Date;
 }): ProductInsightsData & { hasNumbers: boolean } {
@@ -321,6 +352,14 @@ export function argusData(opts: {
   const pulse = demoBusinessPulse(seed, { arionPayload: opts.arionPayload, sparkPayload: opts.sparkPayload, oliverPayload: opts.oliverPayload, sample });
   const data = productData("argus", trendDs, detail, intel, prior, pulse);
   data.model.others = opts.others;
+  // PBP-26: Score by product reads each product's Score from the Pulse roll-up, the number Home's cards show.
+  data.model.productScores = {
+    arion: { score: pulse.components.arion, prior: pulse.componentPriors.arion },
+    spark: { score: pulse.components.spark, prior: pulse.componentPriors.spark },
+    oliver: { score: pulse.components.oliver, prior: pulse.componentPriors.oliver },
+    argus: { score: pulse.argus.score, prior: pulse.argus.prior },
+    ...(opts.stellaScore ? { stella: opts.stellaScore } : {}),
+  };
   const hasNumbers = sample || [opts.arionPayload, opts.sparkPayload, opts.oliverPayload].some(hasAnyNumber);
   return { ...data, hasNumbers };
 }

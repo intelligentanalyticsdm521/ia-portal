@@ -305,7 +305,7 @@ export function SparkReferralsTabs() {
 
       <SparkDrawer open={drawer === "partner"} onClose={() => setDrawer(null)} title="Add partner" subtitle="Someone who sends you work: they get their own link and their own list."
         footer={<><button onClick={() => setDrawer(null)} className="spark-btn spark-btn-secondary">Cancel</button><button onClick={savePartner} disabled={!partnerForm.name.trim()} className="spark-btn spark-btn-primary" data-referrals-save-partner>Add partner</button></>}>
-        <div className="spark-field"><label className="spark-field-label">Name</label><input className="spark-field-input" value={partnerForm.name} onChange={(e) => setPartnerForm({ ...partnerForm, name: e.target.value })} placeholder="For example: Main Street Accounting" autoFocus /></div>
+        <div className="spark-field"><label className="spark-field-label">Name</label><input className="spark-field-input" value={partnerForm.name} onChange={(e) => setPartnerForm({ ...partnerForm, name: e.target.value })} placeholder="For example: the partner's business name" autoFocus /></div>
         <div className="spark-field"><label className="spark-field-label">Kind</label>
           <select className="spark-field-select" value={partnerForm.kind} onChange={(e) => setPartnerForm({ ...partnerForm, kind: e.target.value })}>{PARTNER_KINDS.map((k) => <option key={k.key} value={k.key}>{k.label}</option>)}</select></div>
         <div className="spark-field"><label className="spark-field-label">Email (optional)</label><input className="spark-field-input" value={partnerForm.email} onChange={(e) => setPartnerForm({ ...partnerForm, email: e.target.value })} /></div>

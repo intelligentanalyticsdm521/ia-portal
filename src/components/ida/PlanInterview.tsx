@@ -25,7 +25,7 @@ import { useSparkApi } from "../../hooks/useSparkApi";
 import { textOnColor } from "../../config/productTheme";
 import { BUSINESS_PLAN_ROUTE, refusalWords, setPieceFocus, type Piece, type PlanApi } from "../../lib/businessPlan";
 import {
-  FLOW_PIECES, FLOW_WORDS as W, decideCard, decideCheckInChange, decideGoal, decidePlanCard, getFlow, setCheckIn, writeBriefAgain, writePlanFromFlow,
+  FLOW_PIECES, FLOW_WORDS as W, consultantNameOf, decideCard, decideCheckInChange, decideGoal, decidePlanCard, getFlow, setCheckIn, writeBriefAgain, writePlanFromFlow,
   type DiscoverCard, type FlowDoc, type FlowView, type PlanCard, type StrategyFlowRef,
 } from "../../lib/strategyFlow";
 import {
@@ -280,7 +280,7 @@ export function InterviewHistory() {
             <p className="m-0">{i === 0 ? "Now the plan, one step at a time. " : ""}{c.say || c.title}</p>
             {(c.text || c.draft) && <Quote>{c.text || c.draft}</Quote>}
           </Ida>
-          <You busy={s.busy} onChange={c.status === "asked" ? null : () => void s.act((a) => decidePlanCard(a, piece, year, c.key, { action: "reopen" }))}>{cardReplyWords(c)}</You>
+          <You busy={s.busy} onChange={c.status === "asked" ? null : () => void s.act((a) => decidePlanCard(a, piece, year, c.key, { action: "reopen" }))}>{cardReplyWords(c, consultantNameOf(v.plan))}</You>
         </div>
       ))}
       {v.track?.set && (
@@ -434,7 +434,7 @@ export function InterviewCurrent() {
         {c.kind !== "draft" && c.detail && <p className="m-0 text-[12.5px] text-slate-700">{c.detail}</p>}
         {c.why && <p className={SMALL} data-interview-why>{c.why}</p>}
         <div className="flex flex-wrap gap-1.5">
-          {cardButtons(c, v.plan.ownConsultant).filter((b) => b.action !== "change" || !!fill).map((b) => (
+          {cardButtons(c, v.plan.ownConsultant, consultantNameOf(v.plan)).filter((b) => b.action !== "change" || !!fill).map((b) => (
             <button key={b.action} type="button" className={b.primary ? BTN : PLAIN} disabled={s.busy} onClick={() => press(b.action)} data-action={`card-${b.action}`}>{b.label}</button>
           ))}
         </div>

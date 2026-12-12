@@ -12,7 +12,9 @@ const read = (p) => fs.readFileSync(new URL(`../${p}`, import.meta.url), "utf8")
 test("Locations' Connect Google Business Profile opens Business Profile > Overview, a real route", () => {
   const src = read("src/arion/pages/business/BusinessLocations.tsx");
   assert.doesNotMatch(src, /href="\/app\/settings\/tenant/);
-  assert.match(src, /href="\/app\/services\/arion_business_overview"/);
+  // Production carries the address; the review line names it once (GbpStatusCard GBP_OVERVIEW_ROUTE).
+  assert.match(src, /href=(?:"\/app\/services\/arion_business_overview"|\{GBP_OVERVIEW_ROUTE\})/);
+  if (/\{GBP_OVERVIEW_ROUTE\}/.test(src)) assert.match(read("src/arion/pages/business/GbpStatusCard.tsx"), /GBP_OVERVIEW_ROUTE = '\/app\/services\/arion_business_overview'/);
   const app = read("src/App.tsx");
   assert.doesNotMatch(app, /path="settings\/tenant"/, "still no such route: the old link was dead");
   assert.match(read("src/components/SubNav.tsx"), /route: "\/app\/services\/arion_business_overview"/);

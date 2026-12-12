@@ -175,20 +175,45 @@ export interface CampaignTotals {
   last_sent_at?: string | null;
 }
 
+/** The line under the Totals tiles when Delivered is "Not reported yet": what it does and does not change. null otherwise. */
+export function deliveryNote(t: CampaignTotals): string | null {
+  return t.sent > 0 && !t.delivered && !t.bounced
+    ? "Delivery not reported yet. Your mail service has not sent its delivery report for this campaign, so Delivered is blank, not 0. It does not change Opened or Clicked: SPARK counts those itself, as people, so they are right with or without a delivery report."
+    : null;
+}
+
 /**
  * The Totals tiles, in the scope's order: sent, delivered, bounced, opened,
  * clicked, replied, unsubscribed. Opens and clicks carry their rate, and say
  * "Not tracked" when no email carried tracking (never a false 0).
  */
-export function totalsTiles(t: CampaignTotals): Array<{ label: string; value: string; hint?: string }> {
+export const DELIVERY_NOT_REPORTED_HINT = "Delivery not reported yet. The mail service tells us about each delivery by a webhook after the send, and none has arrived for this campaign. Sent is the count we handed to the mail service.";
+
+/**
+ * The words beside a zero Opened or Clicked (Codex nov r2, trust 3: "10 sent, 0 opens" with delivery not reported read as
+ * no engagement). Not tracked: say so plainly. Tracked but no delivery report: a zero cannot tell unread from undelivered.
+ * Anything else (a delivery report exists, or the count is above zero): no words.
+ */
+export const OPENS_NOT_TRACKED_NOTE = "Opens and clicks aren't tracked for this send method, so these zeros are not a result.";
+export const ZERO_WITHOUT_DELIVERY_NOTE = "0 with no delivery report: it cannot tell unread from not delivered.";
+export function zeroCaption(t: CampaignTotals, count: number): string | null {
+  if (t.sent <= 0) return null;
+  if (t.tracked === 0) return "Not tracked for this send method";
+  if (count === 0 && !t.delivered && !t.bounced) return ZERO_WITHOUT_DELIVERY_NOTE;
+  return null;
+}
+
+export function totalsTiles(t: CampaignTotals): Array<{ label: string; value: string; hint?: string; caption?: string }> {
   const untracked = t.sent > 0 && t.tracked === 0;
+  // 10 sent and 0 delivered with nothing from the mail service is "not reported", never a 0 that reads as 10 failures.
+  const deliveryUnreported = t.sent > 0 && !t.delivered && !t.bounced;
   const withRate = (count: number, rate: number | null) => (untracked ? "Not tracked" : rate == null ? count.toLocaleString() : `${count.toLocaleString()} (${Math.round(rate)}%)`);
   return [
     { label: "Sent", value: t.sent.toLocaleString() },
-    { label: "Delivered", value: untracked && !t.delivered ? "Not reported" : t.delivered.toLocaleString(), hint: "Delivery is reported by the mail service; a mailbox send does not report it." },
+    { label: "Delivered", value: deliveryUnreported ? "Not reported yet" : t.delivered.toLocaleString(), hint: deliveryUnreported ? DELIVERY_NOT_REPORTED_HINT : "Delivery is reported by the mail service; a mailbox send does not report it." },
     { label: "Bounced", value: t.bounced.toLocaleString() },
-    { label: "Opened", value: withRate(t.opened, t.open_rate), hint: "People, not opens: a click counts as an open. Mail-scanner opens are left out." },
-    { label: "Clicked", value: withRate(t.clicked, t.click_rate), hint: "People who clicked a link. Mail-scanner clicks are left out." },
+    { label: "Opened", value: withRate(t.opened, t.open_rate), hint: "People, not opens: a click counts as an open. Mail-scanner opens are left out.", caption: zeroCaption(t, t.opened) ?? undefined },
+    { label: "Clicked", value: withRate(t.clicked, t.click_rate), hint: "People who clicked a link. Mail-scanner clicks are left out.", caption: zeroCaption(t, t.clicked) ?? undefined },
     { label: "Replied", value: Number(t.replied || 0).toLocaleString() },
     { label: "Unsubscribed", value: t.unsubscribed.toLocaleString() },
   ];

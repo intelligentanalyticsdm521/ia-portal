@@ -9,11 +9,14 @@
 // POST /api/v1/campaigns so the user can refine + send later from the
 // campaigns list. Matches the modal-driven creation pattern: one entry
 // point, no navigation between pages to start a new campaign.
-import { useEffect, useRef, useState, useCallback } from "react";
-import { Mail, MessageSquare, ArrowRight, ArrowLeft, Sparkles, Trash2, AlertTriangle, Palette, Lock } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, useCallback } from "react";
+import { Mail, MessageSquare, ArrowRight, ArrowLeft, Sparkles, Trash2, Palette, Lock } from "lucide-react";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import { useFeatureGate } from "../../hooks/useFeatureGate";
 import { IadmModal, IadmButton } from "../IadmModal";
+// "Delete draft?" asks in the app's own window (BASE-10's Campaigns part, design
+// decisions 28 Nov 2026), not a hand-built overlay.
+import { ConfirmDialog } from "../ConfirmDialog";
 import { MergeTagPicker, useMergeTagAutoComplete } from "./MergeTagPicker";
 import { MergeTagHint } from "./MergeTagHint";
 import { SparkSuggestionsPanel } from "./SparkSuggestionsPanel";
@@ -54,6 +57,10 @@ import {
 import { planLimitFromError, type PlanLimit } from "../../lib/planLimit";
 import { PlanLimitBox } from "../planLimit/PlanLimit";
 import { useTextEntry } from "../../lib/textEntry";
+import {
+  ALL_CUSTOMERS_FILTERS, ALL_CUSTOMERS_NAME, ALL_CUSTOMERS_VALUE, allCustomersOptionLabel, allCustomersSendQuestion,
+  allCustomersWords, groupRecipientLists, isAllCustomersSegment,
+} from "../../lib/campaignAudience";
 
 const SPARK_COLOR = PRODUCT_COLORS.spark;
 
@@ -151,13 +158,15 @@ type Step = "channel" | "compose";
 // "suggestions" is the F-CS.2 IL panel.
 type ComposeTab = "compose" | "suggestions";
 
-interface List { id: number; name: string; contact_count?: number }
+interface List { id: number; name: string; contact_count?: number; created_at?: string | null }
 
 interface Props {
   open: boolean;
   onClose: () => void;
   /** Called after a successful create so the parent can refresh + (optionally) open the draft. */
   onCreated?: (campaignId: number) => void;
+  /** A draft was deleted: the list can drop its row at once instead of showing it until it reads again. */
+  onDeleted?: (campaignId: number) => void;
   /**
    * When set, the modal opens in EDIT mode: skips the channel picker, fetches
    * GET /campaigns/:id, prefills the form, and saves with PUT instead of
@@ -183,7 +192,7 @@ interface Props {
   presetListId?: number | null;
 }
 
-export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampaignId = null, contactId = null, presetListId = null }: Props) {
+export function SparkCampaignComposerModal({ open, onClose, onCreated, onDeleted, editCampaignId = null, contactId = null, presetListId = null }: Props) {
   const { get, post, put, del, ready } = useSparkApi() as {
     get: <T>(p: string) => Promise<T>;
     post: <T>(p: string, body?: unknown) => Promise<T>;
@@ -234,6 +243,11 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
   const [contentText, setContentText] = useState("");
   const [contentSms, setContentSms] = useState("");
   const [listId, setListId] = useState<number | "">("");
+  // 8 Dec 2026 (Brandon, Q9): the "All customers" choice. It is the saved segment named ALL_CUSTOMERS_NAME;
+  // the count is read before anything is sent.
+  const [allCustomers, setAllCustomers] = useState(false);
+  const [allSegId, setAllSegId] = useState<number | null>(null);
+  const [allCount, setAllCount] = useState<number | null>(null);
   // Campaign Composer v1.1 picker fields (locked 2026-06-24). When the user
   // selects a sender, fromName + fromEmail mirror that row (read-only for
   // backward compat with the legacy free-text columns).
@@ -242,6 +256,8 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
 
   // Lookups
   const [lists, setLists] = useState<List[]>([]);
+  // Smart audience first, your own lists, then ARGUS's dated lists (the newest of each name; Codex SPARK r2, 9 Dec 2026).
+  const recipientGroups = useMemo(() => groupRecipientLists(lists, listId), [lists, listId]);
   const [senders, setSenders] = useState<Sender[]>([]);
   const [signatures, setSignatures] = useState<Signature[]>([]);
 
@@ -366,7 +382,7 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
     setHasSuggestions(false);
     setCreatedId(null); setJustSaved(false);
     setName(""); setSubject(""); setFromName(""); setFromEmail(""); setReplyTo("");
-    setContentHtml(""); setContentText(""); setContentSms(""); setListId("");
+    setContentHtml(""); setContentText(""); setContentSms(""); setListId(""); setAllCustomers(false); setAllCount(null);
     setSenderId(""); setSignatureId("");
     setAbOn(false); setSubjectB(""); setAbMetric("click_rate"); setAbSplit(100);
     setAbAuto(true); setAbHours(4); setAbTestAnyway(false);
@@ -463,6 +479,14 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
           const dj = (c as { document_json?: unknown }).document_json;
           if (t === "email" && (readStudioDesign(dj) || isOldBuilderEmail(dj))) setEmailMode("studio");
           setListId(c.recipient_list_id ?? "");
+          if (c.recipient_segment_id) {
+            get<{ data: Array<{ id: number; name: string }> }>("/api/v1/segments")
+              .then((sg) => {
+                const mine = (sg?.data || []).find((x) => x.id === c.recipient_segment_id);
+                if (mine && isAllCustomersSegment(mine)) { setAllSegId(mine.id); setAllCustomers(true); }
+              })
+              .catch(() => { /* the segment shows as no list picked */ });
+          }
           setSenderId(c.sender_address_id ?? "");
           setSignatureId(c.signature_id ?? "");
           setEditStatus(c.status || null);
@@ -539,8 +563,34 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
     if (channel === "email" && senders.length > 0 && (senderId === "" || senderId == null)) {
       return false;
     }
+    // Q9: All customers needs its saved segment found first (a moment after it is picked).
+    if (allCustomers && !allSegId) return false;
     return true;
-  }, [name, channel, subject, contentHtml, contentSms, senders.length, senderId, abOn, isBHalf, subjectB]);
+  }, [name, channel, subject, contentHtml, contentSms, senders.length, senderId, abOn, isBHalf, subjectB, allCustomers, allSegId]);
+
+  // Q9: choosing All customers finds (or makes, once) its saved segment and reads how many people
+  // will get the email, so the count is on screen before anything is sent.
+  useEffect(() => {
+    if (!allCustomers || !ready) return;
+    let live = true;
+    setAllCount(null);
+    (async () => {
+      try {
+        const pv = await post<{ meta?: { total?: number } }>("/api/v1/segments/preview", { filters: ALL_CUSTOMERS_FILTERS });
+        if (live) setAllCount(Number(pv?.meta?.total ?? 0));
+        if (allSegId) return;
+        const sg = await get<{ data: Array<{ id: number; name: string }> }>("/api/v1/segments");
+        const found = (sg?.data || []).find((x) => isAllCustomersSegment(x));
+        if (found) { if (live) setAllSegId(found.id); return; }
+        const made = await post<{ data?: { id?: number } }>("/api/v1/segments", { name: ALL_CUSTOMERS_NAME, filters: ALL_CUSTOMERS_FILTERS });
+        if (live && made?.data?.id) setAllSegId(made.data.id);
+      } catch (e) {
+        if (live) { setAllCount(null); setError(`Could not count your customers: ${String((e as Error)?.message || e)}`); }
+      }
+    })();
+    return () => { live = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [allCustomers, ready]);
 
   function buildPayload(): Record<string, unknown> {
     const payload: Record<string, unknown> = {
@@ -548,6 +598,9 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
       type: channel,
       recipient_list_id: listId === "" ? null : listId,
     };
+    // Q9: All customers is a saved segment; picking a list clears it again.
+    if (allCustomers && allSegId) payload.recipient_segment_id = allSegId;
+    else if (listId !== "") payload.recipient_segment_id = null;
     if (channel === "email") {
       payload.subject = subject.trim() || null;
       // Send BOTH the picker IDs (v1.1) and the legacy free-text columns
@@ -740,6 +793,7 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
     try {
       await del(`/api/v1/campaigns/${effectiveCampaignId}`);
       setDeleteConfirmOpen(false);
+      onDeleted?.(effectiveCampaignId);
       onCreated?.(effectiveCampaignId); // parent reloads the list
       onClose();
     } catch (err) {
@@ -791,6 +845,7 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
       ? (abSplit === 100
         ? "Send the A/B test now? Half the list gets Subject A and half gets Subject B."
         : `Send the A/B test now? ${abSplit / 2}% of the list gets Subject A and ${abSplit / 2}% gets Subject B; ${abCfg.enabled && abAuto ? `after ${abHours} ${abHours === 1 ? "hour" : "hours"} the winner goes to the rest on its own.` : "the rest waits for the winner."}`)
+      : allCustomers ? allCustomersSendQuestion(allCount)
       : "Send this campaign now? This will go to every recipient on the list.")) return;
     setSending(true);
     setError(null);
@@ -1049,47 +1104,23 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
               {scheduleMsg && <div className="mt-2 text-xs text-slate-700">{scheduleMsg}</div>}
             </div>
           )}
-          {/* Delete confirm — inline overlay on top of the modal body, same
-              pattern as SparkContactModal's cascade-delete confirm. A campaign
-              has no trash to restore from, so the copy says "permanently"
-              rather than borrowing the contact modal's 30-day wording. */}
-          {deleteConfirmOpen && (
-            <div className="absolute inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4">
-              <div className="w-full max-w-md rounded-lg bg-white shadow-xl ring-1 ring-slate-200">
-                <div className="border-b border-slate-200 px-4 py-3">
-                  <div className="flex items-center gap-2 text-rose-700">
-                    <AlertTriangle className="h-4 w-4" />
-                    <h3 className="text-sm font-semibold">Delete “{name || "Untitled"}”?</h3>
-                  </div>
-                </div>
-                <div className="px-4 py-3 text-xs text-slate-600 leading-relaxed">
-                  This draft is deleted permanently: there's no trash to
-                  restore it from. It was never sent, so no reporting or
-                  campaign history changes.
-                </div>
-                <div className="flex justify-end gap-2 border-t border-slate-200 px-4 py-3">
-                  <button
-                    type="button"
-                    onClick={() => setDeleteConfirmOpen(false)}
-                    disabled={deleting}
-                    className="rounded px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100 disabled:opacity-40"
-                  >
-                    Keep it
-                  </button>
-                  <button
-                    type="button"
-                    data-tour="campaign-delete-confirm"
-                    onClick={deleteDraft}
-                    disabled={deleting}
-                    className="inline-flex items-center gap-1 rounded bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-700 disabled:opacity-40"
-                  >
-                    <Trash2 className="h-3 w-3" />
-                    {deleting ? "Deleting…" : "Delete draft"}
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
+          {/* Delete confirm: the shared ConfirmDialog (28 Nov 2026; it was an
+              inline overlay over the modal body). A campaign has no trash to
+              restore from, so the words say "permanently". */}
+          <ConfirmDialog
+            product="spark"
+            z={80}
+            busy={deleting}
+            ask={deleteConfirmOpen ? {
+              title: `Delete “${name || "Untitled"}”?`,
+              body: "This draft is deleted permanently: there's no trash to restore it from. It was never sent, so no reporting or campaign history changes.",
+              confirmLabel: "Delete draft",
+              cancelLabel: "Keep it",
+              confirmTour: "campaign-delete-confirm",
+              onConfirm: () => { void deleteDraft(); },
+            } : null}
+            onClose={() => setDeleteConfirmOpen(false)}
+          />
           {error && (
             <div className="mb-3 rounded border border-red-200 bg-red-50 p-2.5 text-xs text-red-700">{error}</div>
           )}
@@ -1222,15 +1253,39 @@ export function SparkCampaignComposerModal({ open, onClose, onCreated, editCampa
                 <select
                   ref={listRef}
                   data-tour="campaign-recipients"
-                  value={listId}
-                  onChange={(e) => setListId(e.target.value === "" ? "" : Number(e.target.value))}
+                  value={allCustomers ? ALL_CUSTOMERS_VALUE : listId}
+                  onChange={(e) => {
+                    const v = e.target.value;
+                    if (v === ALL_CUSTOMERS_VALUE) { setListId(""); setAllCustomers(true); return; }
+                    setAllCustomers(false);
+                    setListId(v === "" ? "" : Number(v));
+                  }}
                   className="w-full rounded border border-slate-300 px-2 py-1.5 text-sm bg-white focus:border-[#EF6C33] focus:outline-none focus:ring-1 focus:ring-[#EF6C33]"
                 >
                   <option value="">Pick a list (or leave blank for now)</option>
-                  {lists.map((l) => (
-                    <option key={l.id} value={l.id}>{l.name}{l.contact_count != null ? ` (${l.contact_count})` : ""}</option>
-                  ))}
+                  {channel === "email" && (
+                    <optgroup label="Smart audiences">
+                      <option value={ALL_CUSTOMERS_VALUE} data-all-customers>{allCustomersOptionLabel(allCustomers ? allCount : null)}</option>
+                    </optgroup>
+                  )}
+                  {recipientGroups.own.length > 0 && (
+                    <optgroup label="Your lists">
+                      {recipientGroups.own.map((l) => (
+                        <option key={l.id} value={l.id}>{l.name}{l.contact_count != null ? ` (${l.contact_count})` : ""}</option>
+                      ))}
+                    </optgroup>
+                  )}
+                  {recipientGroups.argus.length > 0 && (
+                    <optgroup label={recipientGroups.hidden > 0 ? `Made by ARGUS (newest of each, ${recipientGroups.hidden} older not shown)` : "Made by ARGUS"}>
+                      {recipientGroups.argus.map((l) => (
+                        <option key={l.id} value={l.id}>{l.name}{l.contact_count != null ? ` (${l.contact_count})` : ""}</option>
+                      ))}
+                    </optgroup>
+                  )}
                 </select>
+                {allCustomers && (
+                  <p className="text-[11px] text-slate-700 mt-0.5" data-all-customers-count role="status">{allCustomersWords(allCount)}</p>
+                )}
                 <p className="text-[11px] text-slate-500 mt-0.5">You can change recipients before sending.</p>
               </div>
 

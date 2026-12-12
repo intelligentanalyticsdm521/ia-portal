@@ -4,9 +4,10 @@ import { useOliverApi } from "../../hooks/useOliverApi";
 import { OliverPageWrapper } from "../../components/OliverPageWrapper";
 import {
   PageHeader, FilterBar, DataTable, DetailDrawer, EmptyState, Button,
-  StatusBadge, type Column,
+  StatusBadge, type Column, Pager, usePhonePaging,
 } from "../../components/oliver/ui";
 import { CustomerModal } from "../../components/oliver/customer/CustomerModal";
+import { JobModal } from "../../components/oliver/customer/JobModal";
 import { NewEntityLauncher } from "../../components/oliver/customer/NewEntityLauncher";
 import { JobStatusPill } from "../../components/oliver/JobColors";
 import { jobColor, factsFromJobRow, JOB_COLORS } from "../../oliver/jobStatusColors";
@@ -22,6 +23,7 @@ import { useQuickAddParam } from "../../hooks/useQuickAddParam";
 import { useBreakpoint } from "../../hooks/useBreakpoint";
 import { brandColor } from "../../config/brand";
 import { fmtBoardMoney } from "../../lib/oliver/boardMoney";
+import { KANBAN_COLUMN_CAP, visibleCards, hiddenCards, cardLine } from "../../lib/oliver/kanbanColumn";
 
 interface AssignedWorker {
   worker_id: string;
@@ -134,6 +136,9 @@ function fmtDate(d?: string | null) {
   return new Date(d).toLocaleDateString(undefined, { month: "short", day: "numeric" });
 }
 
+/** The List's first order: the newest scheduled first. */
+const LIST_SORT = { key: "scheduled", direction: "desc" } as const;
+
 export function OliverJobBoardPage() {
   // Reports covering THIS function (Brandon 2026-08-14). Above any early
   // return — a hook below one runs on some renders only.
@@ -164,6 +169,8 @@ export function OliverJobBoardPage() {
   // substatus filter — only meaningful when bucketFilter='closed'
   const [closedSubstatus, setClosedSubstatus] = useState<'' | 'paid' | 'cancelled'>('');
   const [search, setSearch] = useState("");
+  // Codex phone r11: a Filters option for jobs with no date yet.
+  const [noDateOnly, setNoDateOnly] = useState(false);
   // The Calendar tab of the same morning is gone: "I forgot we had the
   // schedule" — Schedule is the calendar, and the header links to it.
   /** Show the List with this status filter. From the board it is a drill-in
@@ -207,10 +214,37 @@ export function OliverJobBoardPage() {
   // The launcher now answers with the SITE too, so the create panel below
   // opens with the location already chosen rather than asking a second time.
   const [pendingNew, setPendingNew] = useState<{
-    customerId: string; kind: "job" | "quote";
-    subject?: { kind: "company" | "person"; id: string } | null;
+    customerId: string; kind: "job" | "quote"; locationId?: string | null;
+    subject?: { kind: "company" | "person"; id: string; viewAs?: "homeowner" | "business" | null } | null;
+    viewAs?: "homeowner" | "business" | null;
   } | null>(null);
   const [detailId, setDetailId] = useState<string | null>(null);
+  // Codex money-loop r10 (9 Dec 2026): Home's "+ New job" and the mobile quick add land with ?new=job and open the customer step at
+  // once, so the owner does not press "+ New job" a second time. Read once and cleared, so Back does not open it again.
+  useEffect(() => {
+    if (searchParams.get("new") !== "job") return;
+    setLauncherOpen(true);
+    const next = new URLSearchParams(searchParams);
+    next.delete("new");
+    setSearchParams(next, { replace: true });
+  }, [searchParams, setSearchParams]);
+  // ?for_customer=<OLIVER customer id>: the new customer form's "Schedule a job" and "Quote them"
+  // (RR-o3.2, 28 Nov 2026) open that customer's new-job (or new-quote) panel, the same panel "+ New job" reaches after its picker.
+  // Read once and cleared, so Back does not open it again.
+  useEffect(() => {
+    const id = searchParams.get("for_customer");
+    if (!id) return;
+    // &create=quote opens the window at New quote instead (the form's "Quote them").
+    const kind = searchParams.get("create") === "quote" ? "quote" : "job";
+    // &as=homeowner (Codex r4): a person who is also a contact at a business opens as their own Homeowner record.
+    const viewAs = searchParams.get("as") === "homeowner" ? "homeowner" : null;
+    if (/^[0-9a-f-]{36}$/i.test(id)) setPendingNew({ customerId: id, kind, subject: null, viewAs });
+    const next = new URLSearchParams(searchParams);
+    next.delete("for_customer");
+    next.delete("as");
+    next.delete("create");
+    setSearchParams(next, { replace: true });
+  }, [searchParams, setSearchParams]);
   // The page-wide "Loading…" is for the FIRST load only. OliverPageWrapper
   // swaps the whole page for it, so showing it on every refetch unmounted the
   // open job panel — and threw the week bar back to this week (W-OB-05
@@ -264,12 +298,13 @@ export function OliverJobBoardPage() {
         list = list.filter((j) => j.status === closedSubstatus);
       }
     }
+    if (noDateOnly) list = list.filter((j) => !j.scheduledDate);
     if (search.trim()) {
       const q = search.toLowerCase();
       list = list.filter((j) => j.title?.toLowerCase().includes(q) || j.customerName?.toLowerCase().includes(q));
     }
     return list;
-  }, [boardJobs, bucketFilter, closedSubstatus, search]);
+  }, [boardJobs, bucketFilter, closedSubstatus, search, noDateOnly]);
 
   // Counts follow the week bar, so the tile and chip totals are what the
   // board shows.
@@ -331,7 +366,7 @@ export function OliverJobBoardPage() {
         const cx = j.status === "cancelled" ? cancelledLine(j) : null;
         return (
           <div>
-            <JobStatusPill status={j.status} facts={factsFromJobRow(j)} />
+            <JobStatusPill status={j.status} facts={factsFromJobRow(j)} undated={!j.scheduledDate} />
             {cx && <div className="mt-1 text-[11px] font-medium text-rose-700">{cx}</div>}
           </div>
         );
@@ -391,6 +426,10 @@ export function OliverJobBoardPage() {
     } satisfies Column<Job>] : []),
   ];
 
+  // D-PHONE390-JOBBOARD (29 Nov 2026): at 390 the list was about 11.9 screens (the jobs with no date show in every
+  // week, 30 of them). A phone pages it, ten cards a page, with the shared Pager; a computer keeps the whole list.
+  const phonePage = usePhonePaging(filtered, columns, LIST_SORT, `${bucketFilter}|${closedSubstatus}|${search}|${weekStart}|${allDates}|${noDateOnly}`);
+
   return (
     <OliverPageWrapper title="Job Board" subtitle="Active and recent jobs" error={error} loading={loading && !loadedOnce}>
       <ReportBar product="oliver" detail={insightsPayload?.detail} reports={[
@@ -443,7 +482,7 @@ export function OliverJobBoardPage() {
           win over any media query. */}
       <div
         data-tour="oliver-job-buckets"
-        className="mb-3 oliver-bucket-grid"
+        className="mb-3 oliver-bucket-grid phone-one-row"
         style={{ display: "grid", gap: 8 }}
       >
         {TILES.map((b) => {
@@ -512,6 +551,13 @@ export function OliverJobBoardPage() {
             search={search}
             onSearchChange={setSearch}
             searchPlaceholder="Search title or customer…"
+            activeFilterCount={(bucketFilter ? 1 : 0) + (noDateOnly ? 1 : 0)}
+            rightSlot={
+              <button type="button" data-job-no-date-filter aria-pressed={noDateOnly} onClick={() => setNoDateOnly((v) => !v)}
+                className={`ptab${noDateOnly ? " active" : ""}`} title="Jobs that have no day and time yet">
+                No date yet <span style={{ opacity: 0.7, fontSize: 11 }}>{boardJobs.filter((j) => !j.scheduledDate).length}</span>
+              </button>
+            }
           />
           {/* Substatus pills — only shown when Closed bucket is selected,
               since "paid" vs "cancelled" only matters for terminal jobs. */}
@@ -539,13 +585,15 @@ export function OliverJobBoardPage() {
               that whole story anyway … The filters aren't the main thing
               here"). Kanban's "All types" select still splits recurring. */}
           <DataTable
-            rows={filtered}
+            rows={phonePage.rows}
+            {...phonePage.tableSort}
             emptyMessage={allDates ? "No jobs match these filters." : `No jobs ${scopeText} match these filters. Try Previous week, Next week or All dates.`}
             columns={columns}
             rowKey={(j) => j.id}
             onRowClick={(j) => setDetailId(j.id)}
-            initialSort={{ key: "scheduled", direction: "desc" }}
+            initialSort={LIST_SORT}
           />
+          {phonePage.isPhone && <Pager {...phonePage.pager} prevTitle="The jobs before these" nextTitle="The next jobs" testId="job-board-pager" />}
         </>
       ) : (
         <KanbanView
@@ -574,8 +622,8 @@ export function OliverJobBoardPage() {
       )}
 
       {detailId && (
-        <CustomerModal
-          focusJobId={detailId}
+        <JobModal
+          jobId={detailId}
           onClose={() => setDetailId(null)}
           onChanged={reload}
           api={{ get, post, patch, del }}
@@ -589,9 +637,9 @@ export function OliverJobBoardPage() {
           defaultKind="job"
           api={{ get, post }}
           onCancel={() => setLauncherOpen(false)}
-          onResolved={({ customerId, kind, subject }) => {
+          onResolved={({ customerId, kind, subject, locationId }) => {
             setLauncherOpen(false);
-            setPendingNew({ customerId, kind, subject });
+            setPendingNew({ customerId, kind, subject, locationId });
           }}
         />
       )}
@@ -602,6 +650,8 @@ export function OliverJobBoardPage() {
           customerKind={pendingNew.subject?.kind}
           customerLumenId={pendingNew.subject?.id}
           initialCreating={pendingNew.kind}
+          viewAs={pendingNew.viewAs ?? pendingNew.subject?.viewAs}
+          prefillJob={pendingNew.kind === "job" && pendingNew.locationId ? { service_address_id: pendingNew.locationId } : undefined}
           onClose={() => setPendingNew(null)}
           onChanged={reload}
           api={{ get, post, patch, del }}
@@ -637,7 +687,7 @@ function WeekBar({
       <button type="button" className={navBtn} disabled={allDates} onClick={() => onWeek(addDays(weekStart, -7))}>
         ‹ Previous week
       </button>
-      <span className="min-w-[230px] text-center text-sm font-bold text-slate-900" aria-live="polite">
+      <span className="min-w-[230px] text-center text-sm font-bold text-slate-900 max-sm:order-first max-sm:basis-full max-sm:min-w-0" aria-live="polite">
         {allDates ? "All dates" : name ? `${name} (${range})` : range}
       </span>
       <button type="button" className={navBtn} disabled={allDates} onClick={() => onWeek(addDays(weekStart, 7))}>
@@ -648,7 +698,7 @@ function WeekBar({
           Back to this week
         </button>
       )}
-      <span className="text-[11px] text-slate-500">
+      <span className="phone-hide text-[11px] text-slate-500">
         {allDates
           ? `${shown} job${shown === 1 ? "" : "s"}, every date`
           : `${shown - undated} with a date in the week · ${undated} with no date, shown every week`}
@@ -741,6 +791,8 @@ function KanbanView({
 
   // Track which column is currently being hovered with a drag for visual feedback.
   const [dragOverBucket, setDragOverBucket] = useState<BucketKey | null>(null);
+  // Columns opened past the cap with "Show N more".
+  const [expandedCols, setExpandedCols] = useState<Set<BucketKey>>(() => new Set());
   // The job being dragged — used to hide its source card while in flight.
   const [draggingId, setDraggingId] = useState<string | null>(null);
 
@@ -807,7 +859,7 @@ function KanbanView({
                   <span className="text-xs text-slate-500">{colJobs.length}</span>
                 </button>
                 <div
-                  className={`rounded-b-lg p-2 min-h-[400px] space-y-2 transition-colors ${
+                  className={`rounded-b-lg p-2 min-h-[120px] space-y-1.5 transition-colors ${
                     isDropTarget ? "bg-amber-50 ring-2 ring-amber-300" : "bg-slate-50"
                   }`}
                   onDragOver={(e) => {
@@ -836,7 +888,7 @@ function KanbanView({
                   }}
                 >
                   {colJobs.length === 0 && <div className="text-xs text-slate-400 italic text-center py-4">No jobs</div>}
-                  {colJobs.map((j) => (
+                  {visibleCards(colJobs, expandedCols.has(bucket.key)).map((j) => (
                     <KanbanCard
                       key={j.id}
                       job={j}
@@ -852,6 +904,16 @@ function KanbanView({
                       onStatusChange={(next) => onMove(j.id, next)}
                     />
                   ))}
+                  {colJobs.length > KANBAN_COLUMN_CAP && (
+                    <button
+                      type="button"
+                      data-kanban-show-more={bucket.key}
+                      onClick={() => setExpandedCols((prev) => { const n = new Set(prev); if (n.has(bucket.key)) n.delete(bucket.key); else n.add(bucket.key); return n; })}
+                      className="w-full rounded-md border border-slate-200 bg-white py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                    >
+                      {expandedCols.has(bucket.key) ? "Show fewer" : `Show ${hiddenCards(colJobs.length, false)} more`}
+                    </button>
+                  )}
                 </div>
               </div>
             );
@@ -906,88 +968,55 @@ function KanbanCard({
       onDragStart={onDragStart}
       onDragEnd={onDragEnd}
       onClick={onPick}
-      className={`bg-white rounded-lg ring-1 ring-gray-200 p-3 shadow-sm hover:shadow-md transition cursor-grab active:cursor-grabbing ${
+      className={`bg-white rounded-lg ring-1 ring-gray-200 px-2 py-1.5 shadow-sm hover:shadow-md transition cursor-grab active:cursor-grabbing ${
         isDragging ? "opacity-30" : ""
       }`}
-      style={{ minHeight: 110, borderLeft: `4px solid ${colour.solid}` }}
-      title={`${colour.label}: ${colour.meaning} Drag to move between columns, or click to open.`}
+      style={{ borderLeft: `4px solid ${colour.solid}` }}
+      data-kanban-card
+      title={`${job.title || "(untitled)"}. ${colour.label}: ${colour.meaning} Drag to move between columns, or click to open.`}
     >
-      <div className="text-sm font-medium text-oliver-teal line-clamp-2" style={{ minHeight: 36 }}>
-        {job.title || "(untitled)"}
-      </div>
-      {job.customerName && <div className="text-xs text-slate-500 mt-1">{job.customerName}</div>}
-      <div className="flex items-center gap-1.5 mt-1 flex-wrap" onClick={(e) => e.stopPropagation()}>
-        {/* F-29 — inline status quick-edit. Stopping click propagation
-            so the parent's onPick doesn't fire when the user just wants
-            to change status. */}
+      {/* One line: customer · time · status (Codex r12: compact cards, no long scroll). */}
+      <div className="flex items-center gap-1.5 min-w-0" onClick={(e) => e.stopPropagation()}>
+        <span
+          className="min-w-0 flex-1 truncate text-xs font-medium text-oliver-teal cursor-pointer"
+          onClick={onPick}
+        >
+          {cardLine(job.customerName, job.title, job.scheduledDate ? new Date(job.scheduledDate).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : null)}
+        </span>
+        {needsWorker && workers.length === 0 && (
+          <span
+            className="shrink-0 rounded-full px-1 text-[9px] font-bold"
+            style={{ background: JOB_COLORS.business_attention.soft, color: JOB_COLORS.business_attention.softText }}
+            title="Unassigned: no worker yet"
+            aria-label="Unassigned"
+          >
+            !
+          </span>
+        )}
+        {job.rescheduleRequested && (
+          <span
+            className="shrink-0 rounded-full px-1 py-0.5 text-[9px] font-semibold uppercase"
+            style={{ background: JOB_COLORS.customer_attention.soft, color: JOB_COLORS.customer_attention.softText }}
+            title="The customer asked to move this job: decide it on the Reschedule Queue"
+          >
+            Move
+          </span>
+        )}
         {onStatusChange ? (
           <select
             value={job.status}
             onChange={(e) => onStatusChange(e.target.value)}
             onClick={(e) => e.stopPropagation()}
-            className="text-[10px] font-semibold uppercase tracking-wide rounded px-1.5 py-0.5 border border-slate-200 bg-white cursor-pointer hover:border-oliver-gold"
+            className="shrink-0 text-[10px] font-semibold uppercase tracking-wide rounded px-1 py-0.5 border border-slate-200 bg-white cursor-pointer hover:border-oliver-gold"
             title="Quick-edit status"
           >
             {ALL_STATUSES.map((s) => (
-              <option key={s.key} value={s.key}>{s.label}</option>
+              <option key={s.key} value={s.key}>{s.key === "inquiry" && !job.scheduledDate ? "No date yet" : s.label}</option>
             ))}
           </select>
         ) : (
           bucket === 'closed' && <JobStatusPill status={job.status} facts={factsFromJobRow(job)} />
         )}
-        {(job.isRecurring || job.recurringJobId) && (
-          <span className="rounded-full bg-purple-100 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-purple-800">
-            Recurring
-          </span>
-        )}
-        {job.locationName && (
-          <span className="rounded-full bg-sky-50 px-1.5 py-0.5 text-[9px] font-semibold tracking-wide text-sky-800 ring-1 ring-sky-200" title="Location">
-            {job.locationName}
-          </span>
-        )}
-        {needsWorker && workers.length === 0 && (
-          <span
-            className="rounded-full px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide"
-            style={{ background: JOB_COLORS.business_attention.soft, color: JOB_COLORS.business_attention.softText }}
-          >
-            Unassigned
-          </span>
-        )}
-        {job.rescheduleRequested && (
-          <span
-            className="rounded-full px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide"
-            style={{ background: JOB_COLORS.customer_attention.soft, color: JOB_COLORS.customer_attention.softText }}
-            title="The customer asked to move this job: decide it on the Reschedule Queue"
-          >
-            Reschedule asked
-          </span>
-        )}
-      </div>
-      <div className="flex items-center justify-between mt-2 gap-2">
-        <div className="flex items-center gap-1">
-          {workers.slice(0, 3).map((w, idx) => {
-            const first = (w.first_name || "").trim();
-            const last = (w.last_name || "").trim();
-            const initials = `${first.charAt(0)}${last.charAt(0)}`.toUpperCase() || "?";
-            return (
-              <span
-                key={w.worker_id || idx}
-                title={`${first} ${last}`.trim()}
-                className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-oliver-teal text-white text-[9px] font-bold ring-2 ring-white"
-                style={{ marginLeft: idx > 0 ? -6 : 0 }}
-              >
-                {initials}
-              </span>
-            );
-          })}
-          {workers.length > 3 && (
-            <span className="text-[9px] text-slate-500 ml-1">+{workers.length - 3}</span>
-          )}
-        </div>
-        <div className="flex items-center gap-2">
-          {job.scheduledDate && <span className="text-[10px] text-slate-500">{fmtDate(job.scheduledDate)}</span>}
-          {Number(job.total) > 0 && <span className="text-xs font-medium tabular-nums text-slate-700">{fmtMoney(job.total)}</span>}
-        </div>
       </div>
     </div>
   );

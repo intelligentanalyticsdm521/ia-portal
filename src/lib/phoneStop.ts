@@ -80,12 +80,19 @@ export function emailLinkBody(path: string, title: string): { path: string; titl
  * (components/flows/FlowBuilderModal.tsx).
  */
 export const PHONE_STOP_PAGES: Readonly<Record<string, { title: string; noun: StopNoun }>> = Object.freeze({
-  my_brand_calendar: { title: "Social Hub", noun: "design" },
   my_brand_templates: { title: "Canvas Studio", noun: "design" },
-  my_brand_assets: { title: "Media Studio", noun: "design" },
   my_brand_compose: { title: "Social post", noun: "design" },
   my_brand_image_studio: { title: "Image Studio", noun: "design" },
 });
+
+/**
+ * PBP-27 (design decisions 28 Nov 2026: "Phone stop is for hand editors only"): Social Hub's calendar and the
+ * Media library (Media Studio's page: every logo, photo, picture and design) open on a phone, as the workflow
+ * list does. Their editors keep the stop: Canvas Studio and Media Studio's logo editor are Design Studio
+ * (design/ui/DesignBuilder.tsx PhoneGate), so "Create this with Canvas Studio" or "Make a logo" still says
+ * "Open this on a tablet or computer".
+ */
+export const PHONE_OPEN_PAGES: readonly string[] = Object.freeze(["my_brand_calendar", "my_brand_assets"]);
 
 /** The stop for a page key on a phone, or null when the page works on a phone. */
 export function phoneStopForPage(serviceKey: string | null | undefined): { title: string; noun: StopNoun } | null {

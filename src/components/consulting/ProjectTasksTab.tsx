@@ -14,6 +14,7 @@ import { useMemo } from "react";
 import type { ConsultingTask, ConsultingProjectMilestone } from "./ConsultingProjectModal";
 import { TASK_STAGE_LABELS, TASK_STATUS_LABELS } from "./ConsultingProjectModal";
 import { STAGE_TINT, PRIORITY_TINT, PLATFORM_LABEL } from "../../pages/consulting/workTypes";
+import { businessDayIso, calendarDayIso } from "../../lib/businessDates";
 
 const DONE = new Set(["completed", "cancelled"]);
 
@@ -94,7 +95,7 @@ export function ProjectTasksTab({
           <tbody>
             {ordered.map((t) => {
               const done = DONE.has(t.stage);
-              const overdue = !done && t.due_at && String(t.due_at).slice(0, 10) < new Date().toISOString().slice(0, 10);
+              const overdue = !done && t.due_at && calendarDayIso(t.due_at) < businessDayIso(); // the business's days (D-DATE-UTC-PORTAL-TASK-OVERDUE)
               return (
                 <tr key={t.id} className={`border-b border-slate-100 last:border-0 ${done ? "opacity-60" : ""}`}>
                   <td className="px-3 py-2">

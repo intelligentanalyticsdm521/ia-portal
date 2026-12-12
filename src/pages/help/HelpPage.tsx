@@ -16,10 +16,12 @@
 import { Link } from "react-router-dom";
 import { ChevronLeft } from "lucide-react";
 import { useHelpTree } from "../../help/useHelpTree";
+import { useHelpIsOpen } from "../../help/useHelpBusiness";
 import { HowToIndex } from "./HowToIndex";
 
 export default function HelpPage() {
   const tree = useHelpTree();
+  useHelpIsOpen();
   return (
     <div className="mx-auto max-w-3xl space-y-4 p-6">
       <div>

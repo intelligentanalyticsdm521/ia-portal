@@ -38,12 +38,32 @@ test("the shared helpers on a fixed clock: the business's today, a picked day, d
   }
 });
 
-// RELEASE 20 Nov 07:00Z carries the customer-facing part only (New quote: Valid until); the
-// other screens of the sweep ride review/1117.
 // Each screen: the helper is used (presence) and the UTC / west-shift form is gone (absence).
 const SCREENS = [
+  ["D-DATE-UTC-PORTAL-SPARK-CALENDAR", "src/pages/spark/SparkCalendarPage.tsx",
+    [/const day = calendarDayIso\(f\.at\);/, /const today = businessDayIso\(\);/, /formatDeadlineDay\(day, \{ weekday: "long"/, /\}, \[filteredFeed, zone\]\);/],
+    [/\.toISOString\(\)\.slice\(0, 10\)/, /new Date\(day\)\.toLocaleDateString/]],
+  ["D-DATE-UTC-PORTAL-TASK-OVERDUE", "src/components/consulting/ProjectTasksTab.tsx",
+    [/calendarDayIso\(t\.due_at\) < businessDayIso\(\)/], [/new Date\(\)\.toISOString\(\)\.slice\(0, 10\)/]],
+  ["D-DATE-UTC-PORTAL-COST-DATE", "src/pages/oliver/OliverJobCostingPage.tsx",
+    [/useState\(\(\) => businessDayIso\(\)\)/], [/new Date\(\)\.toISOString\(\)\.split\("T"\)/]],
   ["D-DATE-UTC-PORTAL-QUOTE-VALID-UNTIL", "src/pages/oliver/QuoteCreateForm.tsx",
     [/setValidUntil\(addDaysIso\(businessDayIso\(\), b\.valid_until_days\)\)/], [/d\.toISOString\(\)\.slice\(0, 10\)/]],
+  ["D-DATE-UTC-PORTAL-MONTH-END", "src/pages/oliver/ReadyToInvoicePanel.tsx",
+    [/return monthEndIso\(businessDayIso\(\)\);/], [/getUTCMonth\(\) \+ 1, 0/]],
+  ["D-DATE-UTC-PORTAL-NEEDS-YOU", "src/hooks/useIdaNeedsYou.ts",
+    [/doApi\.summary\(businessDayIso\(\)\)/], [/doApi\.summary\(new Date\(\)\.toISOString/]],
+  ["D-DATE-UTC-PORTAL-BIRTHDAY", "src/components/spark/SparkContactModal.tsx",
+    [/formatDeadlineDay\(contact\.date_of_birth, /], [/new Date\(contact\.date_of_birth\)/]],
+  ["D-DATE-UTC-PORTAL-CLIENT-TARGET", "src/components/consulting/ClientConsultingProjectModal.tsx",
+    [/Target completion: \{formatDeadlineDay\(p\.target_completion_date, /, /formatDeadlineDay\(m\.target_completion_date!, /, /formatDeadlineDay\(ph\.target_completion_date!, /],
+    [/new Date\((p|m|ph)\.target_completion_date!?\)/]],
+  ["D-DATE-UTC-PORTAL-CLIENT-TARGET", "src/pages/consulting/ClientConsultingProjectsPage.tsx",
+    [/Target: \{formatDeadlineDay\(p\.target_completion_date, /], [/new Date\(p\.target_completion_date\)/]],
+  ["D-DATE-UTC-PORTAL-PAYOUT-ARRIVAL", "src/pages/oliver/OliverPayoutsPage.tsx",
+    [/formatDeadlineDay\(p\.arrival_date, /], [/new Date\(p\.arrival_date\)/]],
+  ["D-DATE-UTC-PORTAL-AI-SEARCH-DAY", "src/arion/pages/seo/SeoAiSearch.tsx",
+    [/formatDeadlineDay\(p\.latestDate, /], [/new Date\(p\.latestDate\)/]],
 ];
 
 for (const [id, file, has, hasNot] of SCREENS) {

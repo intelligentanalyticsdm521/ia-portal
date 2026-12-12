@@ -75,17 +75,17 @@ export const LEADGEN_STEPS: JourneyStep[] = [
     onPage: [
       {
         title: "Your sending mailboxes",
-        body: "Before it is set up, the card finds a domain close to your business's name and shows it under We'll set up. Under it are your sending mailboxes, suggested from your name. Change any name before the @ if you like.",
+        body: "Before it is set up, the card finds a domain close to your business's name and shows it under We'll set up. Under it are your sending mailboxes, suggested from your name. Change any name before the @ if you like. If your Leads plan started the setup for you, the same names show with OK, use these names: your mailboxes are made with the names you confirm.",
         targetSelector: `[data-tour="sending-domain-mailboxes"], ${CARD}`,
         placement: "bottom",
-        whenMissing: "These show while the domain is not set up yet. Yours is set up, so the card shows its mailboxes instead.",
+        whenMissing: "These show until your mailbox names are confirmed. Yours are, so the card shows its steps or its mailboxes instead.",
       },
       {
         title: "OK, set up buys the domain",
         body: "OK, set up (with the domain's name) buys that domain for your business and makes its mailboxes. Real money moves when you press it, so press it only when you mean to. Your emails and your Lead Journey are already made below for you to review; they send only once the domain is ready.",
         targetSelector: `[data-tour="sending-domain-ok"], ${CARD}`,
         placement: "top",
-        whenMissing: "OK, set up shows while the domain is not set up yet.",
+        whenMissing: "OK, set up shows while the domain is not set up yet. When your Leads plan starts the setup for you, there is no OK, set up to press.",
       },
       {
         title: "Or pick your own name",
@@ -95,8 +95,22 @@ export const LEADGEN_STEPS: JourneyStep[] = [
         whenMissing: "Pick your own sending domain shows while the domain is not set up yet.",
       },
       {
+        title: "While it is set up: five steps",
+        body: "Once a domain exists the card shows five steps, each marked done, being worked on, waiting or a problem: Sending domain registered, Email records set, Email turned on for the domain, Sending mailboxes made, and Replies forwarded to your inbox. A waiting step says who it waits on: our team, or you. Our team turns email on by hand, usually within 1 business day. The last step is yours: one confirmation email per mailbox, with Send them again if you can't find them.",
+        targetSelector: `[data-tour="sending-domain-steps"], [data-tour="sending-domain-ready"], ${CARD}`,
+        placement: "bottom",
+        whenMissing: "The steps show while your domain is being set up. Yours is finished, so the card says Ready to send.",
+      },
+      {
+        title: "Check again now, and the ticket",
+        body: "Check again now (Try again now when a step didn't work) checks your setup right away instead of waiting for the next 10 minutes; it never buys anything. If a step takes longer than it should, the card says so and shows the support ticket we opened for you, with See the ticket. You don't need to do anything.",
+        targetSelector: `[data-tour="sending-domain-retry"], [data-tour="sending-domain-ready"], ${CARD}`,
+        placement: "top",
+        whenMissing: "Check again now shows while a step is waiting or didn't work.",
+      },
+      {
         title: "Once it is ready: the warm-up",
-        body: "The card then shows your domain and where it is (Ready to send when it is done), Sends left today across your mailboxes, and each mailbox's day. A new mailbox warms up: 20 cold emails on its first day, then 5 more each day, up to 50 a day.",
+        body: "The card then reads Ready to send, with the day it was set up and where replies go, Sends left today across your mailboxes, and each mailbox's day. A new mailbox warms up: 20 cold emails on its first day, then 5 more each day, up to 50 a day.",
         targetSelector: `[data-tour="sending-domain-ready"], ${CARD}`,
         placement: "bottom",
         whenMissing: "This shows once your domain is set up.",
@@ -116,9 +130,9 @@ export const LEADGEN_STEPS: JourneyStep[] = [
         advance: "next",
         waitForMs: 4000,
         title: "Name your mailboxes",
-        body: "These are the mailbox names we suggest, before the @. Click one and type to change it if you like; nothing is saved until you press OK. Press Next when the names look right.",
+        body: "These are the mailbox names we suggest, before the @. Click one and type to change it if you like; nothing is saved until you press OK. If your Leads plan started the setup, the button under them reads OK, use these names: press it yourself once the names look right, and your mailboxes are made with them. Press Next to read on.",
         placement: "bottom",
-        whenMissing: "Your domain is already set up, so its mailboxes are named.",
+        whenMissing: "Your mailbox names are already confirmed.",
       },
       {
         targetSelector: `[data-tour="sending-domain-ok"], ${CARD}`,
@@ -126,7 +140,7 @@ export const LEADGEN_STEPS: JourneyStep[] = [
         title: "Pressing OK is your step",
         body: "OK, set up buys the domain and makes the mailboxes, so this walkthrough never presses it for you. Press it yourself when you are ready to send cold emails. Next we review the emails and the Lead Journey we made for you; press Next to read on.",
         placement: "top",
-        whenMissing: "Your domain is already set up, so there is nothing to buy here.",
+        whenMissing: "There is no OK, set up here: your domain is already being set up (your Leads plan starts it for you) or is ready, so there is nothing to buy.",
       },
       {
         targetSelector: `[data-tour="sending-domain-pick"], ${CARD}`,
@@ -137,10 +151,26 @@ export const LEADGEN_STEPS: JourneyStep[] = [
         whenMissing: "Pick your own sending domain shows while the domain is not set up yet.",
       },
       {
+        targetSelector: `[data-tour="sending-domain-steps"], [data-tour="sending-domain-ready"], ${CARD}`,
+        advance: "next",
+        title: "Where your setup is",
+        body: "Read the line beside your domain's name: it says which of the five steps the setup is on and who it waits on. Waiting on our team means there is nothing for you to do. Waiting on you means your mailbox names, or the confirmation emails in your inbox (one per mailbox; Send them again if you can't find them).",
+        placement: "bottom",
+        whenMissing: "The steps show while your domain is being set up. Yours is finished or not started yet.",
+      },
+      {
+        targetSelector: `[data-tour="sending-domain-retry"], [data-tour="sending-domain-ready"], ${CARD}`,
+        advance: "next",
+        title: "Check again now is safe",
+        body: "Check again now checks your setup right away; it never buys anything, so you can press it yourself (once a minute). If a step is stuck, the card shows the support ticket we opened for you and See the ticket.",
+        placement: "top",
+        whenMissing: "Check again now shows while a step is waiting or didn't work.",
+      },
+      {
         targetSelector: `[data-tour="sending-domain-ready"], ${CARD}`,
         advance: "next",
         title: "The warm-up",
-        body: "Once it is set up, the card shows the domain's status, Sends left today, and each mailbox's warm-up: 20 on the first day, 5 more each day, up to 50 a day.",
+        body: "Once it is set up, the card reads Ready to send, with Sends left today and each mailbox's warm-up: 20 on the first day, 5 more each day, up to 50 a day.",
         placement: "bottom",
         whenMissing: "This shows once your domain is set up.",
       },
@@ -272,8 +302,10 @@ export const LEADGEN_STEPS: JourneyStep[] = [
     explain: {
       title: "Afterward: CRM & Marketing > Journeys > Journeys",
       body: "Your Lead Journey lives on Journeys with your other workflows, Active or Paused. Open it to change its days, its time or its emails, or to add your own third email. Changing one that is on keeps your changes as a draft until you press Apply changes.",
-      targetSelector: `[data-flow-row], [data-flows-new], a[href='${JOURNEYS}']`,
+      // D-TOUR768-CRM-STOP117 (29 Nov 2026): the Lead Journey's own row, not the first row.
+      targetSelector: `[data-flow-lead], [data-flow-row], [data-flows-new], a[href='${JOURNEYS}']`,
       placement: "bottom",
+      whenMissing: "Your Lead Journey is not on Journeys yet. It is listed here once Lead Gen setup has made it.",
     },
     doIt: [
       {
@@ -322,8 +354,9 @@ export const LEADGEN_STEPS: JourneyStep[] = [
     explain: {
       title: "CRM & Marketing > Outreach > Call list",
       body: "The people to call, hottest first. Each row has the phone number, why now (they opened or clicked), the latest note, and the buttons for how the call went. Click a row to open the person and add a note while you talk.",
-      targetSelector: '[data-call-list], [data-tour="call-list-empty"], [data-call-filters]',
-      placement: "top",
+      // D-TOUR768-CRM-STOP119 (29 Nov 2026): the first (hottest) row, not the page-tall list.
+      targetSelector: '[data-call-task], [data-tour="call-list-empty"], [data-call-filters]',
+      placement: "bottom",
     },
     onPage: [
       {
@@ -387,7 +420,7 @@ export const LEADGEN_STEPS: JourneyStep[] = [
     onPage: [
       {
         title: "A row's menu",
-        body: "The dots at the end of a row: Move to contacts (so your campaigns can reach them), Make a deal, Add to call list, Modify lifecycle. Tick several rows and the same buttons appear in a bar above the list.",
+        body: "The dots at the end of a row: Move to contacts (so your campaigns can reach them), Make a deal, Add to call list, Check fit (SPARK Pro), Modify lifecycle, Block email domain and Dismiss. Tick several rows and a bar above the list offers Move to contacts, Modify lifecycle and Add to call list (and Check fit on SPARK Pro).",
         targetSelector: '[data-tour="lead-row-menu"], [data-tour="lead-tab-inbox"]',
         placement: "left",
         whenMissing: "The menu shows on each row once leads are here.",
@@ -395,13 +428,13 @@ export const LEADGEN_STEPS: JourneyStep[] = [
       {
         title: "Flagged for review",
         body: "Flagged for review shows the leads your Lead Journey flagged on day 28 because they never opened or clicked. They are never emailed again by the journey and never removed for you; you decide what to do with each one.",
-        targetSelector: '[data-tour="lead-flagged-chip"], [data-tour="lead-tab-inbox"]',
+        targetSelector: '[data-tour="lead-flagged-chip"], [data-tour="lead-filters"], [data-tour="lead-tab-inbox"]',
         placement: "bottom",
       },
       {
         title: "New B2B Lead Run finds new businesses",
         body: "New B2B Lead Run opens New B2B Lead Search: pick the kinds of business, the cities and how far out, and Max leads, then Start Search. Save this search keeps it for next time. Each run has its own page; when it is complete it brings you back here.",
-        targetSelector: "a[href='/app/spark/leadgen/b2b_new'], [data-tour=\"lead-tab-inbox\"]",
+        targetSelector: '[data-tour="lead-new-run"], [data-tour="lead-tab-inbox"]',
         placement: "bottom",
       },
       {
@@ -414,7 +447,9 @@ export const LEADGEN_STEPS: JourneyStep[] = [
       {
         title: "Come back any time",
         body: "Walk me through Lead Gen setup, on Settings (the gear) > SPARK > Senders, opens this walkthrough again, and so does Help (the ? at the top) > CRM & Marketing > Create your cold email sender. Jump to a section, at the top of each box, takes you straight to any part.",
-        placement: "center",
+        // D-TOUR768-CRM-STOP127 (29 Nov 2026): Help, the ? at the top, which the words name.
+        targetSelector: '[data-tour="header-help"]',
+        placement: "bottom",
       },
     ],
     doIt: [
@@ -435,14 +470,14 @@ export const LEADGEN_STEPS: JourneyStep[] = [
         whenMissing: "The menu shows on each row once leads are here.",
       },
       {
-        targetSelector: '[data-tour="lead-flagged-chip"], [data-tour="lead-tab-inbox"]',
+        targetSelector: '[data-tour="lead-flagged-chip"], [data-tour="lead-filters"], [data-tour="lead-tab-inbox"]',
         advance: "next",
         title: "Flagged for review",
         body: "Click Flagged for review to see only the leads your journey flagged on day 28; click it again to see everyone. Press Next.",
         placement: "bottom",
       },
       {
-        targetSelector: "a[href='/app/spark/leadgen/b2b_new'], [data-tour=\"lead-tab-inbox\"]",
+        targetSelector: '[data-tour="lead-new-run"], [data-tour="lead-tab-inbox"]',
         advance: "next",
         title: "Your next lead run",
         body: "New B2B Lead Run starts a new search. Saved Searches (a tab here) keeps the ones you saved. Press Finish; Walk me through Lead Gen setup on Senders brings this back any time.",

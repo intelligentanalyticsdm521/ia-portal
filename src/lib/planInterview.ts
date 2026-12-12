@@ -16,6 +16,7 @@
 // PURE: no React, no fetch.
 import type { ChatDoc } from "./chatDocuments";
 import type { CompareRow, DiscoverCard, FlowDoc, FlowView, PlanCard } from "./strategyFlow";
+import { FLOW_WORDS, PLATFORM_CONSULTANT_NAME } from "./strategyFlow";
 
 /** The one thing the chat is on now. */
 export type Stage = "loading" | "off" | "question" | "brief" | "read" | "goal" | "watch" | "card" | "track" | "check" | "blocked" | "write" | "done";
@@ -89,7 +90,7 @@ export function rightNow(card: Pick<DiscoverCard, "data">): string | null {
   const lines = (card.data || []).filter((d) => d.measured).slice(0, 2).map((d) => d.text.replace(/\.$/, ""));
   if (!lines.length) return null;
   // A name keeps its capital ("Google profile", never "google profile").
-  const low = (s: string) => (/^[A-Z][a-z]/.test(s) && !/^(Google|Facebook|Instagram|LinkedIn|TikTok|YouTube|Bing|Apple|Yelp|Nextdoor|IDA|IA|ARION|SPARK|OLIVER|STELLA|I)\b/.test(s) ? `${s.charAt(0).toLowerCase()}${s.slice(1)}` : s);
+  const low = (s: string) => (/^[A-Z][a-z]/.test(s) && !/^(Google|Facebook|Instagram|LinkedIn|TikTok|YouTube|Bing|Apple|Yelp|Nextdoor|IDA|ARION|SPARK|OLIVER|STELLA|I)\b/.test(s) ? `${s.charAt(0).toLowerCase()}${s.slice(1)}` : s);
   return `Right now: ${lines.map(low).join("; ")}.`;
 }
 
@@ -162,17 +163,17 @@ export function goalOffer(v: FlowView): { value: number; label: string; words: s
  * What the owner's bubble says for a decided plan card: the words of the button they pressed (production click, Growth,
  * 20 Nov 2026: a step answered with I'll do it showed "Use it"). PURE.
  */
-export function cardReplyWords(c: Pick<PlanCard, "status" | "change" | "reason"> & Partial<Pick<PlanCard, "column" | "kind" | "text">>): string {
+export function cardReplyWords(c: Pick<PlanCard, "status" | "change" | "reason"> & Partial<Pick<PlanCard, "column" | "kind" | "text">>, consultantName: string = PLATFORM_CONSULTANT_NAME): string {
   if (c.status === "skipped") return c.reason ? `Skip: ${c.reason}` : "Skip";
-  if (c.status === "asked") return "Ask IA about this";
+  if (c.status === "asked") return FLOW_WORDS.askConsultant(consultantName);
   if (c.status === "changed") return c.change ? `Change it: ${c.change}` : "Change it";
   if (c.kind === "draft" || c.text || !c.column) return "Use it";
   return c.column === "ida" ? "Yes, go ahead" : "I'll do it";
 }
 
 /** The buttons under a plan card: the text IDA wrote, an action, or a consultant's offer. PURE. */
-export function cardButtons(c: Pick<PlanCard, "column"> & { kind?: string; draft?: string | null }, ownConsultant: boolean): Array<{ action: "approve" | "ask" | "write" | "change" | "skip"; label: string; primary?: boolean }> {
-  if (c.column === "consultant" && !ownConsultant) return [{ action: "ask", label: "Ask IA about this", primary: true }, { action: "skip", label: "Skip" }];
+export function cardButtons(c: Pick<PlanCard, "column"> & { kind?: string; draft?: string | null }, ownConsultant: boolean, consultantName: string = PLATFORM_CONSULTANT_NAME): Array<{ action: "approve" | "ask" | "write" | "change" | "skip"; label: string; primary?: boolean }> {
+  if (c.column === "consultant" && !ownConsultant) return [{ action: "ask", label: FLOW_WORDS.askConsultant(consultantName), primary: true }, { action: "skip", label: "Skip" }];
   if (c.kind === "draft" && !c.draft) return [{ action: "write", label: "Write it", primary: true }, { action: "skip", label: "Skip" }];
   if (c.kind === "draft") return [{ action: "approve", label: "Use it", primary: true }, { action: "change", label: "Change it" }, { action: "skip", label: "Skip" }];
   return [{ action: "approve", label: c.column === "ida" ? "Yes, go ahead" : "I'll do it", primary: true }, { action: "change", label: "Change it" }, { action: "skip", label: "Skip" }];

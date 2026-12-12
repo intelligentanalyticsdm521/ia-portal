@@ -20,7 +20,7 @@
 // PURE: no React, no fetch, no import.meta.
 
 import { routeLocally, ARGUS_AI_ROUTE, ARGUS_AI_TITLE, type ChatMessage, type LocalDeps } from "./askArgus";
-import { answerHelp, asksHowItWorks, helpCovers, helpWords, prepareIndex, toCard, type FeatureAnswerLike, type HelpEntry, type HelpIndex } from "./helpAnswer";
+import { answerHelp, asksHowItWorks, helpCovers, helpWords, prepareIndex, toCard, tokenize, type FeatureAnswerLike, type HelpEntry, type HelpIndex } from "./helpAnswer";
 import type { DataIntent } from "./askArgusData";
 import { basicRoute, type LogEntry } from "./idaBasic/route";
 import { intentOf, type Turn } from "./idaBasic/engine";
@@ -68,12 +68,28 @@ export const AI_BUILDERS: ReadonlyArray<{ words: RegExp; entry: string; what: st
   { words: /\b(email|e-mail|campaign|newsletter|subject line|text message|sms)(e?s)?\b/i, entry: "spark_ai_writer", what: "Write with AI in the campaign composer writes it with you" },
 ]);
 
-export function aiWorkMessage(text: string, index: HelpIndex, features?: Record<string, FeatureAnswerLike> | null): Omit<ChatMessage, "id" | "at" | "from"> {
+/** Plan & Pricing, where IDA Basic's upgrade sentence sends the owner. */
+export const IDA_UPGRADE_ROUTE = "/app/settings/plan-pricing";
+export const IDA_UPGRADE_LABEL = "Open Plan & Pricing";
+
+/**
+ * basicOnly (19 Nov 2026, IDA does work by level): the business's IDA level is Basic, and this is LUMEN's upgrade
+ * sentence. The answer is IDA Basic's (where the builder is) with that sentence and Plan & Pricing, never "Ask IDA
+ * does the work" (it can't for this business).
+ */
+export function aiWorkMessage(text: string, index: HelpIndex, features?: Record<string, FeatureAnswerLike> | null, basicOnly?: string | null): Omit<ChatMessage, "id" | "at" | "from"> {
   const p = prepareIndex(index);
   const b = AI_BUILDERS.find((x) => x.words.test(text));
   const e = b ? p.byId.get(b.entry) : null;
   const card = e ? toCard(e, features ?? null, p.byId) : null;
   const where = card && b ? ` ${b.what}: ${card.path}.` : "";
+  if (basicOnly) {
+    return {
+      text: `That's AI work. ${basicOnly}${where}`,
+      ...(card ? { pages: [card] } : {}),
+      cta: { label: IDA_UPGRADE_LABEL, to: IDA_UPGRADE_ROUTE },
+    };
+  }
   return {
     text: `That's AI work. IDA Basic, the free help here, doesn't use AI, so it stays free.${where} Or ask on ${ARGUS_AI_TITLE}, where IDA Advanced does the work. Both use your AI usage.`,
     ...(card ? { pages: [card] } : {}),
@@ -129,7 +145,7 @@ export function bubbleStarts(entry: HelpEntry | null): ReadonlyArray<{ label: st
 /** What the bubble does with a question. There is no Research here: every kind is free. */
 export type BubbleRoute =
   | { kind: "answer"; message: Omit<ChatMessage, "id" | "at" | "from">; log?: LogEntry | null }
-  | { kind: "data"; intent: DataIntent; flowName?: string; asked?: string }
+  | { kind: "data"; intent: DataIntent; flowName?: string; asked?: string; limit?: string | null }
   | { kind: "ticket" };
 
 /** The only kinds the bubble may act on. */
@@ -141,6 +157,10 @@ export interface BubbleDeps extends LocalDeps {
   turns?: readonly Turn[];
   /** The business's name, for the support ticket's prefill. */
   business?: string | null;
+  /** IDA Basic's upgrade sentence when the business's IDA level is Basic (hooks/useArgusDo.ts useIdaBasicOnly). */
+  idaBasicOnly?: string | null;
+  /** IDA Basic's meaning model's near sections for this question (LUMEN, hooks/useIdaBasicSemantic.ts), or null. */
+  meaning?: ReadonlyMap<string, number> | null;
   /** The chat is already working on the month plan (a content card is in it): "approve 1 and 3" is a reply to it. */
   inContent?: boolean;
 }
@@ -185,6 +205,16 @@ function realAnswer(r: BubbleRoute): boolean {
  * smalltalk, tours and page names, kept free by freeOnly. Never "I couldn't find a page" when a
  * How To covers it: IDA Basic answers first, and asks one question back when nothing fits.
  */
+/**
+ * Is this a pick from IDA Basic's last "Do you mean"? (N-IDA-BASIC-HOWTO-PICK-GIVES-LEVEL-LINE, 19 Nov 2026: picking
+ * "Write and schedule a social post" read as a request for work and got the IDA level line, not the How To's steps.)
+ */
+export function pickedOffered(text: string, turns: ReadonlyArray<Turn>): boolean {
+  const last = [...turns].reverse().find((x) => x.from === "ida");
+  const t = text.trim().toLowerCase();
+  return !!t && !!last?.basic?.offered?.some((o) => o.trim().toLowerCase() === t);
+}
+
 /** Does the question name this page ("new service requests" names Service Requests)? Two words or more, whole words. PURE. */
 export function namesPage(text: string, name: string | null | undefined): boolean {
   const norm = (x: string) => ` ${String(x || "").toLowerCase().replace(/&/g, " and ").replace(/[^a-z0-9]+/g, " ").trim()} `;
@@ -193,11 +223,19 @@ export function namesPage(text: string, name: string | null | undefined): boolea
   return norm(text).includes(n) || norm(text).replace(/s /g, " ").includes(n.replace(/s /g, " "));
 }
 
+/** A question of eight or more words that the page finder reads as one generic word (D-PBP-S6-YOURBIZ-IDA). Pure. */
+export function finderSeesOnlyGeneric(question: string): boolean {
+  const words = String(question || "").trim().split(/\s+/).filter(Boolean).length;
+  const toks = [...new Set(tokenize(question))];
+  return words >= 8 && toks.length === 1 && /^(business|company|account)$/.test(toks[0]);
+}
+
 export function routeBubble(text: string, pathname: string, deps: BubbleDeps): BubbleRoute {
   const t = text.trim();
   if (!t) return { kind: "answer", message: { text: BUBBLE_INTRO } };
   if (asksAboutThisPage(t)) return { kind: "answer", message: thisPageMessage(pageEntryFor(pathname, deps.help.index), deps.help.index, deps.help.features) };
-  if (AI_WORK.test(t)) return { kind: "answer", message: aiWorkMessage(t, deps.help.index, deps.help.features) };
+  // A How To section picked from a "Do you mean" is that section's steps, even when its name starts with "Write".
+  if (AI_WORK.test(t) && !pickedOffered(t, deps.turns || [])) return { kind: "answer", message: aiWorkMessage(t, deps.help.index, deps.help.features, deps.idaBasicOnly ?? null) };
   if (ABOUT.test(t)) return { kind: "answer", message: { text: ABOUT_WORDS, cta: { label: `Open ${ARGUS_AI_TITLE}`, to: ARGUS_AI_ROUTE } } };
   const turns = deps.turns || [];
   // Hello, thanks, and "take a tour" are the old step's (it starts the tour).
@@ -205,7 +243,10 @@ export function routeBubble(text: string, pathname: string, deps: BubbleDeps): B
   const inTrouble = !![...turns].reverse().find((x) => x.from === "ida")?.basic?.trouble;
   if (!inTrouble && ((m.smalltalk && t.split(/\s+/).length <= 4) || (/\btour\b/i.test(t) && m.intent?.tour && m.score >= 10))) return freeOnly(routeLocally(t, false, deps), t, deps);
   // "Where is X": the page finder names the page and opens it; IDA Basic when it can't.
-  if (!turns.length && intentOf(t, turns).intent === "whereis") {
+  // A long question the finder reads as one generic word ("where do I tell you what my business does and who I work for"
+  // is just "business" to it) is IDA Basic's: the finder's pick is a guess (D-PBP-S6-YOURBIZ-IDA, 29 Nov 2026: it opened
+  // All businesses, earlier the OLIVER Dashboard).
+  if (!turns.length && intentOf(t, turns).intent === "whereis" && !finderSeesOnlyGeneric(t)) {
     // Asked on the page it names ("where do i see new service requests" on Service Requests): you're on it, never another
     // page's card (D-PBP-S1-SERVREQ-IDA, 29 Nov 2026: it answered with the Dashboard's Do today list).
     const old = freeOnly(routeLocally(t, false, deps), t, deps);
@@ -216,9 +257,9 @@ export function routeBubble(text: string, pathname: string, deps: BubbleDeps): B
     }
     if (old.kind !== "answer" || realAnswer(old)) return old;
   }
-  const b = basicRoute(t, turns, { index: deps.help.index, features: deps.help.features ?? null, flowNames: deps.help.flowNames || [], business: deps.business ?? null });
+  const b = basicRoute(t, turns, { index: deps.help.index, features: deps.help.features ?? null, flowNames: deps.help.flowNames || [], business: deps.business ?? null, meaning: deps.meaning ?? null, owns: deps.help.owns ?? null, here: pathname || null });
   if (b.kind === "ticket") return { kind: "ticket" };
-  if (b.kind === "data") return { kind: "data", intent: b.intent, asked: b.asked, ...(b.flowName ? { flowName: b.flowName } : {}) };
+  if (b.kind === "data") return { kind: "data", intent: b.intent, asked: b.asked, ...(b.flowName ? { flowName: b.flowName } : {}), ...(b.limit ? { limit: b.limit } : {}) };
   if (b.kind === "answer") {
     // Nothing fit: smalltalk and tours are the old step's; a page it finds by name is better than a question back.
     // A thing named with no job ("how do I use Social Hub") is the page's own answer: what it is and where.

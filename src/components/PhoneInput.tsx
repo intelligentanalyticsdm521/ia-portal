@@ -46,11 +46,24 @@ export function formatPhone(raw: string): string {
   if (raw == null) return "";
   const s = String(raw);
   if (s.trim().startsWith("+")) return s;
+  // A whole local number typed or pasted at once, "555-0142": keep it as it is (no area code to build).
+  if (/^\s*\d{3}[-. ]\d{4}\s*$/.test(s)) return s.trim().replace(/[. ]/, "-");
   const d = s.replace(/\D/g, "").slice(0, 10);
   if (d.length === 0) return "";
   if (d.length <= 3) return `(${d}`;
   if (d.length <= 6) return `(${d.slice(0, 3)}) ${d.slice(3)}`;
   return `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}`;
+}
+
+/**
+ * A 7-digit number (no area code, like 555-0142) is shown as typed, "555-0142", once the box is left.
+ * Typing builds the area-code shape digit by digit, which ends as "(555) 014-2" for 7 digits.
+ */
+export function finishLocalNumber(shown: string): string {
+  const t = (shown || "").trim();
+  if (t.startsWith("+")) return shown;
+  const d = t.replace(/\D/g, "");
+  return d.length === 7 ? `${d.slice(0, 3)}-${d.slice(3)}` : shown;
 }
 
 /**
@@ -91,6 +104,7 @@ const PhoneInput = React.forwardRef<HTMLInputElement, PhoneInputProps>(
       required,
       autoComplete,
       onPaste,
+      onBlur,
       ...rest
     },
     ref,
@@ -116,6 +130,12 @@ const PhoneInput = React.forwardRef<HTMLInputElement, PhoneInputProps>(
       if (onChangeRaw) onChangeRaw(rawPhone(formatted));
     };
 
+    const handleBlur = (e: React.FocusEvent<HTMLInputElement>) => {
+      const done = finishLocalNumber(e.target.value);
+      if (done !== e.target.value) { onChange(done); if (onChangeRaw) onChangeRaw(rawPhone(done)); }
+      if (onBlur) onBlur(e);
+    };
+
     return (
       <input
         ref={ref}
@@ -124,6 +144,7 @@ const PhoneInput = React.forwardRef<HTMLInputElement, PhoneInputProps>(
         value={value || ""}
         onChange={handleChange}
         onPaste={handlePaste}
+        onBlur={handleBlur}
         placeholder={placeholder ?? "(555) 555-5555"}
         className={className}
         disabled={disabled}

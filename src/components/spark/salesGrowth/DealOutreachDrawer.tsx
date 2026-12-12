@@ -20,7 +20,7 @@ import { Phone, Mail, Lock } from "lucide-react";
 import { SparkDrawer } from "../SparkDrawer";
 import { useSalesFeature } from "../../propertyMeasure/useSalesFeature";
 import {
-  CALL_OUTCOMES, CALLS_KEY, FOLLOW_UP_KEY, GROWTH_WORDS as W, callLine, prettyPhone,
+  CALL_OUTCOMES, CALLS_KEY, FOLLOW_UP_KEY, GROWTH_WORDS as W, callLine, lastCallWords, prettyPhone,
   type CallOutcome,
 } from "../../../lib/salesGrowth";
 import { followUpRunRoute, getFollowUpTemplates, startFollowUp, type FollowUpTemplate } from "../../../lib/salesApi";
@@ -30,7 +30,7 @@ type Api = {
   post: <T>(p: string, b: unknown) => Promise<T>;
 };
 
-export interface OutreachTarget { kind: "deal" | "contact"; id: number; name?: string | null; title?: string | null }
+export interface OutreachTarget { kind: "deal" | "contact" | "lead"; id: number; name?: string | null; title?: string | null }
 
 interface CallRow { id: number; outcome: string; next_step: string | null; notes: string | null; created_at: string; rep: string | null }
 interface CallsAnswer { phone: string | null; tel: string | null; name: string | null; calls: CallRow[] }
@@ -62,7 +62,7 @@ export function DealOutreachDrawer({ api, target, initialTab = "call", onClose, 
   const { get } = api;
   const calls = useSalesFeature(CALLS_KEY);
   const follow = useSalesFeature(FOLLOW_UP_KEY);
-  const base = target.kind === "deal" ? `/api/v1/deals/${target.id}` : `/api/v1/deals/people/${target.id}`;
+  const base = target.kind === "deal" ? `/api/v1/deals/${target.id}` : target.kind === "lead" ? `/api/v1/deals/leads/${target.id}` : `/api/v1/deals/people/${target.id}`;
   const [setup, setSetup] = useState<Setup | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -73,6 +73,8 @@ export function DealOutreachDrawer({ api, target, initialTab = "call", onClose, 
   const [notes, setNotes] = useState("");
   const [nextStep, setNextStep] = useState("");
   const [callBackAt, setCallBackAt] = useState("");
+  // The call just logged: its row is ringed in the history so the owner sees it was written (Codex r5).
+  const [justLogged, setJustLogged] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
 
   // Follow up
@@ -112,16 +114,17 @@ export function DealOutreachDrawer({ api, target, initialTab = "call", onClose, 
       const words = r?.data?.deal_id ? W.logSaved : W.logSavedPerson;
       setNotice(words);
       onChanged?.(words);
-      await loadCalls();
+      const again = await get<{ data: CallsAnswer }>(`${base}/calls`).catch(() => null);
+      if (again?.data) { setCallInfo(again.data); setJustLogged(again.data.calls?.[0]?.id ?? null); }
     } catch (err) { setError(errorWords(err)); } finally { setSaving(false); }
   }
 
   async function startTemplate() {
     const t = templates?.find((x) => x.key === templateKey);
-    if (!t || t.locked) return;
+    if (!t || t.locked || target.kind === "lead") return;
     setSaving(true); setError(null);
     try {
-      const run = await startFollowUp(api.post, target, t.key);
+      const run = await startFollowUp(api.post, { kind: target.kind, id: target.id }, t.key);
       setStarted(followUpRunRoute(run));
       setNotice(W.followUpStarted);
       onChanged?.(W.followUpStarted);
@@ -137,13 +140,16 @@ export function DealOutreachDrawer({ api, target, initialTab = "call", onClose, 
         <button role="tab" aria-selected={tab === "call"} onClick={() => { setTab("call"); setNotice(null); setError(null); }} className={`spark-pill ${tab === "call" ? "spark-pill-active" : ""}`} data-outreach-tab="call">
           <Phone className="mr-1 inline h-3 w-3" />{W.callTab}{calls.locked ? " (Pro)" : ""}
         </button>
-        <button role="tab" aria-selected={tab === "followup"} onClick={() => { setTab("followup"); setNotice(null); setError(null); }} className={`spark-pill ${tab === "followup" ? "spark-pill-active" : ""}`} data-outreach-tab="followup">
+        {target.kind !== "lead" && <button role="tab" aria-selected={tab === "followup"} onClick={() => { setTab("followup"); setNotice(null); setError(null); }} className={`spark-pill ${tab === "followup" ? "spark-pill-active" : ""}`} data-outreach-tab="followup">
           <Mail className="mr-1 inline h-3 w-3" />{W.followUpTab}{follow.locked ? " (Pro)" : ""}
-        </button>
+        </button>}
       </div>
 
       {tab === "call" && (calls.locked ? <Locked needs={calls.needs} /> : (
         <div className="space-y-3" data-call-tab>
+          {lastCallWords(callInfo?.calls) && (
+            <p className="rounded-md bg-amber-50 px-3 py-2 text-sm font-medium text-amber-900 ring-1 ring-amber-200" data-call-last>{lastCallWords(callInfo?.calls)}</p>
+          )}
           <div className="rounded-md border border-slate-200 p-3">
             {callInfo?.tel ? (
               <a href={callInfo.tel} className="spark-btn spark-btn-accent inline-flex" data-call-dial>
@@ -177,7 +183,7 @@ export function DealOutreachDrawer({ api, target, initialTab = "call", onClose, 
               <textarea className="spark-field-input" rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} data-call-notes />
             </div>
             <button onClick={() => void saveCall()} disabled={!outcome || saving} className="spark-btn spark-btn-primary" data-call-save>{W.saveCall}</button>
-            {notice && <p className="mt-2 text-xs text-emerald-800" role="status" data-outreach-notice>{notice}</p>}
+            {notice && <p className="mt-2 rounded bg-emerald-50 px-2 py-1 text-xs font-semibold text-emerald-900" role="status" data-outreach-notice>{notice}</p>}
             {error && <p className="mt-2 text-xs text-rose-700" role="alert" data-outreach-error>{error}</p>}
           </div>
 
@@ -186,7 +192,7 @@ export function DealOutreachDrawer({ api, target, initialTab = "call", onClose, 
             {!callInfo?.calls?.length ? <p className="text-xs text-slate-500">{W.noCalls}</p> : (
               <ul className="space-y-1" data-call-history>
                 {callInfo.calls.map((c) => (
-                  <li key={c.id} className="rounded border border-slate-100 px-2 py-1 text-xs text-slate-700" data-call-row={c.id}>
+                  <li key={c.id} className={`rounded border px-2 py-1 text-xs text-slate-700 ${justLogged === c.id ? "border-emerald-300 bg-emerald-50 ring-1 ring-emerald-200" : "border-slate-100"}`} data-call-row={c.id} data-call-just-logged={justLogged === c.id ? "1" : undefined} ref={justLogged === c.id ? (el) => { el?.scrollIntoView({ block: "nearest" }); } : undefined}>
                     <span className="font-medium">{callLine(c.outcome, c.next_step)}</span>
                     <span className="text-slate-400"> · {new Date(c.created_at).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}{c.rep ? ` · ${c.rep}` : ""}</span>
                     {c.notes && <div className="text-slate-500">{c.notes}</div>}

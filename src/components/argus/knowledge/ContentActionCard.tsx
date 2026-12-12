@@ -31,6 +31,7 @@
 // kept ("Nothing was started" never sits beside a written piece); a new piece names its plan day with Change the date.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AlertCircle, Check, Loader2 } from "lucide-react";
+import { Link } from "react-router-dom";
 import { useAgentKnowledge } from "../../../hooks/useAgentKnowledge";
 import { usePreviewSources } from "../../../hooks/usePreviewSources";
 import { apiErrorMessage } from "../../../lib/apiErrorMessage";
@@ -38,7 +39,7 @@ import { arionRewritePath, tellBody } from "../../../lib/draftPreview";
 import { draftNumbers } from "../../../lib/chatPreview";
 import {
   CONTENT_CHANGED, putItOnWords, actionDoneWords, actionErrorWords, actionIsFresh, actionLineNow, answerSavedWords, askingOrder, mergeAnswers, movedIso, needsPress, notNowWords,
-  plannedAtOf, pressWords, rowStateWords, usedWords, writeResultNow, writeSplit, writingRows, bodyMark, rewriteOutcome, SAME_WORDS_LINE,
+  plannedAtOf, pressWords, rowStateWords, usedWords, writeResultNow, writeSplit, writingRows, bodyMark, rewriteOutcome, SAME_WORDS_LINE, OFFER_FIX_LABEL, OFFER_FIX_ROUTE, OFFER_FIX_WORDS, offerFixOf,
 } from "../../../lib/contentState";
 import { OWNER_WORDS, ownerPieceStep, questionWords, rewriteWaitWords } from "../../../lib/ownerWords";
 import { writeOrder } from "../../../lib/contentPlanChat";
@@ -46,7 +47,7 @@ import { formatInZone, type PlanItem } from "../../../lib/agentKnowledge";
 import type { ContentActionKind } from "../../../lib/argusDo";
 import { DraftDocs } from "./DraftDocs";
 import { docRows } from "../../../lib/chatDocuments";
-import { ArticleBody, FoldedArticle, OtherPieces, QuestionsBox } from "./ContentPlanChatCard";
+import { ArticleBody, FoldedArticle, OtherPieces, QuestionsBox, SAME_DRAFT_WORDS, useFirstShow } from "./ContentPlanChatCard";
 
 const DONE_KEY = (id: string) => `ida.contentAction.${id}`;
 const readDone = (id: string): string | null => { try { return window.localStorage.getItem(DONE_KEY(id)); } catch { return null; } };
@@ -108,6 +109,8 @@ export function ContentActionCard(p: ContentActionProps) {
   const [marks, setMarks] = useState<Record<string, string>>(() => readMarks(p.id));
   const [focus, setFocus] = useState<string | null>(null);
   const [seconds, setSeconds] = useState(0);
+  // The rows this card sent to ARION to be written: the Documents panel calls those new from this request, the rest were already there.
+  const [startedIds, setStartedIds] = useState<string[]>([]);
   // action draft: the row ARION made for this card's topic (kept so a reload shows the same row).
   const [piece, setPiece] = useState<{ id: string; month: string } | null>(() => {
     const kept = p.action === "draft" || p.action === "add" ? readPiece(p.id) : null;
@@ -193,6 +196,7 @@ export function ContentActionCard(p: ContentActionProps) {
         const split = writeSplit(mine);
         already.ready = split.ready.length; already.moving = split.moving.length;
         if (split.send.length) {
+          setStartedIds(split.send.map((i) => i.item_id));
           // The owner asked in words: a Take row takes its offered topic and is written (never held silently).
           const out = await api.write(writeOrder(split.send.map((i) => i.item_id), all), { asked: true });
           ok = out.started; failed.push(...out.held);
@@ -304,6 +308,11 @@ export function ContentActionCard(p: ContentActionProps) {
   };
 
   const shown = mineRows;
+  const originOf = useCallback((i: PlanItem): "new" | "earlier" | undefined => (
+    act === "draft" ? "new"
+      : act === "show" || act === "questions" ? "earlier"
+        : act === "write" && startedIds.length ? (startedIds.includes(i.item_id) ? "new" : "earlier") : undefined
+  ), [act, startedIds]);
   const waitingIds = shown.filter((i) => i.status === "questions" && (i.questions || []).length > 0).map((i) => i.item_id);
   const orderedIds = askingOrder(act, p.items, waitingIds, writeOrder(waitingIds, shown));
   const asking = (focus && orderedIds.includes(focus) ? [focus, ...orderedIds.filter((id) => id !== focus)] : orderedIds)
@@ -383,7 +392,7 @@ export function ContentActionCard(p: ContentActionProps) {
       {stillWriting && gaveUp && <p className="text-[11px] text-amber-800" data-content-still-writing>ARION is still on it. This card shows each piece when it's done; Needs you has it too.</p>}
       {rewriting.length > 0 && !gaveUp && (
         <p className="flex items-center gap-1.5 text-[12px] text-slate-700" role="status" data-content-rewriting>
-          <Loader2 className="h-3.5 w-3.5 animate-spin text-sky-700" aria-hidden />{OWNER_WORDS.rewriting}{seconds ? ` (${seconds} s)` : ""}... {rewriteWaitWords(seconds)}
+          <Loader2 className="h-3.5 w-3.5 animate-spin text-sky-700" aria-hidden />{OWNER_WORDS.rewriting} {rewriteWaitWords(seconds)}
         </p>
       )}
       {p.change && <p className="text-[11px] text-slate-600">Your words: "{p.change}"</p>}
@@ -412,6 +421,10 @@ export function ContentActionCard(p: ContentActionProps) {
           {rewriteOutcome(marks[i.item_id], i.draft_body) === "same"
             ? <p className="text-[11px] text-amber-800" data-content-same-words>{i.error ? `${i.error} ` : ""}{SAME_WORDS_LINE}</p>
             : <p className="text-[11px] text-emerald-800" data-content-used>{usedWords(i)}</p>}
+          {/* A note left out because it was an offer that is not an allowed one: where to allow it (Codex r11 notes-then-answers). */}
+          {rewriteOutcome(marks[i.item_id], i.draft_body) !== "same" && offerFixOf(i.draft_left_out) && (
+            <p className="text-[11px] text-slate-700" data-content-offer-fix>{OFFER_FIX_WORDS} <Link to={OFFER_FIX_ROUTE} className="font-semibold text-sky-700 underline" data-content-offer-fix-link>{OFFER_FIX_LABEL}</Link></p>
+          )}
           <ArticleBody md={i.draft_body} />
         </section>
       ))}
@@ -420,14 +433,11 @@ export function ContentActionCard(p: ContentActionProps) {
         drafts={(listOnly ? docRows(shown) : shown.filter((i) => i.status === "drafted")).map((i) => ({ n: numbers.get(i.item_id) || 0, item: i }))}
         paneOnly={listOnly ? [] : docRows(shown).filter((i) => i.status === "questions").map((i) => ({ n: 0, item: i }))}
         tz={tz} waitingOf={sources.waitingOf} weekOf={sources.weekOf} brand={sources.brand} busy={busy}
-        onApprove={(i) => void approve(i)} loadPreview={sources.loadPreview}
+        onApprove={(i) => void approve(i)} loadPreview={sources.loadPreview} originOf={originOf}
       />
       {/* show: each written draft's article in the chat, the first open and the others one tap away (ask-ida-pass3-1208). */}
       {act === "show" && !listOnly && shown.filter((i) => i.status === "drafted").map((i, n) => (
-        <section key={`read-${i.item_id}`} className="space-y-1" aria-label={i.draft_title || i.topic} data-content-read={i.item_id}>
-          <p className="text-[11px] font-semibold text-slate-900">{i.draft_title || i.topic}</p>
-          <FoldedArticle md={i.draft_body} open={n === 0} />
-        </section>
+        <ShownDraft key={`read-${i.item_id}`} item={i} open={n === 0} cardId={p.id} />
       ))}
       {/* A question card: ONE question asked in the chat, or all of them with their boxes; the article one tap away. */}
       {asks && qItem && qItem.status === "questions" && qNumber && (
@@ -457,13 +467,25 @@ export function ContentActionCard(p: ContentActionProps) {
       ))}
       {/* A piece that needs the owner's words: its first draft and questions, answered here; any other one tap away. */}
       {!asks && act !== "answer" && !listOnly && asking[0] && (
-        <QuestionsBox key={asking[0].item_id} item={asking[0]} {...ownerPieceStep(mineRows, asking[0].item_id)} tz={tz} busy={answering} onSend={(a, n) => void sendAnswers(asking[0], a, n)} />
+        <QuestionsBox key={asking[0].item_id} item={asking[0]} cardId={p.id} {...ownerPieceStep(mineRows, asking[0].item_id)} tz={tz} busy={answering} onSend={(a, n) => void sendAnswers(asking[0], a, n)} />
       )}
       {!asks && act !== "answer" && !listOnly && asking[0] && <OtherPieces items={asking.slice(1)} tz={tz} onRead={setFocus} />}
       {rows !== null && p.action === "remove" && p.items.filter((id) => !shown.some((i) => i.item_id === id)).length > 0 && (
         <p className="text-[11px] text-slate-600">{p.items.filter((id) => !shown.some((i) => i.item_id === id)).length === 1 ? "It is" : "They are"} no longer in the plan.</p>
       )}
     </div>
+  );
+}
+
+/** One written draft's article in a show card: open when it is the first and no earlier card shows it; else "Same draft as above". */
+function ShownDraft({ item, open, cardId }: { item: PlanItem; open: boolean; cardId: string }) {
+  const first = useFirstShow(item.item_id, cardId, "body");
+  return (
+    <section className="space-y-1" aria-label={item.draft_title || item.topic} data-content-read={item.item_id} {...(first ? {} : { "data-plan-same-draft": "" })}>
+      <p className="text-[11px] font-semibold text-slate-900">{item.draft_title || item.topic}</p>
+      {!first && <p className="text-[11px] text-slate-700">{SAME_DRAFT_WORDS}</p>}
+      <FoldedArticle md={item.draft_body} open={open && first} />
+    </section>
   );
 }
 

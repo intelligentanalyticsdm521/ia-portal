@@ -1,3 +1,5 @@
+import { pluginFallbackWords } from './pluginFallbackWords';
+import { OwnSiteData, PluginSlowReporter } from '../../sites/OwnSiteData';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useArionContext } from '../../useArionContext';
 import { useArionData } from '../../useArionData';
@@ -37,6 +39,7 @@ export function WebsiteOverview() {
   const { selectedSite, activeSiteId, arionApi } = useArionContext();
   // Update my whole site with AI (6 Nov 2026): one button here; the wizard opens in place, signed in.
   const [aiOpen, setAiOpen] = useAiUpdateOpen();
+  const [pluginTrouble, setPluginTrouble] = useState(false);
   if (activeSiteId && aiOpen) return <WebsiteAiUpdate key={activeSiteId} siteId={activeSiteId} onClose={() => setAiOpen(false)} />;
   const aiCard = activeSiteId && selectedSite ? <WebsiteAiUpdateCard onOpen={() => setAiOpen(true)} /> : null;
   if (activeSiteId && selectedSite && !isWordPressSite(selectedSite as any)) {
@@ -49,10 +52,35 @@ export function WebsiteOverview() {
       </div>
     );
   }
-  return <>{aiCard}<WordPressSiteOverview /></>;
+  /* The inquiries sit HERE, beside the overview and not inside it (Codex phone r8, 9 Dec 2026): the overview swaps itself for
+     Loading while it reads, and anything inside it was unmounted and read again afterwards (one site switch read forms and
+     spam-summary twice). Here they stay mounted and keep their own loading line, so one switch is one read of each. */
+  return (
+    <>
+      {activeSiteId && <OwnSiteData siteId={activeSiteId} trouble={pluginTrouble} />}
+      {aiCard}
+      <WordPressSiteOverview onTrouble={setPluginTrouble} />
+      {activeSiteId && (
+        <div style={{ marginTop: 14, marginBottom: 14 }} data-website-inquiries>
+          {/* Is the robot check enough? This month's received / stopped / got through (22 Oct 2026). */}
+          <SpamStoppedLine siteId={activeSiteId} />
+          <WebsiteInquiries siteId={activeSiteId} arionApi={arionApi} />
+        </div>
+      )}
+      {/* Below the inquiries, as it always was; it lives here too so nothing swaps it out. */}
+      {activeSiteId && (
+        <ConsultingUpsell
+          headline="Your website is the foundation: let {agency} handle hosting, security, and uptime"
+          subtext="Full-service managed WordPress with {agency}'s proactive monitoring. Zero downtime, automatic updates, quarterly optimization reviews."
+          serviceType="IT & Hosting Management"
+          triggerPage="website-overview"
+        />
+      )}
+    </>
+  );
 }
 
-function WordPressSiteOverview() {
+function WordPressSiteOverview({ onTrouble }: { onTrouble?: (trouble: boolean) => void }) {
   const { selectedSite, activeSiteId, arionApi, loading } = useArionContext();
   // With the other hooks, above any early return: a hook placed after one
   // runs on some renders and not others, which is an instant crash.
@@ -179,7 +207,7 @@ function WordPressSiteOverview() {
     return { score: Math.round(weighted / totalWeight), breakdown: scores };
   }, [wfFull, firewallScore, scanScore, mobilePerf, seoData, paceData, totalUpdates, updates]);
 
-  if (loading || ovL || hL) return <Loading />;
+  if (loading || ovL || hL) return <>{onTrouble && <PluginSlowReporter on={onTrouble} />}<Loading /></>;
   // No website yet: say so and offer Add a website (22 Oct 2026; it had no way in).
   if (!selectedSite) return <NoWebsitePanel />;
 
@@ -225,11 +253,12 @@ function WordPressSiteOverview() {
         <ReportButton detail={insights?.detail} reportId="page_reachability" />
       </div>
 
+      {!pluginConnected && onTrouble && <PluginSlowReporter on={onTrouble} delayMs={0} />}
       {!pluginConnected && (
         <div style={{ background: '#FEF3C7', borderLeft: '4px solid #D97706', padding: '10px 14px', marginBottom: 14, borderRadius: 4, fontSize: 13 }}>
           <strong style={{ color: '#78350F' }}>⚠ IA Plugin not reachable</strong>
           <span style={{ marginLeft: 10, color: '#0B1C24', fontSize: 12 }}>
-            Some live data will fall back to the most recent snapshot.
+            {pluginFallbackWords(latestPsi?.timestamp)}
           </span>
         </div>
       )}
@@ -521,21 +550,6 @@ function WordPressSiteOverview() {
       {/* Website inquiries + the per-form "Send this form to my SPARK inbox"
           switch (features audit row 41, 2026-10-11). The only screen that
           shows an ARION-only business what its website took. */}
-      {siteId && (
-        <div style={{ marginTop: 14, marginBottom: 14 }}>
-          {/* Is the robot check enough? This month's received / stopped / got through (22 Oct 2026). */}
-          <SpamStoppedLine siteId={siteId} />
-          <WebsiteInquiries siteId={siteId} arionApi={arionApi} />
-        </div>
-      )}
-
-      <ConsultingUpsell
-        headline="Your website is the foundation: let {agency} handle hosting, security, and uptime"
-        subtext="Full-service managed WordPress with {agency}'s proactive monitoring. Zero downtime, automatic updates, quarterly optimization reviews."
-        serviceType="IT & Hosting Management"
-        triggerPage="website-overview"
-      />
-
       {psL && <div style={{ padding: 6, fontSize: 11, color: '#94A3B8' }}>Checking plugin status…</div>}
 
       {/* Apply / Restore IA Defaults modal */}

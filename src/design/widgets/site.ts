@@ -488,7 +488,7 @@ document.addEventListener("keydown",function(e){if(e.key==="Escape"&&n.classList
 };
 
 export const FORM: WidgetDef = {
-  type: "form", label: "Form", group: "Forms", modes: ["website"], elementor: ["form", "ia_form", "hostinger-contact-form", "login"],
+  type: "form", label: "Form", group: "Forms", modes: ["website"], elementor: ["form", "ia_form", "hostinger-contact-form"],
   cssNeeds: ["button"],
   hint: "Sends to your SPARK contacts. Spam is stopped by a hidden trap field and a time check (more on the server).",
   slots: {
@@ -652,12 +652,15 @@ export const SITE_SEARCH: WidgetDef = {
     placeholder: { type: "text", label: "Words in the empty box", default: "Search this website" },
     button: { type: "text", label: "Button words", default: "Search" },
   },
+  options: {
+    show_button: { label: "Show the Search button", type: "bool", default: true, help: "Off: visitors press Enter to search." },
+  },
   css: ".ds-search{display:flex;gap:.4em;align-items:center}.ds-search input{font:inherit;padding:.45em .7em;border:1px solid var(--ds-border);border-radius:var(--ds-radius);min-width:0;width:100%;max-width:16em;background:var(--ds-surface);color:var(--ds-text)}.ds-search button{font:inherit;padding:.45em .8em;border:0;border-radius:var(--ds-radius);background:var(--ds-action);color:var(--ds-on-action);cursor:pointer}",
   render(w, ctx) {
     const host = String(ctx.site?.origin ?? "").replace(/^https?:\/\//, "").replace(/\/.*$/, "");
     const ph = str(w.content.placeholder) || "Search this website";
     const label = str(w.content.button) || "Search";
-    return `<form${ctx.root("ds-search")} role="search" action="https://duckduckgo.com/" method="get">${host ? `<input type="hidden" name="sites" value="${esc(host)}">` : ""}<input type="search" name="q" placeholder="${esc(ph)}" aria-label="${esc(ph)}"><button type="submit">${esc(label)}</button></form>`;
+    return `<form${ctx.root("ds-search")} role="search" action="https://duckduckgo.com/" method="get">${host ? `<input type="hidden" name="sites" value="${esc(host)}">` : ""}<input type="search" name="q" placeholder="${esc(ph)}" aria-label="${esc(ph)}">${w.options?.show_button === false || w.options?.show_button === "false" ? "" : `<button type="submit">${esc(label)}</button>`}</form>`;
   },
 };
 

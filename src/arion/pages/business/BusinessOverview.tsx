@@ -460,12 +460,15 @@ function GbpConnectChooser({ siteId, connectedNoLocation, onDone }: {
   return (
     <div>
       {agencyClient && (
-        <ConsultingUpsell
-          headline="{agency} connects your Google Business Profile for you."
-          subtext="Press the button and they'll set it up with you, or connect it yourself below."
-          serviceType="Google Business Profile"
-          triggerPage="business-overview-connect"
-        />
+        // data-tour: the Tour's "If an agency looks after you" stop lights this card (PBP-51, 28 Nov 2026).
+        <div data-tour="gbp-agency-card">
+          <ConsultingUpsell
+            headline="{agency} connects your Google Business Profile for you."
+            subtext="Press the button and they'll set it up with you, or connect it yourself below."
+            serviceType="Google Business Profile"
+            triggerPage="business-overview-connect"
+          />
+        </div>
       )}
       <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', alignItems: 'stretch', marginTop: 8 }}>
         <div data-tour="gbp-connect-have" style={{ flex: '1 1 320px', minWidth: 300, display: 'flex' }}>
@@ -536,7 +539,7 @@ function GbpIntakeModal({ open, draft, setDraft, error, busy, onClose, onSubmit 
         </p>
         <div style={{ display: 'grid', gridTemplateColumns: '170px 1fr', rowGap: 12, columnGap: 12, alignItems: 'center' }}>
           <div style={fieldLabel}>Business name *</div>
-          <input className="field-input" value={draft.title} onChange={e => set({ title: e.target.value })} placeholder="e.g. Summit Lawn & Landscape LLC" />
+          <input className="field-input" value={draft.title} onChange={e => set({ title: e.target.value })} placeholder="Your business name" />
 
           <div style={fieldLabel}>Business category *</div>
           <input className="field-input" value={draft.category} onChange={e => set({ category: e.target.value })} placeholder='e.g. "Plumber", "Marketing agency", "Dentist"' />
@@ -567,7 +570,7 @@ function GbpIntakeModal({ open, draft, setDraft, error, busy, onClose, onSubmit 
                   className="field-input"
                   value={draft.serviceAreaPlaces}
                   onChange={e => set({ serviceAreaPlaces: e.target.value })}
-                  placeholder='e.g. Dallas TX, Plano TX, Frisco TX'
+                  placeholder='The towns or areas you serve'
                 />
               </div>
             )}

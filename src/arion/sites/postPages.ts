@@ -322,7 +322,8 @@ function listPages(site: DesignSite, base: string, title: string, intro: string 
 function fillWidgets(nodes: WidgetNode[], pick: (source: string) => PublishedPost[] | null, landingOf: (p: PublishedPost) => PostLanding | undefined, facts: Record<string, unknown> = {}): WidgetNode[] {
   return nodes.map((w) => {
     const children = w.children ? fillWidgets(w.children, pick, landingOf, facts) : undefined;
-    if (w.type !== 'posts') return children ? { ...w, children } : w;
+    // The Posts carousel (Elementor's Loop Carousel, 26 Nov 2026) fills from the same posts, the same way.
+    if (w.type !== 'posts' && w.type !== 'posts-carousel') return children ? { ...w, children } : w;
     const source = typeof w.content.source === 'string' && w.content.source ? w.content.source : 'latest';
     const picked = pick(source);
     if (!picked) return w;

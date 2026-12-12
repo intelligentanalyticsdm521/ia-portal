@@ -1,3 +1,5 @@
+import { localDayIso } from "../localDay";
+
 // The open invoices Payments > + Record payment lets the owner pick.
 //
 // D-RECORD-PAYMENT-NO-OPEN-INVOICES (found clicking the money loop on review/1117,
@@ -69,4 +71,14 @@ export async function loadOpenInvoices(get: (path: string) => Promise<ListRow[] 
   }
   const seen = new Set<string>();
   return openInvoiceOptions(rows).filter((o) => (seen.has(o.id) ? false : (seen.add(o.id), true)));
+}
+
+/**
+ * Today on the owner's own calendar, for a date box (YYYY-MM-DD). PURE.
+ * D-RECORD-PAYMENT-DATE-UTC (20 Nov 2026): the drawer's "Date received" was
+ * new Date().toISOString().slice(0, 10), the UTC day, so a check recorded at
+ * 6 PM in Illinois on 19 Nov was dated 20 Nov.
+ */
+export function todayForDateBox(at: Date = new Date()): string {
+  return localDayIso(at);
 }

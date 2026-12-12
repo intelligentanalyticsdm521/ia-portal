@@ -10,6 +10,9 @@
 //   lines    the other columns as label / value lines, three of them, then
 //            "More" opens the rest on that card
 //   full     phone: "full", always shown, full width at the foot of the card
+//   line     phone: "line", a label / value line even when it is right-aligned: a
+//            number that means nothing without its column name ("Assigned 4",
+//            "Not closed / Total 183 / 190"; PBP-18, 28 Nov 2026)
 //            (a row's controls: the STELLA Inbox's category picker, Categorize)
 //   hide     phone: "hide", left off the card
 //
@@ -21,7 +24,7 @@ import { ChevronDown } from "lucide-react";
 import { useBreakpoint } from "../../../hooks/useBreakpoint";
 
 /** Where a column goes on a phone card. See the header comment. */
-export type PhoneRole = "title" | "amount" | "status" | "full" | "hide";
+export type PhoneRole = "title" | "amount" | "status" | "full" | "hide" | "line";
 
 /** How many label / value lines a card shows before "More". */
 export const PHONE_CARD_LINES = 3;
@@ -48,8 +51,34 @@ export function phoneCardSlots<C extends { key: string; align?: string; phone?: 
     ?? visible.find((c) => !c.phone && c.align === "right" && c !== title) ?? null;
   const status = visible.filter((c) => c.phone === "status");
   const full = visible.filter((c) => c.phone === "full");
-  const lines = visible.filter((c) => !c.phone && c !== title && c !== amount);
+  const lines = visible.filter((c) => (!c.phone || c.phone === "line") && c !== title && c !== amount);
   return { title, amount, status, full, lines };
+}
+
+export type SortState = { key: string; direction: "asc" | "desc" } | null;
+
+/** Rows in a column's order (the column's sortAccessor; empty values last). Pure. */
+export function sortRows<T>(rows: T[], columns: Array<Pick<Column<T>, "key" | "sortAccessor">>, sort: SortState): T[] {
+  if (!sort) return rows;
+  const col = columns.find((c) => c.key === sort.key);
+  if (!col?.sortAccessor) return rows;
+  return [...rows].sort((a, b) => {
+    const av = col.sortAccessor!(a);
+    const bv = col.sortAccessor!(b);
+    if (av == null && bv == null) return 0;
+    if (av == null) return 1;
+    if (bv == null) return -1;
+    if (av < bv) return sort.direction === "asc" ? -1 : 1;
+    if (av > bv) return sort.direction === "asc" ? 1 : -1;
+    return 0;
+  });
+}
+
+/** A header click: the first direction (ascending; a right-aligned money / number column opens descending, largest first), then the other, then back to the list's own order. */
+export function nextSort(cur: SortState, key: string, firstDirection: "asc" | "desc" = "asc"): SortState {
+  if (!cur || cur.key !== key) return { key, direction: firstDirection };
+  if (cur.direction === firstDirection) return { key, direction: firstDirection === "asc" ? "desc" : "asc" };
+  return null;
 }
 
 interface Props<T> {
@@ -72,40 +101,38 @@ interface Props<T> {
   // click, so shift-click can select a range). Without it the checkbox
   // toggles that one row, as before.
   onRowCheckboxClick?: (row: T, e: MouseEvent<HTMLInputElement>) => void;
+  /** Extra attributes on a row (the table's <tr> and the phone card): a
+   *  walkthrough hook (data-tour) or hover words (title) for that row. */
+  rowAttrs?: (row: T) => Record<string, string | undefined>;
+  /** Sort held by the page (a list the page pages itself must sort ALL its
+   *  rows before it cuts a page). With onSortChange the table draws the
+   *  arrows and leaves the rows in the order it was given. */
+  sort?: SortState;
+  onSortChange?: (sort: SortState) => void;
+  /** Phone only: one compact line per row instead of a card (Codex phone r9: long lists were too tall). */
+  phoneLine?: (row: T) => ReactNode;
 }
 
 export function DataTable<T>({
   rows, columns, rowKey, onRowClick, rowClassName,
   emptyMessage = "No records found.", emptyAction, initialSort,
-  selectedIds, onSelectionChange, isRowSelectable, onRowCheckboxClick,
+  selectedIds, onSelectionChange, isRowSelectable, onRowCheckboxClick, rowAttrs,
+  sort: heldSort, onSortChange, phoneLine,
 }: Props<T>) {
   const selectable = !!(selectedIds && onSelectionChange);
-  const [sort, setSort] = useState(initialSort ?? null);
+  const [ownSort, setSort] = useState<SortState>(initialSort ?? null);
+  const held = !!onSortChange;
+  const sort = held ? (heldSort ?? null) : ownSort;
   const { isPhone } = useBreakpoint();
   const [openCards, setOpenCards] = useState<Set<string>>(() => new Set());
 
-  const sortedRows = useMemo(() => {
-    if (!sort) return rows;
-    const col = columns.find((c) => c.key === sort.key);
-    if (!col?.sortAccessor) return rows;
-    return [...rows].sort((a, b) => {
-      const av = col.sortAccessor!(a);
-      const bv = col.sortAccessor!(b);
-      if (av == null && bv == null) return 0;
-      if (av == null) return 1;
-      if (bv == null) return -1;
-      if (av < bv) return sort.direction === "asc" ? -1 : 1;
-      if (av > bv) return sort.direction === "asc" ? 1 : -1;
-      return 0;
-    });
-  }, [rows, sort, columns]);
+  const sortedRows = useMemo(() => (held ? rows : sortRows(rows, columns, sort)), [rows, sort, columns, held]);
 
   function toggleSort(key: string) {
-    setSort((cur) => {
-      if (!cur || cur.key !== key) return { key, direction: "asc" };
-      if (cur.direction === "asc") return { key, direction: "desc" };
-      return null;
-    });
+    // A money / number column (right-aligned) opens largest first.
+    const first = columns.find((c) => c.key === key)?.align === "right" ? "desc" : "asc";
+    if (held) { onSortChange!(nextSort(sort, key, first)); return; }
+    setSort((cur) => nextSort(cur, key, first));
   }
 
   if (!rows.length) {
@@ -143,6 +170,39 @@ export function DataTable<T>({
   const cell = (c: Column<T>, row: T): ReactNode =>
     c.render ? c.render(row) : ((row as never)[c.key as never] as ReactNode);
 
+  if (isPhone && phoneLine) {
+    return (
+      <div data-phone-lines className="divide-y divide-slate-200 overflow-hidden rounded-lg border border-slate-200 bg-white">
+        {selectable && (
+          <label className="flex min-h-[40px] items-center gap-3 px-3 text-sm font-medium text-slate-700">
+            <input type="checkbox" className="h-5 w-5" checked={allSelected}
+              ref={(el) => { if (el) el.indeterminate = someSelected; }} onChange={toggleAll} disabled={!eligibleRows.length} />
+            Select all
+          </label>
+        )}
+        {sortedRows.map((row) => {
+          const id = rowKey(row);
+          const eligible = !isRowSelectable || isRowSelectable(row);
+          const isSelected = selectable && selectedIds!.has(id);
+          return (
+            <div key={id} {...rowAttrs?.(row)} data-phone-line-row={id}
+              className={`flex min-h-[44px] items-center gap-2 px-3 ${isSelected ? "bg-sky-50" : ""} ${rowClassName?.(row) ?? ""}`}>
+              {selectable && eligible && (
+                <input type="checkbox" className="h-5 w-5 shrink-0" checked={!!isSelected}
+                  onClick={(e) => e.stopPropagation()}
+                  onChange={() => { const next = new Set(selectedIds); if (next.has(id)) next.delete(id); else next.add(id); onSelectionChange!(next); }} />
+              )}
+              <div role={onRowClick ? "button" : undefined} tabIndex={onRowClick ? 0 : undefined}
+                onClick={(e) => onRowClick?.(row, e as unknown as MouseEvent<HTMLTableRowElement>)}
+                className="min-w-0 flex-1 cursor-pointer py-1.5">
+                {phoneLine(row)}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    );
+  }
   if (isPhone) {
     const slots = phoneCardSlots(columns);
     return (
@@ -170,6 +230,7 @@ export function DataTable<T>({
           const clickRow = (e: unknown) => onRowClick?.(row, e as MouseEvent<HTMLTableRowElement>);
           return (
             <div
+              {...rowAttrs?.(row)}
               key={id}
               data-card-row={id}
               className={`rounded-xl border shadow-sm ${isSelected ? "border-sky-400 bg-sky-50" : "border-slate-200 bg-white"} ${rowClassName?.(row) ?? ""}`}
@@ -291,6 +352,7 @@ export function DataTable<T>({
             const isSelected = selectable && selectedIds!.has(id);
             return (
               <tr
+                {...rowAttrs?.(row)}
                 key={id}
                 onClick={(e) => onRowClick?.(row, e)}
                 className={extra}

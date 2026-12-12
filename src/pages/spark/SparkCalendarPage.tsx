@@ -6,6 +6,8 @@ import { SparkStatStrip } from "../../components/spark/SparkStatStrip";
 import { SparkDrawer } from "../../components/spark/SparkDrawer";
 import { SparkFilterPills } from "../../components/spark/SparkFilterPills";
 import { Plus, Calendar as CalendarIcon, Mail, MessageSquare, Newspaper, Share2 } from "lucide-react";
+import { businessDayIso, calendarDayIso, formatDeadlineDay } from "../../lib/businessDates";
+import { useBusinessTimeZone } from "../../hooks/useBusinessTimeZone";
 
 interface FeedItem {
   source: string; id: number; title: string; kind: string; at: string; status: string | null;
@@ -21,6 +23,7 @@ const KIND_STYLES: Record<string, { color: string; icon: typeof Mail }> = {
 };
 
 export function SparkCalendarPage() {
+  const zone = useBusinessTimeZone(); // re-render (and re-group by day) when the business's zone arrives
   const { get, post, ready } = useSparkApi();
   const [feed, setFeed] = useState<FeedItem[]>([]);
   const [error, setError] = useState<unknown>(null);
@@ -55,16 +58,18 @@ export function SparkCalendarPage() {
   const byDay = useMemo(() => {
     const m: Record<string, FeedItem[]> = {};
     for (const f of filteredFeed) {
-      const day = (f.at || "").slice(0, 10);
+      // The business's day, not the UTC day of the instant (D-DATE-UTC-PORTAL-SPARK-CALENDAR).
+      // (A bare day, "2026-11-19" or midnight UTC, is that day.)
+      const day = calendarDayIso(f.at);
       if (!day) continue;
       m[day] = m[day] || [];
       m[day].push(f);
     }
     return m;
-  }, [filteredFeed]);
+  }, [filteredFeed, zone]);
 
   const days = Object.keys(byDay).sort();
-  const today = new Date().toISOString().slice(0, 10);
+  const today = businessDayIso();
 
   return (
     <SparkPageShell
@@ -113,7 +118,7 @@ export function SparkCalendarPage() {
               <div key={day} className="spark-mini-card">
                 <div className="spark-mini-card-header">
                   <span className={`spark-mini-card-title ${isToday ? "text-emerald-700" : ""}`}>
-                    {isToday && "▶ "}{new Date(day).toLocaleDateString(undefined, { weekday: "long", year: "numeric", month: "short", day: "numeric" })}
+                    {isToday && "▶ "}{formatDeadlineDay(day, { weekday: "long", year: "numeric", month: "short", day: "numeric" })}
                   </span>
                   <span className="text-xs text-slate-500">{byDay[day].length} item{byDay[day].length === 1 ? "" : "s"}</span>
                 </div>

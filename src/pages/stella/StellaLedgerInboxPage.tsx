@@ -2,8 +2,9 @@
 //
 // The needs-review queue (status IN needs_categorization / flagged) — the core
 // bookkeeping UX. Reads GET /ledger/inbox kept whole (getFull) so the real
-// total in pagination.total is the number on screen, 100 rows at a time with
-// "Show N more".
+// total in pagination.total is the number on screen, 100 rows a page with the
+// shared Pager (Previous / "101-200 of 305" / Next), as Invoices pages (BASE-6,
+// 29 Nov 2026; it was "Show N more", which kept adding to one long list).
 //
 // One line at a time: every needs_categorization row carries an inline
 // SEARCHABLE category picker (Brandon's walkthrough, 2026-08-13: "a search
@@ -23,7 +24,8 @@
 // a request with the bar counting how far it has got; the answer is said in
 // one line (in the sticky bar, so it is on screen wherever the owner has
 // scrolled) from the per-row reasons, the list reloads, and selection mode
-// stays on for the next batch.
+// stays on for the next batch. The bar is the shared BulkBar (BASE-16, 29 Nov
+// 2026): in the page flow above the list, never sticky over it.
 //
 // Never a dead control: if there are no categories, or they failed to load,
 // the row says so in words with the way to the categories page — never a
@@ -32,21 +34,31 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useStellaApi } from "../../hooks/useStellaApi";
-import { DataTable, EmptyState, Button, FilterBar, type Column } from "../../components/oliver/ui";
+import { DataTable, EmptyState, Button, FilterBar, Pager, type Column } from "../../components/oliver/ui";
 import { CheckCircle2, ListChecks } from "lucide-react";
 import { StellaShell, STELLA_RASPBERRY, STELLA_PETAL, fmtMoney } from "./StellaShell";
 import { useBreakpoint } from "../../hooks/useBreakpoint";
+import { CoaPicker } from "./CoaPicker";
+import { INBOX_WORDS, CLOSED_MONTH_WORDS } from "./inboxWords";
+import { readAllRows, needsReviewLines, NEEDS_REVIEW_ROUTE, inboxEmptyWords, TXN_PAGE } from "./transactionsRows";
+import { monthEndRoute } from "./accounting/monthEndWords";
 import { TransactionDetailModal, type DetailTxn } from "./TransactionDetailModal";
 import type { CoaAccount } from "./RecordTransactionModal";
 import { CategoryNote, InboxBulkBar } from "./InboxBulkBar";
+import {
+  INBOX_MATCH_BUTTON, INBOX_ONE_CLICK_TITLE, INBOX_MATCHING, INBOX_UNDO_MATCH, INBOX_UNMATCHING, inboxMatchedWords, inboxUnmatchedWords, oneClickMatchBody,
+  type MoneyOutData,
+} from "./matchMoneyOutWords";
+import { LearnedRulesWindow } from "./LearnedRulesWindow";
+import { learnedLinkLabel, transferButtonTitle, transferDoneWords, type TransferHint } from "./learnedRulesWords";
 import { STELLA_SETUP_ROUTES } from "./stellaSetupSteps";
 import {
   INBOX_PAGE_SIZE, EMPTY_SELECTION, MONEY_IN_PERSONAL_RULE,
   canMarkPersonal, plainReason, personalSplit, assignSplit, assignSkipRule,
   clickRow, selectAllShown, allShownSelected, selectedShown,
-  sendBulk, bulkResultSentence, queueLine, moreToLoad, showMoreOutcome, shownNote,
-  readInboxEnvelope, mergePage, undoPersonalBody, categoryProblem,
-  approveTargets, approveLabel, approveBody, suggestionTitle,
+  sendBulk, bulkResultSentence, queueLine, shownNote, pageAfterRead,
+  readInboxEnvelope, undoPersonalBody, categoryProblem,
+  approveTargets, approveLabel, approveBody, suggestionTitle, monthList,
   type BulkAction, type InboxSelection,
 } from "./inboxBulk";
 
@@ -73,6 +85,12 @@ interface InboxItem {
   // rows like this one before. A suggestion, never an answer: nothing is
   // applied until somebody presses Categorize, because setting the category is
   // what puts the line in the books.
+  /** G1 (28 Nov 2026): this money-out bank line is surely already in the books (a bill payment, a receipt). */
+  /** The line's date is in a month the owner closed (the server reads the closed periods). */
+  in_closed_period?: boolean | null;
+  match_hint?: { kind: "bill_payment" | "receipt" | "pay_bill"; label: string; /** false: it looks like this one but STELLA is not sure, so the button opens the line */ sure?: boolean } | null;
+  /** RR-s6.2 (28 Nov 2026): a payment to a card, or a move between own accounts: never offered an expense. */
+  transfer_hint?: TransferHint | null;
   suggestion?: {
     /** A learned Personal rule (19 Oct 2026): approve marks the line personal. */
     personal?: boolean;
@@ -93,6 +111,8 @@ interface Notice {
   text: string;
   /** A line just marked Personal — the notice offers Undo for it. */
   undo?: InboxItem;
+  /** A line just matched in one press: the notice offers Undo (POST unmatch). */
+  unmatch?: InboxItem;
 }
 
 const STATUS_PILL: Record<string, { bg: string; color: string; label: string }> = {
@@ -118,10 +138,6 @@ function toNum(v: number | string | null | undefined): number {
   return Number.isFinite(n as number) ? (n as number) : 0;
 }
 
-function coaLabel(a: CoaAccount): string {
-  return a.code ? `${a.code}: ${a.name}` : a.name;
-}
-
 function sentenceOf(e: unknown, fallback: string): string {
   return plainReason(e) || fallback;
 }
@@ -130,155 +146,13 @@ function leftLine(n: number): string {
   return n <= 0 ? "Inbox zero: all caught up." : `${n} left to review.`;
 }
 
-/**
- * Inline searchable category combobox (house style, no dependency): a text
- * input filtering the category list, dropdown of matches (row-direction
- * categories first), ArrowUp/ArrowDown + Enter selection, Escape/click-away
- * closes.
- */
-function CoaCombobox({
-  accounts,
-  direction,
-  value,
-  onChange,
-  disabled,
-}: {
-  accounts: CoaAccount[];
-  direction: string;
-  value: string;
-  onChange: (id: string) => void;
-  disabled?: boolean;
-}) {
-  const [open, setOpen] = useState(false);
-  const [query, setQuery] = useState("");
-  const [hi, setHi] = useState(0);
-  // Phone (mobile app scope): a thumb-sized picker, 16px text so iOS does not
-  // zoom the page, 44px choices.
+/** The inbox row's category box: the shared CoaPicker (type fuel, rent, payroll), compact on a computer. */
+function CoaCombobox({ accounts, direction, value, onChange, disabled }: { accounts: CoaAccount[]; direction: string; value: string; onChange: (id: string) => void; disabled?: boolean }) {
   const { isPhone } = useBreakpoint();
-
-  const selected = accounts.find((a) => a.coa_account_id === value) || null;
-  const preferredType = direction === "inflow" ? "revenue" : "expense";
-
-  // Filtered matches, preferred type first — one flat list for keyboard nav,
-  // with group boundaries marked for the tiny headers.
-  const { matches, preferredCount } = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    const hit = (a: CoaAccount) => !q || coaLabel(a).toLowerCase().includes(q);
-    const preferred = accounts.filter((a) => a.type === preferredType && hit(a));
-    const others = accounts.filter((a) => a.type !== preferredType && hit(a));
-    return { matches: [...preferred, ...others], preferredCount: preferred.length };
-  }, [accounts, preferredType, query]);
-
-  useEffect(() => {
-    setHi(0);
-  }, [query, open]);
-
-  function pick(a: CoaAccount) {
-    onChange(a.coa_account_id);
-    setQuery("");
-    setOpen(false);
-  }
-
-  function onKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
-    if (!open && (e.key === "ArrowDown" || e.key === "Enter")) {
-      setOpen(true);
-      e.preventDefault();
-      return;
-    }
-    if (e.key === "ArrowDown") {
-      e.preventDefault();
-      setHi((h) => Math.min(h + 1, matches.length - 1));
-    } else if (e.key === "ArrowUp") {
-      e.preventDefault();
-      setHi((h) => Math.max(h - 1, 0));
-    } else if (e.key === "Enter") {
-      e.preventDefault();
-      if (matches[hi]) pick(matches[hi]);
-    } else if (e.key === "Escape") {
-      setQuery("");
-      setOpen(false);
-    }
-  }
-
-  const groupHeader = (text: string) => (
-    <div style={{ padding: "5px 10px 2px", fontSize: 9, fontWeight: 700, color: "#94A3B8", textTransform: "uppercase", letterSpacing: 0.4 }}>
-      {text}
-    </div>
-  );
-
   return (
-    <div
-      style={{ position: "relative", width: isPhone ? "100%" : 190 }}
-      onBlur={(e) => {
-        // Click-away close — ignore focus moving within the combobox.
-        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
-          setQuery("");
-          setOpen(false);
-        }
-      }}
-    >
-      <input
-        role="combobox"
-        aria-expanded={open}
-        aria-label="Search categories"
-        value={open ? query : selected ? coaLabel(selected) : ""}
-        placeholder={selected ? coaLabel(selected) : "Search categories…"}
-        onChange={(e) => {
-          setQuery(e.target.value);
-          if (!open) setOpen(true);
-        }}
-        onFocus={() => setOpen(true)}
-        onKeyDown={onKeyDown}
-        disabled={disabled}
-        style={{
-          width: "100%",
-          padding: isPhone ? "10px 12px" : "5px 8px",
-          fontSize: isPhone ? 16 : 11,
-          color: "#0B1C24",
-          background: "#fff",
-          border: `1px solid ${open ? STELLA_RASPBERRY : STELLA_PETAL}`,
-          borderRadius: 6,
-        }}
-      />
-      {open && (
-        <div
-          style={{
-            position: "absolute", top: "calc(100% + 4px)", left: 0, right: 0, zIndex: 40,
-            maxHeight: isPhone ? 300 : 230, overflowY: "auto", background: "#fff",
-            border: `1px solid ${STELLA_PETAL}`, borderRadius: 8,
-            boxShadow: "0 8px 24px rgba(11,28,36,0.14)",
-          }}
-        >
-          {matches.length === 0 ? (
-            <div style={{ padding: "8px 10px", fontSize: 11, color: "#94A3B8" }}>No categories match "{query}"</div>
-          ) : (
-            matches.map((a, i) => (
-              <div key={a.coa_account_id}>
-                {i === 0 && preferredCount > 0 && groupHeader(preferredType === "revenue" ? "Income" : "Expenses")}
-                {i === preferredCount && groupHeader("Other categories")}
-                <button
-                  type="button"
-                  tabIndex={-1}
-                  onMouseDown={(e) => {
-                    e.preventDefault();
-                    pick(a);
-                  }}
-                  onMouseEnter={() => setHi(i)}
-                  style={{
-                    display: "block", width: "100%", textAlign: "left", padding: isPhone ? "12px 12px" : "6px 10px",
-                    fontSize: isPhone ? 15 : 11, color: "#0B1C24", border: 0, cursor: "pointer",
-                    background: i === hi ? "#FDF1F7" : "transparent",
-                    fontWeight: a.coa_account_id === value ? 700 : 500,
-                  }}
-                >
-                  {coaLabel(a)}
-                </button>
-              </div>
-            ))
-          )}
-        </div>
-      )}
-    </div>
+    <CoaPicker accounts={accounts} value={value} onChange={onChange} disabled={disabled}
+      preferredType={direction === "inflow" ? "revenue" : "expense"}
+      width={isPhone ? "100%" : 220} placeholder="Search categories… (fuel, rent)" />
   );
 }
 
@@ -293,7 +167,8 @@ export function StellaLedgerInboxPage() {
   const [coa, setCoa] = useState<CoaAccount[]>([]);
   const [coaState, setCoaState] = useState<"loading" | "ok" | "failed">("loading");
   const [loading, setLoading] = useState(true);
-  const [loadingMore, setLoadingMore] = useState(false);
+  // The page of the queue on screen (BASE-6): 100 lines a page.
+  const [page, setPage] = useState(1);
   const [error, setError] = useState<unknown>(null);
   const [filter, setFilter] = useState("all");
   const [busy, setBusy] = useState<string | null>(null);
@@ -310,7 +185,7 @@ export function StellaLedgerInboxPage() {
       const r = await post<{ message?: string; categorized?: number; personal?: number; refused?: number; left?: number }>(
         "/ledger/inbox/apply-suggestions", approveBody(targets, wholeInbox));
       setNotice({ tone: r?.refused ? "problem" : "ok", text: r?.message || "Approved." });
-      await load(Math.max(INBOX_PAGE_SIZE, rows.length));
+      await loadPage(page);
     } catch (e) {
       setNotice({ tone: "problem", text: sentenceOf(e, "The suggestions couldn't be approved. Please try again.") });
     } finally {
@@ -343,30 +218,47 @@ export function StellaLedgerInboxPage() {
     });
   }, []);
 
+  // When the queue is empty, count the lines Transactions shows as needing a category, so the two screens agree.
+  const [elsewhere, setElsewhere] = useState(0);
+  useEffect(() => {
+    if (!ready || loading || rows.length) { setElsewhere(0); return; }
+    let alive = true;
+    (async () => {
+      try {
+        const [txns, accounts] = await Promise.all([
+          readAllRows((offset) => get<Array<{ status: string | null; coa_account_id: string | null }>>(`/ledger/transactions?limit=${TXN_PAGE}&offset=${offset}`)),
+          get<CoaAccount[]>("/ledger/coa").catch(() => [] as CoaAccount[]),
+        ]);
+        const names = new Map((accounts || []).map((a) => [a.coa_account_id, a.name] as const));
+        if (alive) setElsewhere(needsReviewLines(txns || [], (id) => names.get(id)).length);
+      } catch { if (alive) setElsewhere(0); }
+    })();
+    return () => { alive = false; };
+  }, [ready, loading, rows.length, get]);
+
   const inboxPage = useCallback(
     async (offset: number) =>
       readInboxEnvelope<InboxItem>(await getFull<unknown>(`/ledger/inbox?limit=${INBOX_PAGE_SIZE}&offset=${offset}`)),
     [getFull]
   );
 
-  // Load the queue from the top, 100 at a time, until `want` rows are on
-  // screen or the queue ends — so a reload after a batch keeps as much of the
-  // list showing as before.
-  const load = useCallback(async (want: number) => {
+  // Read one page of the queue. When the lines on it were all just cleared (a
+  // batch, Approve all), show the last page there still is.
+  const loadPage = useCallback(async (asked: number) => {
     setLoading(true);
     setError(null);
     try {
-      let all: InboxItem[] = [];
-      let queueTotal = 0;
-      for (let offset = 0; offset < want; offset += INBOX_PAGE_SIZE) {
-        const page = await inboxPage(offset);
-        all = mergePage(all, page.rows);
-        queueTotal = page.total;
-        if (page.rows.length < INBOX_PAGE_SIZE) break;
+      let p = Math.max(1, asked);
+      let got = await inboxPage((p - 1) * INBOX_PAGE_SIZE);
+      const back = pageAfterRead(p, got);
+      if (back != null) {
+        p = back;
+        got = await inboxPage((p - 1) * INBOX_PAGE_SIZE);
       }
-      setRows(all);
-      setTotal(Math.max(queueTotal, all.length));
-      preselect(all);
+      setRows(got.rows);
+      setTotal(Math.max(got.total, got.rows.length));
+      setPage(p);
+      preselect(got.rows);
     } catch (e) {
       setError(e);
     } finally {
@@ -375,8 +267,8 @@ export function StellaLedgerInboxPage() {
   }, [inboxPage, preselect]);
 
   useEffect(() => {
-    if (ready) load(INBOX_PAGE_SIZE);
-  }, [ready, load]);
+    if (ready) loadPage(1);
+  }, [ready, loadPage]);
 
   // Categories once per page — feed every row's picker, the bulk bar, AND the
   // detail modal (which skips its own fetch when handed a list). The API
@@ -432,26 +324,6 @@ export function StellaLedgerInboxPage() {
     <CategoryNote problem={pickerProblem} onRetry={coaState === "failed" ? loadCoa : undefined} />
   ) : null;
 
-  async function showMore() {
-    setLoadingMore(true);
-    try {
-      const page = await inboxPage(rows.length);
-      const next = showMoreOutcome(rows, page);
-      if (next.kind === "reload") {
-        // The queue moved under us (new lines at the top): read it again from the top.
-        await load(rows.length + INBOX_PAGE_SIZE);
-        return;
-      }
-      setRows(next.rows);
-      setTotal(next.total);
-      preselect(page.rows);
-    } catch (e) {
-      setNotice({ tone: "problem", text: `We couldn't load more lines: ${sentenceOf(e, "please try again")}` });
-    } finally {
-      setLoadingMore(false);
-    }
-  }
-
   // A line that leaves the queue on screen; the total follows it.
   function dropRow(id: string) {
     setRows((prev) => prev.filter((x) => x.transaction_id !== id));
@@ -463,6 +335,32 @@ export function StellaLedgerInboxPage() {
       return { ids, anchor: s.anchor };
     });
   }
+
+  // RR-s6.2: one press books a transfer to the account the money moved to (never an expense). When
+  // STELLA cannot tell which account, the press opens the line so the owner picks.
+  async function markTransfer(r: InboxItem) {
+    const hint = r.transfer_hint;
+    if (!hint) return;
+    if (!hint.coa_account_id) { setDetail(r); return; }
+    setBusy(r.transaction_id);
+    try {
+      await patch(`/ledger/transactions/${r.transaction_id}`, { coa_account_id: hint.coa_account_id, status: "categorized" });
+      dropRow(r.transaction_id);
+      setNotice({ tone: "ok", text: `${transferDoneWords(r.description, hint)} ${leftLine(total - 1)}` });
+    } catch (e) {
+      setNotice({ tone: "problem", text: sentenceOf(e, "That line couldn't be marked as a transfer. Please try again.") });
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  // RR-s6.3: "What STELLA learned", the standard window, opened from a link beside Edit categories.
+  const [learnedOpen, setLearnedOpen] = useState(false);
+  const [learnedCount, setLearnedCount] = useState<number | null>(null);
+  const loadLearnedCount = useCallback(() => {
+    get<unknown[]>("/ledger/learned-rules").then((rows) => setLearnedCount(Array.isArray(rows) ? rows.length : null)).catch(() => setLearnedCount(null));
+  }, [get]);
+  useEffect(() => { if (ready) loadLearnedCount(); }, [ready, loadLearnedCount]);
 
   async function categorize(r: InboxItem) {
     const coaAccountId = picks[r.transaction_id];
@@ -517,7 +415,40 @@ export function StellaLedgerInboxPage() {
     try {
       await patch(`/ledger/transactions/${r.transaction_id}`, undoPersonalBody(r));
       setNotice({ tone: "ok", text: `"${r.description || "That line"}" is back in your inbox.` });
-      await load(Math.max(INBOX_PAGE_SIZE, rows.length + 1));
+      await loadPage(page);
+    } catch (e) {
+      setNotice({ tone: "problem", text: `We couldn't put it back: ${sentenceOf(e, "please try again")}` });
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  // Brandon 8 Dec 2026: a line STELLA is sure of (match_hint, from its own ranking) matches in one press, Undo right after.
+  // The press asks for the same best match the window shows and sends the same body its button sends; with no single
+  // best match, or any refusal, the line opens in its window as it always did.
+  async function matchOnePress(r: InboxItem) {
+    if (r.match_hint?.sure === false) { setDetail(r); return; }
+    setBusy(r.transaction_id);
+    try {
+      const cand = await get<{ can_match?: boolean; money_out?: MoneyOutData | null }>(`/ledger/transactions/${r.transaction_id}/match-candidates`);
+      const body = cand?.money_out?.matched ? null : oneClickMatchBody(cand?.money_out?.best);
+      if (!body) { setBusy(null); setDetail(r); return; }
+      const res = await post<{ message?: string }>(`/ledger/transactions/${r.transaction_id}/match`, body);
+      dropRow(r.transaction_id);
+      setNotice({ tone: "ok", text: `${res?.message || inboxMatchedWords(r.description, "")} ${leftLine(total - 1)}`.replace(/\s+/g, " ").trim(), unmatch: r });
+    } catch {
+      setDetail(r);
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function undoMatch(r: InboxItem) {
+    setBusy(r.transaction_id);
+    try {
+      await post(`/ledger/transactions/${r.transaction_id}/unmatch`, {});
+      setNotice({ tone: "ok", text: inboxUnmatchedWords(r.description) });
+      await loadPage(page);
     } catch (e) {
       setNotice({ tone: "problem", text: `We couldn't put it back: ${sentenceOf(e, "please try again")}` });
     } finally {
@@ -553,7 +484,7 @@ export function StellaLedgerInboxPage() {
     setSel(EMPTY_SELECTION);
     setBulkBusy(null);
     setBulkProgress(null);
-    await load(Math.max(INBOX_PAGE_SIZE, rows.length));
+    await loadPage(page);
   }
 
   function toggle(r: InboxItem, shift: boolean) {
@@ -577,6 +508,9 @@ export function StellaLedgerInboxPage() {
       key: "posted_date",
       header: "Date",
       phone: "hide",
+      // BASE-7 (28 Nov 2026): click the heading to sort.
+      sortable: true,
+      sortAccessor: (r) => String(r.posted_date || "").slice(0, 10),
       render: (r) => <span style={{ fontSize: 11, color: "#0B1C24" }}>{fmtDate(r.posted_date)}</span>,
     },
     {
@@ -597,6 +531,8 @@ export function StellaLedgerInboxPage() {
       header: "Amount",
       align: "right",
       phone: "amount",
+      sortable: true,
+      sortAccessor: (r) => toNum(r.amount_signed),
       render: (r) => {
         const n = toNum(r.amount_signed);
         return (
@@ -624,7 +560,11 @@ export function StellaLedgerInboxPage() {
       key: "suggestion",
       header: "What we think",
       render: (r) =>
-        r.suggestion ? (
+        r.match_hint ? (
+          <span data-tour="stella-inbox-match-hint" style={{ fontSize: 11, fontWeight: 600, color: STELLA_RASPBERRY, lineHeight: 1.35 }}>{r.match_hint.label}</span>
+        ) : r.transfer_hint ? (
+          <span data-tour="stella-inbox-transfer-hint" style={{ fontSize: 11, fontWeight: 600, color: "#0B1C24", lineHeight: 1.35 }}>{r.transfer_hint.label}</span>
+        ) : r.suggestion ? (
           <span
             title={suggestionTitle(r.suggestion)}
             style={{ display: "inline-flex", flexDirection: "column", gap: 1 }}
@@ -655,6 +595,43 @@ export function StellaLedgerInboxPage() {
         if (r.status !== "needs_categorization") {
           return <span style={{ fontSize: 11, color: "#94A3B8" }}>Open to review</span>;
         }
+        // A line in a closed month offers nothing that would be refused: it says the month is closed and where
+        // to reopen it (D-CODEX-INBOX-MATCH-CLOSED-MONTH, 7 Dec 2026).
+        if (r.in_closed_period) {
+          return (
+            <div data-inbox-closed-month style={{ display: "grid", gap: 4, justifyItems: isPhone ? "stretch" : "end", textAlign: isPhone ? "left" : "right", maxWidth: 260 }} onClick={(e) => e.stopPropagation()} title={CLOSED_MONTH_WORDS.title}>
+              <span style={{ fontSize: 11, fontWeight: 700, color: "#92400E", lineHeight: 1.35 }}>{CLOSED_MONTH_WORDS.note(monthList([r.posted_date]).text)}</span>
+              <span style={{ fontSize: 10, color: "#5A7A8A", lineHeight: 1.4 }}>{CLOSED_MONTH_WORDS.what}</span>
+              <Link to={monthEndRoute("close")} style={{ fontSize: 11, fontWeight: 700, color: STELLA_RASPBERRY }}>{CLOSED_MONTH_WORDS.button}</Link>
+            </div>
+          );
+        }
+        // G1 decision 6: a line that is already in the books offers Match (it opens the line's window,
+        // where the Match box shows the answer), never a category: a category would count it twice.
+        if (r.match_hint) {
+          return (
+            <div style={{ display: "flex", justifyContent: isPhone ? "stretch" : "flex-end" }} onClick={(e) => e.stopPropagation()}>
+              <Button data-tour="stella-inbox-match" variant="secondary" size="sm" title={INBOX_ONE_CLICK_TITLE}
+                style={isPhone ? { minHeight: 44, width: "100%", justifyContent: "center", fontSize: 14 } : undefined}
+                disabled={busy === r.transaction_id} onClick={() => void matchOnePress(r)}>
+                {busy === r.transaction_id ? INBOX_MATCHING : r.match_hint.sure === false ? "Review the match" : INBOX_MATCH_BUTTON}
+              </Button>
+            </div>
+          );
+        }
+        // RR-s6.2: a transfer offers "Mark as a transfer" in place of a category. Open the line for
+        // anything else (Personal, Void and the category picker are all in its window).
+        if (r.transfer_hint) {
+          return (
+            <div style={{ display: "flex", justifyContent: isPhone ? "stretch" : "flex-end" }} onClick={(e) => e.stopPropagation()}>
+              <Button data-tour="stella-inbox-transfer" variant="secondary" size="sm" title={transferButtonTitle(r.transfer_hint)}
+                style={isPhone ? { minHeight: 44, width: "100%", justifyContent: "center", fontSize: 14 } : undefined}
+                disabled={busy === r.transaction_id} onClick={() => void markTransfer(r)}>
+                {busy === r.transaction_id ? "Saving\u2026" : r.transfer_hint.button}
+              </Button>
+            </div>
+          );
+        }
         const personalOk = canMarkPersonal(r);
         return (
           <div
@@ -682,7 +659,7 @@ export function StellaLedgerInboxPage() {
                   style={isPhone ? { minHeight: 44, width: "100%", justifyContent: "center", fontSize: 14 } : undefined}
                   onClick={() => categorize(r)}
                   disabled={busy === r.transaction_id || !picks[r.transaction_id]}
-                  title={picks[r.transaction_id] ? undefined : "Pick a category first"}
+                  title={picks[r.transaction_id] ? INBOX_WORDS.categorizeTitle : INBOX_WORDS.categorizeFirst}
                 >
                   <CheckCircle2 size={11} color="#059669" /> {busy === r.transaction_id ? "Saving…" : "Categorize"}
                 </Button>
@@ -697,7 +674,7 @@ export function StellaLedgerInboxPage() {
                 type="button"
                 onClick={() => personalOk && markPersonal(r)}
                 disabled={!personalOk || busy === r.transaction_id}
-                title={personalOk ? "This is personal: take it out of your business books" : undefined}
+                title={personalOk ? INBOX_WORDS.personalTitle : undefined}
                 style={{
                   padding: isPhone ? "0 16px" : "5px 10px", minHeight: isPhone ? 44 : undefined,
                   fontSize: isPhone ? 14 : 11, fontWeight: 600, borderRadius: 6,
@@ -744,10 +721,9 @@ export function StellaLedgerInboxPage() {
     };
   }
 
-  const more = moreToLoad(total, rows.length);
   const bulkDirection = picked.length && picked.every((r) => r.direction === "inflow") ? "inflow" : "outflow";
   const filterLabel = filter === "all" ? null : FILTER_PILLS.find((p) => p.key === filter)?.label || null;
-  const note = shownNote({ search, filterLabel, shown: filtered.length, loaded: rows.length, more });
+  const note = shownNote({ search, filterLabel, shown: filtered.length, loaded: rows.length, otherPages: total > rows.length });
   const noticeBox = notice ? (
     <div
       role="status"
@@ -770,16 +746,21 @@ export function StellaLedgerInboxPage() {
           {busy === notice.undo.transaction_id ? "Putting it back…" : "Undo"}
         </Button>
       )}
+      {notice.unmatch && (
+        <Button variant="secondary" size="sm" data-tour="stella-inbox-undo-match" onClick={() => notice.unmatch && void undoMatch(notice.unmatch)} disabled={busy === notice.unmatch.transaction_id}>
+          {busy === notice.unmatch.transaction_id ? INBOX_UNMATCHING : INBOX_UNDO_MATCH}
+        </Button>
+      )}
     </div>
   ) : null;
 
   return (
     <StellaShell
       title="Inbox"
-      subtitle="Review new transactions: pick a category for each line, or use Bulk assign to clear many at once."
+      subtitle={INBOX_WORDS.subtitle}
       showRecord
       onRecorded={() => {
-        load(Math.max(INBOX_PAGE_SIZE, rows.length + 1));
+        loadPage(page);
         setNotice({ tone: "ok", text: "Recorded." });
       }}
       error={error}
@@ -789,11 +770,31 @@ export function StellaLedgerInboxPage() {
           so it is on screen wherever the owner has scrolled to. */}
       {noticeBox && !selecting && <div style={{ marginBottom: 12 }}>{noticeBox}</div>}
 
+      {/* 7 Dec 2026: what this page is for, in plain words (Brandon: "If I'm confused clients will be confused"). */}
+      <div data-tour="stella-inbox-purpose" data-inbox-purpose="1"
+        style={{ marginBottom: 12, padding: "11px 14px", borderRadius: 8, background: "#FDF1F7", border: `1px solid ${STELLA_PETAL}`, fontSize: isPhone ? 14 : 12, lineHeight: 1.55, color: "#0B1C24" }}>
+        <div style={{ fontWeight: 700, marginBottom: 2 }}>{INBOX_WORDS.purposeTitle}</div>
+        <div>{INBOX_WORDS.purpose}</div>
+        <ul style={{ margin: "6px 0 0", paddingLeft: 18, color: "#334155" }}>
+          {INBOX_WORDS.how.map((h) => <li key={h}>{h}</li>)}
+        </ul>
+      </div>
+
       {!rows.length && !loading ? (
-        <EmptyState
-          title="Inbox zero"
-          description="Nothing needs review right now. New transactions from bank feeds, receipts, and recurring templates will queue up here for a quick categorize."
-        />
+        <>
+          {(() => {
+            const w = inboxEmptyWords(elsewhere);
+            return (
+              <div data-inbox-elsewhere={elsewhere > 0 ? "" : undefined} data-inbox-empty>
+                <EmptyState
+                  title={w.title}
+                  description={w.description}
+                  action={w.button ? <Link to={NEEDS_REVIEW_ROUTE} data-tour="stella-inbox-needs-link" data-inbox-open-needs style={{ display: "inline-block", padding: "8px 14px", borderRadius: 6, background: STELLA_RASPBERRY, color: "#fff", fontWeight: 700, fontSize: 13, textDecoration: "none" }}>{w.button}</Link> : undefined}
+                />
+              </div>
+            );
+          })()}
+        </>
       ) : (
         <>
           <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8, flexWrap: "wrap" }}>
@@ -816,6 +817,10 @@ export function StellaLedgerInboxPage() {
             <Link to={STELLA_SETUP_ROUTES.coa} style={{ fontSize: 12, fontWeight: 600, color: STELLA_RASPBERRY }}>
               Edit categories
             </Link>
+            <button type="button" data-tour="stella-inbox-learned" onClick={() => setLearnedOpen(true)}
+              style={{ background: "none", border: "none", padding: 0, minHeight: 24, fontSize: 12, fontWeight: 600, color: STELLA_RASPBERRY, cursor: "pointer" }}>
+              {learnedLinkLabel(learnedCount)}
+            </button>
             {!selecting && (
               <Button data-tour="stella-inbox-approve" variant="secondary" size="sm" onClick={approveAll} disabled={approving || approveTargets(filtered).length === 0} loading={approving}>
                 {approving ? "Approving…" : approveLabel(approveTargets(filtered).length, filter === "all" && !search.trim())}
@@ -876,26 +881,28 @@ export function StellaLedgerInboxPage() {
               onSelectionChange={selecting ? (ids) => setSel((s) => ({ ids, anchor: s.anchor })) : undefined}
               onRowCheckboxClick={(r, e) => toggle(r, e.shiftKey)}
               emptyMessage={search.trim() ? "No inbox rows match your search." : "Nothing to review in this filter."}
+              emptyAction={!search.trim() ? (
+                <span style={{ display: "inline-flex", gap: 14, flexWrap: "wrap", fontSize: 12, fontWeight: 600 }} data-inbox-empty-paths>
+                  <Link to="/app/services/stella_ledger_transactions" style={{ color: STELLA_RASPBERRY }} data-inbox-see-all-lines>See all bank lines</Link>
+                  <Link to={STELLA_SETUP_ROUTES.bank} style={{ color: STELLA_RASPBERRY }} data-inbox-connect-bank>Connect a bank</Link>
+                </span>
+              ) : undefined}
             />
           </div>
-          {more > 0 && (
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 12, marginTop: 12 }}>
-              <span style={{ fontSize: 11, color: "#5A7A8A" }}>{queueLine(total, rows.length)}</span>
-              <Button variant="secondary" size="sm" onClick={showMore} disabled={loadingMore} loading={loadingMore}>
-                {loadingMore ? "Loading…" : `Show ${more} more`}
-              </Button>
-            </div>
-          )}
+          {/* BASE-6 (29 Nov 2026): the shared pager, as on Invoices; the queue line above keeps the total. */}
+          <Pager page={page} total={total} perPage={INBOX_PAGE_SIZE} onPage={(p) => void loadPage(p)}
+            prevTitle="The lines before these" nextTitle="The next lines to review" testId="inbox-pager" />
         </>
       )}
 
+      {learnedOpen && <LearnedRulesWindow onClose={() => { setLearnedOpen(false); loadLearnedCount(); }} onChanged={() => { void loadPage(page); }} />}
       {detail && (
         <TransactionDetailModal
           txn={toDetailTxn(detail)}
           coa={coa.length ? coa : undefined}
           onClose={(changed) => {
             setDetail(null);
-            if (changed) load(Math.max(INBOX_PAGE_SIZE, rows.length));
+            if (changed) loadPage(page);
           }}
         />
       )}

@@ -164,7 +164,7 @@ describe("tile — Owed to you (GET /ledger/overview owedToYou)", () => {
   test("money owed needs you and links to the open reimbursements", () => {
     const t = owedTile({ owedToYou: 45.5 });
     assert.equal(t.state, "needs_you");
-    assert.equal(t.headline, `You're owed ${fmtMoney(45.5)}`);
+    assert.equal(t.headline, `The business owes you ${fmtMoney(45.5)}`); // RR-s1.2, 28 Nov 2026
     assert.equal(t.route, "/app/services/stella_ledger_transactions?reimbursable=open");
   });
   test("nothing owed is clear; unreadable is 'couldn't check'", () => {
@@ -192,8 +192,9 @@ describe("tile — Month-end close (GET /ledger/periods + last month's transacti
     const t = closeTile([], 4, TODAY);
     assert.equal(t.state, "needs_you");
     assert.equal(t.headline, "September 2026 isn't closed yet");
-    assert.equal(t.route, "/app/services/stella_settings_period_close");
-    assert.equal(t.linkLabel, "Settings → Period Close");
+    // 28 Nov 2026 (RR-s2.1): closing a month lives under Month end.
+    assert.equal(t.route, "/app/services/stella_ledger_accounting?view=month_end&step=close");
+    assert.equal(t.linkLabel, "Month end → Close the month");
   });
   test("last month open with nothing recorded is clear — nothing to close", () => {
     const t = closeTile([], 0, TODAY);
@@ -229,7 +230,7 @@ describe("tile — Month-end close (GET /ledger/periods + last month's transacti
 test("the four tiles, in order, each one plain sentence with a link and no code words", () => {
   const tiles = stellaNeedsYou({ overview: { inboxCount: 2, owedToYou: 10 }, apAging: { bills: [] }, periods: [], lastMonthCount: 3, today: TODAY });
   assert.deepEqual(tiles.map((t) => t.key), ["inbox", "bills", "owed", "close"]);
-  assert.deepEqual(tiles.map((t) => t.title), ["Ledger inbox", "Bills", "Owed to you", "Month-end close"]);
+  assert.deepEqual(tiles.map((t) => t.title), ["Ledger inbox", "Bills", "You paid out of pocket", "Month-end close"]);
   for (const t of tiles) {
     assert.match(t.detail, /[.]$/, `${t.key}: a sentence`);
     assert.match(t.route, /^\/app\/services\/stella_/);
@@ -365,7 +366,7 @@ describe("StellaDashboardView — the order on the page", () => {
     assert.match(html, /data-need="bills" data-state="unknown"/);
     assert.match(html, /Couldn&#x27;t check right now|Couldn't check right now/);
     assert.match(html, /September 2026 isn(&#x27;|')t closed yet/);
-    assert.ok(html.includes('href="/app/services/stella_settings_period_close"'));
+    assert.ok(html.includes('href="/app/services/stella_ledger_accounting?view=month_end&amp;step=close"'));
     assert.match(html, /2 of 4 need a look/);
   });
 
@@ -627,7 +628,9 @@ describe("names and wiring a typecheck cannot see", () => {
   test("the guided tour teaches the Dashboard first, and its spotlights exist on the page", () => {
     const keys = Object.keys(STELLA_PAGES);
     assert.equal(keys[0], "stella_dashboard");
-    const html = render(stellaSetupSteps(NOTHING_DONE), NEEDS);
+    // 28 Nov 2026: the page is the glance cards over the tabbed view, so the Tour's first stop (the three
+    // numbers) is looked for in the cards' own markup.
+    const html = render(stellaSetupSteps(NOTHING_DONE), NEEDS) + read("pages/stella/StellaGlanceCards.tsx") + read("components/stella/StellaPayrollDashboardCard.tsx") + read("components/stella/StellaDashboardQuickLinks.tsx");
     for (const step of STELLA_PAGES.stella_dashboard.onPage) {
       const attr = step.targetSelector.match(/data-tour="([^"]+)"/)[1];
       assert.ok(html.includes(`data-tour="${attr}"`), attr);

@@ -91,9 +91,10 @@ describe("2. the whole bank, on the panel's path (IDA Advanced/Ultra business)",
   });
 });
 
-describe("3. the panel sends these pieces", () => {
-  test("ArgusDoChat's ask sends helpExcerptsFor's pieces (production has no meaning fetch in this chat; review/1117 passes its map)", () => {
+describe("3. the panel sends the meaning it already has", () => {
+  test("ArgusDoChat passes IDA Basic's meaning map to the help that goes to the AI", () => {
     const chat = read("src/components/argus/do/ArgusDoChat.tsx");
-    assert.match(chat, /const help = helpExcerptsFor\(helpQueryOf\(text, lastAsked\), HELP_INDEX\);/); // ask-ida-pass3-1208
+    assert.match(chat, /helpExcerptsFor\(helpQueryOf\(text, lastAsked\), HELP_INDEX, meaning, pathname\)/); // ask-ida-pass3-1208
+    assert.match(chat, /ask\(text, semanticMap\(near\)\)/);
   });
 });

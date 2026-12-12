@@ -226,10 +226,10 @@ const SETTINGS_TILES: Array<{
     items: [
       { to: '/app/settings/your-business', label: 'Your business', description: 'What a new hire would ask: the kind of business, what you sell, where you work, and what happens when a message comes in' },
       { to: '/app/settings/responder', label: 'The Responder', description: 'Your receptionist: who it answers, what it drafts, and what it may send on its own' },
-      { to: '/app/settings/business-profile', label: 'Business Profile', description: 'Name, address, phone, email, logo, brand colors' },
+      { to: '/app/settings/business-profile', label: 'Business Profile', description: 'Name, address, phone, email and hours (logo and colors: Brand Identity)' },
       { to: '/app/settings/brand-identity', label: 'Brand Identity', description: 'Logo, colors, typography, voice, tagline: applies everywhere' },
       { to: '/app/settings/plan-pricing', label: 'Plan & Pricing', description: 'Subscriptions, invoices, plan changes' },
-      { to: '/app/settings/usage-plan', label: 'AI and agent usage', description: 'How much of this month you have used, what each agent used, boosts, bigger plans, and switching agents on' },
+      { to: '/app/settings/usage-plan', label: 'AI and agent usage', description: 'How much of this month you have used, what each agent used, boosts, bigger plans, and which agents are included' },
       { to: '/app/settings/team-members', label: 'Team Members', description: 'Invite users to your organization' },
       { to: '/app/settings/integrations', label: 'Connected Accounts & Integrations', description: 'Google, Bing, Stripe, lead intake' },
       // D-SOCIAL-CHANNELS-NO-ENTRY (16 Nov 2026): Social Channels had no way in once every network was connected.
@@ -282,7 +282,8 @@ export function SettingsHubPage() {
   return (
     <div className="mx-auto max-w-5xl space-y-6 p-6">
       <section className="rounded-lg border bg-white p-5">
-        <h1 className="text-2xl font-semibold">Settings</h1>
+        {/* Named as the Account menu row that opens it (D-PBP-S6-ASKIDA-ALLSETTINGS, 29 Nov 2026). */}
+        <h1 className="text-2xl font-semibold">All settings</h1>
         <p className="mt-1 text-sm text-gray-500">
           Manage your business profile, integrations, billing, and per-product config. Open any tile to edit.
         </p>
@@ -309,7 +310,7 @@ export function SettingsHubPage() {
       <p className="text-center text-xs text-gray-400">
         Prefer the old tabbed layout?{' '}
         <Link to="/app/settings/all" className="underline hover:text-gray-600">
-          Open the full settings page
+          Open Full settings
         </Link>
       </p>
     </div>

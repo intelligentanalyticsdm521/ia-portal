@@ -148,16 +148,21 @@ export function OliverLocationsPage() {
     { key: "phone", header: "Phone", render: (l) => <span style={{ fontSize: 12, color: "#0B1C24" }}>{l.phone || "—"}</span> },
     { key: "timezone", header: "Timezone", render: (l) => <span style={{ fontSize: 11, color: "#5A7A8A", fontFamily: "monospace" }}>{l.timezone || "—"}</span> },
     {
-      key: "jobs", header: "Jobs (open / total)", align: "right", sortable: true, sortAccessor: (l) => l.open_jobs || 0,
+      // PBP-10 (28 Nov 2026): "open" here meant not paid or cancelled yet (the count that stops a
+      // location closing), not the Dashboard's Active jobs, so it says what it counts.
+      // PBP-18: on a phone card the numbers keep their column names.
+      key: "jobs", header: "Not closed / Total", phone: "line", align: "right", sortable: true, sortAccessor: (l) => l.open_jobs || 0,
       render: (l) => (
         <span style={{ fontFamily: "monospace", fontSize: 12 }}>
           {l.open_jobs ?? 0}<span style={{ color: "#5A7A8A" }}> / {l.total_jobs ?? 0}</span>
         </span>
       ),
     },
-    { key: "workers", header: "Workers", align: "right", sortable: true, sortAccessor: (l) => l.workers || 0, render: (l) => <span style={{ fontFamily: "monospace", fontSize: 12 }}>{l.workers ?? 0}</span> },
+    { key: "workers", header: "Workers", phone: "line", align: "right", sortable: true, sortAccessor: (l) => l.workers || 0, render: (l) => <span style={{ fontFamily: "monospace", fontSize: 12 }}>{l.workers ?? 0}</span> },
     {
-      key: "actions", header: "", align: "right",
+      // PBP-18: on a phone the buttons sit at the foot of the card (they took the number's top-right
+      // place once "Not closed / Total" became a labelled line; found clicking at 390, 28 Nov).
+      key: "actions", header: "", align: "right", phone: "full",
       render: (l) => {
         const busy = busyId === l.location_id;
         return (
@@ -230,7 +235,7 @@ export function OliverLocationsPage() {
         <div style={{ marginTop: 16, padding: 14, background: "#F8FAFC", border: "1px solid #E2E8F0", borderRadius: 8, fontSize: 12, color: "#475569", lineHeight: 1.6 }}>
           <div style={{ fontWeight: 600, color: "#1A3A4A", marginBottom: 4 }}>How locations work</div>
           <div>New jobs, workers and invoices land on the location picked in the header (or the default). Workers can belong to several locations.</div>
-          <div>Admins can limit a user to specific locations from <strong>Members</strong> here or from <strong>Team Access</strong>; users with no limit see everything.</div>
+          <div>Admins can limit a user to specific locations with the people button on a location's row (<strong>Who can see this location</strong>) or from Settings &gt; OLIVER &gt; <strong>Team Access</strong>; users with no limit see everything.</div>
           {activeCount < 2 && !loc.canAddLocation && (
             <div style={{ marginTop: 4 }}>A second location needs <strong>{loc.multiLocationNeeds}</strong>.</div>
           )}
@@ -364,7 +369,7 @@ function LocationDrawer({ location, onClose, onSaved, onTierBlocked, api }: {
           <button onClick={onClose} style={{ background: "transparent", border: 0, fontSize: 22, color: "#5A7A8A", cursor: "pointer" }} aria-label="Close">×</button>
         </div>
         <div style={{ padding: 20, display: "grid", gap: 14 }}>
-          <label><span style={pLabel}>Name *</span><input style={pInput} placeholder="Downtown, North Side, Austin…" value={name} onChange={(e) => setName(e.target.value)} autoFocus /></label>
+          <label><span style={pLabel}>Name *</span><input style={pInput} placeholder="Your location name" value={name} onChange={(e) => setName(e.target.value)} autoFocus /></label>
           <label><span style={pLabel}>Street address</span><input style={pInput} value={address1} onChange={(e) => setAddress1(e.target.value)} /></label>
           <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr 1fr", gap: 8 }}>
             <label><span style={pLabel}>City</span><input style={pInput} value={city} onChange={(e) => setCity(e.target.value)} /></label>

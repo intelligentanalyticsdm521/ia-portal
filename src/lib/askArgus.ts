@@ -60,6 +60,7 @@ import { strategyFlowOf, type StrategyFlowRef } from "./strategyFlow";
 // 21 Oct 2026: "how do I / where is" and the business's own setup are answered from our help index and its data, never a model.
 import { answerHelp, helpWords, asksHowItWorks, correctWords, prepareIndex, toCard, helpCovers, wordsCover, type HelpCard, type HelpIndex, type FeatureAnswerLike } from "./helpAnswer";
 import { dataIntentOf, type DataIntent } from "./askArgusData";
+import type { Owns } from "./idaBasic/corpus";
 
 /**
  * ARGUS -> ARGUS AI, the menu page (Brandon, 21 Oct 2026: "ask argus is
@@ -1195,7 +1196,11 @@ export interface LocalDeps {
    * <workflow> do" is read as that workflow). With it, a how-do-I / where-is
    * question is ALWAYS answered here and never reaches Research.
    */
-  help?: { index: HelpIndex; features?: Record<string, FeatureAnswerLike> | null; flowNames?: string[] };
+  help?: {
+    index: HelpIndex; features?: Record<string, FeatureAnswerLike> | null; flowNames?: string[];
+    /** The product lines the business has, for IDA Basic's ranking (lib/idaBasic/ownedLines.ts); null = not known. */
+    owns?: Owns | null;
+  };
 }
 
 export type LocalRoute =
@@ -1204,7 +1209,7 @@ export type LocalRoute =
   | { kind: "ticket" }
   | { kind: "answer"; message: Omit<ChatMessage, "id" | "at" | "from"> }
   /** A question about the business's own setup, answered from its data (lib/askArgusData.ts answerData). */
-  | { kind: "data"; intent: DataIntent; flowName?: string }
+  | { kind: "data"; intent: DataIntent; flowName?: string; limit?: string | null }
   | { kind: "research" };
 
 /** The exact words that say yes to a pending "Post it?" (and no). */
@@ -1279,7 +1284,7 @@ function helpRoute(text: string, deps: LocalDeps, m: IntentLike): LocalRoute | n
   const help = deps.help!;
   const t = correctWords(text, prepareIndex(help.index).words, QUESTION_WORDS);
   const data = dataIntentOf(t, help.flowNames || []);
-  if (data) return { kind: "data", intent: data.intent, ...(data.flowName ? { flowName: data.flowName } : {}) };
+  if (data) return { kind: "data", intent: data.intent, ...(data.flowName ? { flowName: data.flowName } : {}), ...(data.limit ? { limit: data.limit } : {}) };
   // "Take a tour" answers with the tour's Help topic (31 Oct 2026): Start the tour,
   // and the topic's Tour | Self Guided | How To | Open <page>.
   if (/\btour\b/i.test(t) && m.intent?.tour && m.score >= 10) {

@@ -84,7 +84,9 @@ describe("1. the menu, the route and the gate", () => {
     assert.match(deals, /const maps = propertyMapsAnswer\(featureGate\.entry\(PROPERTY_MAPS_KEY\)\);/, "the same answer as the builder's widget");
     assert.match(deals, /if \(!maps\.open\) \{ setNotice/, "only allowed: true opens Map a property from a card");
     assert.match(deals, /lockedButtonWords\("Measure", maps\.needs\)/);
-    assert.match(deals, /<Ruler className="h-2\.5 w-2\.5" \/> \{measureWords\}/);
+    // Wave 5 (28 Nov 2026, RR-k3): Measure is in the card's ... menu ("Proposal"), with the same words.
+    assert.match(deals, /measureWords=\{measureWords\}/);
+    assert.match(src("src/components/spark/sales/DealCardActions.tsx"), /\{dealActionLabel\(k, deal, measureWords\)\}/);
     const b = src("src/builder/proposal/ProposalStudio.tsx");
     // One Creative Studio (11 Nov 2026): the widget is a Document Studio door;
     // pressing or dropping it reads the same answer and says its sentence.
@@ -269,7 +271,7 @@ describe("8. help: How To, Tour and Self Guided", () => {
     const c = SPARK_PAGES.spark_sales_property_measure;
     const pageSrc = ["src/pages/spark/SparkPropertyMapsPage.tsx", "src/components/propertyMeasure/PropertyMapEditor.tsx", "src/components/propertyMeasure/MeasureWorkspace.tsx", "src/components/spark/SparkStatStrip.tsx"].map(src).join("\n");
     const sels = [...c.onPage.map((o) => o.targetSelector), ...c.doIt.map((d) => d.targetSelector)].flatMap((s) => s.split(",").map((x) => x.trim()));
-    const missing = sels.filter((s) => { const attr = /^\[([a-z-]+)/.exec(s)?.[1]; return !attr || !new RegExp(`\\s${attr}(?=[\\s=>/{])`).test(pageSrc); });
+    const missing = sels.filter((s) => { const attr = /^\[([a-z-]+)/.exec(s)?.[1]; return !attr || !new RegExp(`(?:\\s|")${attr}(?=[\\s=>/{"])`).test(pageSrc); }); // "attr": a hook the shared table's rowAttrs puts on the row (PBP-44)
     assert.deepEqual(missing, []);
   });
   test("plain words: no tenant, no em dash, no unsafe help words", () => {

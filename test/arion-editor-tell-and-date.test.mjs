@@ -92,7 +92,7 @@ test("the editor, the card, the composer and the blog editor are wired to the bo
   assert.match(editor, /arion\.patch\(arionPlanItemPath\(box\.itemId\), \{ planned_at: movedTo \}\)/);
   assert.match(editor, /onRewrite=\{\(note\) => ask\(arionRewritePath\(view\.id\), note\)\}/);
   assert.match(editor, /ask\(arionKeepPath\(view\.id\), note\)/);
-  assert.match(editor, /<BlogDraftEditor view=\{view\} onClose=\{close\} extra=\{extra\} locked=\{!!done\}/);
+  assert.match(editor, /<BlogDraftEditor view=\{view\} onClose=\{close\} top=\{heldNote\} held=\{held\} extra=\{tellBox\} locked=\{!!done\}/);  // 9 Dec 2026: agent output round 2 puts a held item's reason and exact words on top (heldNote); the Tell ARION box stays in extra
   assert.match(editor, /extra,\s*\n\s*locked: !!done,/);
   const card = read("src/components/argus/team/NeedsYouCard.tsx");
   assert.match(card, /row=\{row\} scheduleWhen=\{when\} onScheduleWhen=\{setWhen\} onAsked=\{\(\) => onChanged\?\.\(\)\}/);

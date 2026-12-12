@@ -131,7 +131,7 @@ test("B: the short row's one line of change, from the finding's own numbers only
 
 test("C: a fixed set of headline numbers per strategy, and the plan's own five", () => {
   assert.deepEqual(HEADLINES.oliver.map((h) => h.label), ["Finished jobs", "Billed for finished jobs", "Gross profit on finished jobs", "Gross margin on finished jobs", "Money past due"]);
-  assert.deepEqual(HEADLINES.spark.map((h) => h.label), ["New customers, all sources", "Paid by new customers", "Deals won", "Cost per new customer"]);
+  assert.deepEqual(HEADLINES.spark.map((h) => h.label), ["New customers, all sources", "Paid by new customers", "Win rate", "Cost per new customer"]);
   assert.deepEqual(HEADLINES.arion.map((h) => h.label), ["Form leads from your website", "Leads from your Google profile", "Leads from social", "Google reviews", "Average stars"]);
   assert.deepEqual(HEADLINES.stella.map((h) => h.label), ["All revenue in the books", "All expenses in the books", "Net profit in the books", "All jobs: earnings per hour of all the work"]);
   const cards = headlineCards(HEADLINES.oliver, RUN);
@@ -164,7 +164,8 @@ const PLAN_ROWS = [
   [13, "Each strategy's part of the plan", "the document's strategy sections; full report", () => has(FULL, "<PartsBox parts={page.parts || null}") && has(BINDER, "function Strategy(", "IDA, in your products", "Gaps it closes", "What you told IDA")],
   [14, "What each kind of job really earns; a row opens One job type; Back", "full report", () => has(FULL, "<JobsEarn profit={profit}") && has(SBP, "<OneType d={profit} typeKey={typeKey}", "data-sbp-back")],
   [15, "Your actionable plan: Approve / Skip with a reason / Change / Undo / Mark it done; last month's steps", "full report", () => has(FULL, "<StepsBox steps={page.steps}") && has(SBP, "data-sbp-step-approve", "data-sbp-step-done", "data-sbp-last-month")],
-  [16, "The four strategies box", "full report", () => has(FULL, "<StrategiesBox strategies={page.strategies}")],
+  // 8 Dec 2026: its strategy links keep ?old=1 while the old page is walked beside the tabs (lib/planTabs withOld).
+  [16, "The four strategies box", "full report", () => has(FULL, "<StrategiesBox strategies={page.strategies.map((s) => ({ ...s, path: withOld(s.path, params.get(\"old\") === \"1\") }))}")],
   [17, "What IDA found, one verdict each, with her notes", "summary (top five each) and full report (all)", () => has(FULL, "<FindingsBox findings={page.findings} />") && has(SBP, "id={findingAnchor(f.key)}", "data-downstream-note", "data-movement")],
   [18, "The small-account rule line", "full report", () => has(FULL, "<SmallAccounts small={page.smallAccounts ?? null} ruleOnly />")],
   [19, "Updates to the platforms: Approve / Change something / note / Decline", "full report", () => has(FULL, "<UpdatesBox updates={page.updates}")],
@@ -263,7 +264,10 @@ test("E: Download PDF makes a real PDF file, in the browser, from the words on s
 
 test("F: the interview lives inside the plan: Start opens it, sends nothing and makes no chat (D-SBP-PHONE-START-SENDS-STARTER)", () => {
   const open = between(ASK, "const openStrategyChat = (ref: StrategyFlowRef) => {", "const openInterview =");
-  assert.ok(has(open, 'navigate(planWorkRoute(chatViewRoute("plan"), ref.piece, ref.year));'));
+  // 7 Dec 2026 (the plan as pills + seven tabs): on the new screen the interview opens in the Ask IDA panel
+  // (?panel=interview); the old page (?old=1) and the old work view keep the address they had.
+  // 8 Dec 2026: planHere is the plan's address, with ?old=1 kept while the old page is walked beside the tabs.
+  assert.ok(has(open, 'navigate(oldPlan || workView ? planWorkRoute(planHere, ref.piece, ref.year) : planTabsRoute(ref.piece, "strategy", { panel: "interview", year: ref.year ? String(ref.year) : null }));'));
   for (const never of ["askInPlan", "send(", "newChat(", "claimDraft", "FLOW_STARTER", "doOn", "width", "markStrategyChat"]) assert.ok(!open.includes(never), `opening a strategy never touches ${never}`);
   assert.equal(planWorkRoute("/app/services/argus_chat?view=plan", "spark", 2027), "/app/services/argus_chat?view=plan&show=work&piece=spark&year=2027");
   assert.equal(planWorkRoute("/app/services/argus_chat?view=plan", null), "/app/services/argus_chat?view=plan&show=work");
@@ -272,7 +276,7 @@ test("F: the interview lives inside the plan: Start opens it, sends nothing and 
   assert.ok(has(work, "<PlanWorkHead home={home} piece={workPiece}", "chat={threadRef}", "strategy={workStrategy}", "onStrategy={openStrategyChat}", "onInterviewView={loadHome}", "<PlanInterviewInline key={threadRef.id} piece={workPiece} year={planYear} />"));
   assert.ok(!work.includes("autoAsk") && !work.includes("onAsked"), "nothing is asked for the owner, and no chat is made when they type");
   assert.equal(planThreadId(2027, "arion"), "plan-2027-arion");
-  assert.ok(has(ASK, "const activeRef = workView ? threadRef : doChatRef;", "adoptPlanThread(planApi, planYear, workPiece, { conversationId: cid })"));
+  assert.ok(has(ASK, "const workOn = workView || interviewPanel;", "const activeRef = workOn ? threadRef : doChatRef;", "adoptPlanThread(planApi, planYear, workPiece, { conversationId: cid })"));
   // The plan's header: the four strategies with their status, the five steps, one line; the right pane's tab.
   assert.ok(has(WORK, "data-plan-strategy={s.piece}", "data-plan-step={st.state}", "data-plan-now>{cur.line}", "<PlanMode mode=\"work\""));
   assert.ok(has(PANE, '{happening && tabBtn("prog", PANE_WORDS.prog)}', "data-pane-happening"));
@@ -305,7 +309,8 @@ test("F: the old interview chats leave every chat list; their conversation becom
   assert.equal(planChatFor(s.chats, "arion", 2026), null);
   assert.ok(has(ASK, "adoptPlanThread(planApi, planYear, workPiece, { conversationId: oldPlanChat.do_conversation_id ?? null, chatId: oldPlanChat.id, title: oldPlanChat.title })"));
   // A saved place that still points at an interview's old chat opens the plan.
-  assert.ok(has(ASK, "const ref = planChatRef(chat);", "navigate(planWorkRoute(chatViewRoute(\"plan\"), ref.piece, ref.year), { replace: true });"));
+  // 8 Dec 2026: with the tabs switched off (VITE_SBP_TABS) it opens the interview inside the old page, as it did.
+  assert.ok(has(ASK, "const ref = planChatRef(chat);", "navigate(SBP_TABS ? planTabsRoute(ref.piece, \"strategy\", { panel: \"interview\", year: ref.year ? String(ref.year) : null }) : planWorkRoute(chatViewRoute(\"plan\"), ref.piece, ref.year), { replace: true });"));
 });
 
 test("G: the easy-to-use check: no system talk on the owner's screens", () => {

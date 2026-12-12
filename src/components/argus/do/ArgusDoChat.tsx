@@ -46,12 +46,14 @@ import { answerData, type DataSources } from "../../../lib/askArgusData";
 import { pageEntryFor, type BubbleDeps } from "../../../lib/askArgusBubble";
 import { withLive } from "../../../lib/idaBasic/live";
 import { useIdaBasicLog } from "../../../hooks/useIdaBasicLog";
+import { useIdaBasicSemantic } from "../../../hooks/useIdaBasicSemantic";
+import { semanticMap } from "../../../lib/idaBasic/serverCorpus";
 import { DIDNT_WORK_LABEL, FIXED_LABEL, type TicketPrefill } from "../../../lib/idaBasic/route";
 import { warmIdaBasic, type Turn } from "../../../lib/idaBasic/engine";
 import type { ChatMessage } from "../../../lib/askArgus";
-import { helpExcerptsFor, helpQueryOf } from "../../../lib/idaHelpContext";
+import { helpExcerptsFor, helpQueryOf, onScreenExcerpt, pageTextOf, withOnScreen } from "../../../lib/idaHelpContext";
 import {
-  DO_BUSY_WORDS, DO_CHANGE_PLACEHOLDER, basicTurnsSince, collapseRepeatedShows, DO_INTRO, DO_PAGE_STARTS, PLAN_SOCIAL_START, doEmptyStarts, doRoute, typedCardAnswer,
+  DO_BUSY_WORDS, DO_SLOW_MS, DO_STILL_WORKING, DO_TRY_AGAIN, DO_CHANGE_PLACEHOLDER, basicTurnsSince, collapseRepeatedShows, DO_INTRO, DO_PAGE_STARTS, PLAN_SOCIAL_START, doEmptyStarts, doRoute, typedCardAnswer,
   type ArgusDoApi, type PermissionChoice, type SchedulePicked,
 } from "../../../lib/argusDo";
 import { launchHelpTopic, launchJourneyStep, type HelpMode, type TopicMode } from "../../walkthroughs/walkthroughLaunchBus";
@@ -62,11 +64,15 @@ import { ArgusDoParts } from "./ArgusDoParts";
 import { useIdaWebsitePublisher } from "../../../arion/sites/useIdaWebsitePublisher";
 import { isAiStarter } from "../../../lib/businessPlan";
 import { MANAGERS } from "../../../lib/managers";
+// Consultant mode ("Your IDA, working in a client's business", approved 17 Nov 2026).
+import { useIdaWorkingIn } from "../../../hooks/useArgusDo";
+import { WorkingInStrip } from "../../ida/InClientCards";
 import { useAgentKnowledge } from "../../../hooks/useAgentKnowledge";
 import { contentStateOf, earlierOf, monthsToSend, shownMonth } from "../../../lib/contentState";
 import { useChatPane, useComposerFill } from "../../ida/ChatPane";
 import { documentsState } from "../../../lib/chatDocuments";
 import { InterviewCurrent, InterviewHistory, PlanInterviewContext, usePlanInterview } from "../../ida/PlanInterview";
+import { DraftClaims } from "../knowledge/ContentPlanChatCard";
 import { strategyStarterOf, type StrategyFlowRef } from "../../../lib/strategyFlow";
 
 const CONTENT_ROLES = ["arion.blog", "arion.social"] as const;
@@ -122,10 +128,13 @@ export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onS
   const [freeBusy, setFreeBusy] = useState(false);
   const [ticketOpen, setTicketOpen] = useState(false);
   const logBasic = useIdaBasicLog();
+  const meaningOf = useIdaBasicSemantic();
   // IDA Basic's ticket, filled in (16 Nov 2026).
   const [ticketPrefill, setTicketPrefill] = useState<TicketPrefill | null>(null);
   const openTicket = (m?: ChatMessage) => { setTicketPrefill(m?.basic?.ticket ?? null); setTicketOpen(true); };
   const scroller = useRef<HTMLDivElement>(null);
+  // Which content card shows which article: a later card for the same piece says "Same draft as above" (Codex r13).
+  const draftClaims = useMemo(() => new Map<string, string>(), [state.entries]);
   // A document's Change it and a question's suggestion chips put their words in the box; the owner finishes and sends.
   const box = useRef<HTMLTextAreaElement>(null);
   const fillBox = (text: string) => {
@@ -158,6 +167,24 @@ export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onS
   const entry = useMemo(() => pageEntryFor(pathname, HELP_INDEX), [pathname]);
   const pending = store.pendingRequestId();
   const busy = state.busy || freeBusy;
+  // A send that hears nothing for 20 s says so (Codex r13 what-needs-me-content: 30 s of a screen with no word on it).
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (!busy) { setSlow(false); return; }
+    const id = window.setTimeout(() => setSlow(true), DO_SLOW_MS);
+    return () => window.clearTimeout(id);
+  }, [busy]);
+  // Consultant mode: this is the consultant's own IDA, working in the client business that is open (null otherwise).
+  const working = useIdaWorkingIn(businessId);
+  // Something sent to the client's owner still waits: the chat looks for the owner's answer while it is open.
+  const waitingOnOwner = !!working && state.entries.some((e) => e.from === "argus" && e.parts.some((p) => p.type === "sent_for_approval" && !state.answered[p.actionId]));
+  useEffect(() => {
+    if (!waitingOnOwner) return;
+    const look = () => { void store.refreshOwnerAnswers(api); };
+    const id = window.setInterval(look, 30_000);
+    window.addEventListener("focus", look);
+    return () => { window.clearInterval(id); window.removeEventListener("focus", look); };
+  }, [waitingOnOwner, store, api]);
   // 7.6: an approved website change is published by this chat, with the Portal's own compile.
   useIdaWebsitePublisher();
 
@@ -168,7 +195,20 @@ export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onS
   }, []);
 
   useEffect(() => {
-    if (scroller.current) scroller.current.scrollTop = scroller.current.scrollHeight;
+    const box = scroller.current;
+    if (!box) return;
+    box.scrollTop = box.scrollHeight;
+    // An answer taller than the window opens at its first line, so its words are read before the card under them
+    // (Codex r12 write-this-months-posts: only the card's heading showed; the list above it was out of view).
+    const answers = box.querySelectorAll<HTMLElement>("[data-do-answer]");
+    const mine = answers.length ? answers[answers.length - 1] : null;
+    // A card that waits for a press (Allow, No) keeps the buttons in view: the bottom.
+    if (mine && !mine.querySelector("[data-do-permission]") && mine.offsetHeight > box.clientHeight * 0.85 && state.entries[state.entries.length - 1]?.from === "argus") {
+      // The question it answers stays above it (Codex r13: scrolled to the answer's first line, the question was out of view).
+      const asked = mine.previousElementSibling as HTMLElement | null;
+      const from = asked && asked.hasAttribute("data-do-you") ? asked : mine;
+      box.scrollTop = from.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop - 4;
+    }
   }, [state.entries.length, busy, ticketOpen, interview.view, interview.busy, interview.math, interview.stage]);
 
   // The help that fits the question goes with it, so IDA's AI answers a how-to from the real screens (16 Nov 2026).
@@ -191,12 +231,17 @@ export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onS
     }));
     return { ...contentStateOf(months, tz, shown), ...extra };
   };
-  // The help leads with IDA Basic's own sections (lib/idaHelpContext.ts, D-ASK-IDA-PANEL-MISSES-QUESTIONS-THE-BANK-PASSES, 27 Nov 2026).
-  const ask = (text: string) => {
+  // meaning: the meaning model's near sections already fetched for IDA Basic, so the help leads with IDA Basic's own
+  // sections (D-ASK-IDA-PANEL-MISSES-QUESTIONS-THE-BANK-PASSES, 27 Nov 2026).
+  const ask = (text: string, meaning: ReturnType<typeof semanticMap> = null) => {
+    // The page the chat is open on leads the help too (pathname, D-PBP-S5-INSIGHTS-ANSWER).
     const page = { path: pathname, ...(entry?.name ? { title: entry.name } : {}) };
+    // What the owner sees on the page (its numbers, names, empty states) leads the help, with what the page is for and
+    // its Open, so the answer uses the page and never says it can't see it (Insights 29 Nov; every page D-S4-IDA-CANT-SEE).
+    const screen = onScreenExcerpt(pathname, entry?.name ?? null, typeof document !== "undefined" ? pageTextOf(document.querySelector("main") as HTMLElement | null) : null, entry?.answer ?? null);
     // A correction or short follow-up is searched with the question before it (ask-ida-pass3-1208, test bank x01#2).
     const lastAsked = [...(state.entries as Array<{ from: string; text?: string }>)].reverse().find((e) => e.from === "you" && e.text && e.text !== text)?.text || null;
-    const help = helpExcerptsFor(helpQueryOf(text, lastAsked), HELP_INDEX);
+    const help = withOnScreen(helpExcerptsFor(helpQueryOf(text, lastAsked), HELP_INDEX, meaning, pathname), screen);
     setFreeBusy(true);
     void contentFor().catch(() => null).then((content) => {
       setFreeBusy(false);
@@ -229,7 +274,15 @@ export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onS
     // The managers' and the Business Manager's starters always go to IDA's AI (walk 18 Nov 2026: "Talk through my
     // Strategic Business Plan" got IDA Basic's trouble answer on an Ultra business).
     if (isAiStarter(text, MANAGERS.map((m) => m.starter))) { ask(text); return; }
-    const r = doRoute(text, pathname, { ...free.localDeps, turns, business: free.business ?? null, inContent: !!shownMonth(state.entries as Parameters<typeof shownMonth>[0]) });
+    // Consultant mode: everything goes to the consultant's own IDA. The free answers and the "not in your plan"
+    // line are about the business you own; here IDA says herself which piece the client's plan is missing.
+    if (working) { ask(text); return; }
+    // IDA Basic's meaning model on LUMEN (free, our own server): the sections nearest the question in meaning, or null
+    // (off, slow past SEMANTIC_WAIT_MS, or an error) and IDA Basic answers from the words alone.
+    setFreeBusy(true);
+    let near = null;
+    try { near = await meaningOf(text, turns); } finally { setFreeBusy(false); }
+    const r = doRoute(text, pathname, { ...free.localDeps, turns, business: free.business ?? null, meaning: semanticMap(near), inContent: !!shownMonth(state.entries as Parameters<typeof shownMonth>[0]) });
     if (r.kind === "do") {
       // Only for products the business does not have: said plainly, with that product's plans (no AI usage).
       const missing = locked ? missingProductFor(text, locked) : null;
@@ -237,7 +290,7 @@ export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onS
         store.addLocal([{ from: "you", text }, { from: "help", message: notOwnedMessage(missing, planPagePath(missing)) }]);
         return;
       }
-      ask(text);
+      ask(text, semanticMap(near));
       return;
     }
     const route = r.route;
@@ -262,8 +315,8 @@ export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onS
     store.addLocal([{ from: "you", text }]);
     setFreeBusy(true);
     try {
-      const a = await answerData(route.intent, route.asked || text, free.sources(), HELP_INDEX, route.flowName);
-      store.addLocal([{ from: "help", message: { text: a.text, pages: a.pages, suggestions: a.suggestions, note: a.note, tone: a.tone } }]);
+      const a = await answerData(route.intent, route.asked || text, free.sources(), HELP_INDEX, route.flowName, route.limit ?? null);
+      store.addLocal([{ from: "help", message: { text: a.text, pages: a.pages, suggestions: a.suggestions, note: a.note, tone: a.tone, ...(a.basic ? { basic: a.basic } : {}) } }]);
     } finally {
       setFreeBusy(false);
     }
@@ -289,13 +342,17 @@ export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onS
   const runTopic = (topicId: string, mode: TopicMode) => stepAside(() => launchHelpTopic(topicId, mode));
 
   const wide = variant === "page";
-  const placeholder = pending ? DO_CHANGE_PLACEHOLDER : strategyRef ? interview.hint : variant === "panel" && state.entries.length > 0 ? ASK_IDA_REPLY_PLACEHOLDER : ASK_IDA_PLACEHOLDER;
+  // The last question the owner asked here: Try again sends it again (a note for a failed send).
+  const lastQuestion = [...(state.entries as Array<{ from: string; text?: string }>)].reverse().find((x) => x.from === "you" && x.text)?.text || null;
+  const placeholder = pending ? DO_CHANGE_PLACEHOLDER : strategyRef ? interview.hint : working ? working.placeholder : variant === "panel" && state.entries.length > 0 ? ASK_IDA_REPLY_PLACEHOLDER : ASK_IDA_PLACEHOLDER;
   // Where the interview's history sits: at the turn that began it, or first in a chat opened for the strategy.
   const flowEntryId = strategyRef ? state.entries.find((e) => e.from === "argus" && e.parts.some((x) => x.type === "strategy_flow"))?.id ?? null : null;
 
   return (
     <PlanInterviewContext value={interview}>
+    <DraftClaims.Provider value={draftClaims}>
     <div className="flex min-h-0 flex-1 flex-col" data-argus-do data-tour="argus-do-chat" {...(strategyRef ? { "data-plan-interview": strategyRef.piece } : {})}>
+      {working && <WorkingInStrip working={working} />}
       <div
         ref={scroller}
         role="log"
@@ -317,8 +374,8 @@ export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onS
               </div>
             )}
             <div className="mt-3 flex flex-wrap justify-center gap-1.5">
-              {doEmptyStarts(entry?.name || null).map((q) => (
-                <button key={q.label} type="button" onClick={() => void send(q.text)} className="rounded-full border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500">{q.label}</button>
+              {doEmptyStarts(entry?.name || null).filter((q) => !(q.text === DO_PAGE_STARTS[1] && locked?.("arion") === true)).map((q) => (
+                <button key={q.label} type="button" onClick={() => (q.fill ? fillBox(q.fill) : void send(q.text))} className="rounded-full border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500" data-do-start={q.fill ? "fill" : "send"}>{q.label}</button>
               ))}
             </div>
           </div>
@@ -338,7 +395,7 @@ export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onS
             const rest = e.id === flowEntryId ? e.parts.filter((x) => x.type !== "strategy_flow") : e.parts;
             if (e.id === flowEntryId && rest.length === 0) return <InterviewHistory key={e.id} />;
             return (
-              <div key={e.id} className="space-y-2.5">
+              <div key={e.id} className="space-y-2.5" data-do-answer>
               <ArgusDoParts
                 parts={rest}
                 answered={state.answered}
@@ -363,6 +420,9 @@ export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onS
             return (
               <p key={e.id} className={`rounded-lg px-3 py-2 text-[12px] ring-1 ${e.tone === "bad" ? `${TONE.bad.box} ${TONE.bad.ring}` : `${TONE.warn.box} ${TONE.warn.ring}`}`} role={e.tone === "bad" ? "alert" : "status"} data-do-note={e.tone}>
                 <AlertTriangle className="mr-1 inline h-3.5 w-3.5" aria-hidden />{e.words}
+                {e.tone === "bad" && lastQuestion && !busy && (
+                  <button type="button" onClick={() => void send(lastQuestion)} className="ml-2 font-semibold underline" data-do-try-again>{DO_TRY_AGAIN}</button>
+                )}
               </p>
             );
           }
@@ -385,8 +445,8 @@ export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onS
         })}
         {strategyRef && !state.loading && <InterviewCurrent />}
         {busy && (
-          <p className="inline-flex items-center gap-1.5 text-xs text-slate-600" role="status" data-do-busy>
-            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />{DO_BUSY_WORDS}
+          <p className="inline-flex items-center gap-1.5 text-xs text-slate-600" role="status" data-do-busy {...(slow ? { "data-do-slow": "" } : {})}>
+            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />{slow ? DO_STILL_WORKING : DO_BUSY_WORDS}
           </p>
         )}
         {ticketOpen && (
@@ -442,6 +502,7 @@ export function ArgusDoChat({ variant, businessId, chat, onAsked, api, free, onS
         {foot}
       </div>
     </div>
+    </DraftClaims.Provider>
     </PlanInterviewContext>
   );
 }

@@ -191,12 +191,20 @@ export const TOPIC: HelpTopic = {
         "i have two shops on google",
         "why is set as primary gray",
         "a location is missing from the locations page",
+        // D-PBP-S5-LOCATIONS-IDA (29 Nov 2026): asked on this page, "how do I add a second location" got OLIVER's branches only.
+        "how do i add another location on google",
+        "add a second google listing",
+        "import my other google locations",
+        "two locations both say primary",
+        "i'm having problems getting a second google location to show",
       ],
       steps: [
         "To connect or create your listing first, see the How To called Connect your Google Business Profile.",
-        "To see each place on its own, open Digital Presence → Google Business Profile → Locations. If it is not connected yet, click Connect Google Business Profile.",
-        "Re-sync from Google refreshes what you see.",
-        "Your Primary location is the one marked Primary (its row says Current primary). To make another one the main one, press Set as primary on its row. That button is grey when your plan does not have multiple locations; point at it and it names the plan that does.",
+        "To see each place on its own, open Digital Presence → Google Business Profile → Locations. If it is not connected yet, click Connect Google Business Profile, which opens Digital Presence → Google Business Profile → Overview, where Connect Google is.",
+        "Re-sync from Google refreshes what you see. A second shop or office is added on Google itself, in your Google Business Profile account; press Re-sync from Google afterwards and it shows here as its own row.",
+        "Your business has one Primary location: its row says Primary and Current primary, and Google Business Profile's Overview, Reviews, Performance and Services show it. To make another one the main one, press Set as primary on its row. That button is grey when your plan does not have multiple locations; point at it and it names the plan that does.",
+        "These are your Google listings. A branch of your business that jobs, workers and invoices belong to is something else: Settings (the gear) → OLIVER → Locations (see OLIVER basics).",
+        "On a phone each location is a card with its address, status and Set as primary.",
       ],
     },
     {

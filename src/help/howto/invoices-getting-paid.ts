@@ -29,7 +29,7 @@ export const TOPIC: HelpTopic = {
     "how do I add a line to an invoice",
   ],
   minutes: 6,
-  updated: "2026-11-22",
+  updated: "2026-11-28",
   sections: [
     {
       heading: "How getting paid works",
@@ -132,8 +132,14 @@ export const TOPIC: HelpTopic = {
         "charge the default card on file",
         "customer wants to pay over the phone with their saved card",
         "get a pay link i can paste into an email",
+        "let my customers pay their bill by card",
+        "how can a customer pay an invoice by card",
+        "accept cards from my customers",
+        "customers want to pay their bill online",
+        "pay an invoice by card from the email",
       ],
       steps: [
+        "Every invoice you send already carries a pay link: Send invoice emails it to the customer, who clicks it and pays by card on Stripe's page. Card payments need Stripe connected once, on Settings (the gear) → OLIVER → Business Setup (Connect Stripe).",
         "Open Invoicing & Administration → Customers → Contacts and click the customer.",
         "Click the Invoices tab. Each unpaid invoice has two buttons.",
         "Copy payment link makes a payment link and copies it, so you can paste it into an email or a text. The customer pays by card on Stripe's page.",
@@ -219,7 +225,7 @@ export const TOPIC: HelpTopic = {
       steps: [
         "A customer says they never got the invoice: open Invoicing & Administration → Billing → Invoices, open the invoice and check the customer's email address, then send it again. Ask them to look in their spam folder.",
         "The customer can't pay by card: your payments must be connected first. Follow Connect Stripe (once) above; until it is done, invoices go out without a way to pay by card.",
-        "Money was paid but the invoice still shows Sent: payments by card mark the invoice paid by themselves. A check or cash payment does not, so open the invoice and press Mark as paid.",
+        "Money was paid but the invoice still shows Sent: payments by card mark the invoice paid by themselves. A check or cash payment does not, so open the invoice and press Record payment.",
         "Money was paid but has not reached your bank: open Account menu (top right) → Business settings → Plan & Pricing and find Payments & payouts. When you get paid shows your payout schedule; if it says Your money isn't being sent to your bank, click Daily. A first payout can take a few days while the payment company checks your details.",
         "Still not fixed? Ask IDA (the bubble at the bottom right of every page) and press Open a support ticket under its answer, or press I'm stuck. The ticket form opens filled in with your question, your business and what you tried; press Send the ticket and it comes straight to our team, who answer at your account email.",
       ],
@@ -280,7 +286,7 @@ export const TOPIC: HelpTopic = {
       ],
       steps: [
         "Open Invoicing & Administration → Billing → Invoices and click the sent invoice the customer will never pay.",
-        "Click Mark uncollectible to write it off. It asks you to confirm, then the invoice is voided: it stays on the record as money you will not collect.",
+        "Click Mark uncollectible to write it off. A box titled Just checking asks Mark this invoice uncollectible?: press Yes, write it off to void it (it stays on the record as money you will not collect), or Not now to leave it as it is.",
       ],
     },
     // 17 Nov 2026 (D-IDA-BASIC-WRONG-ANSWER-COLD-SENDER): every billing screen, card and button, read from the code.
@@ -301,7 +307,7 @@ export const TOPIC: HelpTopic = {
       ],
       steps: [
         "Open Settings (the gear) → OLIVER → Business Setup and look at the Payments: Stripe Connect card. Once Stripe is connected the card shows your account, Charges enabled, Payouts enabled and Onboarding submitted, with Refresh status (and Continue setup while Stripe still needs something). There is no Disconnect button. The Stripe (Payments) card on Account menu (top right) → Business settings → Connected Accounts has Connect, Continue setup and Manage, and no Disconnect either.",
-        "To stop taking card payments for now, you do not need to disconnect: send invoices and mark them paid by hand with Mark as paid, and do not send payment links.",
+        "To stop taking card payments for now, you do not need to disconnect: send invoices and mark them paid by hand with Record payment on each invoice, and do not send payment links.",
         "To change the bank account your money goes to, open Account menu (top right) → Business settings → Plan & Pricing, find Payments & payouts and use Update bank information (or Open your Stripe dashboard if you connected your own Stripe account).",
         "To have Stripe disconnected, or to move to a different Stripe account, ask IDA \"disconnect Stripe\" and press Open a support ticket under the answer: our team does it with you, so no payment is lost on the way.",
         "This is not your bank connection for your books. That one does have a Disconnect button: Settings (the gear) → STELLA → Bank and card accounts.",
@@ -353,7 +359,7 @@ export const TOPIC: HelpTopic = {
         "how much is still left on the invoice after a part payment",
       ],
       steps: [
-        "The quick way, for the whole amount in cash or by check: open the invoice in Invoicing & Administration → Billing → Invoices and click Mark as paid. This is Record a payment you took outside the system: it records money you took in cash or by check and does not charge anyone.",
+        "The quick way, for the whole amount in cash or by check: open the invoice in Invoicing & Administration → Billing → Invoices and click Record payment. This is Record a payment you took outside the system: it records money you took in cash or by check and does not charge anyone.",
         "For a part payment, or to keep the method and date: open Invoicing & Administration → Billing → Payments and click + Record payment.",
         "Under Invoice, pick the open invoice. Type the Amount (USD): it can be less than the invoice for a part payment.",
         "Pick the Method: Check, Cash, Wire transfer, ACH (manual) or Other. Set the Date received and add a Note (optional), such as the check number.",
@@ -377,19 +383,20 @@ export const TOPIC: HelpTopic = {
         "net collected gross and refunded cards",
         "average per successful payment",
         "search payments by customer or stripe id",
+        "search payments by payment id",
         "when did a payment settle",
         "refund everything that was paid",
         "does a card payment mark the invoice paid by itself",
         "a card was declined where do i see it",
       ],
       steps: [
-        "Open Invoicing & Administration → Billing → Payments. It lists every charge and refund that went through your payment account. A card payment marks its invoice Paid by itself and shows here.",
+        "Open Invoicing & Administration → Billing → Payments. It lists every payment and refund, however it was paid: card payments, and the checks, cash and wires you record. A card payment marks its invoice Paid by itself and shows here.",
         "The cards at the top show Net collected, Gross, Refunded and the Average per successful payment for the range you picked.",
-        "Filter with All, Payments, Refunds, Succeeded and Failed, or search by customer, invoice or Stripe ID.",
+        "Filter with All, Payments, Refunds, Succeeded and Failed, or search by customer, invoice or Payment ID.",
         "Click a payment to open it. Transaction shows the Amount, Invoice, Customer and when it Settled.",
         "To refund it, use the Issue refund card in that window: type the Amount (USD), which can be part of the payment, pick the Reason (Requested by customer, Duplicate or Fraudulent) and click Issue refund.",
         "From the invoice instead: open the paid invoice on Invoicing & Administration → Billing → Invoices. Partial refund (hover text: Refund part of what was paid) opens a box for the amount, and the button showing the full amount refunds everything that was paid.",
-        "A refund sends real money back to the customer's card, so only when you mean it. Check the amount before you confirm, and expect it to take a few days to show with their bank.",
+        "A refund sends real money back to the customer's card, so only when you mean it. The full refund and Void each open a Just checking box (it names the refund amount, or says Void this invoice?) with Yes and Not now: Not now changes nothing. Check the amount before you press Yes, and expect a refund to take a few days to show with their bank.",
         "This page is the money customers paid you. Money leaving Stripe for your bank (payouts) is on Account menu (top right) → Business settings → Plan & Pricing, under Payments & payouts.",
       ],
     },
@@ -408,6 +415,7 @@ export const TOPIC: HelpTopic = {
         "void this invoice cannot be undone",
         "start again from a voided invoice",
         "what do the draft sent paid refunded void pills mean",
+        "what is the difference between unpaid and sent invoices",
         "is an invoice number ever reused",
         "a wrong invoice went out",
       ],
@@ -416,7 +424,7 @@ export const TOPIC: HelpTopic = {
         "A draft or a sent invoice: click Void. It asks Void this invoice? This cannot be undone. The invoice stays in the list under Void and is no longer owed.",
         "A paid invoice cannot be voided. Give the money back with Partial refund or the Refund button; it then shows under Refunded.",
         "To start again from a voided invoice, open it and click Duplicate: a new draft opens with the same lines.",
-        "The pills at the top of the list (All, Draft, Sent, Paid, Refunded, Void) show each kind.",
+        "The pills at the top of the list (All, Draft, Unpaid, Sent, Paid, Refunded, Void) show each kind. Biggest unpaid, just under them, shows what customers still owe with the largest amount first. Unpaid is everything a customer still owes (sent, past due and part-paid, the same count as the Outstanding card); Sent is only the invoices marked sent.",
       ],
     },
     {
@@ -548,6 +556,25 @@ export const TOPIC: HelpTopic = {
       ],
     },
     {
+      // D-PBP-S1-SUBS-IDA (29 Nov 2026): asked on Subscriptions, "how do i set up a monthly maintenance plan" got only the
+      // recurring job steps (Job Board) and never + New subscription on the page it was asked from.
+      heading: "Steps: set up a monthly maintenance plan (a subscription, a recurring job, or both)",
+      open: { label: "Open Subscriptions", route: "/app/services/oliver_recurring" },
+      asks: [
+        "how do i set up a monthly maintenance plan",
+        "maintenance plan for a customer",
+        "should i use a subscription or a recurring job",
+        "bill monthly and schedule the visits",
+        "monthly lawn care plan",
+      ],
+      steps: [
+        "Open Invoicing & Administration → Billing → Subscriptions.",
+        "To bill the customer every month: click + New subscription, pick the customer and the recurring price, and click Create subscription. This charges them each cycle; it does not put visits on the schedule.",
+        "To put the visits on the schedule: open the Recurring jobs tab on the same page, or make a job that repeats from Invoicing & Administration → Jobs → Job Board.",
+        "To do both: open the subscription and click Link a template, so each billing cycle makes the job too.",
+      ],
+    },
+    {
       heading: "Steps: pause, skip, change or cancel a customer's subscription",
       open: { label: "Open Subscriptions", route: "/app/services/oliver_recurring" },
       asks: [
@@ -573,7 +600,7 @@ export const TOPIC: HelpTopic = {
       steps: [
         "Open Invoicing & Administration → Billing → Subscriptions and click the subscription. The customer's window opens on it, showing the Next charge.",
         "Under Subscription actions: Pause stops charging until you click Resume (the subscription stays active, and no jobs are made while it is paused).",
-        "Skip next cycle moves the next bill one interval later. Reschedule next billing lets you pick the date: choose it and click Confirm reschedule.",
+        "Skip next cycle moves the next bill one interval later. Reschedule next billing lets you pick the date on the calendar (Week, or Month for further out; from tomorrow): pick the day, check the Next charge line and click Confirm reschedule.",
         "Cancel at period end stops it at the end of what the customer has paid for. Until then it shows as canceling, and nothing more is charged after that date.",
         "To change what is billed, click Edit items under Line items: change a quantity or price, remove a line, or click + Add line item, then Save changes. The change goes to Stripe straight away.",
         "Recurring job: click Link a template to have each billing cycle make the job too. Edit template opens the recurring job it came from. The Recurring jobs tab on the Subscriptions page lists those templates.",
@@ -641,7 +668,7 @@ export const TOPIC: HelpTopic = {
         "make my invoices look professional with my branding",
       ],
       steps: [
-        "Open Settings (the gear) → OLIVER → Document Design. The page is called Template Library, and the line at the top says how many templates your plan allows.",
+        "Open Settings (the gear) → OLIVER → Document Design. The line at the top of the page says how many templates your plan allows. The note under it says where proposal wording templates are (for example Proposal for several locations): they are in Document Studio, listed under IDA templates and Your templates when you start a proposal, not on this page.",
         "Click + New template (or + Create your first template). Type a Template name, the Document number prefix (for example INV-), an Accent color (leave it blank to use your brand color), a Header note, the Terms, the Payment instructions and a Footer note.",
         "Under Use this template for, tick the documents that should use it: Invoice, Quote, Proposal and Recurring subscription. The Preview beside it shows the result.",
         "Click Create template. Edit changes one later. Delete removes it, and documents that used it go back to your brand defaults.",
@@ -685,6 +712,21 @@ export const TOPIC: HelpTopic = {
         "A payment is money a customer paid you. Every one is on Invoicing & Administration → Billing → Payments.",
         "A payout is Stripe sending that money on to your bank. The schedule and the bank account are on Account menu (top right) → Business settings → Plan & Pricing, under Payments & payouts.",
         "A bank connection is different: it reads your bank and card lines into your books so you can categorize them. It is on Settings (the gear) → STELLA → Bank and card accounts, and it never moves money.",
+      ],
+    },
+    {
+      heading: "Mark as paid: the Record payment window",
+      asks: ["record a check number on a payment", "mark several invoices as paid", "mark a draft invoice as paid", "I'm having problems with mark as paid"],
+      open: { label: "Open Invoices", route: "/app/services/oliver_invoices" },
+      steps: [
+        "Open Invoicing & Administration → Billing → Invoices and click the invoice. Its status is at the top right of the window; what you can do with it is along the bottom.",
+        "Click Record payment (the button used to read Mark as paid). The Record payment window opens with the invoice already set and the amount filled in with what it owes.",
+        "Pick the Method. For a check, type the Check number; for anything else the box reads Reference. Set Date received and add a Note if you like.",
+        "Click Record payment. The message says how much was recorded, how it was paid, the check number, and that the invoice is marked paid.",
+        "On a draft the window says This invoice was never sent, so you know the customer gets no email.",
+        "An invoice with nothing owed (a 100% off invoice) shows Mark as paid (nothing owed): one press, with no payment to record.",
+        "For several at once, tick them in the list and click Mark as paid in the bar. A box asks for the Method and the Date received once, then marks each one paid in full.",
+        "Void, Mark uncollectible and Refund are the red-outline buttons on the left of the window and each asks first. Download PDF and Open in Stripe are under More.",
       ],
     },
   ],

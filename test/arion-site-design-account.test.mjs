@@ -228,7 +228,9 @@ describe("the wiring", () => {
     const door = read("src/design/ui/DesignBuilderDoor.tsx");
     // 2 Nov 2026 (D-DESIGN-NEW-OPENS-LAST): the door also hands the untouched starting points to drop.
     assert.match(door, /openSiteDesign\(ops, store\(\), ref, \[/);
-    assert.match(door, /saveSiteDesign\(ops, store\(\), ref, whole, hash\.current, kind\)/, "the whole website (a header\x27s Studio puts its band back first)");
+    // 9 Dec 2026 (pages draft/publish): the whole website goes through stampSavedPages first (each changed page carries when it was saved).
+    assert.match(door, /const stamped = stampSavedPages\(realRef\.current, whole, /);
+    assert.match(door, /saveSiteDesign\(ops, store\(\), ref, stamped, hash\.current, kind\)/, "the whole website (a header\x27s Studio puts its band back first)");
     assert.match(door, /Move it to your account/);
     assert.match(door, /Use this browser's copy/);
     assert.match(door, /versions=\{phase\.onAccount && !declined\.current \? versions : null\}/);

@@ -233,7 +233,7 @@ export function Group({ title, children, open: start = true, testId }: { title: 
       <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} style={{ all: "unset", cursor: "pointer", display: "flex", width: "100%", justifyContent: "space-between", fontSize: 12, fontWeight: 700, color: "#0F1F2A", padding: "6px 0" }}>
         <span>{title}</span><span aria-hidden="true">{open ? "▾" : "▸"}</span>
       </button>
-      {open && <div style={{ display: "grid", gap: 10, padding: "4px 0 8px" }}>{children}</div>}
+      {open && <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 10, padding: "4px 0 8px" }}>{children}</div>}
     </div>
   );
 }

@@ -273,6 +273,18 @@ body {
 .arion-page .stat-delta { font-size: 11px; color: var(--arion-sky-dark); margin-top: 2px; }
 .arion-page .stat-delta.neg { color: var(--error); }
 .arion-page .stat-delta.neu { color: var(--text-muted); }
+/* BASE-17 (28 Nov 2026): the number tile (components/oliver/ui/KPICard.tsx)
+   looks the same outside .arion-page (STELLA pages are not in it). Inside
+   .arion-page the rules above already apply, so nothing there changes. */
+.number-row:not(.arion-page .number-row) { display: grid; grid-template-columns: repeat(4,1fr); gap: 10px; margin-bottom: 14px; }
+.number-tile:not(.arion-page .number-tile) { background: #fff; border: 1px solid rgba(45,156,219,0.14); border-top: 2px solid #2D9CDB; border-radius: 8px; padding: 11px 13px; }
+.number-tile:not(.arion-page .number-tile) .stat-lbl { font-size: 10px; color: #5A7A8A; margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.4px; }
+.number-tile:not(.arion-page .number-tile) .stat-val { font-size: 20px; font-weight: 600; color: #0B1C24; }
+.number-tile:not(.arion-page .number-tile) .stat-delta { font-size: 11px; color: #5A7A8A; margin-top: 2px; }
+/* A row of three tiles (Ledger > Transactions' money bar, 29 Nov 2026): three across, two under 980 px. */
+.number-row.number-row-3:not(.arion-page .number-row) { grid-template-columns: repeat(3,1fr); }
+/* FilterBar's search box on a phone: its own full row (29 Nov 2026; at 390 the 240 px box cut its words: 'Search by counterparty, account, or me'). */
+@media (max-width: 767px) { input.filter-bar-search { width: 100% !important; margin-left: 0 !important; font-size: 16px !important; padding: 10px 12px !important; } }
 
 /* Metric cards */
 .arion-page .mcards { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin-bottom: 14px; }
@@ -371,6 +383,8 @@ body {
 .arion-page .wpp-pagination { display: flex; gap: 6px; align-items: center; }
 .arion-page .wpp-count { font-size: 12px; color: var(--text-muted); }
 .arion-page .wpp-table td { vertical-align: top; }
+/* 9 Dec 2026 (my 375 px click): the WordPress-style Posts/Pages table was 385 px in a 343 px box and main clips x, so Date was cut off. On phones the table scrolls sideways inside its own box and dates wrap. */
+@media (max-width: 640px) { .arion-page .wpp-table { display: block; max-width: 100%; overflow-x: auto; } .arion-page .wpp-author, .arion-page .wpp-date { white-space: normal; } }
 .arion-page .wpp-cb { width: 28px; }
 .arion-page .wpp-rowtitle { background: none; border: 0; padding: 0; font-size: 13px; font-weight: 700; cursor: pointer; color: var(--arion-sky-dark, #1668a5); text-align: left; }
 .arion-page .wpp-rowtitle:hover { text-decoration: underline; }
@@ -525,10 +539,25 @@ body {
   .arion-page .addon-right { text-align: left; }
 }
 
+/* Codex phone r8 (9 Dec 2026): at 390 a list page opens with its search box and the first rows. The stat cards are one sideways row,
+   the report buttons one sideways row, and the long explanations under the create cards are left to the page's How To. */
+@media (max-width: 640px) {
+  .arion-page .stat-row { display: flex; overflow-x: auto; gap: 8px; margin-bottom: 8px; }
+  .arion-page .stat-row > .stat-card { flex: 0 0 150px; padding: 8px 10px; }
+  .phone-hide { display: none !important; }
+  .phone-one-row { flex-wrap: nowrap !important; overflow-x: auto; }
+  .phone-one-row > * { flex-shrink: 0; }
+  .oliver-bucket-grid { display: flex !important; overflow-x: auto; }
+  .oliver-bucket-grid > * { flex: 0 0 112px; }
+  .phone-create-card { width: auto !important; flex: 1 1 140px; min-height: 0 !important; padding: 10px 12px !important; flex-direction: row !important; align-items: center !important; gap: 8px !important; }
+}
+
 /* Responsive */
 @media (max-width: 980px) {
   .arion-page .stat-row { grid-template-columns: repeat(2, 1fr); }
   .arion-page .two-col { grid-template-columns: 1fr; }
+  .number-row:not(.arion-page .number-row) { grid-template-columns: repeat(2, 1fr); }
+  .number-row.number-row-3:not(.arion-page .number-row) { grid-template-columns: repeat(2, 1fr); }
   .arion-page .mcards { grid-template-columns: repeat(2, 1fr); }
   .arion-page .quick-links { grid-template-columns: repeat(2, 1fr); }
   .arion-page .dash-layout { grid-template-columns: 1fr; }
@@ -583,6 +612,8 @@ body {
      vanished entirely in a narrow window). Wide windows are unchanged. */
   flex-wrap: wrap;
 }
+/* Codex r8: on a short window (under 700px tall) the header gives the list the room. */
+@media (max-height: 699px) { .spark-page-header { padding: 8px 20px; } }
 .spark-page-header > .min-w-0 {
   flex: 1 1 14rem;
 }
@@ -750,6 +781,8 @@ body {
   transition: opacity 120ms;
 }
 .spark-table-row:hover .spark-table-row-actions { opacity: 1; }
+/* A Tour or Self Guided stop on a row's button shows every row's buttons (SparkListsPage sendLit). */
+.spark-row-actions-shown .spark-table-row-actions { opacity: 1; }
 /* A labelled divider inside one list. The mixed customer list draws
    "People not at a company" between the company rows and the person rows
    (customer model spec, section 7 point 1) - one table, one header, one
@@ -943,7 +976,10 @@ body {
      Subscriptions) are ~700px of them inside a 353px modal, so Payments and
      Subscriptions were not merely off-screen — `overflow: hidden` meant there
      was no way to reach them at all. */
-  .arion-page .ptabs { max-width: 100%; overflow-x: auto; }
+  /* D-PBP-S1-PHONE-TABSTRIP (29 Nov 2026): the row wraps, as the Filters panel's chips do (9185b4eb): a strip that
+     scrolled inside itself cut the last chips off at the right edge (Invoices: Refunded, Void) with no sign there
+     were more. */
+  .arion-page .ptabs { max-width: 100%; overflow: visible; flex-wrap: wrap; width: auto; }
   .spark-pill { min-height: 40px; padding: 8px 12px; }
 
   /* The Job Board's six status tiles. See OliverJobBoardPage.tsx. */
@@ -957,6 +993,8 @@ body {
   .spark-usage-strip { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
   .spark-usage-strip > .spark-usage-pill { justify-content: flex-start; min-width: 0; }
   .spark-usage-strip__plan { grid-column: 1 / -1; text-align: right; }
+  /* Social Hub's "Posts this month (Dec 1-9)" names its range, so it takes its own row instead of cutting the count off. */
+  .spark-usage-strip > .spark-usage-pill[data-usage-meter="posts"] { grid-column: 1 / -1; }
   /* In a column the title's 14rem flex-basis would be a HEIGHT; size it by its content. */
   .spark-page-header > .min-w-0 { flex: none; }
 }
@@ -1080,8 +1118,10 @@ body:has([data-sheet]) [data-ask-argus-bubble] { display: none; }
 
 @media (max-width: 767px) {
   /* Segmented filters (FilterBar's .ptabs) on every product, not only inside
-     .arion-page: a row of thumb-sized chips that scrolls inside itself. */
-  .ptabs { display: flex; max-width: 100%; overflow-x: auto; gap: 6px; margin-bottom: 4px; }
+     .arion-page: thumb-sized chips that wrap to a second row, so none is cut off
+     at the right edge (D-PBP-S1-PHONE-TABSTRIP, 29 Nov 2026; was a strip that
+     scrolled inside itself). */
+  .ptabs { display: flex; flex-wrap: wrap; max-width: 100%; overflow: visible; gap: 6px; margin-bottom: 4px; }
   .ptab {
     flex: 0 0 auto; min-height: 44px; padding: 0 16px; border-radius: 999px;
     border: 1px solid #CBD5E1; background: #fff; color: #334155; font-size: 14px; font-weight: 500;

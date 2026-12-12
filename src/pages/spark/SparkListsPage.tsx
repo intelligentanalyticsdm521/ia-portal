@@ -14,6 +14,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { CrossBusinessListModal } from "../../components/spark/CrossBusinessListModal";
 import { useBusinessGroupSummary } from "../../hooks/useBusinessGroupSummary";
 import { SPARK_LISTS_ROUTE } from "../../lib/businessGroup";
+import { TOUR_STOP_EVENT, currentTourTarget } from "../../lib/tourTarget";
 
 interface ContactList {
   id: number;
@@ -47,6 +48,14 @@ export function SparkListsPage() {
   const presetFrom = query.get("from_business");
   const presetTag = query.get("tag") ? Number(query.get("tag")) : null;
   const [crossOpen, setCrossOpen] = useState(false);
+  // A row's Send shows on hover only; while a Tour or Self Guided stop lights it, every row shows it, so the
+  // ring is around a button the owner can see (D-PBP-S4-LISTS-DOC re-click, 29 Nov 2026).
+  const [sendLit, setSendLit] = useState(() => /list-row-send/.test(currentTourTarget() || ""));
+  useEffect(() => {
+    const onStop = (e: Event) => setSendLit(/list-row-send/.test(String((e as CustomEvent<{ selector: string | null }>).detail?.selector || "")));
+    window.addEventListener(TOUR_STOP_EVENT, onStop);
+    return () => window.removeEventListener(TOUR_STOP_EVENT, onStop);
+  }, []);
   useEffect(() => { if (presetFrom) setCrossOpen(true); }, [presetFrom]);
   function closeCross() {
     setCrossOpen(false);
@@ -137,6 +146,7 @@ export function SparkListsPage() {
           </button>
         </div>
       ) : (
+        <div className={sendLit ? "spark-row-actions-shown" : undefined} data-list-send-lit={sendLit ? "" : undefined}>
         <SparkTable<ContactList>
           rows={filtered}
           getRowKey={l => l.id}
@@ -169,6 +179,7 @@ export function SparkListsPage() {
           rowActions={l => (
             <button
               onClick={() => setComposeListId(l.id)}
+              data-tour="list-row-send"
               className="spark-btn spark-btn-sm spark-btn-secondary"
               disabled={l.contact_count === 0}
               title={l.contact_count === 0 ? "Add contacts first" : "Send a campaign to this list"}
@@ -177,6 +188,7 @@ export function SparkListsPage() {
             </button>
           )}
         />
+        </div>
       )}
 
       <IadmModal

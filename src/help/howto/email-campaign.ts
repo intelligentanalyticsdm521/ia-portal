@@ -8,6 +8,9 @@ import type { HelpTopic } from "./types";
 // and src/lib/campaignWindow.ts (Totals, Sends, What went out, Revisions, the
 // status buttons), 31 Oct 2026. 16 Nov 2026: Send now's send-limit refusal (Schedule for
 // tomorrow, Pick a smaller list) and the paused note (MOCKUP_EMAIL_SENDING_LIMITS_2026-11-10).
+// 28 Nov 2026 (base structure, BASE-2/4/5/6/7): + New campaign and Templates in the
+// header, the All / Draft / Ready / Archived pills with counts, search, sort by Name,
+// Status or Last sent, pages of 25; Delete draft asks in a Just checking window.
 export const TOPIC: HelpTopic = {
   id: "email-campaign",
   group: "spark",
@@ -36,7 +39,7 @@ export const TOPIC: HelpTopic = {
     "how do I add a signature to my emails",
   ],
   minutes: 5,
-  updated: "2026-11-16",
+  updated: "2026-11-28",
   sections: [
     {
       heading: "What a campaign is",
@@ -50,7 +53,7 @@ export const TOPIC: HelpTopic = {
       ],
       text: [
         "One email to a list of people, sent now or at a time you pick. Email Basic is a quick text email; Email Studio designs a branded one. (SMS sends a short text instead.)",
-        "Each campaign is Draft (still being written), Ready (finished, or already sent) or Archived (put away).",
+        "Each campaign is Draft (still being written), Ready (finished and not sent yet), Sent (it went out, with its send date) or Archived (put away).",
       ],
     },
     {
@@ -83,7 +86,7 @@ export const TOPIC: HelpTopic = {
         "Open CRM & Marketing → Outreach → Campaigns, then click + New campaign.",
         "Pick Email Basic or Email Studio. (You can't switch between email and text later.)",
         "Type the Campaign name. Only you see it.",
-        "Under Recipients (list), pick who gets it. You can leave it blank for now and pick before sending.",
+        "Under Recipients (list), pick who gets it. All customers is at the top, under Smart audiences, and your own lists come next; the lists ARGUS made (dated ones, only the newest of each name) are at the bottom. All customers sends to everyone marked Customer, Re-engaged customer or Past customer who has an email address, and the box under it shows how many people will get it before you send. You can leave it blank for now and pick before sending.",
         "Type the Subject. Write with AI can suggest one; type {{ to add a merge word like their first name.",
         "Pick the From sender. No sender yet? Set one up under Settings (the gear) → SPARK → Senders.",
         "Write the message under Body. For Email Studio, click Open Email Studio: it opens on the start screen every studio has (pick a ready-made email or one of your templates, or start blank). Design it in the Design Studio: Send me a test mails it to you exactly as a real send would, Save draft keeps it in the campaign, and Use this email brings it back to the campaign.",
@@ -126,6 +129,30 @@ export const TOPIC: HelpTopic = {
       ],
     },
     {
+      heading: "Find a campaign: pills, search, sort and pages",
+      asks: [
+        "find a campaign",
+        "search my campaigns",
+        "show only draft campaigns",
+        "show only ready campaigns",
+        "see archived campaigns",
+        "where are my sms campaigns",
+        "sort campaigns by last sent",
+        "sort campaigns by name",
+        "see more campaigns next page",
+        "how many draft campaigns do i have",
+      ],
+      steps: [
+        "Open CRM & Marketing → Outreach → Campaigns.",
+        "Click Email or SMS to pick the channel.",
+        "Click All, Draft, Ready, Sent or Archived to see only those; each shows how many it has. Sent lists every campaign that has gone out, the newest first (the Last sent heading carries a down arrow to show it) (a sent campaign's status reads Sent, with its date under it): open one to see who opened and clicked.",
+        "Type part of a name or subject in the search box on the right. While you type, the list looks in every status, whichever pill is picked, and says Searching all statuses; each row shows its status.",
+        "Click Name, Status or Last sent at the top of the list to sort by it; click again to turn the order round, a third time to go back.",
+        "Past 25 campaigns the list goes onto pages: use Previous and Next under it.",
+        "On a phone each campaign is a card; tap it to open it, and More shows the rest of its numbers. A phone shows ten campaigns at a time; Previous and Next go through the rest.",
+      ],
+    },
+    {
       heading: "After it goes",
       asks: [
         "where are my campaign results",
@@ -145,9 +172,9 @@ export const TOPIC: HelpTopic = {
         "who got my campaign",
       ],
       text: [
-        "The list shows Sent to, Open rate, Click rate and Last sent. A campaign that went out reads Ready, never Draft.",
+        "The list shows Sent to, Open rate, Click rate and Last sent. Open and click rates come with the people, for example 12 opened (25%) and 3 clicked (6%). A campaign that went out reads Sent, never Draft or Ready. A campaign your own AI app saved shows a small From label by its name, naming the AI app that saved it. Campaigns opens on Sent when anything has gone out, newest first, with a line on top: the newest send, how many were sent, opened and clicked, and Open its totals (press All for the rest). In its window, Delivered reads Not reported yet when the mail service has sent us no delivery word for that send, never a 0, and a note under the totals says it does not change Opened or Clicked. The Campaign performance chart below the list counts the same sends, opens and clicks as these rows, for the last 30 days.",
         "Open the campaign to see its window: Totals adds up every send (sent, delivered, bounced, opened, clicked, replied, unsubscribed); Sends lists each send, newest first, and opening one shows its people; What went out keeps the exact copy each send used; Revisions lists every save.",
-        "The window's header has Edit (back to the composer) and the status buttons: Mark ready, Back to draft, Archive, and Restore on an archived one. Used by names any journey that sends the campaign.",
+        "The window's header shows the status; its foot has Edit (back to the composer) and the status buttons: Mark ready, Back to draft, Archive, and Restore on an archived one. Used by names any journey that sends the campaign.",
       ],
     },
     // 16 Nov 2026 (D-ASKIDA-BASIC-MISSES-HOWTO-AND-TROUBLESHOOTING): what IDA Basic answers from.
@@ -195,7 +222,7 @@ export const TOPIC: HelpTopic = {
       steps: [
         "Open Settings (the gear) → SPARK → Signatures and click Add signature.",
         "Type a Name for it (for example Friendly closer) and the Body, your closing text. The Live preview shows it the way recipients will see it.",
-        "Save. Mark one as the Default to have it picked automatically. Any signature can be chosen from the Signature dropdown when you write a campaign.",
+        "Click Create signature. Mark one as the Default to have it picked automatically. Any signature can be chosen from the Signature dropdown when you write a campaign.",
         "To change or remove one, use Edit or Delete in its row (the Actions column).",
       ],
     },
@@ -218,8 +245,8 @@ export const TOPIC: HelpTopic = {
         "does the email already have my logo and colors",
       ],
       steps: [
-        "Open CRM & Marketing → Outreach → Campaigns and click + New campaign. Under Start your email, pick one of the layouts. Every one opens in your colors and fonts with your logo and footer already on it. Pick one, then change anything.",
-        "To add a button, click Add a call-to-action (the insert box is called SPARK · INSERT CTA). Type the button's words and where it goes, and insert it.",
+        "Open CRM & Marketing → Outreach → Campaigns and click + New campaign. Pick Email Basic, Email Studio or SMS. For a designed email, pick Email Studio and, under Start your email, pick one of the layouts. Every one opens in your colors and fonts with your logo and footer already on it. Pick one, then change anything.",
+        "To add a button in Email Basic, click CTA in the Body toolbar (the Add a call-to-action box opens). Type the button's words and where it goes, and insert it.",
         "To make words a link, select them and click the link button, then type the address. To take a link away again, select the words and click Remove link.",
         "To put something personal in the email, open the merge tag picker. Send date, under Campaign, fills in the date the campaign is sent. The other tags fill in the contact's own details.",
         "Send yourself a test before the real send, then see Create and send an email campaign for the rest.",
@@ -320,7 +347,7 @@ export const TOPIC: HelpTopic = {
       ],
       open: { label: "Open Senders", route: "/app/services/spark_senders" },
       steps: [
-        "Open Settings (the gear) → SPARK → Senders. The page is called Sender setup. Click Add sender (top right): How should your emails arrive? opens with two ways.",
+        "Open Settings (the gear) → SPARK → Senders. The page is called Sender setup. Under its title it counts the cold mailboxes that can send now (for example 0 of 2, with one warming up and one paused); the cold email domain has its own line. Click Add sender (top right): How should your emails arrive? opens with two ways.",
         "The first way gives your business its own address on our email domain. It takes about a minute and works straight away, with nothing to add to your own domain. Pick the word that goes before the @ under Your address, type The name people see, check the preview of what lands in a recipient's inbox and click Create this address. Replies go to the reply address you set on a campaign, because this address has no mailbox of its own.",
         "The second way is Send from my own business email (Recommended), seven short steps. Under Send emails from, type an address on a domain you control, usually your website's domain (your own name at your own domain). Do not use a Gmail or Outlook address: those providers will not let IDA send as them. Under Show this name, type the name people see.",
         "Replies go to the same address unless you clear the box that says so. To send replies somewhere else, type a real mailbox you check every day under Send replies to.",
@@ -349,7 +376,7 @@ export const TOPIC: HelpTopic = {
       ],
       open: { label: "Open Senders", route: "/app/services/spark_senders" },
       steps: [
-        "Open Settings (the gear) → SPARK → Senders and scroll below the cold email card to Your sending addresses and Domains they send from. Each shows Ready, Waiting or Failed, and a star on the default.",
+        "Open Settings (the gear) → SPARK → Senders and scroll below the cold email card to Your sending addresses and Domains they send from. Each shows Ready, Waiting or Failed, and a star on the default. The line under Sender setup counts these everyday addresses; the cold email mailboxes belong to Lead Gen and are counted apart.",
         "Click a sender or a domain on the left to open it on the right.",
         "Check now looks up its records again. Add records for me adds them for you, which only works for a domain whose DNS we hold; otherwise the records to add by hand are listed below.",
         "Use by default makes it the address your campaigns go out from. It shows once the domain is Ready and is not the default already.",
@@ -445,7 +472,7 @@ export const TOPIC: HelpTopic = {
       ],
       steps: [
         "Open CRM & Marketing → Outreach → Campaigns and click the campaign to open its window.",
-        "A campaign has no Delete button. To put one away, click Archive in the window's header: its status becomes Archived (put away) and it keeps its sends and numbers.",
+        "Only a draft can be deleted: open it, click Delete draft at the bottom left, and a Just checking window asks first (Keep it, or Delete draft; there is no bin to get it back from). A campaign that went out has no Delete. To put one away, click Archive at the foot of its window: its status becomes Archived (put away) and it keeps its sends and numbers.",
         "To bring it back, open the archived campaign and click Restore.",
         "Mark ready and Back to draft move a campaign between Ready and Draft. Edit opens it in the composer again.",
         "A campaign that was already sent cannot be unsent: an email cannot be taken back once it goes.",
@@ -480,7 +507,7 @@ export const TOPIC: HelpTopic = {
         "Sender domain auth checks a domain's records: type your domain (yourdomain.com) and run the check. Status reads Ready or Needs setup, and each record reads Found or Not published. View records to publish opens the records to add.",
         "Suppressed addresses lists every address that is never emailed, with the Reason and the date. Hard bounces, spam complaints and unsubscribes are added by themselves.",
         "To let an address get email again, click Release on its row and confirm. Only release an address you know is good and a person who asked to hear from you.",
-        "This list is about email addresses. Blocking a company from your lead searches is a different list: Suppressed Domains in CRM & Marketing → Leads → Lead Inbox.",
+        "This list is about email addresses. Blocking a company from your lead searches is a different list: Suppressed Domains in CRM & Marketing → Leads → Lead Inbox → Lead settings.",
       ],
     },
   ],

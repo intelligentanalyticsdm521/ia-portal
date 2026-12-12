@@ -1,5 +1,6 @@
 import { useArionContext } from '../useArionContext';
-import { siteLabels } from '../siteLabel';
+import { useState } from 'react';
+import { optionText, pickerOptions, SITE_SEARCH_FROM } from '../siteLabel';
 import { useArionData } from '../useArionData';
 import { AddWebsiteLink } from './AddWebsiteLink';
 
@@ -16,7 +17,8 @@ export function ArionPageHeader({ section, page }: ArionPageHeaderProps) {
   // fixes combine: (a) the persistence + case-normalize in
   // useArionContext, (b) putting the picker on every page so selection
   // is always visible.
-  const { selectedSite, activeSiteId, sites, setSelectedSiteId, loading, error } = useArionContext();
+  const { selectedSite, activeSiteId, sites, mainSiteId, setSelectedSiteId, loading, error } = useArionContext();
+  const [siteQuery, setSiteQuery] = useState('');
 
 
   // A free website has no domain of its own; its free address (gamelab.idasites.com) is the link (Brandon, 8 Dec 2026:
@@ -66,6 +68,14 @@ export function ArionPageHeader({ section, page }: ArionPageHeaderProps) {
             ) : showEmpty ? (
               <span style={{ fontSize: 14, fontWeight: 500, color: '#9CA3AF' }}>No website yet</span>
             ) : sites && sites.length > 1 ? (
+              <>
+              {sites.length > SITE_SEARCH_FROM && (
+                <input
+                  type="search" data-site-search aria-label="Search your websites" placeholder={`Search ${sites.length} websites`}
+                  value={siteQuery} onChange={(e) => setSiteQuery(e.target.value)}
+                  style={{ fontSize: 14, border: '1px solid #D1D5DB', borderRadius: 6, padding: '4px 8px', width: '100%', minHeight: 36 }}
+                />
+              )}
               <select
                 // The same mark as the one-website link below: the Tour's "The site you're working on" lit
                 // nothing for a business with more than one website (fifth pre-walk pass, 27 Nov 2026).
@@ -78,10 +88,11 @@ export function ArionPageHeader({ section, page }: ArionPageHeaderProps) {
                   borderRadius: 6, padding: '2px 6px', cursor: 'pointer', maxWidth: '100%',
                 }}
               >
-                {(() => { const labels = siteLabels(sites); return sites.map((s, i) => (
-                  <option key={s.siteId} value={s.siteId}>{labels[i]}</option>
-                )); })()}
+                {pickerOptions(sites, mainSiteId, activeSiteId, siteQuery).map((o) => (
+                  <option key={o.siteId} value={o.siteId}>{optionText(o)}</option>
+                ))}
               </select>
+              </>
             ) : domain ? (
               <a href={`https://${domain}`} target="_blank" rel="noopener noreferrer"
                 data-tour="site-domain"

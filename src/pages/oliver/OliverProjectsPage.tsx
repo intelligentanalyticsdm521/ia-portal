@@ -344,7 +344,7 @@ function CreateProjectDrawer({
         <div style={{ padding: 20, display: "grid", gap: 14 }}>
           <label style={{ display: "block" }}>
             <span style={pLabel}>Project name</span>
-            <input type="text" style={pInput} placeholder="Smith Kitchen Remodel"
+            <input type="text" style={pInput} placeholder="Project name"
               value={name} onChange={(e) => setName(e.target.value)} autoFocus />
           </label>
 

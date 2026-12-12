@@ -33,7 +33,12 @@ export interface StartLocation {
   state?: string | null;
   postal_code?: string | null;
   is_default?: boolean;
-  map?: { has_map: boolean; label: string };
+  /**
+   * The location's saved map. `reviewed` is false for a map "Run N maps" made that the review step has
+   * not saved yet (oliver-api migration 362; N-MAPS-REVIEW-SKIPPED-AFTER-CLOSE): it comes back for
+   * review before it fills a proposal. Missing (an older server) = reviewed.
+   */
+  map?: { has_map: boolean; label: string; reviewed?: boolean; measure_id?: string | null };
 }
 
 const str = (v: unknown): string => (v == null ? "" : String(v)).trim();
@@ -202,8 +207,32 @@ export function fillingLine(customer: StartCustomer, templateName: string, locat
   return `Filling ${templateName}${where} for ${customer.name}…`;
 }
 
+/**
+ * "Proposal for several locations" (Brandon, 8 Dec 2026, Q16): the shortcut in the template picker. Pressed, the
+ * next template pick goes to the locations to tick, and every ticked location's map is measured or reviewed.
+ * It needs a customer with two or more locations; otherwise it says so and changes nothing.
+ */
+export const SEVERAL_LABEL = "Proposal for several locations";
+export function severalShortcut(locationCount: number): { ok: boolean; words: string } {
+  if (locationCount < 2) {
+    return { ok: false, words: "This customer has one location, so there is nothing to tick. Pick a template for a single proposal." };
+  }
+  return { ok: true, words: `Now pick a template. Next you tick the locations (this customer has ${locationCount}), measure each map and review each one.` };
+}
+
+/**
+ * What + New customer starts with: the words typed in the customer search, as
+ * the new customer's Business name (found clicking the shared drawer's merge,
+ * 19 Nov 2026: the name typed in the search was lost when the drawer opened).
+ */
+export function newCustomerSeed(search: string): { type: "business"; businessName: string } | undefined {
+  const name = String(search || "").trim();
+  return name ? { type: "business", businessName: name } : undefined;
+}
+
 export default {
+  newCustomerSeed,
   customerFromRow, customerBadge, customerSubline, looksLikePlaceholderName,
   stepsFor, nextStep, stepChips, defaultTicked, toggleLocation, locationAddress,
-  fillRequest, pickFromEntry, fillsFrom, fillingLine, SERVER_STARTERS,
+  fillRequest, pickFromEntry, fillsFrom, fillingLine, SERVER_STARTERS, severalShortcut, SEVERAL_LABEL,
 };

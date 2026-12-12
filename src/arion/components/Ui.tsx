@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { useArionContext } from '../useArionContext';
 import { IadmModal } from '../../components/IadmModal';
@@ -213,7 +214,21 @@ export function MiniBarChart({ values, height }: { values: number[]; height?: nu
 }
 
 /* ── Loading / Error / Empty ── */
-export function Loading({ message }: { message?: string }) {
+/** How long a Loading line waits before it offers Try again (Codex phone r8, 9 Dec 2026: a switched site sat on Loading forever). */
+export const LOADING_GIVE_UP_MS = 10000;
+
+export function Loading({ message, onRetry }: { message?: string; onRetry?: () => void }) {
+  const [late, setLate] = useState(false);
+  useEffect(() => { const t = setTimeout(() => setLate(true), LOADING_GIVE_UP_MS); return () => clearTimeout(t); }, []);
+  if (late) {
+    return (
+      <div style={{ padding: 24, color: 'var(--text-muted)' }} data-loading-gave-up>
+        <div>Couldn't load this.</div>
+        <button type="button" onClick={() => { setLate(false); if (onRetry) onRetry(); else window.location.reload(); }}
+          style={{ marginTop: 8, minHeight: 44, padding: '0 16px', borderRadius: 8, border: '1px solid #D1D5DB', background: '#fff', fontWeight: 600, cursor: 'pointer' }}>Try again</button>
+      </div>
+    );
+  }
   return <div style={{ padding: 24, color: 'var(--text-muted)' }}>{message || 'Loading...'}</div>;
 }
 
@@ -303,8 +318,15 @@ function agencyNameOnce(read: () => Promise<{ name: string | null } | null>): Pr
 /** Test seam: forget the read, so the next card asks again. */
 export function resetAgencyNameForTests() { agencyNamePromise = null; }
 
-export function ConsultingUpsell({ headline, subtext, serviceType, triggerPage }: {
-  headline: string; subtext: string; serviceType: string; triggerPage: string;
+/**
+ * The provider-request action on its own: the "Talk to {agency}" button, and the dialog it opens that sends the IT & Hosting
+ * (or any) inquiry to the agency. ConsultingUpsell's button, reused beside a disabled Publish (Codex 9 Dec 2026 r3: Website
+ * Studio's Publish said "No host yet" with no step beside it). `className` / `style` dress the button for where it sits.
+ */
+export function ConsultingAsk({ serviceType, triggerPage, className = 'upsell-btn', style, testId, floating = false }: {
+  serviceType: string; triggerPage: string; className?: string; style?: React.CSSProperties; testId?: string;
+  /** Draw the dialog over the page with its own styles (a studio's bar has no ARION page styles around it). */
+  floating?: boolean;
 }) {
   const { selectedSite, arionApi } = useArionContext();
   const [sent, setSent] = React.useState(false);
@@ -317,12 +339,45 @@ export function ConsultingUpsell({ headline, subtext, serviceType, triggerPage }
     return () => { alive = false; };
   }, [arionApi]);
   const talkTo = talkToWords(agencyName);
+  const wrap = (node: React.ReactNode) => (floating ? createPortal(node, document.body) : node);
 
   const submit = async () => {
     if (!selectedSite) return;
     await arionApi.submitConsultingInquiry(selectedSite.siteId, serviceType, desc, triggerPage);
     setSent(true); setOpen(false);
   };
+
+  return (
+    <>
+      {sent ? <span data-testid={testId ? `${testId}-sent` : undefined} style={{ color: '#27AE60', fontSize: 11, whiteSpace: 'nowrap' }}>Request sent &#10003;</span> :
+        <button type="button" className={className} style={style} data-testid={testId} onClick={() => setOpen(true)}>{talkTo} &rarr;</button>}
+      {open && wrap((
+        <div className="modal-overlay" style={floating ? { position: 'fixed', inset: 0, zIndex: 1400, background: 'rgba(15,31,42,.55)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 12 } : undefined} onClick={() => setOpen(false)}>
+          <div className="modal" role={floating ? 'dialog' : undefined} aria-label={floating ? talkTo : undefined} style={floating ? { background: '#fff', color: '#0F1F2A', borderRadius: 12, padding: 20, width: 420, maxWidth: '100%', boxShadow: '0 12px 40px rgba(0,0,0,.3)' } : undefined} onClick={e => e.stopPropagation()}>
+            <h3 style={{ margin: '0 0 12px', fontSize: 16 }}>{talkTo}</h3>
+            <p style={{ fontSize: 12, color: 'var(--text-muted)', margin: '8px 0' }}>Service: <strong>{serviceType}</strong></p>
+            <textarea placeholder="Describe what you need..." value={desc} onChange={e => setDesc(e.target.value)} rows={4} style={{ width: '100%', marginBottom: 12, padding: 8, borderRadius: 6, border: '1px solid #ddd', fontSize: 12 }} />
+            <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+              <button className="btn" onClick={() => setOpen(false)}>Cancel</button>
+              <button className="btn btn-primary" onClick={submit}>Send Request</button>
+            </div>
+          </div>
+        </div>
+      ))}
+    </>
+  );
+}
+
+export function ConsultingUpsell({ headline, subtext, serviceType, triggerPage }: {
+  headline: string; subtext: string; serviceType: string; triggerPage: string;
+}) {
+  const { arionApi } = useArionContext();
+  const [agencyName, setAgencyName] = React.useState<string | null>(null);
+  React.useEffect(() => {
+    let alive = true;
+    agencyNameOnce(() => arionApi.getAgencyIdentity()).then((n) => { if (alive) setAgencyName(n); });
+    return () => { alive = false; };
+  }, [arionApi]);
 
   return (
     <div className="upsell-card">
@@ -333,21 +388,7 @@ export function ConsultingUpsell({ headline, subtext, serviceType, triggerPage }
         <div className="upsell-t">{fillAgency(headline, agencyName)}</div>
         <div className="upsell-s">{fillAgency(subtext, agencyName)}</div>
       </div>
-      {sent ? <span style={{ color: '#27AE60', fontSize: 11, whiteSpace: 'nowrap' }}>Request sent &#10003;</span> :
-        <button className="upsell-btn" onClick={() => setOpen(true)}>{talkTo} &rarr;</button>}
-      {open && (
-        <div className="modal-overlay" onClick={() => setOpen(false)}>
-          <div className="modal" onClick={e => e.stopPropagation()}>
-            <h3 style={{ margin: '0 0 12px', fontSize: 16 }}>{talkTo}</h3>
-            <p style={{ fontSize: 12, color: 'var(--text-muted)', margin: '8px 0' }}>Service: <strong>{serviceType}</strong></p>
-            <textarea placeholder="Describe what you need..." value={desc} onChange={e => setDesc(e.target.value)} rows={4} style={{ width: '100%', marginBottom: 12, padding: 8, borderRadius: 6, border: '1px solid #ddd', fontSize: 12 }} />
-            <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-              <button className="btn" onClick={() => setOpen(false)}>Cancel</button>
-              <button className="btn btn-primary" onClick={submit}>Send Request</button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ConsultingAsk serviceType={serviceType} triggerPage={triggerPage} className="upsell-btn" />
     </div>
   );
 }

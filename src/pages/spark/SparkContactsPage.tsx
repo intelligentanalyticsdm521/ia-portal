@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback, useMemo } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { AddWebsiteFollowupCard } from "../../components/spark/AddWebsiteFollowupCard";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import { SparkPageShell } from "../../components/spark/SparkPageShell";
@@ -40,10 +40,14 @@ import {
 import { CompanyTypeahead, NO_COMPANY, resolveCompanyChoice, type CompanyChoice } from "../../components/customers/CompanyTypeahead";
 import { CompanyDeleteDialog } from "../../components/customers/CompanyDeleteDialog";
 import { marketingAfterRoleChange } from "../../lib/contactCompany";
+import { rankContactSearch } from "../../lib/customerModel";
 import { planLimitFromError, type PlanLimit } from "../../lib/planLimit";
 import { PlanLimitBox } from "../../components/planLimit/PlanLimit";
 import { importAnswer, type ImportAnswer } from "../../lib/contactImportAnswer";
 import { refreshSparkUsage } from "../../lib/sparkUsageRefresh";
+import { AddCustomerDrawer } from "../../components/customers/AddCustomerDrawer";
+import { PlaceholderPill } from "../../components/customers/PlaceholderPill";
+import { useQuickAddParam } from "../../hooks/useQuickAddParam";
 
 /** Initials for a person row on the mixed list. */
 function rowInitials(row: { name: string }): string {
@@ -113,6 +117,10 @@ export function SparkContactsPage() {
   // and the back button that only existed to climb out of the nested surface
   // went with it, because the page it climbed out of now has its own.
   const [searchParams, setSearchParams] = useSearchParams();
+  const location = useLocation();
+  /** Codex r12: the Saved line handed over by "Add these details to Drew" (saves and opens the record), shown on the record. */
+  const [recordSavedLine, setRecordSavedLine] = useState<string | null>(null);
+  const [recordSavedNote, setRecordSavedNote] = useState(false);
   const viewParam = searchParams.get("view");
   const view: "list" | "kanban" = viewParam === "kanban" ? "kanban" : "list";
   const setView = useCallback((next: "list" | "kanban") => {
@@ -130,13 +138,29 @@ export function SparkContactsPage() {
   const [newTagName, setNewTagName] = useState("");
 
   // Drawer state
-  const [drawer, setDrawer] = useState<"add" | "import" | "detail" | null>(null);
+  const [drawer, setDrawer] = useState<"add" | "add-old" | "import" | "detail" | null>(null);
   const [quickAdd, setQuickAdd] = useState(false);
+  // The phone's Quick add > "New contact" (?new=contact). The link was in the sheet
+  // (components/mobile/quickActions.ts) and nothing here read it until 18 Nov 2026
+  // (D-SPARK-QUICK-ADD-CONTACT-LINK-DEAD): it opened Contacts and no form.
+  useQuickAddParam("contact", () => setDrawer("add"));
   const [tagsOpen, setTagsOpen] = useState(false);
   // The open contact is an ID, not a row. The list now holds mixed rows, and a
   // stub row built to satisfy the modal's props is a record that looks loaded
   // and is not — the modal fetches by id anyway.
   const [detailId, setDetailId] = useState<number | null>(null);
+  // ?contactId=<id>: the New contact form's "Open it" on an "already in your records" match. Nothing read it, so the link
+  // landed on the plain list (Codex 7 Dec: "opened a list with 0 results"). It now opens that person's record.
+  useEffect(() => {
+    const wanted = Number(searchParams.get("contactId"));
+    if (!wanted) return;
+    setDetailId(wanted); setDrawer("detail");
+    const line = (location.state as { savedLine?: string } | null)?.savedLine;
+    setRecordSavedLine(line || null);
+    setRecordSavedNote(!!(location.state as { savedNote?: boolean } | null)?.savedNote);
+    const next = new URLSearchParams(searchParams); next.delete("contactId");
+    setSearchParams(next, { replace: true });
+  }, [searchParams, setSearchParams, location.state]);
   // Which row's "..." menu is open (customerKey), if any.
   const [menuKey, setMenuKey] = useState<string | null>(null);
   // The company whose delete dialog is open (Delete company and its people).
@@ -158,6 +182,8 @@ export function SparkContactsPage() {
    * still can't point at a record they didn't just create.
    */
   const [justCreatedId, setJustCreatedId] = useState<number | null>(null);
+  // After a save the window closes; this line on the page still says who was saved (8 Dec 2026).
+  const [addedNotice, setAddedNotice] = useState<string | null>(null);
   const [importText, setImportText] = useState("");
   /** Rows parsed from an uploaded .csv/.xlsx, ready to send. */
   const [importFileRows, setImportFileRows] = useState<ReturnType<typeof toContact>[] | null>(null);
@@ -165,18 +191,26 @@ export function SparkContactsPage() {
   const [importFileError, setImportFileError] = useState<string | null>(null);
 
   // ─ Load ─────────────────────────────────────────────────────────────────
-  const load = useCallback(async () => {
+  // quiet: refresh the rows without the page's loading state, which swaps the page (and the
+  // open Add drawer with its "Saved." box) for a spinner (D-OLIVER-RECORD-CLOSES-ON-ADD, SPARK half).
+  const load = useCallback(async (opts?: { quiet?: boolean }) => {
     if (!ready) return;
-    setLoading(true); setError(null);
+    if (!opts?.quiet) setLoading(true);
+    setError(null);
     try {
       const params = new URLSearchParams({ view: "mixed", page: String(page), limit: String(PAGE_SIZE) });
-      if (search) params.set("search", search);
+      // A full name ("Jordan Price") is not one string in the records (first and last name are apart), so the
+      // server is asked with its first word and every word is checked here (Codex 8 Dec: search found nobody
+      // while New contact found the same person).
+      const words = search.trim().split(/\s+/).filter(Boolean);
+      if (search) params.set("search", words.length > 1 ? words[0] : search);
       // The server's search matches a LOCATION's name, street, city and
       // postcode as well as the person's own fields, so typing a street finds
       // the customer it belongs to.
       const raw = await get<{ data: MixedCustomerRow[]; meta: MixedListMeta }>(`/api/v1/customers?${params}`);
-      setRows(raw.data || []);
-      setTotal(raw.meta?.total || 0);
+      const every = (raw.data || []).filter((r) => words.length < 2 || words.every((w) => JSON.stringify(r).toLowerCase().includes(w.toLowerCase())));
+      setRows(every);
+      setTotal(words.length > 1 ? every.length : (raw.meta?.total || 0));
       setListMeta(raw.meta || null);
     } catch (err) { setError(err); }
     finally { setLoading(false); }
@@ -185,8 +219,8 @@ export function SparkContactsPage() {
   // After a save, an import, a bulk add or a delete: the list, and the usage strip and the contacts
   // banner at the top (D-USAGE-STRIP-STALE-AFTER-SAVE, 17 Nov 2026: "CONTACTS n / 500" kept the old
   // number until a reload).
-  const reload = useCallback(async () => {
-    await load();
+  const reload = useCallback(async (opts?: { quiet?: boolean }) => {
+    await load(opts);
     refreshSparkUsage();
   }, [load]);
 
@@ -228,16 +262,19 @@ export function SparkContactsPage() {
     // Companies first, then the labelled group - the order IS the decision, so
     // it is applied after the sort rather than smuggled into the comparator.
     if (peopleOnlyView) return sorted;
+    // Searching (Codex r6): a person whose name matches comes above a business that only matched by its contact; the
+    // companies-first split is for the plain list, not for a search.
+    if (search.trim()) return rankContactSearch(sorted, search);
     const g = groupMixedList(sorted);
     return [...g.companies, ...g.peopleWithoutCompany];
-  }, [rows, filter, peopleOnlyView, sortKey, sortDir]);
+  }, [rows, filter, peopleOnlyView, sortKey, sortDir, search]);
 
   /** The first person row, so the table knows where to draw the divider. */
   const firstPersonKey = useMemo(() => {
-    if (peopleOnlyView) return null;
+    if (peopleOnlyView || search.trim()) return null;
     const first = filtered.find(r => r.customer_kind === "person");
     return first ? customerKey(first) : null;
-  }, [filtered, peopleOnlyView]);
+  }, [filtered, peopleOnlyView, search]);
 
   // ─ Stats ────────────────────────────────────────────────────────────────
   const stats = useMemo(() => {
@@ -451,6 +488,7 @@ export function SparkContactsPage() {
       // justCreatedId. If the response has no id we simply mark nothing,
       // which is the safe direction: no hook beats the wrong hook.
       if (newId) setJustCreatedId(newId);
+      setAddedNotice(`Saved ${[form.first_name, form.last_name].filter(Boolean).join(" ").trim() || form.email}.`);
       setDrawer(null);
       setForm({ first_name: "", last_name: "", email: "", phone: "", title: "" });
       setCompany(NO_COMPANY);
@@ -572,7 +610,8 @@ export function SparkContactsPage() {
     {
       key: "name", header: <SortHeader label="Name" col="name" sortKey={sortKey} sortDir={sortDir} onSort={toggleSort} />,
       cell: c => (
-        <div className="flex items-center gap-2 min-w-0">
+        // data-contact-name: the Tour's "A person's window" stop lights a PERSON's name (the list shows companies first).
+        <div className="flex items-center gap-2 min-w-0" data-contact-name={c.customer_kind === "company" ? "company" : "person"}>
           {c.customer_kind === "company" ? (
             <div className="h-7 w-7 rounded-md bg-[#E8F4FB] flex items-center justify-center flex-shrink-0">
               <Building2 className="h-3.5 w-3.5 text-[#0C4A60]" />
@@ -585,6 +624,7 @@ export function SparkContactsPage() {
           <div className="min-w-0">
             <div className="font-medium truncate text-slate-900 flex items-center gap-1.5">
               <span className="truncate">{c.name || "—"}</span>
+              <PlaceholderPill on={c.is_placeholder} />
               <SubscriptionPill status={c.subscription_status} />
             </div>
             {c.email_unsubscribed && <div className="text-[10px] text-rose-600">Unsubscribed</div>}
@@ -698,16 +738,16 @@ export function SparkContactsPage() {
               <Building2 className="h-3.5 w-3.5" /> Companies
             </button>
           </div>
-          <button onClick={handleExport} className="spark-btn spark-btn-secondary" disabled={!rows.length}>
+          <button data-tour="contact-export" onClick={handleExport} className="spark-btn spark-btn-secondary" disabled={!rows.length}>
             <Download className="h-3.5 w-3.5" /> Export
           </button>
           <button data-tour="contact-import" onClick={() => setDrawer("import")} className="spark-btn spark-btn-secondary">
             <Upload className="h-3.5 w-3.5" /> Import
           </button>
-          <button onClick={() => setTagsOpen(true)} className="spark-btn spark-btn-secondary">
+          <button data-tour="contact-tags" onClick={() => setTagsOpen(true)} className="spark-btn spark-btn-secondary">
             <TagIcon className="h-3.5 w-3.5" /> Tags
           </button>
-          <button onClick={() => setQuickAdd(true)} className="spark-btn spark-btn-secondary">
+          <button data-tour="contact-bulk-add" onClick={() => setQuickAdd(true)} className="spark-btn spark-btn-secondary">
             <Rows3 className="h-3.5 w-3.5" /> Bulk add
           </button>
           <button data-tour="new-contact" onClick={() => setDrawer("add")} className="spark-btn spark-btn-accent">
@@ -757,6 +797,11 @@ export function SparkContactsPage() {
       error={error}
     >
       <SparkUsageCapacityBanner metric="contacts" className="mb-3" />
+      {addedNotice && (
+        <div role="status" data-testid="customer-saved-notice" style={{ padding: 12, margin: "8px 0", background: "#F0FDF4", border: "1px solid #BBF7D0", borderRadius: 8, color: "#15803D", fontSize: 13 }}>
+          <strong>{addedNotice}</strong>
+        </div>
+      )}
       {/* IDA Basic after Add a website (MOCKUP_ADD_A_WEBSITE_2026-11-11): keep the new website's contacts apart. */}
       <AddWebsiteFollowupCard />
       <ReportBar product="spark" detail={insightsPayload?.detail} reports={[
@@ -892,9 +937,26 @@ export function SparkContactsPage() {
         />
       )}
 
-      {/* Add contact drawer */}
-      <SparkDrawer
+      {/* THE shared add drawer (17 Nov 2026): Individual | Business, the same form OLIVER opens.
+          It replaces the person-only form below, which is kept (Gate D) behind the drawer's
+          "Compare with the old form" link until Brandon has walked both and passed the retire. */}
+      <AddCustomerDrawer
         open={drawer === "add"}
+        door="spark-contacts"
+        onClose={() => setDrawer(null)}
+        onOpenOld={() => setDrawer("add-old")}
+        onCreated={(added) => {
+          // Keep the new person's id so its row carries the walkthrough hook (justCreatedId),
+          // and refresh the list and the usage strip, as the old form did.
+          if (added.contact_id) setJustCreatedId(added.contact_id);
+          setAddedNotice(`Saved ${added.name}.`);
+          void reload({ quiet: true });
+        }}
+      />
+
+      {/* The OLD add contact form (kept for the Gate D side-by-side walk) */}
+      <SparkDrawer
+        open={drawer === "add-old"}
         onClose={() => { setDrawer(null); setAddError(null); }}
         title="New contact"
         subtitle="A person. Pick their company below, or add a new one."
@@ -1067,7 +1129,7 @@ export function SparkContactsPage() {
             onChange={e => setImportText(e.target.value)}
             className="spark-field-textarea font-mono text-xs"
             rows={12}
-            placeholder={`first_name,last_name,email,phone,company,title\nJane,Smith,jane@acme.com,555-1234,Acme Inc.,VP Marketing\nJohn,Doe,john@acme.com,,Acme Inc.,Engineer`}
+            placeholder={`first_name,last_name,email,phone,company,title\nFirst,Last,you@yourbusiness.com,555-1234,Your business,Owner`}
           />
         </div>
         <button
@@ -1114,8 +1176,10 @@ export function SparkContactsPage() {
       <SparkContactModal
         contactId={drawer === "detail" ? detailId : null}
         open={drawer === "detail" && detailId !== null}
-        onClose={() => { setDrawer(null); setDetailId(null); reload(); }}
+        onClose={() => { setDrawer(null); setDetailId(null); setRecordSavedLine(null); reload(); }}
         onChanged={() => { reload(); }}
+        savedLine={recordSavedLine}
+        savedNote={recordSavedNote}
       />
 
       {/* #355 — Bulk cascade delete confirm modal. Same UX pattern as the

@@ -58,7 +58,7 @@ test("the list row is wired to the real sends, not recipient_count and status", 
   assert.match(page, /rowNumbers\(c, !!t0 && foldedB\.has\(Number\(t0\.variant_b_campaign_id\)\)\)/, "the A row of a folded test counts both halves");
   assert.match(page, /usedByText\(c\.journeys\)/, "the Used by cell names the journey");
   assert.match(page, /data-tour="campaign-in-journey"/);
-  assert.match(page, /openRateText\(nums\)/);
+  assert.match(page, /openedWords\(nums\)/);
   assert.doesNotMatch(page, /c\.recipient_count \?\? 0/, "the old recipients cell is gone");
   assert.doesNotMatch(page, /function openRate\(/, "the old counter-only open rate is gone");
 });

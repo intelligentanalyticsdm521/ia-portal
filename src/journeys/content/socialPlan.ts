@@ -37,6 +37,10 @@ export const SOCIAL_PLAN_STEPS: JourneyStep[] = [
   },
   {
     id: "arion.social_plan_chat", label: "The plan chat", sectionLabel: SECTION, route: CHAT,
+    // PBP-41 (28 Nov 2026): this stop is in Ask IDA, so the Digital Presence Tour no longer goes there for it
+    // (foldInTour). Its How To, its Self Guided and the topic's own Tour keep it; it joins the Ask IDA Tour
+    // when that Tour is rewritten with the chat redesign (PBP-22, PBP-49, held).
+    foldInTour: true,
     keywords: ["social plan chat", "save my social plan", "ida asks one question at a time", "switch on social media", "write next week's drafts on"],
     explain: {
       title: "IDA reads first, then asks one question at a time",
@@ -80,6 +84,8 @@ export const SOCIAL_PLAN_STEPS: JourneyStep[] = [
   },
   {
     id: "arion.social_approve_anywhere", label: "Approve anywhere", sectionLabel: SECTION, route: `${CHAT}?view=needs`,
+    // PBP-41 (28 Nov 2026): in Ask IDA; out of the Digital Presence Tour (see arion.social_plan_chat).
+    foldInTour: true,
     keywords: ["approve social posts from my phone", "needs you social", "ida this morning posts", "approve posts in ask ida"],
     explain: {
       title: "The same drafts, in three places",

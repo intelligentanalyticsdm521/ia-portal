@@ -15,7 +15,7 @@ import { Check, Loader2 } from "lucide-react";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import { BUSINESS_PLAN_ROUTE, refusalWords, setPieceFocus, type Piece, type PlanApi } from "../../lib/businessPlan";
 import {
-  COLUMN_LABEL, FLOW_WORDS as W, SOURCE_TAG, cardStatusWords, briefCanWrite, briefWritten, decideCard, decideGoal, decidePlanCard, getFlow, setCheckIn, writeBriefAgain, writePlanFromFlow,
+  COLUMN_LABEL, FLOW_WORDS as W, consultantNameOf, SOURCE_TAG, cardStatusWords, briefCanWrite, briefWritten, decideCard, decideGoal, decidePlanCard, getFlow, setCheckIn, writeBriefAgain, writePlanFromFlow,
   type Assess, type AssessRow, type DiscoverCard, type RetiredAnswer, type FlowSource, type FlowStepKey, type FlowView, type Goal, type PlanCard, type PlanColumn,
 } from "../../lib/strategyFlow";
 
@@ -342,7 +342,7 @@ function PlanCardBox({ c, view, busy, act, api }: { c: PlanCard; view: FlowView;
       {c.change && <div className="text-[12.5px]"><b>Your change:</b> {c.change}</div>}
       {decided ? (
         <div className="mt-1 flex flex-wrap items-center gap-2 text-[12px]">
-          <span className="font-semibold" style={{ color: c.status === "skipped" ? MUTED : "#15803D" }} data-flow-plan-status>{c.status === "asked" ? W.asked : `${cardStatusWords(c.status)}${c.status === "skipped" && c.reason ? `: ${c.reason}` : ""}${c.handedTo && c.status !== "skipped" ? ` · handed to ${c.product}` : ""}`}</span>
+          <span className="font-semibold" style={{ color: c.status === "skipped" ? MUTED : "#15803D" }} data-flow-plan-status>{c.status === "asked" ? W.asked(consultantNameOf(plan)) : `${cardStatusWords(c.status)}${c.status === "skipped" && c.reason ? `: ${c.reason}` : ""}${c.handedTo && c.status !== "skipped" ? ` · handed to ${c.product}` : ""}`}</span>
           {c.status !== "asked" && <button type="button" className="underline disabled:opacity-50" disabled={busy} onClick={() => void send({ action: "reopen" })} data-action="reopen-plan-card">Undo</button>}
         </div>
       ) : mode === "change" ? (
@@ -361,7 +361,7 @@ function PlanCardBox({ c, view, busy, act, api }: { c: PlanCard; view: FlowView;
         <div className="mt-1 flex flex-wrap items-center gap-2">
           {c.column === "consultant"
             ? (plan.ownConsultant ? <span className="text-[12px]" style={{ color: MUTED }}>Yours to sell: nobody to ask.</span>
-              : <button type="button" className={BTN} disabled={busy} onClick={() => void send({ action: "ask" })} data-action="ask-ia" data-tour="strategy-consultant-ask">{W.askIa}</button>)
+              : <button type="button" className={BTN} disabled={busy} onClick={() => void send({ action: "ask" })} data-action="ask-consultant" data-tour="strategy-consultant-ask">{W.askConsultant(consultantNameOf(plan))}</button>)
             : <>
                 <button type="button" className={BTN} disabled={busy} onClick={() => void send({ action: "approve" })} data-action="approve-plan-card">{W.approve}</button>
                 <button type="button" className={PLAIN} disabled={busy} onClick={() => setMode("change")} data-action="change-plan-card">{W.change}</button>
@@ -398,7 +398,7 @@ function PlanStepView({ view, busy, act, api, all, onFocus }: { view: FlowView; 
           if (!mine.length) return null;
           return (
             <div key={col} className="flex flex-col gap-2" data-flow-plan-column={col}>
-              <h3 className="m-0 text-[13px] font-bold text-slate-900">{COLUMN_LABEL(col, plan.ownConsultant)} <span className="font-normal" style={{ color: MUTED }}>{plan.cards.filter((c) => c.column === col).length} cards</span></h3>
+              <h3 className="m-0 text-[13px] font-bold text-slate-900">{COLUMN_LABEL(col, plan.ownConsultant, consultantNameOf(plan))} <span className="font-normal" style={{ color: MUTED }}>{plan.cards.filter((c) => c.column === col).length} cards</span></h3>
               {mine.map((c) => <PlanCardBox key={c.key} c={c} view={view} busy={busy} act={act} api={api} />)}
             </div>
           );
@@ -422,7 +422,7 @@ function TrackStepView({ view, busy, act, api }: { view: FlowView; busy: boolean
         <tbody>{t.rows.map((r) => <tr key={r.label} className="border-t" style={{ borderColor: LINE }}><td>{r.label}</td><td>{r.start}</td><td style={{ color: MUTED }}>not measured yet</td><td>{r.target}</td></tr>)}</tbody></table>
       <p className="m-0 text-[12px]" style={{ color: MUTED }}>{t.monthsNote}</p>
       <div className="text-[12.5px]" data-flow-track-happened>
-        <b>What happened so far</b> {t.happened.approved.length} card{t.happened.approved.length === 1 ? "" : "s"} approved, {t.happened.skipped.length} skipped, {t.happened.asked.length} sent to IA.
+        <b>What happened so far</b> {t.happened.approved.length} card{t.happened.approved.length === 1 ? "" : "s"} approved, {t.happened.skipped.length} skipped, {t.happened.asked.length} {W.sentTo(consultantNameOf(view.plan))}.
       </div>
       <p className="m-0 text-[12.5px]">{t.words}</p>
       <div className="flex flex-wrap items-center gap-2" data-flow-track-day>

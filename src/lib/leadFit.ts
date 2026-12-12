@@ -89,6 +89,35 @@ export const FIT_TONE_DOT: Readonly<Record<FitTone, string>> = Object.freeze({
   no: "bg-slate-500",
 });
 
+/**
+ * The score fields Check fit's answer carries since 17 Nov 2026 (the score
+ * counts the fit, so a check re-scores the lead). Only the fields that came
+ * with a value: an older LUMEN, a re-score that did not run, or a plan that may
+ * not see the score sends none, and the lead window keeps what it shows.
+ */
+export interface LeadScoreFields {
+  composite_score?: number;
+  hot_warm_cold?: "hot" | "warm" | "cold";
+  score_contact_accessibility?: number;
+  score_business_health?: number;
+  score_findability?: number;
+  score_enrichment_depth?: number;
+  score_reasons_json?: string;
+}
+const SCORE_NUMBER_FIELDS = ["composite_score", "score_contact_accessibility", "score_business_health", "score_findability", "score_enrichment_depth"] as const;
+export function scoreFieldsOf(data: unknown): LeadScoreFields {
+  const d = data && typeof data === "object" ? (data as Record<string, unknown>) : null;
+  if (!d || typeof d.composite_score !== "number" || !Number.isFinite(d.composite_score)) return {};
+  const out: LeadScoreFields = {};
+  for (const k of SCORE_NUMBER_FIELDS) {
+    const v = d[k];
+    if (typeof v === "number" && Number.isFinite(v)) out[k] = v;
+  }
+  if (d.hot_warm_cold === "hot" || d.hot_warm_cold === "warm" || d.hot_warm_cold === "cold") out.hot_warm_cold = d.hot_warm_cold;
+  if (typeof d.score_reasons_json === "string") out.score_reasons_json = d.score_reasons_json;
+  return out;
+}
+
 /** A verdict the server sent, or null for anything else. */
 export function verdictOf(raw: unknown): FitVerdict | null {
   const v = String(raw ?? "").trim().toLowerCase();
@@ -208,6 +237,18 @@ export const FIT_NOT_FOR_THIS_LEAD = "Fit is checked for business leads with a w
 export function isHomeownerLead(l: FitLeadFields): boolean {
   const k = String(l.kind ?? "").trim().toLowerCase();
   return k !== "" && k !== "business";
+}
+
+/**
+ * The lead's type, shown beside "Is it a fit?", and why a lead with no verdict has none (Codex nov r2, why-this-lead-score:
+ * "this lead's type is not explicitly identified there"). type is null while the lead's kind is not set.
+ */
+export function fitLeadType(l: FitLeadFields): { type: "Homeowner" | "Business" | null; why: string | null } {
+  if (isHomeownerLead(l)) return { type: "Homeowner", why: "This lead is a Homeowner. Fit is checked for business leads with a website, so a Homeowner gets no verdict." };
+  const hasSite = String(l.domain ?? "").trim() !== "";
+  const kind = String(l.kind ?? "").trim() !== "" ? "Business" : null;
+  if (hasSite) return { type: kind, why: null };
+  return { type: kind, why: `${kind ? "This lead is a Business" : "This lead"} with no website on file. Fit is read from the website, so there is no verdict until one is added.` };
 }
 
 /** Fit is checked for business leads with a website only. */

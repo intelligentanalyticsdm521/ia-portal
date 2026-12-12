@@ -53,7 +53,7 @@ test("the pages: a deal from a Lead Inbox person, the proposal from the card, th
   assert.match(board, /new URLSearchParams\(search\)\.get\("lead_id"\)/, "Make a deal from the Lead Inbox opens with that person");
   const inbox = readFileSync(new URL("../src/pages/spark/SparkLeadInboxPage.tsx", import.meta.url), "utf8");
   assert.match(inbox, /navigateToDeal\(`\/app\/services\/spark_deals\?lead_id=\$\{l\.id\}`\)/);
-  assert.match(inbox, />\s*Make a deal\s*</);
+  assert.match(inbox, /\{ key: "deal", label: "Make a deal",/, "the row menu and the phone sheet (one list since Wave 5)");
   const builder = readFileSync(new URL("../src/builder/proposal/ProposalStudio.tsx", import.meta.url), "utf8");
   assert.match(builder, /deal \? \{ \.\.\.body, deal_id: deal\.dealId \} : body/, "the proposal keeps its deal");
   const pipes = readFileSync(new URL("../src/pages/spark/SparkPipelinesPage.tsx", import.meta.url), "utf8");

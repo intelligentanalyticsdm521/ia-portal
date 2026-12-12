@@ -20,7 +20,9 @@
 //             few seconds until each row is written or failed, and says the
 //             drafts are waiting in Needs you.
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Eye, Loader2, Pencil, Trash2 } from "lucide-react";
+import { Link } from "react-router-dom";
+import { Eye, FileText, Loader2, Pencil, Trash2 } from "lucide-react";
+import { planDraftHref, planPreviewHref } from "../../../lib/contentPlanLinks";
 import { useAgentKnowledge } from "../../../hooks/useAgentKnowledge";
 import { CHAT_POLL_MS, planHeading, type PlanRunStatus } from "../../../lib/contentPlanChat";
 import { apiErrorMessage } from "../../../lib/apiErrorMessage";
@@ -70,6 +72,10 @@ export function PlanRow({ item, tz, blog, editable, busy, onSave, onRemove, kept
   const [keyword, setKeyword] = useState(item.keyword || "");
   const [when, setWhen] = useState(isoToZoneInput(item.planned_at, tz));
   const fit = directionFitOf(item.brief);
+  // A written piece opens its own draft: Needs you on that one item (?item=), preview and Edit in place (agent output r4, 9 Dec 2026).
+  const draftHref = planDraftHref(item.status, item.output_id, blog);
+  // Preview is its own button (Codex r13 preview-a-document); View stays the plan's details.
+  const previewHref = planPreviewHref(item.status, item.item_id);
   const start = () => { setTopic(item.topic); setKeyword(item.keyword || ""); setWhen(isoToZoneInput(item.planned_at, tz)); setEditing(true); };
   const save = async () => {
     const patch: { topic?: string; keyword?: string; planned_at?: string } = {};
@@ -113,7 +119,7 @@ export function PlanRow({ item, tz, blog, editable, busy, onSave, onRemove, kept
               {item.label && <span className="rounded-full bg-sky-50 px-2 py-0.5 text-[11px] font-semibold text-sky-800 ring-1 ring-sky-200" data-plan-label>{item.label}</span>}
               <span className={`text-[11px] font-semibold ${STATUS_TONE[item.status] || "text-slate-600"}`} data-plan-status={item.status}>
                 {item.status === "drafting" && <Loader2 className="mr-1 inline h-3 w-3 animate-spin" />}
-                {planStatusWords(item.status)}
+                {draftHref ? <Link to={draftHref} className="underline" data-plan-open-draft={item.item_id}>Written: open its draft</Link> : planStatusWords(item.status)}
               </span>
             </div>
             <button type="button" onClick={() => setViewing((v) => !v)} className="mt-0.5 block text-left text-slate-800 hover:underline" aria-expanded={viewing} data-plan-view={item.item_id}>{item.topic}</button>
@@ -145,6 +151,8 @@ export function PlanRow({ item, tz, blog, editable, busy, onSave, onRemove, kept
             {item.status === "failed" && item.error && <p className="mt-0.5 text-[11px] text-rose-700" role="alert">{item.error}</p>}
           <div className="mt-1.5 flex flex-wrap gap-1.5">
             <button type="button" onClick={() => setViewing((v) => !v)} className="inline-flex items-center gap-1 rounded border border-slate-300 px-2 py-0.5 text-[11px]" data-plan-view-button={item.item_id}><Eye className="h-3 w-3" />{viewing ? "Hide" : "View"}</button>
+            {previewHref && <Link to={previewHref} className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-800 hover:bg-slate-50" data-plan-preview-button={item.item_id}><FileText className="h-3 w-3" />Preview</Link>}
+            {draftHref && <Link to={draftHref} className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-800 hover:bg-slate-50" data-plan-open-draft-button={item.item_id}><FileText className="h-3 w-3" />Open the draft</Link>}
             {editable && (
               <>
                 <button type="button" onClick={start} disabled={busy} className="inline-flex items-center gap-1 rounded border border-slate-300 px-2 py-0.5 text-[11px] disabled:opacity-40" data-plan-edit><Pencil className="h-3 w-3" />Edit</button>

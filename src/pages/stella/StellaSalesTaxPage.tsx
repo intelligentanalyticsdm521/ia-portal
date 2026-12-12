@@ -263,7 +263,7 @@ function RateForm({ post, onClose, onSaved }: {
     >
       {err && <div style={{ padding: 10, marginBottom: 12, fontSize: 12, background: "#FEF2F2", color: "#991B1B", border: "1px solid #FECACA", borderRadius: 8 }}>{err}</div>}
       <label style={label}>Call it</label>
-      <input value={name} onChange={(e) => setName(e.target.value)} style={{ ...input, marginBottom: 12 }} placeholder="Ohio state + Franklin County" />
+      <input value={name} onChange={(e) => setName(e.target.value)} style={{ ...input, marginBottom: 12 }} placeholder="Your state + your county" />
       <label style={label}>You file it to</label>
       <input value={jurisdiction} onChange={(e) => setJurisdiction(e.target.value)} style={{ ...input, marginBottom: 12 }} placeholder="OH: Franklin" />
       <label style={label}>Percent</label>

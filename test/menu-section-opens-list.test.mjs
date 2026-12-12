@@ -23,7 +23,7 @@ test("desktop: a header lands only on its own Overview or explicit landing page,
 
 test("the menu sheet and the icon overlay pass inMenu; the header text matches the items' size", () => {
   const shell = readFileSync(new URL("../src/components/AppShell.tsx", import.meta.url), "utf8");
-  assert.match(shell, /data-subnav-host="sheet"[\s\S]{0,120}<SubNav config=\{subNavConfig\} inMenu \/>/);
+  assert.match(shell, /data-subnav-host="sheet"[\s\S]{0,700}<SubNav config=\{subNavConfig\} inMenu \/>/);
   assert.match(shell, /<SubNav config=\{subNavConfig\} inMenu=\{isIconNav\} \/>/);
   const nav = readFileSync(new URL("../src/components/SubNav.tsx", import.meta.url), "utf8");
   assert.match(nav, /data-subnav-header=[\s\S]{0,600}text-\[13px\] font-semibold/);

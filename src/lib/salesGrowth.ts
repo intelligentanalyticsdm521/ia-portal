@@ -33,8 +33,8 @@ export const GROWTH_WORDS = {
   callFrom: "Calls go out from your own phone or computer.",
   businessLine: (e164: string) => `Your business line is ${e164}: customers who call or text back reach you there.`,
   logTitle: "How did the call go?",
-  logSaved: "The call is on the deal's history.",
-  logSavedPerson: "The call is on their timeline.",
+  logSaved: "Call logged. It is on the deal's history, the top row below.",
+  logSavedPerson: "Call logged. It is on their timeline, the top row below.",
   nextStep: "Next step",
   nextStepHint: "Send the quote on Friday",
   notes: "Notes",
@@ -81,6 +81,16 @@ export function prettyPhone(e164: string | null | undefined): string {
 export function callLine(outcome: string, nextStep?: string | null): string {
   const o = CALL_OUTCOMES.find((x) => x.key === outcome)?.label || outcome;
   return nextStep ? `${o}. Next: ${nextStep}` : o;
+}
+
+/** The last call on top of the call form (Codex SPARK r2, 9 Dec 2026): "Last call: Connected, Dec 8. Next: Follow up next week", or null with none. */
+export function lastCallWords(calls: Array<{ outcome: string; next_step?: string | null; created_at: string }> | null | undefined): string | null {
+  const c = (calls || [])[0];
+  if (!c) return null;
+  const t = Date.parse(c.created_at);
+  const day = Number.isFinite(t) ? new Date(t).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "";
+  const o = CALL_OUTCOMES.find((x) => x.key === c.outcome)?.label || c.outcome;
+  return `Last call: ${o}${day ? `, ${day}` : ""}.${c.next_step ? ` Next: ${c.next_step}` : ""}`;
 }
 
 /** The badge on a deal made from OLIVER history, or null. */

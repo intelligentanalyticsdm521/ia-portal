@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { Users, Megaphone, Globe as GlobeIcon, Zap as ZapIcon } from "lucide-react";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import { useMsal } from "@azure/msal-react";
@@ -28,6 +29,7 @@ import { SuggestionsCard } from "../../components/spark/SuggestionsCard";
 // to, and it hides itself once there is nothing left on it.
 import { SparkSetupChecklist } from "../../components/spark/SparkSetupChecklist";
 import { brandColor } from "../../config/brand";
+import { contentPlanLinks, CONTENT_PLAN_WORDS } from "../../lib/contentPlanLinks";
 
 // ─ Types ──────────────────────────────────────────────────────────────────────
 interface UsageResponse {
@@ -108,6 +110,16 @@ export function SparkOverviewPage() {
       loading={loading}
     >
       <div className="p-6 space-y-6">
+        {/* Agent output r3 (9 Dec 2026, Codex): the month's content plan could not be found from here (three wrong turns).
+            First on the page, so no scrolling to find it: one card, two links to the plans that ARION's Blog Posts and Social Media roles keep. */}
+        <section className="rounded-xl bg-white p-4 ring-1 ring-slate-200" data-spark-content-plan>
+          <h2 className="text-sm font-bold text-slate-900">{CONTENT_PLAN_WORDS.title}</h2>
+          <p className="mt-0.5 text-xs text-slate-600">{CONTENT_PLAN_WORDS.body}</p>
+          <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs font-semibold">
+            {contentPlanLinks().map((l) => <Link key={l.to} to={l.to} className="text-slate-900 underline" data-spark-content-plan-link={l.role}>{l.label}</Link>)}
+          </p>
+        </section>
+
         {/* Engagement alerts call-out (2026-07-26) — the platform's open
             alerts lead the dashboard, not just the home Alerts tab. */}
         <EngagementAlertCallout platform="spark" />

@@ -1,8 +1,12 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useAppState } from '../app/AppState';
 import { useAccessToken } from '../auth/useAccessToken';
 import { getViewAsTenantId } from '../lib/viewAsTenant';
+import { defaultSite, primarySiteId } from './siteLabel';
+import { shareInFlight } from '../lib/newestRead';
+import { SITES_REUSE_MS, recentSites, rememberSites } from './sitesCache';
+import { useBusinessWebsite } from '../lib/businessContact';
 import {
   ArionApiError,
   type ArionSiteSummary,
@@ -165,13 +169,33 @@ import {
  * plus an `arionApi` object matching the standalone `createArionApi` shape so that
  * ARION pages can work unchanged inside the Portal.
  */
+/**
+ * One site-list read at a time per business (Codex phone r8, 9 Dec 2026: one site switch fired GET /arion/sites 10 times, one per
+ * page piece that calls this hook). Callers that ask while a read is in flight share its answer.
+ */
+const sitesInFlight = new Map<string, Promise<Awaited<ReturnType<typeof listArionSites>>>>();
+export { SITES_REUSE_MS };
+export function sharedListArionSites(p: Parameters<typeof listArionSites>[0], reuse = false) {
+  const key = `${p.baseUrl}|${p.tenantId}`;
+  const hit = reuse ? recentSites<Awaited<ReturnType<typeof listArionSites>>>(key) : undefined;
+  if (hit) return Promise.resolve(hit);
+  return shareInFlight(sitesInFlight, key, () => listArionSites(p).then((res) => { rememberSites(key, res); return res; }));
+}
+
 export function useArionContext() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { activeTenantId } = useAppState();
   const { getToken } = useAccessToken();
   const [sites, setSites] = useState<ArionSiteSummary[]>([]);
+  // The website typed on the Business Profile: the main website when it matches a connected site (Codex round 2, 7 Dec 2026).
+  const ownWebsite = useBusinessWebsite();
+  const ownWebsiteRef = useRef<string | null>(null);
+  ownWebsiteRef.current = ownWebsite;
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Has the site list answered at least once (sites, none, or an error)? Before that a page has nothing to
+  // show yet; after it a re-read (every address change) never blanks a page (D-DP-DASH-LOADING-FLICKER, 29 Nov 2026).
+  const [sitesAnswered, setSitesAnswered] = useState(false);
   const apiBaseUrl = import.meta.env.VITE_ARION_API_BASE_URL as string;
 
   // 2026-06-20 — normalize on lowercase. SQL Server UNIQUEIDENTIFIER
@@ -200,13 +224,17 @@ export function useArionContext() {
   // client gets its own slot.
   const effectiveTenantId = (getViewAsTenantId() || activeTenantId || '').toLowerCase();
   const storageKey = effectiveTenantId ? `arion.activeSiteId.${effectiveTenantId}` : null;
+  // The latest address, read by the site-list read below without making it start again on every site switch.
+  const searchParamsRef = useRef(searchParams);
+  searchParamsRef.current = searchParams;
+  const readNo = useRef(0);
   const urlSiteId = searchParams.get('siteId');
   const storedSiteId = storageKey ? (typeof window !== 'undefined' ? localStorage.getItem(storageKey) : null) : null;
   const selectedSiteId = urlSiteId || storedSiteId;
 
   const selectedSite = useMemo(
-    () => sites.find((site) => norm(site.siteId) === norm(selectedSiteId)) || sites[0] || null,
-    [selectedSiteId, sites],
+    () => sites.find((site) => norm(site.siteId) === norm(selectedSiteId)) || defaultSite(sites, ownWebsite),
+    [selectedSiteId, sites, ownWebsite],
   );
 
   const setSelectedSiteId = useCallback(
@@ -221,25 +249,32 @@ export function useArionContext() {
     [searchParams, setSearchParams, storageKey],
   );
 
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (opts?: { reuse?: boolean } | unknown) => {
+    const reuse = !!(opts && typeof opts === 'object' && (opts as { reuse?: boolean }).reuse === true);
     if (!activeTenantId) {
       setSites([]);
+      setSitesAnswered(true);
       return;
     }
     if (!apiBaseUrl) {
       setError('VITE_ARION_API_BASE_URL is not configured.');
+      setSitesAnswered(true);
       return;
     }
 
+    const mine = ++readNo.current;
     setLoading(true);
     setError(null);
     try {
       const token = await getToken();
-      const response = await listArionSites({
+      const response = await sharedListArionSites({
         baseUrl: apiBaseUrl,
         bearerToken: token.accessToken,
         tenantId: activeTenantId,
-      });
+      }, reuse);
+      // A later read (or a later site pick) has taken over: this answer is stale and changes nothing.
+      if (mine !== readNo.current) return;
+      const searchParams = searchParamsRef.current;
       const nextSites = response.sites || [];
       setSites(nextSites);
 
@@ -247,19 +282,16 @@ export function useArionContext() {
       // selectedSite memo above so a real stored selection isn't
       // mistakenly considered "missing" + reset to sites[0].
       const current = searchParams.get('siteId') || (storageKey ? localStorage.getItem(storageKey) : null);
-      if (!current && nextSites[0]?.siteId) {
+      // Nothing picked: nothing is written, so the main website (which needs the Business Profile's website, read a
+      // moment later) is chosen by selectedSite and is never stored as if the owner had picked it.
+      // The pick is gone: the business's main website, not the first in the list.
+      const fallbackId = defaultSite(nextSites, ownWebsiteRef.current)?.siteId;
+      if (current && !nextSites.some((site) => norm(site.siteId) === norm(current)) && fallbackId) {
         const next = new URLSearchParams(searchParams);
-        next.set('siteId', nextSites[0].siteId);
+        next.set('siteId', fallbackId);
         setSearchParams(next, { replace: true });
         if (storageKey) {
-          try { localStorage.setItem(storageKey, nextSites[0].siteId); } catch { /* ignore */ }
-        }
-      } else if (current && !nextSites.some((site) => norm(site.siteId) === norm(current)) && nextSites[0]?.siteId) {
-        const next = new URLSearchParams(searchParams);
-        next.set('siteId', nextSites[0].siteId);
-        setSearchParams(next, { replace: true });
-        if (storageKey) {
-          try { localStorage.setItem(storageKey, nextSites[0].siteId); } catch { /* ignore */ }
+          try { localStorage.setItem(storageKey, fallbackId); } catch { /* ignore */ }
         }
       } else if (current && !searchParams.get('siteId')) {
         // Hydrate URL from localStorage so deep-linkable URLs stay correct.
@@ -268,6 +300,7 @@ export function useArionContext() {
         setSearchParams(next, { replace: true });
       }
     } catch (err) {
+      if (mine !== readNo.current) return;
       if (err instanceof ArionApiError) {
         setError(err.status === 403 ? "ARION isn't part of this business's plan." : `ARION could not be reached (error ${err.status}). Reload the page to try again.`);
       } else {
@@ -275,12 +308,12 @@ export function useArionContext() {
       }
       console.error(err);
     } finally {
-      setLoading(false);
+      if (mine === readNo.current) { setLoading(false); setSitesAnswered(true); }
     }
-  }, [activeTenantId, apiBaseUrl, getToken, searchParams, setSearchParams]);
+  }, [activeTenantId, apiBaseUrl, getToken, setSearchParams, storageKey]);
 
   useEffect(() => {
-    refresh();
+    refresh({ reuse: true });
   }, [refresh]);
 
   // ---------------------------------------------------------------------------
@@ -317,7 +350,7 @@ export function useArionContext() {
     return {
       async listSites() {
         const b = await base();
-        return listArionSites(b);
+        return sharedListArionSites(b);
       },
 
       async getOverview(siteId?: string) {
@@ -1292,12 +1325,14 @@ export function useArionContext() {
 
   return {
     sites,
+    mainSiteId: primarySiteId(sites, ownWebsite),
     selectedSite,
     selectedSiteId: selectedSite?.siteId || null,
     activeSiteId: selectedSite?.siteId || null,
     setActiveSiteId: setSelectedSiteId,
     setSelectedSiteId,
     loading,
+    sitesAnswered,
     error,
     refresh,
     arionApi,

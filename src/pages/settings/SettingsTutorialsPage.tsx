@@ -32,6 +32,7 @@ import { OnboardingWizardModal } from "../../components/consulting/OnboardingWiz
 import { useAppState } from "../../app/AppState";
 import { useBusinessPreference, usePreference } from "../../prefs/preferencesContext";
 import { useHelpTree } from "../../help/useHelpTree";
+import { useHelpIsOpen } from "../../help/useHelpBusiness";
 import { formatTakenDate, tourKey, useTourState } from "../../help/tourState";
 import { railGroupColor } from "../../config/productTheme";
 
@@ -40,6 +41,7 @@ export default function SettingsTutorialsPage() {
   const activeTenantId = active?.tenant?.tenantId ?? null;
   const [onboardingOpen, setOnboardingOpen] = useState(false);
   const tree = useHelpTree();
+  useHelpIsOpen();
   const { cell, loading } = useTourState();
 
   const when = (key: string) => {

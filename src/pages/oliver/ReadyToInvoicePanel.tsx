@@ -36,6 +36,7 @@ import {
   paysForItself, type ReadyGroup,
 } from "../../lib/readyToInvoice";
 import { brandColor } from "../../config/brand";
+import { businessDayIso, monthEndIso } from "../../lib/businessDates";
 
 export interface BatchResult {
   created: Array<{ bill_to_key: string; invoiceId: string; invoiceNumber: string; total: number }>;
@@ -63,9 +64,8 @@ function fmtDate(d?: string | null) {
 
 /** The last day of the month we are in — the default "through" for a month end. */
 function defaultThrough(): string {
-  const now = new Date();
-  const end = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 0));
-  return end.toISOString().slice(0, 10);
+  // The business's month (D-DATE-UTC-PORTAL-MONTH-END: on the last evening of a month the UTC month was next month).
+  return monthEndIso(businessDayIso());
 }
 
 export function ReadyToInvoicePanel({ api, onBack, onCreated }: Props) {

@@ -41,6 +41,22 @@ export function postTermsInContext(objects: readonly string[], text = ""): strin
 
 export type SectionKind = "steps" | "trouble" | "about" | "notes";
 
+/**
+ * The product lines a business may or may not have, as IDA Basic ranks them (D-IDA-BASIC-MERGE-CONTACTS-HESTIA,
+ * 20 Nov 2026). ARGUS is not one: its pages stay open when ARGUS is off (lib/productAccess.ts ARGUS_PAGES_OPEN_WHEN_OFF).
+ */
+export const OWNED_LINES = ["spark", "oliver", "stella", "arion", "hestia"] as const;
+export type OwnedLine = (typeof OWNED_LINES)[number];
+/** What the business has, line by line: true has it, false decided it does not, null / missing not known. */
+export type Owns = Readonly<Partial<Record<OwnedLine, boolean | null>>>;
+
+/** The line a How To's screens belong to (null: every business has them). */
+export function lineOf(t: Pick<HelpTopic, "group" | "title">): OwnedLine | null {
+  if (t.group === "forge" || /\bhestia\b/i.test(t.title)) return "hestia";
+  if (t.group === "spark" || t.group === "oliver" || t.group === "stella" || t.group === "arion") return t.group;
+  return null;
+}
+
 export interface SectionDoc {
   /** "creative-studio-posts#steps-disconnect-a-social-channel". */
   id: string;
@@ -63,6 +79,11 @@ export interface SectionDoc {
   askWords: string[][];
   /** The page its steps start on, when it is not its topic's Open page (HowToSection.open). */
   open: { label: string; route: string } | null;
+  /**
+   * The topic's own Open page (HelpTopic.open.route), or null. With `open` it says which page a section is about, so
+   * IDA Basic can lean to the page the owner is on (engine.ts retrieve `here`, D-PBP-S5-INSIGHTS-ANSWER, 29 Nov 2026).
+   */
+  topicRoute: string | null;
   /** Actions, objects and products its heading (and for objects, its title) names. */
   actions: string[];
   objects: string[];
@@ -73,6 +94,13 @@ export interface SectionDoc {
   /** A FORGE software's own How To (help group "forge": HESTIA), not one of the main products'. */
   software: boolean;
   products: string[];
+  /**
+   * The product line a business must have for this section's screens (OWNED_LINES), or null when every business has
+   * them (Getting started, Ask IDA, ARGUS, Insights). From the How To's help group; a HESTIA How To anywhere is "hestia".
+   * D-IDA-BASIC-MERGE-CONTACTS-HESTIA (20 Nov 2026): the engine ranks a line the business does not have below the
+   * lines it has (engine.ts retrieve, TUNE_DEFAULT.notOwned).
+   */
+  line: OwnedLine | null;
   /** The troubleshooting area, for a "Troubleshooting: ..." section. */
   area: string | null;
   /** Its place in the How To (0 = first). */
@@ -125,9 +153,21 @@ export function kindOf(heading: string): SectionKind {
 
 /** "Troubleshooting: social posts (social)" names its area in the AREA table; read by idaBasic/areas.ts. */
 export const TROUBLE_AREA_OF_HEADING: ReadonlyArray<[RegExp, string]> = [
+  // A client's Consulting (17 Nov 2026): first, so "my consulting project" is not read as a website page.
+  [/consulting/i, "consulting"],
+  // 7 Dec 2026 (STELLA Payroll plans): "I'm having problems with STELLA Payroll", before the bank and plan areas.
+  [/stella payroll/i, "stellapayroll"],
+  // 7 Dec 2026 (STELLA Payroll paid time off): answering requests first, then the rules, holidays and balances.
+  [/time off requests/i, "timeoffrequests"],
+  [/time off/i, "timeoff"],
   // 16 Nov 2026: the more specific areas come first, so "bills, receipts" is not the bank area and "booking and the customer portal" is not jobs.
   // 17 Nov 2026: IDA Ultra's Profit Analyst (Ledger & Reporting > Insights > Profit plan), before jobs and plan.
   // 18 Nov 2026: the Strategic Business Plan (Ask IDA), before the Profit Analyst's and plan.
+  // 17 Nov 2026 ("Your IDA, working in a client's business"): the two sides' own troubleshooting sections.
+  [/in a client's business/i, "inclient"],
+  // 19 Nov 2026: IDA does the work by the business's IDA level.
+  [/the work is ida advanced/i, "idalevel"],
+  [/your consultant's request/i, "consultantwork"],
   [/strategic business plan/i, "businessplan"],
   // 19 Nov 2026: FORGE Plan & Pricing on HESTIA, before the Profit Analyst's and plan.
   [/hestia plan/i, "hestiaplan"],
@@ -142,6 +182,8 @@ export const TROUBLE_AREA_OF_HEADING: ReadonlyArray<[RegExp, string]> = [
   [/google listing|search results/i, "listings"],
   [/design|picture/i, "studio"],
   [/webhook|integration key/i, "api"],
+  // 19 Nov 2026: the Integrations hub ("Troubleshooting: when a connection or a request does not work").
+  [/a connection or a request|integrations hub/i, "connections"],
   [/categor|\btags?\b/i, "posts"],
   [/other business|your businesses|switch/i, "businesses"],
   [/social|linkedin|facebook|instagram/i, "social"],
@@ -189,10 +231,13 @@ function sectionDoc(t: HelpTopic, s: HowToSection, order: number): Omit<SectionD
     asks: s.asks || [],
     askWords: [labelOf(heading), ...(s.asks || [])].map((a) => [...new Set(tokens(a).filter((w) => !w.startsWith("§")))]).filter((a) => a.length > 0),
     open: s.open || null,
+    topicRoute: t.open?.route || null,
     actions: headConcepts.filter((c) => ACTION_IDS.has(c)),
     headObjects: headConcepts.filter((c) => OBJECT_IDS.has(c)),
     overview: /-basics$|^find-your-way-around$/.test(t.id),
-    software: t.group === "forge",
+    // A FORGE software's How To is one about HESTIA wherever its help group puts it (19 Nov 2026, round 3: "Buy HESTIA for
+    // your nonprofit" sits in the start group for the sign-up, so the other-software rule skipped it; tuned split +2 right).
+    software: t.group === "forge" || /\bhestia\b/i.test(t.title),
     // A section names its object in its heading; the topic's title only when the heading names none. Its own asks are
     // its heading said other ways (17 Nov 2026: "Steps: change your address, phone or logo" is asked "update my business
     // profile"; read from the heading alone it was a section about a logo), so the things they name count too.
@@ -203,6 +248,7 @@ function sectionDoc(t: HelpTopic, s: HowToSection, order: number): Omit<SectionD
       return [...new Set([...own, ...asked])];
     })(),
     products: [...new Set([...headConcepts, ...titleConcepts, ...conceptsIn(t.path.join(" "))].filter((c) => PRODUCT_IDS.has(c)))],
+    line: lineOf(t),
     area,
     order,
     audience: "customer",

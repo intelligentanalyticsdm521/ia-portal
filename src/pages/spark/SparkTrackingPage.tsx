@@ -107,7 +107,7 @@ export function SparkTrackingPage() {
       {/* How it works */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mt-3">
         <Card title="1. Cookie drop" body="Sets a first-party __ia_vid cookie so we can stitch repeat visits before the visitor identifies themselves." />
-        <Card title="2. Email correlation" body="When a visitor arrives via a campaign link with ?em=jane@acme.com, that email is cached and used to look up their contact record." />
+        <Card title="2. Email correlation" body="When a visitor arrives via a campaign link with ?em=you@yourbusiness.com, that email is cached and used to look up their contact record." />
         {/* Sept-A F5: sessionized. Was "every pageview creates a touchpoint",
             which stopped being true when repeat views on one channel started
             collapsing into a single touch — otherwise a visitor reading ten

@@ -14,6 +14,8 @@ export function formatPhone(raw: string): string {
   let cc = "";
   if (d.length === 11) { cc = d[0]; d = d.slice(1); }
   else if (d.length === 10) { cc = "1"; }
+  // A stored 7-digit local number (no area code) reads "555-0142", not "(555) 014-2".
+  if (d.length === 7 && !cc) return `${d.slice(0, 3)}-${d.slice(3)}`;
   const a = d.slice(0, 3);
   const b = d.slice(3, 6);
   const c = d.slice(6, 10);
@@ -28,4 +30,24 @@ export function formatPhone(raw: string): string {
   if (b.length === 3 && c) out += "-";
   if (c) out += c;
   return out;
+}
+
+/**
+ * A phone number as an owner reads it on a profile or list (8 Dec 2026, Codex: 555-0142 showed as
+ * "(555) 014-2"). Only a real 10-digit number (or 11 with a leading 1) is shaped as "(555) 555-5555";
+ * a 7-digit local number reads "555-0142"; anything else (an extension, a "+44 ..." number, a
+ * half-typed one) is shown exactly as it was typed. It never cuts a number into a wrong shape.
+ */
+export function displayPhone(raw: string | null | undefined): string {
+  const s = (raw ?? "").trim();
+  if (!s) return "";
+  if (s.startsWith("+")) return s;
+  const d = s.replace(/\D/g, "");
+  if (/[a-z]/i.test(s)) return s; // "ext", words: as typed
+  if (d.length === 10 || (d.length === 11 && d[0] === "1")) {
+    const n = d.slice(-10);
+    return `(${n.slice(0, 3)}) ${n.slice(3, 6)}-${n.slice(6)}`;
+  }
+  if (d.length === 7) return `${d.slice(0, 3)}-${d.slice(3)}`;
+  return s;
 }

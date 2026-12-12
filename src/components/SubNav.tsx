@@ -11,6 +11,8 @@ import type { ProductKey } from "./IconRail";
 import {
   featureContext,
   groupIsExpanded,
+  isSingleRowGroup,
+  groupIndexForTourTarget,
   isHiddenFeature,
   myBrandLockedOnRail,
   planBadgeLabel,
@@ -18,9 +20,13 @@ import {
   type VisibilityRules,
 } from "./navVisibility";
 import { useAppState } from "../app/AppState";
+import { TOUR_TARGET_EVENT, type TourTargetDetail } from "../lib/tourTarget";
+import { useCrewAppPick } from "../hooks/useCrewAppPick";
+import { rowShownForCrewApp } from "../lib/crewAppPick";
 import { useEffectiveTenantId } from "../lib/tenantContext";
 import { useArgusDoEnabled } from "../hooks/useArgusDo";
 import { useConnectAiSwitch } from "../hooks/useConnectYourAi";
+import { useStellaPayroll, payrollRowsShown, payrollReviewRowShown, payrollSetupRowShown, payrollBringInTopShown } from "../hooks/useStellaPayroll";
 import { FORGE_SOFTWARE, optInShown, plansNavKey, plansNavRoute, screenRoute, softwareRoot, softwareSections, softwareSlugFromPath } from "../pages/forge/forgeSoftware";
 import { featureOn, useForgeFeatures } from "../pages/forge/forgeFeatures";
 import { useForgeLabels } from "../pages/forge/forgeCustomize";
@@ -66,6 +72,17 @@ export interface SubNavItem extends VisibilityRules {
    * list and IDA doing work there; off by default). Settings > IDA > Connect your AI, 16 Nov 2026.
    */
   connectAi?: true;
+  /**
+   * Shown only to a business that added STELLA Payroll (GET /ledger/payroll/stella; mockup
+   * walks/MOCKUP_STELLA_PAYROLL_CHECK_2026-12-07.html decision 3, approved 7 Dec 2026).
+   */
+  stellaPayroll?: true;
+  /** Shown only to a business whose STELLA Payroll plan is Authority (Payroll review; plans mockup decision 7, 7 Dec 2026). */
+  stellaPayrollReview?: true;
+  /** Shown only while STELLA Payroll setup is not finished; it goes once every step is done (Payroll setup row, Brandon 8 Dec 2026). */
+  stellaPayrollSetup?: true;
+  /** Payroll r17: the top-level Bring in your old payroll row shows while the old payroll is not saved; the Payroll group's own row shows once it is. */
+  bringInTop?: "top" | "group";
   /** The role whose Needs you count shows beside the row (ARGUS → Agents). */
   needRole?: string;
   /** Highlight only on this exact route, not on the pages under it. A
@@ -74,6 +91,12 @@ export interface SubNavItem extends VisibilityRules {
   end?: boolean;
   /** Renders a padlock ICON only; see navVisibility.ts for actual gating. */
   gated?: boolean;
+  /**
+   * A plain number beside the row, read by the menu's owner (the client's
+   * Consulting menu: Home's Needs you, open Requests, open Projects; approved
+   * client mockup 17 Nov 2026). Nothing shows for 0 or no number.
+   */
+  count?: number;
   /**
    * The Needs you count of every role, added up, beside the row (Settings > IDA > Agents, 12 Nov
    * 2026: the jobs left the menu; "one total on the Agents row; each job shows its own").
@@ -161,6 +184,8 @@ export interface SubNavGroup {
    * the section's Overview).
    */
   landingRoute?: string;
+  /** A row for the phone / tablet menu sheet only (the desktop menu already reaches it through its section's header). */
+  menuOnly?: boolean;
 }
 
 export interface SubNavConfig {
@@ -238,6 +263,10 @@ const OLIVER_NAV: SubNavConfig = {
         // Standard+ gates that remain are the ones that matter:
         // /dispatch/* and /schedule/availability.
         { key: "oliver_schedule", label: "Schedule", route: "/app/services/oliver_schedule" },
+        // OLIVER app versions (approved 19 Nov 2026, MOCKUP_OLIVER_APP_VERSIONS_2026-11-19 screen 2b): the Staffing
+        // crew app version's office board (sites, posts, call-offs, the fill list, Live hours). Catalog
+        // oliver_coverage (Pro and up, migration 207).
+        { key: "oliver_coverage", label: "Coverage", route: "/app/services/oliver_coverage" },
         // Dispatch was built (OliverDispatchPage, 249 lines) and had no nav
         // entry at all, so worker assignment was unreachable from the nav.
         { key: "oliver_dispatch", label: "Dispatch", route: "/app/services/oliver_dispatch" },
@@ -281,9 +310,15 @@ const OLIVER_NAV: SubNavConfig = {
       label: "Team", icon: Users, collapsible: true, sectionId: "oliver_team",
       items: [
         { key: "oliver_workers", label: "Workers", route: "/app/services/oliver_workers" },
+        // Paid time off (mockup MOCKUP_STELLA_PAYROLL_PTO_2026-12-08, approved 7 Dec 2026, D17 decision 2): a request is a
+        // scheduling question first (who covers the jobs), so it is answered next to Workers. A view of the Workers
+        // address (no new catalog page); the page says when STELLA Payroll is not added.
+        { key: "oliver_workers", id: "oliver_time_off_requests", label: "Time off requests", route: "/app/services/oliver_workers?view=time_off" },
         // Pay estimate (approved 16 Nov 2026, MOCKUP_PAY_ESTIMATE_2026-11-16): what each person
         // earned this pay period from their job hours and rate. Between Workers and Performance.
         // Plan: catalog oliver_pay_estimate (Standard and up). Owner and admins only (the API).
+        // Decision D6 (7 Dec 2026): the page moved to STELLA > Payroll > Start a payroll run; this row stays so the old
+        // way in still works, and its address redirects there (Gate D, test/pay-estimate-folded-parity.test.mjs).
         { key: "oliver_pay_estimate", label: "Pay estimate", route: "/app/services/oliver_pay_estimate" },
         // F-44 (2026-05-26) — Time Tracking removed from nav per founder lock
         // "no time tracking until payroll later". Page + route still reachable
@@ -359,6 +394,17 @@ const ARION_NAV: SubNavConfig = {
         // command center. A permanent "Get Started" nav entry was clutter once
         // onboarding completed.
         { key: "arion_dashboard", label: "Dashboard", route: "/app/services/arion_dashboard" },
+      ],
+    },
+    {
+      // Phone menu: Hosting's Overview as a row of its own, so "how many websites do I host" is Menu, Digital
+      // Presence, Hosting overview (Codex phone regrade, 9 Dec 2026: Hosting > Overview took one tap more than its par).
+      // A section header in the menu sheet only opens its list (Brandon, 11 Nov 2026), so the row sits beside Dashboard.
+      label: "", menuOnly: true,
+      items: [
+        { key: "arion_hosting_overview", label: "Hosting overview", route: "/app/services/arion_hosting_overview" },
+        // Competitor tracking (Codex phone r5, 9 Dec 2026): SEO > Keywords & Rankings is one tap after Menu.
+        { key: "arion_seo_rankings", label: "Keywords & Rankings", route: "/app/services/arion_seo_rankings" },
       ],
     },
     {
@@ -481,7 +527,8 @@ const ARION_NAV: SubNavConfig = {
       // Studio ("Social Hub still belongs in Creative Studio"; nothing sits on its own
       // under Dashboard). Same key and address, so every old link still opens it.
       label: "Creative Studio", icon: Palette, collapsible: true, sectionId: "arion_my_brand",
-      landingRoute: "/app/services/my_brand_templates",
+      // PBP-55 (28 Nov 2026, "a heading opens its first row"): the heading opens Social Hub, its first row.
+      landingRoute: "/app/services/my_brand_calendar",
       items: [
         // 6 Nov 2026 (Brandon): "Creative Studio is pro+": all its pages start at
         // ARION Pro (platform-api migration 120); Business adds depth INSIDE the
@@ -979,6 +1026,14 @@ const STELLA_NAV: SubNavConfig = {
       ],
     },
     {
+      // Payroll r17 (Codex r16 effort): while the old payroll is not saved, Bring in your old payroll is a row of its own right under
+      // Dashboard (one click, not a click to open Payroll first). The group has no rows once it is saved, and the Payroll group's row takes over.
+      label: "",
+      items: [
+        { key: "stella_payroll_runs", id: "stella_bring_in_top", label: "Bring in your old payroll", route: "/app/services/stella_payroll_runs?view=run&step=switch", bringInTop: "top" },
+      ],
+    },
+    {
       // 2026-07-30 consolidation — founder capped every sub-nav at 8 items.
       // 18 → 6: Income/Recurring are Transactions tabs, Receipts is a modal
       // hint on Transactions, Mileage + Materials merged (two tabs), the
@@ -1008,11 +1063,47 @@ const STELLA_NAV: SubNavConfig = {
       // payroll connections' Payroll runs (feat/payroll-connections-1116) join this group.
       label: "Payroll", icon: Wallet, collapsible: true, sectionId: "stella_payroll",
       items: [
-        { key: "stella_pay_estimate", label: "Pay estimate", route: "/app/services/stella_pay_estimate" },
+        // STELLA Payroll (approved 7 Dec 2026, mockup decision 3): Run payroll, People and Taxes & forms, shown
+        // only once the business added it. Views of the Payroll runs address, so they share its plan answer
+        // (any STELLA plan) with no new catalog page; the two rows that were here keep their order.
+        // Decision D6 (7 Dec 2026): the Pay estimate folded into STELLA Payroll as "Start a payroll run" (the hours from
+        // jobs, the draft's start); OLIVER > Team > Pay estimate goes here too.
+        { key: "stella_pay_estimate", label: "Start a payroll run", route: "/app/services/stella_pay_estimate" },
+        // Payroll setup (Brandon 8 Dec 2026, Ledger & Reporting > Payroll): while setup is not finished, a row that opens the setup that
+        // lives on Run payroll; it disappears once setup is done.
+        { key: "stella_payroll_runs", id: "stella_payroll_setup", label: "Payroll setup", route: "/app/services/stella_payroll_runs?view=setup", stellaPayroll: true, stellaPayrollSetup: true },
+        { key: "stella_payroll_runs", id: "stella_run_payroll", label: "Run payroll", route: "/app/services/stella_payroll_runs?view=run", stellaPayroll: true },
         // Payroll runs (ARGUS payroll connections, approved 16 Nov 2026; Brandon's later change: here in
         // STELLA's Payroll section, not Ledger): each run from the payroll service, posted as one entry,
         // the bank debits matched to it (pages/stella/StellaPayrollRunsPage). Any STELLA plan.
         { key: "stella_payroll_runs", label: "Payroll runs", route: "/app/services/stella_payroll_runs" },
+        { key: "stella_payroll_runs", id: "stella_payroll_people", label: "People", route: "/app/services/stella_payroll_runs?view=people", stellaPayroll: true },
+        { key: "stella_payroll_runs", id: "stella_payroll_taxes", label: "Taxes & forms", route: "/app/services/stella_payroll_runs?view=taxes", stellaPayroll: true },
+        // Paid time off (mockup MOCKUP_STELLA_PAYROLL_PTO_2026-12-08, approved 7 Dec 2026, D17 decision 1): rules, paid holidays,
+        // balances and the requests read-only, next to People and Taxes & forms because it changes pay. Every plan.
+        { key: "stella_payroll_runs", id: "stella_payroll_time_off", label: "Time off", route: "/app/services/stella_payroll_runs?view=time_off", stellaPayroll: true },
+        // Payroll review (STELLA Payroll plans, approved 7 Dec 2026, decision 7): the quarterly review and forecasts,
+        // tabs Review | Forecasts. Only on the Authority plan; anyone else who opens the address sees "See Authority".
+        { key: "stella_payroll_runs", id: "stella_payroll_review", label: "Payroll review", route: "/app/services/stella_payroll_runs?view=review", stellaPayrollReview: true },
+        // Codex payroll r6 (9 Dec 2026): Bring in your old payroll straight from the Payroll menu (Authority, the plan that has it), not only through Run payroll.
+        { key: "stella_payroll_runs", id: "stella_payroll_bring_in", label: "Bring in your old payroll", route: "/app/services/stella_payroll_runs?view=run&step=switch", stellaPayrollReview: true, bringInTop: "group" },
+      ],
+    },
+    {
+      // Month end (28 Nov 2026, RR-s2.1): the two jobs every month ends with were in two places (Ledger >
+      // Accounting, tab 4 of 7, and Settings > STELLA > Period Close). A group of their own, because
+      // Ledger is at its 8-row cap. Both rows are the one Month end page, opened on its step. It is a view
+      // of the Accounting page's own address (?view=month_end), so it is the same catalog page with the
+      // same plan answer: no new page key, and reconciliation stays on every STELLA plan.
+      label: "Month end", icon: CreditCard, collapsible: true, sectionId: "stella_month_end",
+      // 29 Nov 2026 (found on the Wave 1 click pass: the heading opened the group, not a page, while Ledger's
+      // opens its Overview): the heading lands on the Month end page itself, on 1 Review, the group's own
+      // page as Ledger's Overview is; never on its first row (Brandon, walk 11 Nov 2026).
+      // 9 Dec 2026 (Codex money-loop r3): no step here, so Month end opens on the first step still to do (Close when 1 and 2 are done).
+      landingRoute: "/app/services/stella_ledger_accounting?view=month_end",
+      items: [
+        { key: "stella_ledger_accounting", id: "stella_month_end_reconcile", label: "Reconcile", route: "/app/services/stella_ledger_accounting?view=month_end&step=reconcile" },
+        { key: "stella_ledger_accounting", id: "stella_month_end_close", label: "Close the month", route: "/app/services/stella_ledger_accounting?view=month_end&step=close" },
       ],
     },
     {
@@ -1070,9 +1161,11 @@ const STELLA_NAV: SubNavConfig = {
         // with ?g=trends (analytics/insightsBI parseBIAddress); Reports is the accountant's statements on
         // the BI full table (P&L, balance sheet, cash flow, trial balance, general ledger, aging, sales
         // tax, 1099, budget vs actual, the accountant pack), a menu row of its own again.
-        { key: "stella_ia_insights_trends", label: "Overview", route: "/app/services/stella_ia_insights_trends", activeRoutes: ["/app/services/stella_ia_insights_intelligence"] },
+        // 7 Dec 2026 (Brandon: "this should be exactly like the other insights"): Intelligence is a row of its own,
+        // as on ARION, SPARK and OLIVER (it was merged while STELLA had no scores).
+        { key: "stella_ia_insights_trends", label: "Overview", route: "/app/services/stella_ia_insights_trends" },
         { key: "stella_ia_insights_trends", id: "stella_insights_trends_view", label: "Trends", route: "/app/services/stella_ia_insights_trends?g=trends" },
-        { key: "stella_ia_insights_intelligence", label: "Intelligence", route: "/app/services/stella_ia_insights_intelligence", merged: true },
+        { key: "stella_ia_insights_intelligence", label: "Intelligence", route: "/app/services/stella_ia_insights_intelligence" },
         // IDA Ultra's Profit Analyst (approved by Brandon 17 Nov 2026, MOCKUP_IDA_ULTRA_PROFIT_ANALYST_2026-11-17, question 2):
         // STELLA's plan page, in place of the planned row of 191 and on its catalog key, like the other three managers'
         // plan rows (its catalog row locks it; until oliver-api's switch is on the page says it is not switched on yet).
@@ -1194,6 +1287,9 @@ const SETTINGS_NAV: SubNavConfig = {
         // "Templates" and nothing on screen said which was which.
         // REMOVED: oliver_addons (feature, in main nav W&A)
         { key: "oliver_settings", label: "Business Setup", route: "/app/services/oliver_settings" },
+        // OLIVER app versions (approved 19 Nov 2026, mockup screen 1): what the crew app and the customers' app
+        // are for. Catalog oliver_app_versions (Standard and up; the crew version is Pro and up).
+        { key: "oliver_app_versions", label: "Your apps", route: "/app/services/oliver_app_versions" },
         { key: "oliver_templates", label: "Document Design", route: "/app/services/oliver_templates" },
         { key: "oliver_workflow_settings", label: "Workflow Settings", route: "/app/services/oliver_workflow_settings" },
         { key: "oliver_service_categories", label: "Service Categories", route: "/app/services/oliver_service_categories" },
@@ -1322,8 +1418,9 @@ const ARGUS_NAV: SubNavConfig = {
       // and addresses are FORGE's as before (catalog rows forge_integrations, flow_custom_steps).
       label: "Connections", icon: Server, collapsible: true, sectionId: "argus_connections",
       items: [
-        // Its Payroll page (ARGUS payroll connections, 16 Nov 2026) is a page below Integrations, not a row.
-        { key: "forge_integrations", label: "Integrations", route: "/app/services/forge_integrations", activeRoutes: ["/app/services/argus/payroll"] },
+        // Its Payroll page (ARGUS payroll connections, 16 Nov 2026), the app pages and the Connect your AI page (16 Nov 2026)
+        // are pages below Integrations, not rows.
+        { key: "forge_integrations", label: "Integrations", route: "/app/services/forge_integrations", activeRoutes: ["/app/services/argus/payroll", "/app/services/argus/integrations", "/app/services/argus/connect-your-ai"] },
         // Process-flow phase 3 (2026-10-15): webhook connections in and out, made once and used in
         // any flow. Gated by the platform's Custom flow steps (flow_custom_steps, a Business plan).
         { key: "flow_custom_steps", label: "Webhook connections", route: "/app/services/flow_custom_steps" },
@@ -1394,6 +1491,21 @@ export function sectionLandingRoute(group: { landingRoute?: string; items: { rou
   return first && /^overview$/i.test(first.label.trim()) ? first.route : undefined;
 }
 
+/**
+ * Whether a header's landing page is another page than the one open: a click then navigates; on the
+ * landing page itself it opens or closes the list. A landing with no query is another page when the open
+ * page names a ?view= (Settings > ARGUS vs Settings > IDA, 11 Nov 2026). A landing WITH a query (Month end,
+ * 29 Nov 2026: ?view=month_end&step=review) is the open page only when every one of its values matches.
+ */
+export function isOtherPage(landingRoute: string, pathname: string, search: string): boolean {
+  const [path, query] = landingRoute.split("?");
+  if (pathname !== path) return true;
+  const open = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
+  if (!query) return open.get("view") !== null;
+  for (const [k, v] of new URLSearchParams(query)) if (open.get(k) !== v) return true;
+  return false;
+}
+
 // Determine which section should auto-expand based on current path.
 // Each entry maps a path predicate to a sectionId (which must match a group's sectionId).
 /**
@@ -1440,6 +1552,12 @@ function getDefaultSection(path: string, search = ""): string | null {
   if (path === "/app/services/argus_settings") {
     return new URLSearchParams(search.startsWith("?") ? search.slice(1) : search).get("view") === "ida" ? "settings_ida" : "settings_argus";
   }
+  // 28 Nov 2026 (RR-s2.1): one address, two STELLA groups. ?view=month_end is Month end; the plain
+  // address is Ledger > Accounting.
+  if (path === "/app/services/stella_ledger_accounting"
+      && new URLSearchParams(search.startsWith("?") ? search.slice(1) : search).get("view") === "month_end") {
+    return "stella_month_end";
+  }
   // Exact nav route wins — this is the authoritative answer whenever the
   // path IS a nav destination. The legacy chain below still handles retired
   // routes and deep links that aren't in the nav any more.
@@ -1451,7 +1569,7 @@ function getDefaultSection(path: string, search = ""): string | null {
   // main nav (Templates, Webhooks, Audience Sync, Audit Log, Review Widget,
   // Coupons, Categories, Booking, etc.) are intentionally excluded —
   // they expand their main-nav group instead.
-  if (path.includes("/oliver_settings") || path.includes("/oliver_templates") || path.includes("/oliver_workflow_settings") || path.includes("/oliver_service_categories") || path.includes("/oliver_team_access") || path.includes("/oliver_locations")) return "settings_oliver";
+  if (path.includes("/oliver_settings") || path.includes("/oliver_app_versions") || path.includes("/oliver_templates") || path.includes("/oliver_workflow_settings") || path.includes("/oliver_service_categories") || path.includes("/oliver_team_access") || path.includes("/oliver_locations")) return "settings_oliver";
   if (path.includes("/arion_service_area") || path.includes("/arion_plugin_provisioning") || path.includes("/arion_publishing") || path.includes("/my_brand_voice")) return "settings_arion";
   // My Brand is a FEATURE section in the ARION main nav (IA re-cut 2026-07-21)
   // — the hub (arion_brand) and every my_brand_* child expand it.
@@ -1536,7 +1654,7 @@ function getDefaultSection(path: string, search = ""): string | null {
   //     so the auto-expand picks the correct collapsed section when a deep
   //     link is opened. Their underlying routes still load (legacy pages
   //     reachable via /app/services/<key>) but new nav doesn't expose them.
-  if (path.includes("/oliver_job_board") || path.includes("/oliver_schedule") || path.includes("/oliver_jobs_archive")) return "oliver_jobs";
+  if (path.includes("/oliver_job_board") || path.includes("/oliver_schedule") || path.includes("/oliver_coverage") || path.includes("/oliver_jobs_archive")) return "oliver_jobs";
   if (path.includes("/oliver_workers") || path.includes("/oliver_pay_estimate") || path.includes("/oliver_crew_performance") || path.includes("/oliver_time_tracking")) return "oliver_team";
   if (path.includes("/oliver_contacts") || path.includes("/oliver_service_requests") || path.includes("/oliver_booking")) return "oliver_customers";
   if (path.includes("/oliver_catalog") || path.includes("/oliver_categories") || path.includes("/oliver_service_categories") || path.includes("/oliver_coupons")) return "oliver_products";
@@ -1591,6 +1709,16 @@ function ArgusNeedCounts({ onCounts, pathname }: { onCounts: (c: Record<string, 
   return null;
 }
 
+/** STELLA's Payroll group starts open for a business that runs payroll; folding it is remembered (payroll r18). */
+export const STELLA_PAYROLL_SECTION = "stella_payroll";
+const PAYROLL_GROUP_KEY = "iadm.nav.stellaPayrollGroup";
+export function readPayrollGroupChoice(): "open" | "closed" | null {
+  try { const v = window.localStorage.getItem(PAYROLL_GROUP_KEY); return v === "closed" || v === "open" ? v : null; } catch { return null; }
+}
+export function savePayrollGroupChoice(v: "open" | "closed"): void {
+  try { window.localStorage.setItem(PAYROLL_GROUP_KEY, v); } catch { /* private mode: the choice just is not remembered */ }
+}
+
 export function SubNav({ config, inMenu = false }: SubNavProps) {
   const location = useLocation();
   const navigate = useNavigate();
@@ -1608,8 +1736,18 @@ export function SubNav({ config, inMenu = false }: SubNavProps) {
   // ARGUS does it: its rows show only when the server says yes (asked once per page load, in Settings only).
   const businessId = useEffectiveTenantId();
   const argusDoOn = useArgusDoEnabled(config === SETTINGS_NAV ? businessId : null) === true;
-  // Connect your AI: its row shows only when the server says the switch is on (off by default).
-  const connectAiOn = useConnectAiSwitch(config === SETTINGS_NAV ? businessId : null).enabled === true;
+  // Connect your AI: its row shows only where the rollout switch is on (off by default); without the IDA
+  // usage plan the page itself says what is needed (16 Nov 2026, Brandon: an IDA usage plan, not a tier).
+  const connectAiOn = useConnectAiSwitch(config === SETTINGS_NAV ? businessId : null).rollout === true;
+  // STELLA Payroll (7 Dec 2026): Run payroll, People and Taxes & forms show once it is added (asked once, on STELLA's menu only).
+  const stellaPayrollData = useStellaPayroll(businessId, productKey === "stella");
+  const stellaPayrollOn = payrollRowsShown(stellaPayrollData);
+  const stellaPayrollReviewOn = payrollReviewRowShown(stellaPayrollData);
+  const stellaPayrollSetupOn = payrollSetupRowShown(stellaPayrollData);
+  const bringInTopOn = payrollBringInTopShown(stellaPayrollData);
+  // PBP-3 (28 Nov 2026): Coverage is the Staffing crew app's screen, so its row shows only when Staffing
+  // is the picked crew app version (asked once, on the OLIVER menu only; lib/crewAppPick).
+  const crewApp = useCrewAppPick(config === OLIVER_NAV ? businessId : null);
   /* HESTIA Phase 3 (D4): an organisation that renamed a record type sees its
      own word in the nav ("Participants", not "Clients"). Read only on the
      FORGE nav and only for an organisation that owns a build, so no other
@@ -1694,6 +1832,11 @@ export function SubNav({ config, inMenu = false }: SubNavProps) {
         .filter((it) => !it.merged && !isHiddenFeature(it.key, visCtx))
         .filter((it) => !it.argusDo || argusDoOn)
         .filter((it) => !it.connectAi || connectAiOn)
+        .filter((it) => !it.stellaPayroll || stellaPayrollOn)
+        .filter((it) => !it.stellaPayrollReview || stellaPayrollReviewOn)
+        .filter((it) => !it.stellaPayrollSetup || stellaPayrollSetupOn)
+        .filter((it) => !it.bringInTop || (it.bringInTop === "top" ? bringInTopOn : !bringInTopOn))
+        .filter((it) => productKey !== "oliver" || rowShownForCrewApp(it.key, crewApp))
         // An opt-in row (Intake, Board review) the plan does not have is SHOWN, locked: it cannot be switched on.
         .filter((it) => productKey !== "forge" || optInRowShown(it.key, forgePlan, optInShown(it.key, optInOn)))
         .map((it) => (productKey === "forge" ? { ...it, label: forgeNames.navLabel(it.key, it.label) } : it))
@@ -1808,6 +1951,16 @@ export function SubNav({ config, inMenu = false }: SubNavProps) {
     if (target) setActiveSection((prev) => (prev === target ? prev : target));
   }, [location.pathname, location.search, hasSectionIds]);
 
+  // Payroll r18 (Codex r17 effort): a business that runs payroll sees STELLA's Payroll group OPEN, not folded behind a click.
+  // The owner can still fold it; that choice is remembered (per browser) and wins from then on.
+  const payrollSeeded = useRef(false);
+  useEffect(() => {
+    if (productKey !== "stella" || payrollSeeded.current || !stellaPayrollOn) return;
+    payrollSeeded.current = true;
+    if (readPayrollGroupChoice() === "closed") return;
+    setActiveSection((prev) => prev ?? STELLA_PAYROLL_SECTION);
+  }, [productKey, stellaPayrollOn]);
+
   // Legacy expanded set for non-ARION products
   const [expanded, setExpanded] = useState<Set<number>>(() => {
     const initial = new Set<number>();
@@ -1818,6 +1971,32 @@ export function SubNav({ config, inMenu = false }: SubNavProps) {
     });
     return initial;
   });
+
+  // D-PREWALK-DP-STEP-S1 (29 Nov 2026): a Tour or Self Guided stop on a row of a folded group opens that group
+  // (navVisibility groupIndexForTourTarget). The stop waits for the menu to draw (preventDefault, TOUR_TARGET_OPEN_MS).
+  const groupsRef = useRef(config.groups);
+  groupsRef.current = config.groups;
+  const sectionIdsRef = useRef(hasSectionIds);
+  sectionIdsRef.current = hasSectionIds;
+  useEffect(() => {
+    function onTarget(e: Event) {
+      const sel = (e as CustomEvent<TourTargetDetail>).detail?.selector;
+      const groups = groupsRef.current;
+      const gi = groupIndexForTourTarget(groups, sel);
+      if (gi < 0) return;
+      const g = groups[gi];
+      if (!g.collapsible) return;
+      if (sectionIdsRef.current && g.sectionId) {
+        const sid = g.sectionId;
+        setActiveSection((prev) => (prev === sid ? prev : sid));
+      } else {
+        setExpanded((prev) => (prev.has(gi) ? prev : new Set([...prev, gi])));
+      }
+      e.preventDefault();
+    }
+    window.addEventListener(TOUR_TARGET_EVENT, onTarget);
+    return () => window.removeEventListener(TOUR_TARGET_EVENT, onTarget);
+  }, []);
 
   /**
    * Section-header click handler (global landing pattern).
@@ -1830,16 +2009,14 @@ export function SubNav({ config, inMenu = false }: SubNavProps) {
    */
   // A header whose landing shares its path with the page open but names another ?view= (Settings >
   // ARGUS's ARGUS settings vs Settings > IDA, 11 Nov 2026) is another page: it navigates too.
-  const otherPage = (landingRoute: string) => {
-    if (location.pathname !== landingRoute) return true;
-    return new URLSearchParams(location.search).get("view") !== null;
-  };
+  const otherPage = (landingRoute: string) => isOtherPage(landingRoute, location.pathname, location.search);
   const toggleSection = (sectionId: string, landingRoute?: string) => {
     if (landingRoute && otherPage(landingRoute)) {
       setActiveSection(sectionId);
       navigate(landingRoute);
       return;
     }
+    if (sectionId === STELLA_PAYROLL_SECTION) savePayrollGroupChoice(activeSection === sectionId ? "closed" : "open");
     setActiveSection(prev => prev === sectionId ? null : sectionId);
   };
 
@@ -1944,8 +2121,10 @@ export function SubNav({ config, inMenu = false }: SubNavProps) {
       {/* Scrollable nav groups */}
       <nav className="flex-1 overflow-y-auto px-2 py-2" data-tour="sub-nav">
         {config.groups.map((group, gi) => {
+          if (group.menuOnly && !inMenu) return null;
           const sid = group.sectionId;
-          const isExpanded = groupIsExpanded(group, { hasSectionIds, activeSection, expanded, index: gi });
+          const single = isSingleRowGroup(group);
+          const isExpanded = !single && groupIsExpanded(group, { hasSectionIds, activeSection, expanded, index: gi });
           const hasActiveItem = group.items.some(item => location.pathname.startsWith(item.route.split("?")[0]));
           const Icon = group.icon;
 
@@ -1963,13 +2142,34 @@ export function SubNav({ config, inMenu = false }: SubNavProps) {
                   for one line ("Journeys & Automations") wrapped onto two centered lines
                   while every other header read left-aligned (Brandon, walk 12 Nov 2026).
                   The label sits in its own span so it wraps beside the icon, left. */}
-              {group.label && group.collapsible ? (
+              {group.label && group.collapsible && single ? (
+                /* One page in the group: the header IS the page's link (Codex rest r3), no folder to open first. */
+                <NavLink
+                  to={group.items[0].route}
+                  end={group.items[0].end}
+                  data-subnav-header={sid || group.label || undefined}
+                  data-subnav-row={group.items[0].id || undefined}
+                  data-subnav-direct
+                  title={group.items[0].label}
+                  className={({ isActive }) => `mb-0.5 flex w-full items-center justify-between gap-2 rounded px-2 py-1.5 text-left text-[13px] font-semibold transition-colors ${
+                    (((group.items[0].route.includes("?") ? navRowActive(group.items[0].route, location.pathname, location.search) : isActive) && !plainRowShadowed(group.items[0].route, config.groups.flatMap((g) => g.items.map((o) => o.route)), location.pathname, location.search)) || (group.items[0].activeRoutes || []).some((r) => location.pathname.startsWith(r)))
+                      ? "bg-white/10 text-white" : "text-[#A8CDD8]/70 hover:text-[#A8CDD8]"}`}
+                >
+                  <span className="flex min-w-0 items-center gap-1.5 text-left">
+                    {Icon && <Icon className="h-3.5 w-3.5 flex-shrink-0" />}
+                    <span className="min-w-0 text-left leading-tight">{group.label}</span>
+                  </span>
+                  {group.items[0].locked && <Lock size={11} style={{ color: productColor(productKey), opacity: 0.75 }} aria-label={`Locked: requires ${group.items[0].lockedNeeds ?? requirementLabel(group.items[0].key, visCtx)}`} />}
+                  {(group.items[0].count || 0) > 0 && !group.items[0].locked && <span data-row-count={group.items[0].key} className="flex-shrink-0 text-[11px] font-semibold opacity-70">{group.items[0].count}</span>}
+                </NavLink>
+              ) : group.label && group.collapsible ? (
                 <button
                   type="button"
                   // Tours spotlight this to teach the nav itself ("click
                   // Website — that's where your pages live") before drilling
                   // into an item inside it.
                   data-subnav-header={sid || group.label || undefined}
+                  aria-expanded={isExpanded}
                   onClick={() => {
                     const landingRoute = sectionLandingRoute(group, inMenu);
                     if (sid) toggleSection(sid, landingRoute);
@@ -1991,7 +2191,7 @@ export function SubNav({ config, inMenu = false }: SubNavProps) {
 
               {/* Sub-items — visible when section is expanded */}
               {isExpanded && (
-                <ul className="space-y-0.5">
+                <ul className="space-y-0.5" aria-label={`${group.label || "Pages"} pages`} data-subnav-pages>
                   {group.items.map((item, itemIdx) => (
                     <li key={item.id || item.key}>
                       {item.externalHref ? (
@@ -2008,6 +2208,7 @@ export function SubNav({ config, inMenu = false }: SubNavProps) {
                       <NavLink
                         to={item.route}
                         data-subnav-row={item.id || undefined}
+                        aria-label={item.label}
                         end={item.end}
                         className={({ isActive }) =>
                           `flex items-center gap-2 rounded px-2 py-1.5 text-[13px] transition-colors ${
@@ -2056,6 +2257,15 @@ export function SubNav({ config, inMenu = false }: SubNavProps) {
                             className="ml-auto flex-shrink-0 rounded-full bg-amber-400/90 px-1.5 text-[10px] font-bold text-[#0B1C24]"
                           >
                             {needsTotal(needCounts, ROLE_NAV.map((r) => r.role))}
+                          </span>
+                        )}
+                        {(item.count || 0) > 0 && !item.locked && (
+                          <span
+                            data-row-count={item.key}
+                            aria-label={`${item.count}`}
+                            className="ml-auto flex-shrink-0 text-[11px] font-semibold opacity-70"
+                          >
+                            {item.count}
                           </span>
                         )}
                         {item.needRole && !item.locked && (needCounts[item.needRole] || 0) > 0 && (

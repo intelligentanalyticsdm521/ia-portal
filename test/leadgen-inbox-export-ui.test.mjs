@@ -89,17 +89,22 @@ test("Export is disabled when there is nothing to export, and says why", () => {
 test("the button sits with the filters it exports", () => {
   // It is in the same toolbar row as the chips and the search box, after the
   // search box — not orphaned next to the primary action.
-  const searchAt = PAGE.indexOf('placeholder="Search business, domain, email…"');
+  // Wave 5 (28 Nov 2026, RR-k1.1): the shared FilterBar holds the pills, the search box and, on its
+  // right, Filters and Export; the primary action (New B2B Lead Run) is the page header's.
+  const barAt = PAGE.indexOf("<FilterBar\n        pills={primaryPills(showIntel, counts, websiteInquiries, { count: waitingIds.length })}");
+  const searchAt = PAGE.indexOf('searchPlaceholder="Search business, domain, email…"');
+  const filtersAt = PAGE.indexOf("{filtersButtonWords(hiddenCount)}");
   const exportAt = PAGE.indexOf("onClick={onExport}");
-  const newRunAt = PAGE.indexOf("New B2B Lead Run");
-  assert.ok(searchAt > 0 && exportAt > searchAt && exportAt < newRunAt,
-    "Export sits after the filters and before the primary action");
+  const barEnd = PAGE.indexOf("/>", PAGE.indexOf("data-lead-export"));
+  assert.ok(barAt > 0 && searchAt > barAt && filtersAt > searchAt && exportAt > filtersAt && exportAt < barEnd,
+    "Export sits with the filters, after the search box and the Filters button");
+  assert.ok(PAGE.indexOf("{LEAD_INBOX_WORDS.newRun}") < barAt, "the primary action is in the header, not beside Export");
 });
 
 /* ── 4. it speaks to a client ─────────────────────────────────────────────── */
 
 test("the export wording is client-facing", () => {
-  const block = PAGE.slice(PAGE.indexOf("const onExport"), PAGE.indexOf("New B2B Lead Run"));
+  const block = PAGE.slice(PAGE.indexOf("const onExport"), PAGE.indexOf("data-lead-export"));
   // The words the CLIENT reads: the tooltips, the button label, the alert.
   const strings = [...block.matchAll(/"([^"]{4,})"|`([^`]{4,})`/g)]
     .map((m) => m[1] || m[2])

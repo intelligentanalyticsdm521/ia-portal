@@ -234,7 +234,7 @@ export function PlatformTeamAccess() {
       <div className="p-6">
         <div className="iadm-card">
           <div className="iadm-card-body">
-            <h2 className="text-lg font-semibold">Team access</h2>
+            <h2 className="text-lg font-semibold">Team Members</h2>
             <p className="mt-2 text-sm text-gray-600">
               Only account admins can manage team access. Your current role is{" "}
               <span className="font-medium">{access.role}</span>.
@@ -249,7 +249,7 @@ export function PlatformTeamAccess() {
     <div className="space-y-4 p-6">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold">Team access</h1>
+          <h1 className="text-2xl font-semibold">Team Members</h1>
           <p className="mt-1 text-sm text-gray-600">Invite teammates, set their roles and per-product access, or remove someone from the business.</p>
         </div>
         <button

@@ -64,6 +64,8 @@ import {
 } from "../../lib/askArgus";
 import { importSharedConversation } from "../../lib/argusDoChats";
 import { BUBBLE_INTRO, BUBBLE_TITLE, assertFree, bubbleStarts, pageEntryFor, routeBubble, turnsOf } from "../../lib/askArgusBubble";
+import { useIdaBasicSemantic } from "../../hooks/useIdaBasicSemantic";
+import { semanticMap } from "../../lib/idaBasic/serverCorpus";
 import { withLive } from "../../lib/idaBasic/live";
 import { useIdaBasicLog } from "../../hooks/useIdaBasicLog";
 import { warmIdaBasic } from "../../lib/idaBasic/engine";
@@ -79,7 +81,7 @@ import { topicForTourId } from "../../help/topics";
 import { TicketForm } from "./TicketForm";
 import { HelpAnswerParts } from "./HelpAnswerParts";
 import { TONE, textOnColor } from "../../config/productTheme";
-import { useArgusDoApi, useArgusDoConversation, useArgusDoEnabled } from "../../hooks/useArgusDo";
+import { useArgusDoApi, useArgusDoConversation, useArgusDoEnabled, useIdaBasicOnly } from "../../hooks/useArgusDo";
 import { ArgusDoChat } from "./do/ArgusDoChat";
 import { IDA_ACCENT, IDA_DARK, IdaHdLogo, IdaHead, IdaOrb, ListHead, ListItem, type HeadButton } from "../ida/IdaParts";
 import { HowIdaColumn } from "../ida/IdaWork";
@@ -256,6 +258,7 @@ export function AskArgusPanel({ size, onSize, onFullPage, newChatAsk = 0, needs 
   const { isPhone } = useBreakpoint();
   const free = useFreeAnswers(payload);
   const logBasic = useIdaBasicLog();
+  const meaningOf = useIdaBasicSemantic();
   const businessId = useEffectiveTenantId();
   const storage = useMemo(browserStorage, []);
   // The business's chats, shared with the full page: the chat open there is the chat open here.
@@ -279,6 +282,8 @@ export function AskArgusPanel({ size, onSize, onFullPage, newChatAsk = 0, needs 
   // IDA does it: only a yes from the server swaps the chat's insides; null (asking) and no keep the free help.
   const doApi = useArgusDoApi();
   const doOn = useArgusDoEnabled(businessId) === true;
+  // IDA Basic (19 Nov 2026, IDA does work by level): a request for work gets IDA Basic's answer and the upgrade sentence.
+  const idaBasicOnly = useIdaBasicOnly(businessId);
   const locked = useCallback((p: RoutedProduct) => isLockedOnRail(p), [isLockedOnRail]);
 
   // IDA Basic's How To documents and meaning space, built at an idle moment once the chat is open (not on the first question).
@@ -380,7 +385,12 @@ export function AskArgusPanel({ size, onSize, onFullPage, newChatAsk = 0, needs 
     // THE NO-MODEL GUARD: the bubble's routing has no Research route, and anything else is refused here.
     // IDA Basic reads the conversation so far, so "how do I disconnect it" knows what "it" is.
     const turns = turnsOf(chat?.messages || []);
-    const route = routeBubble(text, pathname, { ...free.localDeps, turns, business: free.business });
+    // IDA Basic's meaning model on LUMEN (free, our own server): the sections nearest the question in meaning, or null
+    // (off, slow past SEMANTIC_WAIT_MS, or an error) and IDA Basic answers from the words alone.
+    setBusy(true);
+    let near = null;
+    try { near = await meaningOf(text, turns); } finally { setBusy(false); }
+    const route = routeBubble(text, pathname, { ...free.localDeps, turns, business: free.business, idaBasicOnly, meaning: semanticMap(near) });
     assertFree(route);
     // How a troubleshooting step went goes on IDA Basic's learning log (anonymized, no business, no person).
     const lastTrouble = [...turns].reverse().find((x) => x.from === "ida")?.basic?.trouble;
@@ -399,8 +409,9 @@ export function AskArgusPanel({ size, onSize, onFullPage, newChatAsk = 0, needs 
     }
     setBusy(true);
     try {
-      const a = await answerData(route.intent, route.asked || text, free.sources(), HELP_INDEX, route.flowName);
-      say(chatId, { text: a.text, pages: a.pages, suggestions: a.suggestions, note: a.note, tone: a.tone });
+      const a = await answerData(route.intent, route.asked || text, free.sources(), HELP_INDEX, route.flowName, route.limit ?? null);
+      // What the answer was about rides on it, so "is there a limit on these" knows what "these" is.
+      say(chatId, { text: a.text, pages: a.pages, suggestions: a.suggestions, note: a.note, tone: a.tone, ...(a.basic ? { basic: a.basic } : {}) });
     } finally {
       setBusy(false);
     }
@@ -566,7 +577,7 @@ export function AskArgusPanel({ size, onSize, onFullPage, newChatAsk = 0, needs 
               <button
                 key={s.key}
                 type="button"
-                onClick={() => { setList(s.key); setListHidden(false); }}
+                onClick={() => { setList(s.key); setListHidden(false); if (s.key === "needs") needs.refresh(0); }}
                 aria-pressed={list === s.key}
                 className={`inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${list === s.key ? "text-white" : "border-slate-300 text-slate-900 hover:bg-slate-50"}`}
                 style={list === s.key ? { background: IDA_DARK, borderColor: IDA_DARK } : undefined}

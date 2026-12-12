@@ -115,28 +115,29 @@ const settle = async () => { for (let i = 0; i < 6; i++) await ui.act(async () =
 const where = (host) => host.querySelector("[data-where]").getAttribute("data-where");
 const click = async (el) => { await ui.act(async () => { el.dispatchEvent(new dom.window.MouseEvent("click", { bubbles: true, cancelable: true, button: 0 })); }); await settle(); };
 
-test("pick getida.ai on the Dashboard, click Website in the ARION menu: Website opens getida.ai", async () => {
+test("pick the other site on the Dashboard, click Website in the ARION menu: Website opens the picked site, not the primary one", async () => {
   localStorage.clear();
   const { host, unmount } = mount("/app/services/arion_dashboard");
   try {
     await settle();
     const picker = host.querySelector("[data-picker=dashboard]");
-    assert.equal(picker.value, FIRST, "the first site is picked to start with");
+    // 7 Dec 2026: a site is picked to start with = the business primary (live, connected, a domain a visitor reaches), not the first in the list.
+    assert.equal(picker.value, GETIDA, "the primary site is picked to start with");
     await ui.act(async () => {
       const set = Object.getOwnPropertyDescriptor(dom.window.HTMLSelectElement.prototype, "value").set;
-      set.call(picker, GETIDA);
+      set.call(picker, FIRST);
       picker.dispatchEvent(new dom.window.Event("change", { bubbles: true }));
     });
     await settle();
-    assert.match(where(host), new RegExp(`siteId=${GETIDA}`), "the address carries the pick");
+    assert.match(where(host), new RegExp(`siteId=${FIRST}`), "the address carries the pick");
 
     await click(host.querySelector("[data-menu=website]"));
-    assert.equal(host.querySelector("[data-website-site]").getAttribute("data-website-site"), GETIDA, "Website shows the picked site, not the first");
-    assert.match(where(host), new RegExp(`/app/services/arion_website_overview\\?siteId=${GETIDA}`), "and the address says so");
+    assert.equal(host.querySelector("[data-website-site]").getAttribute("data-website-site"), FIRST, "Website shows the picked site, not the primary");
+    assert.match(where(host), new RegExp(`/app/services/arion_website_overview\\?siteId=${FIRST}`), "and the address says so");
 
-    // And back to the Dashboard from the menu: still getida.ai.
+    // And back to the Dashboard from the menu: still the picked site.
     await click(host.querySelector("[data-menu=dashboard]"));
-    assert.equal(host.querySelector("[data-picker=dashboard]").value, GETIDA);
+    assert.equal(host.querySelector("[data-picker=dashboard]").value, FIRST);
   } finally { unmount(); }
 });
 

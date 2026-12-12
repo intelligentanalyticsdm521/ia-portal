@@ -18,17 +18,31 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useStellaApi, isTierGateError } from "../../hooks/useStellaApi";
+import { useStellaPayroll, payrollRowsShown } from "../../hooks/useStellaPayroll";
+import { useEffectiveTenantId } from "../../lib/tenantContext";
 import { useBreakpoint } from "../../hooks/useBreakpoint";
 import { apiErrorMessage } from "../../lib/apiErrorMessage";
 import { StellaShell, STELLA_RASPBERRY, STELLA_PETAL } from "./StellaShell";
 import { STELLA_WASH } from "./stellaTheme";
 import { PayrollImportModal } from "./PayrollImportModal";
+// STELLA Payroll (approved 7 Dec 2026, mockup decision 3): Run payroll, People and Taxes & forms are views of this
+// address (?view=run|people|taxes), so they share Payroll runs' plan answer with no new catalog page.
+import { StellaRunPayrollPage } from "./payroll/StellaRunPayrollPage";
+import { StellaPayrollPeoplePage } from "./payroll/StellaPayrollPeoplePage";
+import { StellaPayrollTaxesPage } from "./payroll/StellaPayrollTaxesPage";
+// STELLA Payroll plans (approved 7 Dec 2026): Payroll review (Authority) is a view of this address too, and the list
+// shows extra checks and final pay under the runs.
+import { StellaPayrollReviewPage } from "./payroll/StellaPayrollReviewPage";
+import { ExtraChecksList } from "./payroll/PayrollExtraCheck";
+// Paid time off (approved 7 Dec 2026, D17 decision 1): Ledger & Reporting > Payroll > Time off is a view of this address.
+import { StellaPayrollTimeOffPage } from "./payroll/StellaPayrollTimeOffPage";
+import { payrollViewFrom, nextRunRow } from "../../lib/stellaPayroll";
 import {
   RUNS_PAGE, RUN_PAGE, PAYROLL_CONNECTION_ROUTE, money, signedMoney, dayMonthYear, periodWords,
   runsSubtitle, runsWords, waitingNote, booksWords, bankWords, phoneLine, runSubtitle, readySubtitle, formulaWords,
   bankRows, bankLineLabel, deductionLabel, afterPostWords, estimateDifference,
   OWNER_VIEWER, PAY_HIDDEN_NOTE, CONSULTANT_READ_ONLY_NOTE, HIDDEN,
-  type PayrollOverview, type PayrollRun, type RunDetail,
+  isExtraCheckRun, type PayrollOverview, type PayrollRun, type RunDetail,
 } from "../../lib/payrollRuns";
 
 type Filter = (typeof RUNS_PAGE.filters)[number]["key"];
@@ -50,6 +64,18 @@ const btn = (kind: "primary" | "plain" | "ghost" = "plain"): React.CSSProperties
 const toneColor = (t: "ok" | "wait" | "faint") => (t === "ok" ? OK : t === "wait" ? WAIT : MUTED);
 
 export function StellaPayrollRunsPage() {
+  const [params] = useSearchParams();
+  const view = payrollViewFrom(params.get("view"));
+  if (view === "run" || view === "setup") return <StellaRunPayrollPage />;
+  if (view === "people") return <StellaPayrollPeoplePage />;
+  if (view === "taxes") return <StellaPayrollTaxesPage />;
+  if (view === "review") return <StellaPayrollReviewPage />;
+  if (view === "time_off") return <StellaPayrollTimeOffPage />;
+  return <PayrollRunsList />;
+}
+
+/** The Payroll runs list and one run (the page as it was before STELLA Payroll). */
+function PayrollRunsList() {
   const { get, ready } = useStellaApi();
   const { isPhone } = useBreakpoint();
   const [params, setParams] = useSearchParams();
@@ -73,6 +99,7 @@ export function StellaPayrollRunsPage() {
   }, [get, filter]);
   useEffect(() => { if (ready) void load(); }, [ready, load]);
 
+  const stellaPayroll = useStellaPayroll(useEffectiveTenantId());
   const viewer = overview?.viewer || OWNER_VIEWER;
   const connected = (overview?.connections || []).some((c) => c.state === "connected" || c.state === "needs_reconnect");
   const note = overview ? waitingNote(overview.waiting, connected) : null;
@@ -93,8 +120,24 @@ export function StellaPayrollRunsPage() {
     >
       {overview && (
         <div style={{ display: "flex", flexDirection: "column", gap: 12 }} data-tour="stella-payroll-runs-page">
-          <div style={{ fontSize: 12 }}><Link to={PAYROLL_CONNECTION_ROUTE} style={{ color: STELLA_RASPBERRY, textDecoration: "underline" }} data-tour="stella-payroll-connection-link">{RUNS_PAGE.connectionLink}</Link></div>
+          <div style={{ fontSize: 12, display: "flex", flexWrap: "wrap", gap: "4px 14px" }}>
+            {/* With STELLA Payroll the setup checklist and this period's payroll are on Run payroll (Codex set-up-payroll, 8 Dec 2026: it looked here first). */}
+            {payrollRowsShown(stellaPayroll) && <Link to="/app/services/stella_payroll_runs?view=run" style={{ color: STELLA_RASPBERRY, textDecoration: "underline", fontWeight: 600 }} data-tour="stella-payroll-setup-link">IDA payroll setup and this period's payroll: Run payroll</Link>}
+            <Link to={PAYROLL_CONNECTION_ROUTE} style={{ color: STELLA_RASPBERRY, textDecoration: "underline" }} data-tour="stella-payroll-connection-link">{RUNS_PAGE.connectionLink}</Link>
+          </div>
           {notice && <div style={{ fontSize: 12, color: OK }}>{"✓"} {notice}</div>}
+          {(() => {
+            const nr = nextRunRow(stellaPayroll);
+            return nr ? (
+              <div style={{ ...card, display: "flex", gap: 10, alignItems: "center", justifyContent: "space-between", flexWrap: "wrap" }} data-tour="stella-payroll-next-run" data-next-run={nr.open ? "open" : "next"}>
+                <div style={{ flex: "1 1 260px", minWidth: 0 }}>
+                  <div style={{ fontSize: 14, fontWeight: 700, color: INK }}>{nr.title}</div>
+                  {nr.sub && <div style={{ fontSize: 12, marginTop: 2 }}>{nr.sub}</div>}
+                </div>
+                <Link to={nr.to} style={{ ...btn("primary"), textDecoration: "none" }}>{nr.label}</Link>
+              </div>
+            ) : null;
+          })()}
           {viewer.consultant && <ConsultantNote payHidden={viewer.pay_hidden} />}
           <div style={{ display: "grid", gridTemplateColumns: isPhone ? "1fr 1fr" : "repeat(4, 1fr)", gap: 10 }} data-tour="stella-payroll-totals">
             {[
@@ -138,6 +181,7 @@ export function StellaPayrollRunsPage() {
               })}
             </div>
           )}
+          <ExtraChecksList onOpenRun={(id) => setParams({ run: id })} />
           {runs && runs.length > 0 && !isPhone && (
             <div style={{ ...card, padding: "6px 8px", overflowX: "auto" }} data-tour="stella-payroll-table">
               <table style={{ borderCollapse: "collapse", width: "100%", minWidth: 760 }}>
@@ -149,7 +193,7 @@ export function StellaPayrollRunsPage() {
                     return (
                       <tr key={run.payroll_run_id} onClick={() => setParams({ run: run.payroll_run_id })} style={{ cursor: "pointer" }}>
                         <td style={{ ...td, fontWeight: 600 }}>{dayMonthYear(run.pay_date)}</td>
-                        <td style={td}>{periodWords(run.period_start, run.period_end)}</td>
+                        <td style={td}>{isExtraCheckRun(run) ? run.source_label : periodWords(run.period_start, run.period_end)}</td>
                         <td style={{ ...td, ...r }}>{run.people ?? ""}</td>
                         <td style={{ ...td, ...r }}>{money(run.totals.gross)}</td>
                         <td style={{ ...td, ...r }}>{money(run.totals.employer_taxes)}</td>

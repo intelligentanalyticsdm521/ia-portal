@@ -62,6 +62,7 @@ export const TOOL_PRODUCT: Readonly<Record<string, RoutedProduct>> = Object.free
   leads_summary: "spark",
   bank_inbox: "stella",
   month_close_readiness: "stella",
+  time_off_balances: "stella",
   website_pages: "arion",
   website_posts: "arion", // 22 Nov 2026 (D-TESTS-RED-ON-MAIN-1122): the twin map follows LUMEN tools.js (website_posts, close_month, publish_website_change, change_post_terms were missing)
   close_month: "stella",
@@ -92,6 +93,10 @@ export const TOOL_PRODUCT: Readonly<Record<string, RoutedProduct>> = Object.free
   call_list: "spark",
   archive_campaigns: "spark",
   post_social_now: "arion",
+  // IDA jobs + weather (9 Dec 2026): the move plan, the Move these card and the forecast at a day's jobs are OLIVER's.
+  plan_job_moves: "oliver",
+  move_jobs: "oliver",
+  jobs_weather: "oliver",
 });
 
 /** A permission kind's product, when the tool is not one the Portal knows yet. */
@@ -108,6 +113,7 @@ export const KIND_PRODUCT: Readonly<Record<string, RoutedProduct>> = Object.free
   "spark.campaign_archive": "spark",
   "social.post_now": "arion",
   "content.plan_month": "arion",
+  "oliver.job_schedule": "oliver",
 });
 
 /** A playbook's job and its product (the proposal job is OLIVER's). */
@@ -168,6 +174,20 @@ export const STATUS_SHORT: Readonly<Record<RouteStatus, string>> = Object.freeze
   failed: "not done",
   declined: "you said no",
 });
+
+/**
+ * How a step reads in "How IDA did this" and "Where this went" (Codex r8 chase-late-invoices: "Open Reminders . Done" did not
+ * say what it did): a look-up that finished says it looked and changed nothing; any other step keeps its words. PURE.
+ */
+export function hopWords(h: Pick<RouteHop, "what" | "status" | "lookup">): string {
+  if (h.lookup && h.status === "done") return `${h.what.replace(/^Open /, "Looked at ")} · looked it up, nothing was changed`;
+  return `${h.what} · ${STATUS_SHORT[h.status]}`;
+}
+
+/** The pill on a product's card: a finished look-up says "Looked, nothing changed" rather than "Done". PURE. */
+export function hopStatusWords(h: Pick<RouteHop, "status" | "lookup">): string {
+  return h.lookup && h.status === "done" ? "Looked, nothing changed" : STATUS_WORDS[h.status];
+}
 
 export interface RouteHop {
   product: RoutedProduct;

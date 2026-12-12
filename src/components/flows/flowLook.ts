@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { productColor } from "../../config/productTheme";
 import type { CatalogConnector, CatalogStep } from "../../lib/flowDefinition";
+import { appLogo } from "../../lib/flowConnectedApps";
 
 type Icon = ComponentType<{ className?: string }>;
 
@@ -86,6 +87,8 @@ export function stepIcon(stepKey: string | undefined, kind?: string): Icon {
 export function stepColor(step: Pick<CatalogStep, "connector_key"> | undefined, catalog: CatalogConnector[]): string | null {
   if (!step) return null;
   const c = catalog.find((x) => x.connector_key === step.connector_key);
+  // An outside app (QuickBooks, Gusto): its own logo color, never the color of the IDA product that lists it.
+  if (c?.app) return appLogo(c.app.key).bg;
   const product = c?.product_key ?? null;
   return product ? productColor(product) : null;
 }

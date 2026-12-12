@@ -11,7 +11,9 @@ import {
   StatusBadge, TimeRangeSelector, Button, rangeForPreset,
   type Column, type TimeRange,
 } from "../../components/oliver/ui";
-import { loadOpenInvoices, type OpenInvoiceOption } from "../../lib/oliver/openInvoices";
+// The Record payment window (28 Nov 2026): the side drawer that lived here is the standard record window now,
+// shared with Invoices > Mark as paid (components/oliver/RecordPaymentWindow.tsx).
+import { RecordPaymentWindow } from "../../components/oliver/RecordPaymentWindow";
 
 interface PaymentRow {
   id: string;
@@ -208,8 +210,9 @@ export function OliverPaymentsPage() {
       render: (r) => <StatusBadge status={r.status} />,
     },
     {
+      // PBP-9 (28 Nov 2026, his words-to-remove list): no vendor name on the column.
       key: "stripe_id",
-      header: "Stripe ID",
+      header: "Payment ID",
       render: (r) => {
         const id = r.stripe_refund_id || r.stripe_charge_id || r.stripe_payment_intent_id;
         return id ? <span style={{ fontFamily: "monospace", fontSize: 10, color: "#5A7A8A" }}>{id.slice(0, 18)}…</span> : <span style={{ fontSize: 10, color: "#94A3B8" }}>—</span>;
@@ -221,7 +224,7 @@ export function OliverPaymentsPage() {
     <OliverPageWrapper title="Payments" subtitle="Payment & refund history" error={error} loading={loading}>
       <PageHeader
         title="Payments"
-        subtitle="Every charge and refund routed through your Stripe Connect account"
+        subtitle="Every payment and refund, however it was paid."
         actions={
           <>
             <Button variant="secondary" data-tour="oliver-record-payment" onClick={() => setManualOpen(true)}>+ Record payment</Button>
@@ -234,7 +237,7 @@ export function OliverPaymentsPage() {
       />
 
       {manualOpen && (
-        <ManualPaymentDrawer
+        <RecordPaymentWindow
           onClose={() => setManualOpen(false)}
           onRecorded={async (msg) => {
             setManualOpen(false);
@@ -290,7 +293,7 @@ export function OliverPaymentsPage() {
             onPillChange={setFilter}
             search={search}
             onSearchChange={setSearch}
-            searchPlaceholder="Search customer, invoice, or Stripe ID…"
+            searchPlaceholder="Search customer, invoice, or payment ID…"
           />
           <DataTable
             rows={filtered}
@@ -523,168 +526,3 @@ function Row({ label, value }: { label: string; value: React.ReactNode }) {
 // an outstanding invoice. We fetch the list of open invoices for the picker
 // so the user doesn't have to remember invoice numbers.
 
-function ManualPaymentDrawer({
-  onClose, onRecorded, api,
-}: {
-  onClose: () => void;
-  onRecorded: (msg: string) => void;
-  api: {
-    get: <T>(p: string) => Promise<T>;
-    post: <T>(p: string, body?: unknown) => Promise<T>;
-  };
-}) {
-  const [invoices, setInvoices] = useState<OpenInvoiceOption[]>([]);
-  const [invoiceId, setInvoiceId] = useState<string>("");
-  const [amount, setAmount] = useState<string>("");
-  const [method, setMethod] = useState<string>("check");
-  const [paidAt, setPaidAt] = useState<string>(new Date().toISOString().slice(0, 10));
-  const [note, setNote] = useState<string>("");
-  const [saving, setSaving] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
-
-  useEffect(() => {
-    (async () => {
-      try {
-        // Every sent invoice that still owes money, in the list's own shape
-        // (D-RECORD-PAYMENT-NO-OPEN-INVOICES, lib/oliver/openInvoices.ts).
-        const open = await loadOpenInvoices((p) => api.get<Array<Record<string, unknown>>>(p));
-        setInvoices(open);
-      } catch {
-        setInvoices([]);
-      }
-    })();
-  }, [api]);
-
-  const selected = invoices.find((i) => i.id === invoiceId);
-
-  async function submit() {
-    if (!invoiceId) { setErr("Select an invoice"); return; }
-    const amt = Number(amount);
-    if (!Number.isFinite(amt) || amt <= 0) { setErr("Enter an amount > 0"); return; }
-    setErr(null);
-    setSaving(true);
-    try {
-      const res = await api.post<{
-        amount: number; invoice_status: string; invoice_balance: number;
-      }>("/payments/manual", {
-        invoice_id: invoiceId,
-        amount: amt,
-        method,
-        paid_at: paidAt ? new Date(paidAt + "T12:00:00").toISOString() : undefined,
-        note: note.trim() || undefined,
-      });
-      onRecorded(
-        res.invoice_status === "paid"
-          ? `Recorded ${fmtMoney(res.amount)} via ${method}. Invoice marked paid.`
-          : `Recorded ${fmtMoney(res.amount)} via ${method}. Balance remaining: ${fmtMoney(res.invoice_balance)}.`,
-      );
-    } catch (e) {
-      setErr(e instanceof Error ? e.message : "Save failed");
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  return (
-    <div style={{ position: "fixed", inset: 0, background: "rgba(11,28,36,0.4)", zIndex: 1000, display: "flex", justifyContent: "flex-end" }}>
-      <div style={{ width: 480, height: "100%", background: "#fff", overflowY: "auto", boxShadow: "-4px 0 24px rgba(0,0,0,0.1)" }}>
-        <div style={{ padding: 20, borderBottom: "1px solid #E2E8F0", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-          <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700, color: "#1A3A4A" }}>Record payment</h2>
-          <button onClick={onClose} style={{ background: "transparent", border: 0, fontSize: 22, color: "#5A7A8A", cursor: "pointer" }}>×</button>
-        </div>
-
-        <div style={{ padding: 20, display: "grid", gap: 14 }}>
-          <div style={{ fontSize: 12, color: "#5A7A8A", lineHeight: 1.5, padding: 10, background: "#F8FAFC", border: "1px solid #E2E8F0", borderRadius: 6 }}>
-            Records a payment that didn't go through Stripe (cash, check, wire, etc.). The invoice's balance and status are updated automatically.
-          </div>
-
-          <label style={{ display: "block" }}>
-            <span style={{ display: "block", fontSize: 11, fontWeight: 600, color: "#5A7A8A", marginBottom: 4 }}>Invoice</span>
-            <select style={inputStyleM} value={invoiceId} onChange={(e) => setInvoiceId(e.target.value)}>
-              <option value="">Pick an open invoice…</option>
-              {invoices.map((i) => (
-                <option key={i.id} value={i.id}>
-                  {i.invoice_number} — {i.customer_name || "(no customer)"} · {fmtMoney(i.balance_due)} due
-                </option>
-              ))}
-            </select>
-            {!invoices.length && (
-              <div style={{ fontSize: 11, color: "#5A7A8A", marginTop: 6 }}>
-                No invoices with an outstanding balance.
-              </div>
-            )}
-          </label>
-
-          {selected && (
-            <div style={{ padding: 10, background: "#F0F9FF", border: "1px solid #BAE6FD", borderRadius: 8, fontSize: 12 }}>
-              <div style={{ color: "#0B1C24" }}>{selected.invoice_number} — {selected.customer_name || "(no customer)"}</div>
-              <div style={{ color: "#5A7A8A", marginTop: 4 }}>
-                Total {fmtMoney(selected.total)} · Balance due <strong style={{ color: "#B91C1C" }}>{fmtMoney(selected.balance_due)}</strong>
-              </div>
-            </div>
-          )}
-
-          <label style={{ display: "block" }}>
-            <span style={{ display: "block", fontSize: 11, fontWeight: 600, color: "#5A7A8A", marginBottom: 4 }}>Amount (USD)</span>
-            <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-              <span style={{ color: "#5A7A8A" }}>$</span>
-              <input type="number" min="0.01" step="0.01"
-                placeholder={selected ? selected.balance_due.toFixed(2) : "0.00"}
-                style={{ ...inputStyleM, flex: 1 }}
-                value={amount} onChange={(e) => setAmount(e.target.value)} />
-              {selected && (
-                <button type="button" onClick={() => setAmount(selected.balance_due.toFixed(2))}
-                  style={{ padding: "5px 10px", fontSize: 11, fontWeight: 600, borderRadius: 6, border: "1px solid #1A7DB5", background: "#fff", color: "#1A7DB5", cursor: "pointer" }}>
-                  Pay in full
-                </button>
-              )}
-            </div>
-          </label>
-
-          <label style={{ display: "block" }}>
-            <span style={{ display: "block", fontSize: 11, fontWeight: 600, color: "#5A7A8A", marginBottom: 4 }}>Method</span>
-            <select style={inputStyleM} value={method} onChange={(e) => setMethod(e.target.value)}>
-              <option value="check">Check</option>
-              <option value="cash">Cash</option>
-              <option value="wire">Wire transfer</option>
-              <option value="ach_manual">ACH (manual)</option>
-              <option value="other">Other</option>
-            </select>
-          </label>
-
-          <label style={{ display: "block" }}>
-            <span style={{ display: "block", fontSize: 11, fontWeight: 600, color: "#5A7A8A", marginBottom: 4 }}>Date received</span>
-            <input type="date" style={inputStyleM}
-              value={paidAt} onChange={(e) => setPaidAt(e.target.value)} />
-          </label>
-
-          <label style={{ display: "block" }}>
-            <span style={{ display: "block", fontSize: 11, fontWeight: 600, color: "#5A7A8A", marginBottom: 4 }}>Note (optional)</span>
-            <textarea rows={2} style={{ ...inputStyleM, resize: "vertical" }}
-              placeholder="Check #1234, deposited 5/12"
-              value={note} onChange={(e) => setNote(e.target.value)} />
-          </label>
-
-          {err && (
-            <div style={{ padding: 10, fontSize: 12, background: "#FEF2F2", color: "#991B1B", border: "1px solid #FECACA", borderRadius: 6 }}>
-              {err}
-            </div>
-          )}
-
-          <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
-            <Button variant="ghost" onClick={onClose} disabled={saving}>Cancel</Button>
-            <Button variant="primary" onClick={submit} disabled={saving || !invoiceId || !amount}>
-              {saving ? "Recording…" : "Record payment"}
-            </Button>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-const inputStyleM: React.CSSProperties = {
-  width: "100%", padding: "7px 10px", fontSize: 12,
-  border: "1px solid rgba(45,156,219,0.28)", borderRadius: 6,
-  background: "#fff", color: "#0B1C24",
-};

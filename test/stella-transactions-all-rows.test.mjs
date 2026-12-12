@@ -27,7 +27,7 @@ test("the page reads 200 a request until a request comes back short", async () =
 
 test("the Transactions page asks with limit and offset, for every range", () => {
   const page = read("pages/stella/StellaTransactionsPage.tsx");
-  assert.match(page, /import \{ readAllRows, TXN_PAGE \} from "\.\/transactionsRows";/);
+  assert.match(page, /import \{ readAllRows, shownStatus, needsReviewLines, TXN_PAGE \} from "\.\/transactionsRows";/);
   assert.match(page, /readAllRows\(\(offset\) => get<StellaTransaction\[\]>\(`\/ledger\/transactions\?\$\{query \? `\$\{query\}&` : ""\}limit=\$\{TXN_PAGE\}&offset=\$\{offset\}`\)\)/);
   assert.equal(TXN_PAGE, 200, "the server's largest page");
 });

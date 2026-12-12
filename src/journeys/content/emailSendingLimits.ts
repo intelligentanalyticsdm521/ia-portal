@@ -44,7 +44,10 @@ export const SENDING_LIMITS_STEPS: JourneyStep[] = [
     explain: {
       title: "When your marketing email is paused",
       body: "If too many of your emails bounce (3%) or are marked as spam (0.08%), your marketing email pauses by itself. Every CRM & Marketing page then says so in a red line under its header, with the numbers, and What to clean opens Deliverability. Campaigns and journeys are on hold and Send now is off (Sending is paused for this business.). Invoices, receipts, booking emails and sign-in emails still go out. You are also emailed. Remove the addresses that bounce and the people who did not ask to hear from you; IDA reviews your account and turns sending back on, and you are emailed again.",
-      placement: "center",
+      // D-TOUR768-CRM-STOP190 (29 Nov 2026): the red line when it shows, else the rates it watches, saying why.
+      targetSelector: '[data-tour="sending-paused-banner"], [data-tour="sending-limits-rates"], [data-tour="sending-limits-card"]',
+      placement: "bottom",
+      whenMissing: "Your marketing email is not paused, so there is no red line to show. If it pauses, the line sits under the header of every CRM & Marketing page.",
     },
   },
   {
@@ -53,7 +56,10 @@ export const SENDING_LIMITS_STEPS: JourneyStep[] = [
     explain: {
       title: "A send bigger than what is left today",
       body: "When you click Send now on a campaign bigger than what can still go out today (or this hour), nothing is sent and the campaign says how many emails the send is and how many can still go out. Schedule for tomorrow opens Schedule with tomorrow at this time filled in; Pick a smaller list takes you to Recipients (list) to choose fewer people now.",
-      placement: "center",
+      // D-TOUR768-CRM-STOP191 (29 Nov 2026): a campaign's row (Send now is inside it), saying when the sentence shows.
+      targetSelector: '[data-tour="campaign-send-now"], [data-campaign-row], [data-tour="new-campaign"]',
+      placement: "bottom",
+      whenMissing: "This sentence shows inside a campaign, beside Send now, and only when the send is bigger than what is left today. A campaign's row opens it.",
     },
   },
 ];

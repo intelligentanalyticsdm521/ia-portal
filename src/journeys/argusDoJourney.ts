@@ -27,7 +27,11 @@ import type { JourneyStep } from "./types";
 
 const NEW_CHAT = "/app/services/argus_chat?view=new";
 export const ARGUS_DO_SECTION = "Ask IDA to do it";
-const NOT_ON = "IDA doing work is being turned on business by business. Until it is on for yours, this shows the chat as it is today. Press Next.";
+// 19 Nov 2026: IDA does the work by the business's IDA level (Pro = IDA Advanced, Business = IDA Ultra), not a list.
+const NOT_ON = "IDA does the work on IDA Advanced and IDA Ultra (Pro and Business plans). On IDA Basic, this shows the chat that answers questions and where things are, and a request for work says it is IDA Advanced. Press Next.";
+// "Your IDA, working in a client's business" (17 Nov 2026): the Needs you list, and the line for anyone who is not a consultant in a client's business.
+const NEEDS_YOU = "/app/services/argus_chat?view=needs";
+const IN_CLIENT_ONLY = "This strip shows only while you work in a client's business as their consultant (Consulting, Clients, View as). Press Next.";
 
 export const ARGUS_DO_STEPS: JourneyStep[] = [
   {
@@ -70,6 +74,14 @@ export const ARGUS_DO_STEPS: JourneyStep[] = [
         targetSelector: '[data-tour="argus-do-done"], [data-tour="argus-do-chat"]',
         placement: "left",
         whenMissing: "The Done card shows after IDA does something. Press Next.",
+      },
+      // IDA jobs + weather (approved 9 Dec 2026): moving jobs waits for Move these, never Always; the free forecast.
+      {
+        title: "Move jobs, with your press",
+        body: "Ask Move the Hendricks job to Friday, or Push everything next week back two days. IDA puts each job on a card with its old day, its new day and who is emailed the new time. Nothing moves until you press Move these, every time. Jobs that can't move (finished, invoiced, or a day you're closed) are listed apart. Ask Will the rain hit Thursday's jobs? and IDA gives the free US weather forecast and chance of rain at each job's address.",
+        targetSelector: '[data-tour="argus-do-permission"], [data-tour="argus-do-chat"]',
+        placement: "left",
+        whenMissing: "The Move these card shows when you ask IDA to move jobs. Press Next.",
       },
       {
         title: "A new chat for each ask",
@@ -265,6 +277,143 @@ export const ARGUS_DO_STEPS: JourneyStep[] = [
         body: "The card shows the words now and the new words. This practice stops here and presses nothing, so nothing changes on your website. Press No on the card when you are done, or Approve if you want the change. Press Next to finish.",
         placement: "left",
         whenMissing: NOT_ON,
+      },
+    ],
+  },
+  // "Your IDA, working in a client's business", Request 1 (approved by Brandon 17 Nov 2026, mockup
+  // walks/MOCKUP_IDA_IN_CLIENT_BUSINESS_2026-11-17.html sections 1 to 3). Words read 17 Nov 2026 from
+  // src/components/ida/InClientCards.tsx, src/lib/idaInClient.ts and src/components/ida/IdaNeedsYou.tsx; the
+  // cards' sentences are LUMEN's (services/argus/doer/crewTools.js, ownerApproval.js).
+  // The agency's side: only a consultant working in a client's business sees the strip and these cards; for
+  // everyone else each stop says so and the Tour goes on.
+  {
+    id: "argusdo.in_client",
+    label: "Use your IDA in a client's business",
+    sectionLabel: ARGUS_DO_SECTION,
+    route: NEW_CHAT,
+    keywords: ["use my ida in a client's business", "ida in a client business", "add a contractor to a client's crew", "sent to the owner for approval", "take it back", "whose ai usage when I work in a client", "consultant mode ida"],
+    explain: {
+      title: "Use your IDA in a client's business",
+      body: "When you work in a client's business as their consultant (Consulting, Clients, View as), Ask IDA is your own IDA: your plan, your features and your AI usage, never the client's. The work lands in the client's business with your name on it. What is the owner's to decide, like adding a crew member or sending an invite, goes to the owner for approval.",
+      targetSelector: '[data-tour="ask-argus-bubble"]',
+      placement: "left",
+    },
+    onPage: [
+      {
+        title: "Working in the client",
+        body: "The strip at the top of the chat says Your IDA and your name, then: Working in the client. On your plan and your usage. What needs the owner goes to the owner.",
+        targetSelector: '[data-tour="ida-working-in"], [data-tour="argus-do-chat"]',
+        placement: "left",
+        whenMissing: IN_CLIENT_ONLY,
+      },
+      {
+        title: "Here is what I understood",
+        body: "Ask in your own words, like add this person as a 1099 contractor with their email, phone and what they work on. IDA reads it back on a card: Name, Type, Email, Phone, Works on, Crew app invite (held until the owner approves) and W-9. If their line of work is not on the client's crew list, IDA asks once: Add it, Use another line, or Skip the line.",
+        targetSelector: '[data-tour="ida-readback"], [data-tour="argus-do-chat"]',
+        placement: "left",
+        whenMissing: "The card shows after you ask IDA to add someone in a client's business. Press Next.",
+      },
+      {
+        title: "Sent to the owner for approval",
+        body: "IDA adds the person as Waiting for approval: they cannot sign in or be put on a job, and no invite was sent. The owner has a card in Needs you and one email. Open on the crew list shows the person; Take it back withdraws the request and takes them off the crew list. The last line says whose AI usage it was: yours, none of the client's.",
+        targetSelector: '[data-tour="ida-sent-for-approval"], [data-tour="argus-do-chat"]',
+        placement: "left",
+        whenMissing: "The Sent for approval card shows once IDA has sent something to the owner. Press Next.",
+      },
+      {
+        title: "The owner's answer",
+        body: "When the owner approves, the same chat says so: the person is active and whether the crew app invite went out. If they decline, it gives their reason and says the person was removed. You cannot approve it yourself.",
+        targetSelector: '[data-tour="ida-owner-answer"], [data-tour="argus-do-chat"]',
+        placement: "left",
+        whenMissing: "The owner's answer shows in this chat after they approve or decline. Press Next.",
+      },
+    ],
+    // Self Guided: one question about what IDA can do here. A question is free, and it never adds anyone.
+    doIt: [
+      {
+        targetSelector: '[data-tour="argus-do-message"]',
+        advance: "input",
+        waitForMs: 8000,
+        title: "Ask a question",
+        body: "Type a question, for example: What can you do for me in this business? A question is free and changes nothing.",
+        placement: "top",
+        whenMissing: NOT_ON,
+      },
+      {
+        targetSelector: '[data-tour="argus-do-send"]',
+        advance: "click",
+        waitForMs: 4000,
+        title: "Send it",
+        body: "Press the arrow. IDA answers from the client's own data, on your plan.",
+        placement: "top",
+        whenMissing: NOT_ON,
+      },
+      {
+        targetSelector: '[data-tour="ida-working-in"], [data-tour="argus-do-chat"]',
+        advance: "next",
+        waitForMs: 30000,
+        title: "Read the answer",
+        body: "In a client's business the strip at the top says Working in the client, on your plan and your usage. This practice stops here: it adds nobody and sends nothing. When you ask IDA to add a crew member for a client, the owner approves it. Press Next to finish.",
+        placement: "left",
+        whenMissing: NOT_ON,
+      },
+    ],
+  },
+  // The client owner's side (mockup section 2): the card in Needs you. The Self Guided reads it and presses nothing.
+  {
+    id: "argusdo.owner_approval",
+    label: "Approve work your consultant asked IDA to do",
+    sectionLabel: ARGUS_DO_SECTION,
+    route: NEEDS_YOU,
+    keywords: ["approve what my consultant asked", "my consultant needs my ok", "approve a new crew member", "approve but don't invite yet", "decline my consultant's request", "waiting for approval", "from your consultant"],
+    explain: {
+      title: "Approve work your consultant asked IDA to do",
+      body: "When your consultant asks their IDA to do something in your business that is yours to decide, like adding a crew member or inviting someone to your crew app, it waits for you in Needs you. You also get one email, and one reminder after 2 days. It runs on your consultant's plan: none of your AI usage is used, and nothing happens until you answer.",
+      targetSelector: '[data-tour="ida-needs"], [data-tour="ask-argus-bubble"]',
+      placement: "right",
+    },
+    onPage: [
+      {
+        title: "From your consultant",
+        body: "The card says who asked and when, then the question, like Add this person to your crew as a 1099 contractor? Under it: what they work on, their email and phone, If you approve, and Cost to you (your crew seats, and that no AI usage of yours was used).",
+        targetSelector: '[data-tour="ida-owner-card"], [data-ida-needs="page"]',
+        placement: "left",
+        whenMissing: "A card shows here when your consultant's IDA has sent you something to approve. Press Next.",
+      },
+      {
+        title: "Approve, Decline, or ask first",
+        body: "Approve makes the person active on your crew list and sends their crew app invite in one press. The link under the buttons, Approve, but don't invite yet, makes them active with no invite. Decline takes them off your crew list and tells your consultant why. Ask a question opens an email to your consultant; the card keeps waiting.",
+        targetSelector: '[data-ida-owner-choice="approve"], [data-ida-needs="page"]',
+        placement: "left",
+        whenMissing: "The buttons are on the card your consultant's IDA sends. Press Next.",
+      },
+      {
+        title: "Nothing happens until you answer",
+        body: "While it waits, the person is on your crew list as Waiting for approval: they cannot sign in to your crew app or be put on a job, and no invite has been sent. Only an owner or admin of your business can answer; your consultant cannot.",
+        targetSelector: '[data-ida-owner-foot], [data-ida-needs="page"]',
+        placement: "left",
+        whenMissing: "The line under the card says nothing happens until you answer. Press Next.",
+      },
+    ],
+    // Self Guided: open Needs you and read. It never presses Approve or Decline.
+    doIt: [
+      {
+        targetSelector: '[data-ida-needs="page"]',
+        advance: "next",
+        waitForMs: 8000,
+        title: "Needs you",
+        body: "Everything waiting for your OK is here. A card from your consultant starts with From your consultant and who asked.",
+        placement: "left",
+        whenMissing: "Needs you is under Ask IDA. Press Next.",
+      },
+      {
+        targetSelector: '[data-tour="ida-owner-card"], [data-ida-needs="page"]',
+        advance: "next",
+        waitForMs: 8000,
+        title: "Read the card",
+        body: "Read If you approve and Cost to you. This practice stops here and presses nothing, so nothing is approved or declined. Press Approve, the link under it, or Decline on the card when you have decided. Press Next to finish.",
+        placement: "left",
+        whenMissing: "There is no card from your consultant right now. Press Next to finish.",
       },
     ],
   },

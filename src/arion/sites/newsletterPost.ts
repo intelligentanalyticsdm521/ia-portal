@@ -51,6 +51,19 @@ export function newsletterLandingOf(landings: PostLanding[] | null | undefined, 
   return (landings ?? []).find((l) => low(l.landingId) === low(landingId) && l.kind === 'newsletter') ?? null;
 }
 
+/** A new post starts on the page it was opened for, else the first Blog page (a post is a blog post unless a Newsletters page was picked), else the first page. PURE. */
+export function defaultLandingId(landings: PostLanding[] | null | undefined, initial: string | null | undefined): string {
+  const all = landings ?? [];
+  const named = initial ? all.find((l) => low(l.landingId) === low(initial)) : null;
+  return String((named ?? all.find((l) => l.kind === 'blog') ?? all[0])?.landingId ?? '');
+}
+
+/** The words typed in a phone's short body box as post HTML: one paragraph per blank-line block, nothing else allowed through. PURE. */
+export function bodyToHtml(text: string): string {
+  const esc = (x: string) => x.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  return String(text ?? '').split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean).map((p) => `<p>${esc(p).replace(/\n/g, '<br>')}</p>`).join('');
+}
+
 /** The pictures a post's Studio body names by asset, at their lasting address (the signed one expires in an hour). PURE. */
 export function withLastingPictures<T>(v: T, urls: Record<string, string>): T {
   const walk = (x: unknown): unknown => {
@@ -169,7 +182,7 @@ const when = (iso: string, zone: string | null | undefined) => {
 };
 
 /** What the box says: its heading and its lines (the mockup's words; question 3 (b) for the website line). PURE. */
-export function newsletterBox(fp: ForPost): { heading: string; lead: string; lines: string[]; note: string | null } {
+export function newsletterBox(fp: ForPost, landing?: { name: string; slug: string } | null): { heading: string; lead: string; lines: string[]; note: string | null } {
   const n = fp.issue?.issue_number ?? fp.number;
   const sent = fp.issue?.status === 'sent';
   const lines: string[] = [];
@@ -195,7 +208,10 @@ export function newsletterBox(fp: ForPost): { heading: string; lead: string; lin
     : null;
   return {
     heading: `This post is Issue #${n} of your newsletter`,
-    lead: 'Posts on this page are your newsletter. Newsletter Studio sends each one on your schedule.',
+    // Name the page the post is on: a page called Blog can be the newsletter's page, and "your newsletter" alone read as another thing.
+    lead: landing
+      ? `This post goes on your ${landing.name} page (/${landing.slug}/), which is set up as your newsletter's page: each post there is one issue of your newsletter, shown on your website and sent by email from Newsletter Studio on your schedule.`
+      : 'This post is on your Newsletters page, where each post is one issue of your newsletter. Newsletter Studio sends each one on your schedule.',
     lines,
     note,
   };

@@ -137,15 +137,17 @@ test("U1 a link opens HESTIA: ?platform=forge_hestia or ?platform=hestia, its pl
   assert.equal(ui.planDisplayName("forge_hestia", "premium"), "HESTIA Premium");
 });
 
-test("H1 the product grid: FORGE's card offers HESTIA's plans at the catalog's price and keeps the discovery call for the rest", async () => {
+// 8 Dec 2026: FORGE's card became the job picker's "Run my nonprofit" pane (JobPicker.tsx).
+test("H1 the job picker: Run my nonprofit offers HESTIA's plans at the catalog's price and the page keeps the discovery call for the rest", async () => {
   go("/pricing");
   const { host, unmount } = ui.mount();
   try {
     await settle();
-    const card = byText(host, "div.rounded-2xl", /^FFORGE/);
-    assert.match(card.textContent, /Software built for you, on the same platform/);
-    assert.equal(card.querySelector("[data-card-price=forge]").textContent, "HESTIA for Nonprofits from $175.00/mo");
-    const secondary = card.querySelector("[data-card-secondary=forge]");
+    await click(host.querySelector("[data-job-pill=forge_hestia]"));
+    const card = host.querySelector("[data-pane=forge_hestia]");
+    assert.match(card.textContent, /FORGE · HESTIA for Nonprofits/);
+    assert.match(card.querySelector("[data-pane-price]").textContent, /^\$175\.00\/moHESTIA for Nonprofits starts here\. There is no free plan\.$/);
+    const secondary = host.querySelector("[data-card-secondary=forge]");
     assert.match(secondary.textContent, /Custom Data Solutions or IDA Visual Analytics\? Book a discovery call/);
     assert.equal(secondary.querySelector("a").getAttribute("href"), "https://book.getida.ai/intelligent-analytics/");
     await click(byText(card, "button", /See HESTIA plans/));
@@ -209,7 +211,9 @@ test("H4 HESTIA beside another product: one Checkout with both, the bundle savin
   try {
     await settle();
     await click(byText(host, "button", /Add another platform/));
-    await click(byText(byText(host, "div.rounded-2xl", /^SSTELLA/), "button", /Add to your plan/));
+    await click(host.querySelector("[data-job-pill=stella]"));
+    await click(host.querySelector("[data-pane-tab=plans]"));
+    await click(host.querySelector("[data-pane-see-plans=stella]"));
     assert.match(host.textContent, /Bundle/);
     await typeInto(host.querySelector("input[type=email]"), "director@pantry.example");
     await click(byText(host, "button", /^Continue to checkout \(2 items\)/));

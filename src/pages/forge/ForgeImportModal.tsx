@@ -31,13 +31,15 @@ const norm = (s: string) => s.trim().toLowerCase().replace(/[\s_-]+/g, ' ');
 type Mapping = Record<number, string>;   // file column index -> field key ('' = ignore)
 
 export function ForgeImportModal({
-  entity, open, onClose, onImported,
+  entity, open, onClose, onImported, canExport = true,
 }: {
   entity: EntityKey;
   open: boolean;
   onClose: () => void;
   /** The list behind the modal refreshes on anything that landed. */
   onImported: () => void;
+  /** Whether the list's More > Export CSV can write a file (it is grey while the list is empty). */
+  canExport?: boolean;
 }) {
   /* In the organization's own words (Phase 3, D4). */
   const cfg = useEntityConfig(entity);
@@ -227,12 +229,23 @@ export function ForgeImportModal({
                 Excel (.xlsx) or CSV. One row per {cfg.singular.toLowerCase()}, with a header row on top.
               </span>
             </label>
-            <p className="text-slate-600">
-              <span className="font-medium text-slate-900">Want the exact template?</span>{' '}
-              Close this and press Export CSV: the file that comes out has the headings this
-              expects. Keep its <span className="font-medium">{cfg.singular} id</span> column and
-              re-importing will UPDATE those records instead of adding copies of them.
-            </p>
+            {canExport ? (
+              <p className="text-slate-600">
+                <span className="font-medium text-slate-900">Want the exact template?</span>{' '}
+                Close this and press More, then Export CSV: the file that comes out has the headings this
+                expects. Keep its <span className="font-medium">{cfg.singular} id</span> column and
+                re-importing will UPDATE those records instead of adding copies of them.
+              </p>
+            ) : (
+              /* D-CODEX-IMPORT-TEMPLATE-EXPORT-GREY (7 Dec 2026): with nothing on the list yet, Export CSV is
+                 grey, so the hint names the headings instead of sending the person to it. */
+              <p className="text-slate-600" data-testid="forge-import-headings">
+                <span className="font-medium text-slate-900">Headings to use:</span>{' '}
+                {targets.filter((t) => t.key !== cfg.pk).map((t) => t.label).join(', ')}. Any order; you match
+                each column on the next step. (More, then Export CSV gives the exact file once the list holds a
+                {' '}{cfg.singular.toLowerCase()}.)
+              </p>
+            )}
           </>
         )}
 

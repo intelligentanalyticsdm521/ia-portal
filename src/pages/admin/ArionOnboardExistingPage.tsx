@@ -120,13 +120,13 @@ export function ArionOnboardExistingPage() {
           )}
           <div style={{ display: "grid", gap: 14 }}>
             <Field label="Tenant legal name *">
-              <input className="ia-input" value={form.name} onChange={set("name")} placeholder="Acme Plumbing LLC" />
+              <input className="ia-input" value={form.name} onChange={set("name")} placeholder="Your business name" />
             </Field>
             <Field label="Brand name (public-facing, optional)">
-              <input className="ia-input" value={form.brandName} onChange={set("brandName")} placeholder="Acme Plumbing: uses legal name if blank" />
+              <input className="ia-input" value={form.brandName} onChange={set("brandName")} placeholder="Your business name: uses legal name if blank" />
             </Field>
             <Field label="Customer email *">
-              <input className="ia-input" type="email" value={form.email} onChange={set("email")} placeholder="owner@acme-plumbing.com" />
+              <input className="ia-input" type="email" value={form.email} onChange={set("email")} placeholder="you@yourbusiness.com" />
             </Field>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
               <Field label="First name">
@@ -137,7 +137,7 @@ export function ArionOnboardExistingPage() {
               </Field>
             </div>
             <Field label="Domain *">
-              <input className="ia-input" value={form.domain} onChange={set("domain")} placeholder="acme-plumbing.com" />
+              <input className="ia-input" value={form.domain} onChange={set("domain")} placeholder="yourbusiness.com" />
             </Field>
             <Field label="WP admin URL (optional)">
               <input className="ia-input" value={form.wpAdminUrl} onChange={set("wpAdminUrl")} placeholder="Defaults to https://<domain>/wp-admin/" />

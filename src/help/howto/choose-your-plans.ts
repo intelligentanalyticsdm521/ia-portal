@@ -9,13 +9,16 @@ import type { HelpTopic } from "./types";
 //   platform-api lib/featureCatalog.js  argusLevel (Pro and Business come with any product's Pro or Business)
 // The pricing page is public, so the Tour and Self Guided run from Plan & Pricing (journeys/content/accountPages.ts
 // PICK_PLANS_STEPS). Amounts live in Stripe and are never written here.
+// 8 Dec 2026: the pricing page opens on the job picker (src/pages/signup/JobPicker.tsx, lib/pricingPicker.ts; option A
+// of reviews/MOCKUP_PRICING_PICKER_2026-12-08.html, approved with "Not sure? Tell us what you do", each product's plan
+// cards and add-ons in its Plans and prices tab, and the white label for Intelligent Analytics or any agency).
 export const TOPIC: HelpTopic = {
   id: "choose-your-plans",
   group: "start",
   title: "Pick your plans on the pricing page",
   short: "Pick your plans",
   answer:
-    "You pick a plan for each product on the pricing page, with the full price shown before anything is charged. ARION, SPARK, OLIVER, STELLA, ARGUS and FORGE's HESTIA for Nonprofits are bought there, each with a Free plan where one exists; FORGE's other lines book a discovery call. A product you already have is changed in {path}. That page shows each product's card, its plan and what it includes.",
+    "The pricing page starts with What do you want to get done first?: press a job and the product that does it opens, with its price, what you get to start and every plan with what it includes. ARION, SPARK, OLIVER, STELLA, ARGUS and FORGE's HESTIA for Nonprofits are bought there, each with a Free plan where one exists, and the full price shows before anything is charged; FORGE's other lines book a discovery call. A product you already have is changed in {path}. That page shows each product's card, its plan and what it includes.",
   learn: "To learn how plans work:",
   path: ["Account menu (top right)", "Business settings", "Plan & Pricing"],
   open: { label: "Open Plan & Pricing", route: "/app/settings/plan-pricing" },
@@ -28,7 +31,7 @@ export const TOPIC: HelpTopic = {
     "settings.plans_after_payment",
     "settings.settings_plan_pricing",
   ],
-  selfGuided: ["settings.settings_plan_pricing"],
+  selfGuided: ["settings.settings_plan_pricing", "settings.settings_data_privacy"],
   asks: [
     "which plan should I pick",
     "how do I sign up",
@@ -46,13 +49,14 @@ export const TOPIC: HelpTopic = {
     "book a discovery call",
   ],
   minutes: 4,
-  updated: "2026-11-16", // 16 Nov 2026 later: the ARGUS card on Plan & Pricing (components/billing/ArgusPlanCardDetails.tsx)
+  updated: "2026-12-08", // 8 Dec 2026: the job picker (What do you want to get done first?) and the agency's own look // 16 Nov 2026 later: the ARGUS card on Plan & Pricing (components/billing/ArgusPlanCardDetails.tsx)
   sections: [
     {
       heading: "Where you pick a plan",
       asks: ["where is the pricing page", "where do i buy a product i don't have yet", "the start button on getida.ai", "do i see the full price before i'm charged"],
       text: [
-        "A product you do not have yet is bought on the pricing page. The Start and plan buttons on getida.ai open it with your choice already filled in, so you do not pick twice.",
+        "A product you do not have yet is bought on the pricing page. It opens on What do you want to get done first?, six jobs in plain words. The Start and plan buttons on getida.ai skip straight to the product with your choice already filled in, so you do not pick twice.",
+        "On an agency's own portal address the same page wears the agency's name, logo and colors. The products, plans and prices are the same.",
         "A product you already have is changed in Account menu (top right) → Business settings → Plan & Pricing.",
         "Either way, you see the plan, what it includes and the full price on the payment page before anything is charged.",
       ],
@@ -73,9 +77,14 @@ export const TOPIC: HelpTopic = {
         "check again button after paying",
         "what happens right after i pay",
         "the sign-up steps after buying arion",
+        "what do you want to get done first",
+        "not sure tell us what you do",
+        "see all plans and add-ons",
       ],
       steps: [
-        "Open the pricing page. One card for each product: ARION, SPARK, OLIVER, STELLA, ARGUS and FORGE (HESTIA for Nonprofits). Press the one you want.",
+        "Open the pricing page. Under What do you want to get done first?, press a job: Get a website (ARION), Find and keep customers (SPARK), Quote, schedule and get paid (OLIVER), Keep the books (STELLA), Automate the routine (ARGUS) or Run my nonprofit (HESTIA for Nonprofits). Not sure? Type what you do in Not sure? Tell us what you do and press the job it suggests.",
+        "The product opens under the jobs: its price and start button on top, then three tabs. What it does says what it is for; What you get to start lists the first plan; Plans and prices shows every plan (press Free, Standard, Pro or Business to see what each includes) and the add-ons. Goes well with at the bottom opens a product that works with it. On a phone the jobs fold into a Job bar; press Change to pick another.",
+        "Press the start button (for example Start OLIVER Free, or See HESTIA plans), or See all plans and add-ons under Plans and prices. Either opens the product's plan step.",
         "Choose Monthly or Annual at the top. Annual takes 10% off, and each plan shows its yearly total.",
         "Pick the plan. A Free plan needs no card and says so on its button; you can move to a paid plan any time.",
         "Press the button at the bottom of the step. A paid plan goes on to the payment page, where the full price is shown first. A Free plan goes straight to setting up your account.",
@@ -96,13 +105,14 @@ export const TOPIC: HelpTopic = {
         "why does forge say book a discovery call",
         "is consulting on the pricing page",
         "start your free website",
+        "goes well with",
       ],
       text: [
         "ARION: Free (one website on a free address; Start free opens Start your free website) or a paid plan. Under the plans are the SEO levels Essentials, Growth and Authority; each is priced on its own, and you can add one later.",
         "SPARK: Free, or two choices. First how much you send: the slider sets your contacts, emails and texts. Then the features you want, Pro or Business. A SPARK Leads card (Essentials, Growth or Authority) adds lead search. The total at the bottom updates as you move.",
         "OLIVER: plan cards side by side. OLIVER Free has no monthly price.",
         "STELLA: STELLA Free comes first: real books, with bank data brought in by importing statements. Automatic bank sync and the paid plans are extra.",
-        "FORGE: See HESTIA plans opens HESTIA for Nonprofits: Standard, Pro or Premium, with 5, 10 or 25 staff users; volunteers are free, and more staff users can be added. Custom Data Solutions and IDA Visual Analytics are built with you, so under the button they say Book a discovery call. Consulting is not on the pricing page.",
+        "FORGE: Run my nonprofit, then See HESTIA plans, opens HESTIA for Nonprofits: Standard, Pro or Premium, with 5, 10 or 25 staff users; volunteers are free, and more staff users can be added. Custom Data Solutions and IDA Visual Analytics are built with you, so the bottom of the pricing page says Book a discovery call. Consulting is not on the pricing page.",
       ],
     },
     {
@@ -203,7 +213,10 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: close your account",
+      // D-PBP-S6-CLOSE-IDA (29 Nov 2026): the answer had no Open card (the topic's own Open is Plan & Pricing).
+      open: { label: "Open Close account", route: "/app/settings/close-account" },
       asks: [
+        "I want to close my account",
         "cancel my whole account",
         "shut down my account",
         "delete my account",
@@ -269,6 +282,17 @@ export const TOPIC: HelpTopic = {
         "Only an admin of the business sees the button.",
       ],
     },
+    // 16 Nov 2026 (D-ASKIDA-BASIC-PLAN-USAGE-LIMITS): Ask IDA answers "what's my plan" from your own account.
+    {
+      heading: "Steps: see your plans, usage and limits",
+      asks: ["can ida tell me what plan i am on", "ask ida about my limits", "see my plans usage and limits in one answer"],
+      steps: [
+        "Press the Ask IDA bubble at the bottom right of any page and ask in your own words, for example: what am I signed up for, what are my limits, or how many social accounts can I connect.",
+        "IDA answers from your account: each product's plan, whether it is billed monthly or yearly and when it renews (or changes or ends), your add-ons, how much of this month's AI and agent usage is used, and each limit with what you use of what your plan allows (social networks connected, posts this month, storage, contacts and emails, users, workflows switched on, websites).",
+        "Ask about one limit (how many users can I have, am I near my contact limit) and IDA gives that number, what you use now, and the way up: the plan or volume with more, and its price.",
+        "The same numbers are on Account menu (top right) → Business settings → Plan & Pricing, where each product's card shows its plan; press Manage plan there to change one (see Steps: change your plan).",
+      ],
+    },
     {
       heading: "Troubleshooting: your plan and billing",
       asks: ["your last payment didn't go through", "update card button on a plan card", "my plan payment failed", "a billing button i need is not there"],
@@ -277,6 +301,7 @@ export const TOPIC: HelpTopic = {
         "To see or download an invoice, or change the card on file, press Payment method & invoices on Plan & Pricing. The payment page opens in a new tab.",
         "A button you need is not there: billing buttons show only for an admin of the business. Ask an admin, or have one change your role in Account menu (top right) → Business settings → Team Members.",
         "Close account stays grey: type the business name exactly as it shows above the box (capitals and spaces do not matter). If the page says We couldn't end every subscription just now, nothing was closed: try again in a minute.",
+        "Ask IDA's plan or limit answer does not match the card on Plan & Pricing, or says it couldn't read your plan: reload the page and ask again (IDA reads your account fresh each time). A plan you just changed shows once the payment has gone through.",
         "Still not fixed? Ask IDA (the bubble at the bottom right of every page) and press Open a support ticket under its answer, or press I'm stuck. The ticket form opens filled in with your question, your business and what you tried; press Send the ticket and it comes straight to our team, who answer at your account email.",
       ],
     },
@@ -318,7 +343,7 @@ export const TOPIC: HelpTopic = {
       steps: [
         "One product's plan: Account menu (top right) → Business settings → Plan & Pricing, then Remove on that product's card. It runs to the end of the period you paid for, and your other products are not changed.",
         "An add-on: on the same page, press Remove on the add-on's row.",
-        "The whole account: there is no single button. Remove every paid product, and ask for your data first in Account menu (top right) → Data & Privacy. Your data is kept for 90 days after the last subscription ends.",
+        "The whole account: Account menu (top right) → Business settings → Close account. Ask for a copy of your data there first, then type the business name and press Close account. Your data is kept for 90 days after the last subscription ends.",
         "An invoice you sent a customer is not your plan: open it in Invoicing & Administration → Billing → Invoices and click Void.",
         "A job for a customer: open it from Invoicing & Administration → Jobs → Job Board. A canceled job moves to the Canceled tile.",
         "A subscription you bill a customer for (their recurring service, not yours with us): Invoicing & Administration → Billing → Subscriptions.",

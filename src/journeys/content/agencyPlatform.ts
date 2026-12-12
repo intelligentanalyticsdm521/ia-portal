@@ -26,6 +26,7 @@ export const AGENCY_PLATFORM_STEPS: JourneyStep[] = [
       title: "Create your agency",
       body: "An agency starts on getida.ai, For agencies, Start your agency. Sign in or create your account first; then Create your agency asks for the Agency name, shows you as the Owner (from your sign-in, never a typed email) and asks you to accept the partner terms. Create agency makes the agency with you as its owner and records which partner terms you accepted and when. Someone at IDA looks at every new agency before it can add clients; you can set your brand and invite your team while you wait.",
       placement: "center",
+      whenMissing: "Create your agency is a page on getida.ai before you sign in, so nothing in the Portal is lit for it.",
     },
   },
   {

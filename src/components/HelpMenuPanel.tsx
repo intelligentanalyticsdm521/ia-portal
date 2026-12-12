@@ -30,7 +30,7 @@ import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { BookOpen, CheckCircle2, ChevronDown, ChevronRight, Clock, MousePointer2, Play, RotateCcw, Sparkles } from "lucide-react";
 import { DOCS_ROUTE, docRoute } from "../help/helpDocs";
-import type { HelpTreeGroup, HelpWalk } from "../help/helpTree";
+import { howToSaysIt, type HelpTreeGroup, type HelpWalk } from "../help/helpTree";
 import { formatTakenDate, tourKey } from "../help/tourDates";
 import { railGroupColor } from "../config/productTheme";
 
@@ -38,6 +38,10 @@ export type HelpLaunchMode = "explain" | "doIt";
 
 /** Why a Self Guided is off. */
 export const NO_SELF = "This part has no hands-on steps yet. The Tour shows it.";
+/** Why a walk has no Self Guided: the plan's lock when that is the reason, else NO_SELF. */
+export function noSelfReason(walk: Pick<HelpWalk, "selfLocked">): string {
+  return walk.selfLocked || NO_SELF;
+}
 
 export interface TourDates {
   last_taken_at: string | null;
@@ -58,6 +62,25 @@ interface Props {
   loadingDates: boolean;
   /** Finished, from this browser's record (GuidedTour / Self Guided). */
   done: (group: HelpTreeGroup, kind: "tour" | "self") => boolean;
+  /** The search box's words (optional: a panel drawn without one lists everything). */
+  query?: string;
+  onQuery?: (q: string) => void;
+  /**
+   * The page the person is on, when it has its own walkthrough: its Tour and Self Guided in one click from Help
+   * (the same two the page's Explain this page buttons start), above the groups. Codex 8 Dec 2026: the Team tour
+   * took seven clicks through Help > OLIVER > Team.
+   */
+  thisPage?: { label: string; hasSelf: boolean; onTour: () => void; onSelf: () => void } | null;
+}
+
+/** The tree narrowed to what the words name: a group, a section or one of a section's pages ("NPS"). PURE. */
+export function searchHelpTree(tree: HelpTreeGroup[], query: string): HelpTreeGroup[] {
+  const q = query.trim().toLowerCase();
+  if (!q) return tree;
+  const has = (t: string) => t.toLowerCase().includes(q);
+  return tree
+    .map((g) => (has(g.label) || has(g.tagline) ? g : { ...g, sections: g.sections.filter((s) => has(s.label) || s.pages.some(has) || (s.howTos || []).some((h) => has(h.title) || howToSaysIt(h, query))) }))
+    .filter((g) => has(g.label) || has(g.tagline) || g.sections.length > 0);
 }
 
 // The brand's two actions: Tour (and Read it) in IA Core Blue, Self Guided in IA Action Orange.
@@ -65,6 +88,11 @@ const TOUR_BTN = "bg-iadm-darkBlue hover:bg-iadm-blue80 text-white";
 const SELF_BTN = "bg-iadm-orange hover:opacity-90 text-white";
 const ROW_BTN = "inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium disabled:cursor-not-allowed disabled:opacity-40 max-md:min-h-[40px]";
 const READ = "inline-flex items-center gap-1 text-xs font-medium text-iadm-darkBlue underline hover:text-iadm-blue80";
+
+/** "87 stops · 7 sections": the Tour's own count, the number its card shows as 1/87 (PBP-13, PBP-36). */
+export function tourCountLine(g: Pick<HelpTreeGroup, "tourStops" | "sections">): string {
+  return `${g.tourStops} ${g.tourStops === 1 ? "stop" : "stops"} · ${g.sections.length} ${g.sections.length === 1 ? "section" : "sections"}`;
+}
 
 function lastTakenLine(loading: boolean, d: TourDates): string {
   if (loading) return "Loading…";
@@ -93,7 +121,8 @@ function keepOnScreen(el: HTMLDivElement | null): void {
   if (shift) el.style.left = `${-shift}px`;
 }
 
-export function HelpMenuPanel({ tree, open, onToggle, onStart, onRead, dates, loadingDates, done }: Props) {
+export function HelpMenuPanel({ tree: fullTree, open, onToggle, onStart, onRead, dates, loadingDates, done, query = "", onQuery, thisPage }: Props) {
+  const tree = searchHelpTree(fullTree, query);
   return (
     <div
       // Keeps the panel on screen: measured unshifted on every draw, then moved left only as far as needed
@@ -118,9 +147,31 @@ export function HelpMenuPanel({ tree, open, onToggle, onStart, onRead, dates, lo
         </div>
       </div>
 
+      {onQuery && (
+        <div className="border-b border-iadm-blueMid px-3 py-2">
+          <input type="search" value={query} onChange={(e) => onQuery(e.target.value)} placeholder="Search Help, for example NPS or invoices"
+            aria-label="Search Help" className="w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm" data-help-search />
+          {query.trim() && tree.length === 0 && <div className="mt-1 text-xs text-slate-500">Nothing in Help has that word. Try a shorter one.</div>}
+        </div>
+      )}
+      {thisPage && !query.trim() && (
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-iadm-blueMid bg-white px-3 py-2" data-help-this-page>
+          <div className="min-w-0 text-xs text-slate-700"><span className="font-semibold text-slate-900">This page:</span> {thisPage.label}</div>
+          <div className="flex items-center gap-1.5">
+            <button type="button" onClick={thisPage.onTour} className={`${ROW_BTN} ${TOUR_BTN}`} data-help-this-page-tour>
+              <Play className="h-3 w-3" /> Tour
+            </button>
+            {thisPage.hasSelf && (
+              <button type="button" onClick={thisPage.onSelf} className={`${ROW_BTN} ${SELF_BTN}`} data-help-this-page-self>
+                <MousePointer2 className="h-3 w-3" /> Self Guided
+              </button>
+            )}
+          </div>
+        </div>
+      )}
       <div className="max-h-[65vh] divide-y overflow-y-auto" data-tour="help-topics">
         {tree.map((g) => {
-          const isOpen = open.has(g.key);
+          const isOpen = open.has(g.key) || !!query.trim();
           const guided = dates(tourKey(g.key, "guided"));
           const walked = dates(tourKey(g.key, "walkthrough"));
           const last = [guided.last_taken_at, walked.last_taken_at].filter(Boolean).sort().pop() || null;
@@ -156,7 +207,7 @@ export function HelpMenuPanel({ tree, open, onToggle, onStart, onRead, dates, lo
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-2" data-help-full={g.key}>
                     <TourCell
                       title="Tour"
-                      subtitle={`${g.journey.steps.length} stops · ${g.sections.length} ${g.sections.length === 1 ? "section" : "sections"}`}
+                      subtitle={tourCountLine(g)}
                       icon={<Sparkles className="h-3.5 w-3.5" />}
                       kind="tour"
                       dates={guided}
@@ -167,7 +218,7 @@ export function HelpMenuPanel({ tree, open, onToggle, onStart, onRead, dates, lo
                     />
                     <TourCell
                       title="Self Guided"
-                      subtitle={g.selfStepId ? g.journey.oneLiner : NO_SELF}
+                      subtitle={g.selfStepId ? g.journey.oneLiner : noSelfReason(g)}
                       icon={<MousePointer2 className="h-3.5 w-3.5" />}
                       kind="self"
                       dates={walked}
@@ -196,9 +247,9 @@ export function HelpMenuPanel({ tree, open, onToggle, onStart, onRead, dates, lo
                             type="button"
                             onClick={() => s.selfStepId && onStart(g, s, "doIt")}
                             disabled={!s.selfStepId}
-                            title={s.selfStepId ? undefined : NO_SELF}
+                            title={s.selfStepId ? undefined : noSelfReason(s)}
                             className={`${ROW_BTN} ${SELF_BTN}`}
-                            aria-label={s.selfStepId ? `Self Guided: ${s.label}` : `Self Guided: ${s.label}. ${NO_SELF}`}
+                            aria-label={s.selfStepId ? `Self Guided: ${s.label}` : `Self Guided: ${s.label}. ${noSelfReason(s)}`}
                             data-help-start={s.selfStepId ? `${s.selfStepId}:doIt` : undefined}
                           >
                             <MousePointer2 className="h-3 w-3" /> Self Guided

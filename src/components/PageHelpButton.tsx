@@ -40,11 +40,15 @@ export const HELP_BUTTON_CLASS =
   "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-500";
 
 import { useMemo } from "react";
-import { useLocation } from "react-router-dom";
+import { matchPath, useLocation } from "react-router-dom";
 import { HelpCircle, MousePointerClick } from "lucide-react";
 import { ALL_JOURNEYS } from "../journeys";
 import type { JourneyStep } from "../journeys/types";
 import { launchJourneyStep } from "./walkthroughs/walkthroughLaunchBus";
+import { stepForBusiness } from "../journeys/businessRules";
+import { useHelpBusiness } from "../help/useHelpBusiness";
+import { useHelpTree } from "../help/useHelpTree";
+import { findDoc } from "../help/helpDocs";
 
 /** A step generated from a menu row (journeys/pageGuide.ts): its first stop lights that row. */
 function isMenuStep(step: JourneyStep): boolean {
@@ -72,17 +76,26 @@ export function routeMatch(route: string, pathname: string, search = ""): number
   return 10000 + route.length;
 }
 
-/** The journey step whose route matches this page (path and query), if one is authored. */
-export function findStepForPath(pathname: string, search = ""): JourneyStep | null {
+/**
+ * The journey step whose route matches this page (path and query), if one is authored.
+ *
+ * `shown` (D-PBP-S6-TEAM-PHONE, 29 Nov 2026) is the step as THIS business is shown it (stepForBusiness), or null
+ * when the business is not shown it. Only shown steps compete: Team Members has two steps on its address, the
+ * agency's "Who can open which client" (Consulting) and Team Members (Settings), and the agency's won the tie and
+ * was then left out for a client, so a client's Team Members had no Explain this page and no Self Guided at all.
+ */
+export function findStepForPath(pathname: string, search = "", shown: (step: JourneyStep) => JourneyStep | null = (s) => s): JourneyStep | null {
   let best: JourneyStep | null = null;
   let bestScore = -1;
   for (const journey of ALL_JOURNEYS) {
-    for (const step of journey.steps) {
-      if (!step.route) continue;
+    for (const raw of journey.steps) {
+      if (!raw.route) continue;
       // Longest matching route wins, so /a/b/c prefers its own step over /a/b,
       // and a route that names this page's query beats the bare path.
-      const score = routeMatch(step.route, pathname, search);
+      const score = routeMatch(raw.route, pathname, search);
       if (score < 0) continue;
+      const step = shown(raw);
+      if (!step) continue;
       if (!best || score > bestScore) { best = step; bestScore = score; continue; }
       // A tie goes to the page's own menu step (its stop lights the menu row), so the
       // Lead Gen sections that also open on Senders (CRM & Marketing walkthrough, 1 Nov
@@ -95,7 +108,28 @@ export function findStepForPath(pathname: string, search = ""): JourneyStep | nu
 
 export function PageHelpButton({ compact = false }: { compact?: boolean }) {
   const { pathname, search } = useLocation();
-  const step = useMemo(() => findStepForPath(pathname, search), [pathname, search]);
+  // The step as THIS business is shown it (journeys/businessRules.ts, 28 Nov 2026): on a page the plan
+  // locks, Self Guided is not offered (PBP-39), and a page whose stops are all for a crew app version the
+  // business did not pick has no button at all. Only steps the business is shown compete for the page.
+  const { business } = useHelpBusiness();
+  const step = useMemo(() => findStepForPath(pathname, search, (s) => stepForBusiness(s, business)), [pathname, search, business]);
+  // A How To guide (/app/help/docs/<group>[/<section>]) explains ITS walkthrough: the same Tour its "Take the Tour"
+  // link opens. It used to match the one-step "Help" page and open a tour of the Help list instead (Codex 7 Dec).
+  const tree = useHelpTree();
+  const docMatch = matchPath("/app/help/docs/:group/:section?", pathname);
+  const doc = docMatch ? findDoc(tree, docMatch.params.group, docMatch.params.section) : null;
+  const docWalk = doc ? (doc.section || doc.group) : null;
+  if (docWalk) {
+    return (
+      <div data-app-chrome className="flex items-center gap-1.5 max-md:flex-wrap">
+        <button type="button" onClick={() => launchJourneyStep(docWalk.tourStepId, "explain", doc!.section ? "section" : undefined)}
+          title={`Explain this page: ${docWalk.label}`} className={HELP_BUTTON_CLASS} data-doc-explain>
+          <HelpCircle className="h-3.5 w-3.5" aria-hidden="true" />
+          Explain this page
+        </button>
+      </div>
+    );
+  }
   if (!step) return null;
 
   const hasDoIt = Array.isArray(step.doIt) && step.doIt.length > 0;

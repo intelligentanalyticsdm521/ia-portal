@@ -38,6 +38,9 @@ import { linkOf, videoSelfHosted, youTubeId } from "../widgets/basic";
 import { WIDGETS } from "../widgets";
 import { MODES } from "../modes";
 import { UNSUBSCRIBE_TOKEN } from "./widgets";
+import { customFieldEmailText } from "../widgets/offered";
+import { emailGlyph } from "../widgets/ported";
+import { iconName } from "../icons";
 
 export const EMAIL_WIDTH = 600;
 export const EMAIL_PAD_X = 32;
@@ -211,6 +214,19 @@ interface Ctx {
   colW: number;
   /** The section's text color, so a widget does not repeat it. */
   sectionText: string;
+}
+
+/**
+ * A person's own HTML for an email (Raw HTML, ported from the older email builder 26 Nov 2026): as typed, minus
+ * what an inbox must never run. Scripts, frames, objects and forms' code go; so does every on-event attribute
+ * and every javascript: address. Tables, inline styles and a <style> block stay (that is what it is for).
+ */
+export function emailOwnHtml(raw: string): string {
+  return String(raw ?? "")
+    .replace(/<(script|iframe|object|embed|noscript|template)\b[\s\S]*?<\/\1\s*>/gi, "")
+    .replace(/<\/?(script|iframe|object|embed|base|meta|link)\b[^>]*>/gi, "")
+    .replace(/\s+on[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, "")
+    .replace(/(href|src|action)\s*=\s*("\s*(?:javascript|vbscript|data:text)[^"]*"|'\s*(?:javascript|vbscript|data:text)[^']*')/gi, '$1="#"');
 }
 
 export class EmailCompiler {
@@ -639,6 +655,170 @@ export class EmailCompiler {
         this.say(`Watch the video: ${watch.href}`);
         return `<div${this.a(w.id)}>${pic}<p style="margin:-8px 0 16px;text-align:center;font-size:14px"><a href="${esc(watch.href)}" style="color:${ctx.ink.action};font-weight:700;text-decoration:none">&#9654; Watch the video</a></p></div>`;
       }
+      case "custom-field": {
+        // Custom field (the offer file's custom_field, 26 Nov 2026): the merge tag LUMEN fills per recipient, styled like text.
+        const value = customFieldEmailText(c);
+        if (!value) return "";
+        const label = str(c.label).trim();
+        this.say(`${label ? `${label} ` : ""}${value}`);
+        this.say("");
+        return `<p style="${decl(["margin:0 0 16px", own])}"${this.a(w.id)}>${label ? `<strong>${esc(label)}</strong> ` : ""}${esc(value)}</p>`;
+      }
+      // ── Ported from the older email builder (Gate D, 26 Nov 2026; design/widgets/ported.ts) ──────────────
+      case "book-now": {
+        // Book now: the Button, going to the business's booking page. No address = left out, never a button that goes nowhere.
+        const link = linkOf(c.link);
+        const label = str(c.label ?? def.slots.label?.default) || "Book now";
+        if (!link || link.href.trim() === "#") {
+          this.note("book-now", w.id, "Book now has no booking page address yet, so it is left out of the email.");
+          return this.o.annotate ? this.hint("Book now: not set up yet. Press Use my booking page in the panel on the right.", w.id, ctx) : "";
+        }
+        const html = this.button(label, link, String(opt("variant")), String(opt("size")), st.align, w.id, ctx);
+        this.say("");
+        return html;
+      }
+      case "icon": {
+        // Inboxes do not show SVG (Gmail, Outlook): the icon is a character every inbox draws, in the action color.
+        const size = Math.max(12, Math.min(96, Number(opt("size")) || 40));
+        const href = this.href(linkOf(c.link), w.id, str(c.label) || "icon");
+        const view = String(opt("view"));
+        const round = String(opt("shape")) === "square" ? `${ctx.radius}px` : "50%";
+        const box = view === "stacked" ? [`background:${ctx.ink.action}`, `color:${ctx.ink.onAction}`, "padding:.35em .5em", `border-radius:${round}`]
+          : view === "framed" ? [`border:2px solid ${ctx.ink.action}`, "padding:.3em .45em", `border-radius:${round}`] : [];
+        const glyph = emailGlyph(iconName(c.icon ?? def.slots.icon?.default));
+        const inner = href ? `<a href="${esc(href)}" style="color:inherit;text-decoration:none">${glyph}</a>` : glyph;
+        return `<p style="${decl(["margin:0 0 16px", st.align ? `text-align:${st.align}` : ""])}"${this.a(w.id)}><span style="${decl(["display:inline-block", `font-size:${size}px`, "line-height:1", `color:${ctx.ink.action}`, ...box, own])}">${inner}</span></p>`;
+      }
+      case "icon-box": {
+        const title = str(c.title ?? def.slots.title?.default);
+        const body = str(c.body ?? def.slots.body?.default);
+        const href = this.href(linkOf(c.link), w.id, title);
+        const size = Math.max(12, Math.min(96, Number(opt("iconSize")) || 36));
+        const glyph = `<span style="${decl(["display:inline-block", `font-size:${size}px`, "line-height:1", `color:${ctx.ink.action}`, this.part(w, "icon", ctx)])}">${emailGlyph(iconName(c.icon ?? def.slots.icon?.default))}</span>`;
+        const tSt = this.part(w, "title", ctx);
+        const h = `<h3 style="margin:0 0 6px;font-family:${esc(ctx.headFont)};font-size:19px;line-height:1.3;font-weight:${ctx.headWeight}${tSt ? `;${tSt}` : ""}">${href ? `<a href="${esc(href)}" style="color:inherit;text-decoration:none">${esc(title)}</a>` : esc(title)}</h3>`;
+        const words = `${h}${this.rich(body, ctx, w.id, decl([`color:${ctx.ink.muted}`, this.part(w, "text", ctx)]))}`;
+        this.say(title);
+        this.say(this.plainRich(body));
+        if (href) this.say(href);
+        this.say("");
+        const layout = String(opt("layout"));
+        if (layout === "left" || layout === "right") {
+          const icon = `<td valign="top" width="${size + 16}" style="padding:${layout === "left" ? "0 14px 0 0" : "0 0 0 14px"}">${glyph}</td>`;
+          const text = `<td valign="top">${words}</td>`;
+          return `<table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" style="${decl(["margin:0 0 16px", own])}"${this.a(w.id)}><tr>${layout === "left" ? icon + text : text + icon}</tr></table>`;
+        }
+        return `<div style="${decl(["margin:0 0 16px", own])}"${this.a(w.id)}><p style="margin:0 0 8px">${glyph}</p>${words}</div>`;
+      }
+      case "price-table": {
+        // One plan as a card, drawn with a table so every inbox shows it.
+        const g = (k: string) => str(c[k] ?? def.slots[k]?.default);
+        const name = g("name");
+        const price = g("price");
+        const period = g("period");
+        const was = str(c.was);
+        const sub = str(c.subtitle);
+        const note = str(c.note);
+        const ribbon = str(c.ribbon);
+        const btn = g("button");
+        const feats = (Array.isArray(c.features) ? (c.features as Record<string, unknown>[]) : (def.slots.features?.default as Record<string, unknown>[]) ?? []).map((f) => str(f.text)).filter(Boolean);
+        this.say(name);
+        if (sub) this.say(sub);
+        this.say(`${was ? `(was ${was}) ` : ""}${price}${period ? ` ${period}` : ""}`.trim());
+        feats.forEach((f) => this.say(`- ${f}`));
+        const part = (k: string) => { const d = this.part(w, k, ctx); return d ? `;${d}` : ""; };
+        let inner = ribbon ? `<p style="margin:0 0 10px"><span style="display:inline-block;background:${ctx.ink.action};color:${ctx.ink.onAction};font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px${part("ribbon")}">${esc(ribbon)}</span></p>` : "";
+        inner += `<h3 style="margin:0 0 6px;font-family:${esc(ctx.headFont)};font-size:19px;line-height:1.3;font-weight:${ctx.headWeight}${part("name")}">${esc(name)}</h3>`;
+        if (sub) inner += `<p style="margin:0 0 10px;color:${ctx.ink.muted}${part("subtitle")}">${esc(sub)}</p>`;
+        inner += `<p style="margin:0 0 14px;font-size:34px;font-weight:800;line-height:1.1${part("price")}">${was ? `<span style="font-size:16px;font-weight:400;color:${ctx.ink.muted};text-decoration:line-through${part("was")}">${esc(was)}</span>&nbsp;` : ""}${esc(price)}${period ? ` <span style="font-size:14px;font-weight:400;color:${ctx.ink.muted}${part("period")}">${esc(period)}</span>` : ""}</p>`;
+        inner += feats.map((f) => `<p style="margin:0 0 6px${part("features")}"><span style="color:${ctx.ink.action};font-weight:700">&#10003;</span> ${esc(f)}</p>`).join("");
+        if (btn) inner += `<div style="padding-top:10px">${this.button(btn, linkOf(c.link ?? def.slots.link?.default), "primary", "m", "center", w.id, ctx, false).replace(' style="margin:0 0 16px"', ' style="margin:0 auto"')}</div>`;
+        if (note) { inner += `<p style="margin:10px 0 0;font-size:13px;color:${ctx.ink.muted}${part("note")}">${esc(note)}</p>`; this.say(note); }
+        this.say("");
+        return `<table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" style="margin:0 0 16px"${this.a(w.id)}><tr><td align="center" style="${decl(["padding:24px 20px", `border:1px solid ${ctx.ink.line}`, `border-radius:${ctx.radius}px`, `background:${ctx.ink.card}`, "text-align:center", own])}">${inner}</td></tr></table>`;
+      }
+      case "price-list": {
+        const rows = (Array.isArray(c.items) ? (c.items as Record<string, unknown>[]) : (def.slots.items?.default as Record<string, unknown>[]) ?? []).filter((r) => str(r.title).trim() || str(r.price).trim());
+        if (!rows.length) return this.o.annotate ? this.hint("Add your first item: press + Add an item in the panel on the right. Nothing is sent until there is one.", w.id, ctx) : "";
+        const gap = Math.max(0, Math.min(80, Number(opt("gap")) || 0));
+        const iw = Math.max(32, Math.min(160, Number(opt("imageWidth")) || 80));
+        const va = ({ top: "top", center: "middle", bottom: "bottom" } as Record<string, string>)[String(opt("vAlign"))] ?? "top";
+        const tSt = this.part(w, "title", ctx);
+        const pSt = this.part(w, "price", ctx);
+        const dSt = this.part(w, "description", ctx);
+        const anyPic = rows.some((r) => asImage(r.image as never));
+        const trs = rows.map((r, i) => {
+          const title = str(r.title).trim();
+          const price = str(r.price).trim();
+          const desc = str(r.description).trim();
+          const img = asImage(r.image as never);
+          const href = this.href(linkOf(r.link), w.id, title);
+          const pad = i === rows.length - 1 ? 0 : gap;
+          this.say(`${title}${price ? `: ${price}` : ""}${href ? ` (${href})` : ""}`);
+          if (desc) this.say(`  ${desc}`);
+          const pic = anyPic ? `<td valign="${va}" width="${iw + 12}" style="padding:0 12px ${pad}px 0">${img ? this.img({ ...img, alt: img.alt || title }, w.id, ctx, { maxW: iw, annotate: false }).replace("margin:0 0 16px", "margin:0") : ""}</td>` : "";
+          return `<tr>${pic}<td valign="${va}" style="padding:0 0 ${pad}px"><span style="${decl(["font-weight:700", tSt])}">${href ? `<a href="${esc(href)}" style="color:inherit;text-decoration:none">${esc(title)}</a>` : esc(title)}</span>${desc ? `<br><span style="${decl([`color:${ctx.ink.muted}`, "font-size:14px", dSt])}">${esc(desc)}</span>` : ""}</td><td align="right" valign="${va}" style="${decl([`padding:0 0 ${pad}px 12px`, "font-weight:700", "white-space:nowrap", pSt])}">${esc(price)}</td></tr>`;
+        }).join("");
+        this.say("");
+        return `<table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" style="${decl(["margin:0 0 16px", own])}"${this.a(w.id)}>${trs}</table>`;
+      }
+      case "html": {
+        // Your own HTML, as typed, minus what an inbox must never run (scripts, frames, on-click code).
+        const raw = str(c.code ?? "");
+        const safe = emailOwnHtml(raw);
+        if (!safe.replace(/<!--[\s\S]*?-->/g, "").trim()) return this.o.annotate ? this.hint("Raw HTML: paste your code in the panel on the right.", w.id, ctx) : "";
+        this.note("raw-html", w.id, `${safe.length} characters of your own HTML go in as typed. Look at it in the inbox preview before you send.`);
+        this.say(textOf(safe));
+        this.say("");
+        return `<div${own ? ` style="${own}"` : ""}${this.a(w.id)}>${safe}</div>`;
+      }
+      case "product-cards": {
+        const rows = (Array.isArray(c.items) ? (c.items as Record<string, unknown>[]) : (def.slots.items?.default as Record<string, unknown>[]) ?? []).filter((r) => str(r.title) || str(r.price) || str(r.text) || asImage(r.image as never));
+        if (!rows.length) return this.o.annotate ? this.hint("Add your first card: press + Add a card, or Add from my shop, in the panel on the right. Nothing is sent until there is one.", w.id, ctx) : "";
+        const per = Math.max(1, Math.min(2, Number(opt("columns")) || 2));
+        return this.cardGrid(rows, per, ctx, w.id, own, (r, colW) => {
+          const title = str(r.title);
+          const price = str(r.price);
+          const text = str(r.text);
+          const tags = str(r.tags).split(",").map((t) => t.trim()).filter(Boolean);
+          const btn = str(r.button);
+          const img = asImage(r.image as never);
+          this.say(`${title}${price ? `: ${price}` : ""}`);
+          if (text) this.say(text);
+          let out = img ? this.img({ ...img, alt: img.alt || title }, w.id, { ...ctx, colW }, { annotate: false }) : "";
+          if (title) out += `<h3 style="${decl(["margin:0 0 4px", `font-family:${esc(ctx.headFont)}`, "font-size:18px", "line-height:1.3", `font-weight:${ctx.headWeight}`, this.part(w, "title", ctx)])}">${esc(title)}</h3>`;
+          if (price) out += `<p style="${decl(["margin:0 0 6px", "font-weight:700", "font-size:18px", this.part(w, "price", ctx)])}">${esc(price)}</p>`;
+          if (text) out += `<p style="${decl(["margin:0 0 8px", `color:${ctx.ink.muted}`, this.part(w, "text", ctx)])}">${esc(text)}</p>`;
+          if (tags.length) out += `<p style="margin:0 0 10px;font-size:12px;color:${ctx.ink.muted}">${tags.map(esc).join(" &middot; ")}</p>`;
+          if (btn) out += this.button(btn, linkOf(r.link), "primary", "s", undefined, w.id, { ...ctx, colW }, false);
+          this.say("");
+          return out;
+        });
+      }
+      case "email-posts": {
+        const rows = (Array.isArray(c.posts) ? (c.posts as Record<string, unknown>[]) : []).filter((r) => str(r.title).trim());
+        if (!rows.length) return this.o.annotate ? this.hint("Add your first story: press + Add a story in the panel on the right. Nothing is sent until there is one.", w.id, ctx) : "";
+        const on = (k: string) => opt(k) !== false;
+        const more = str(c.more ?? def.slots.more?.default) || "Read more";
+        const per = Math.max(1, Math.min(2, Number(opt("columns")) || 1));
+        return this.cardGrid(rows, per, ctx, w.id, own, (r, colW) => {
+          const title = str(r.title).trim();
+          const sum = on("showExcerpt") ? str(r.excerpt).trim() : "";
+          const date = on("showDate") ? str(r.date).trim() : "";
+          const img = on("showImage") ? asImage(r.image as never) : null;
+          const link = linkOf(r.link);
+          const href = this.href(link, w.id, title);
+          this.say(`${title}${href ? `: ${href}` : ""}`);
+          if (sum) this.say(sum);
+          this.say("");
+          let out = img ? this.img({ ...img, alt: img.alt || title }, w.id, { ...ctx, colW }, { link: href ? link : null, annotate: false }) : "";
+          out += `<h3 style="${decl(["margin:0 0 4px", `font-family:${esc(ctx.headFont)}`, "font-size:19px", "line-height:1.3", `font-weight:${ctx.headWeight}`, this.part(w, "title", ctx)])}">${href ? `<a href="${esc(href)}" style="color:inherit;text-decoration:none">${esc(title)}</a>` : esc(title)}</h3>`;
+          if (date) out += `<p style="margin:0 0 6px;font-size:12px;color:${ctx.ink.muted}">${esc(date)}</p>`;
+          if (sum) out += `<p style="${decl(["margin:0 0 8px", this.part(w, "text", ctx)])}">${esc(sum)}</p>`;
+          if (href && on("showMore")) out += `<p style="margin:0 0 16px"><a href="${esc(href)}" style="${decl([`color:${ctx.ink.action}`, "font-weight:700", "text-decoration:none", this.part(w, "link", ctx)])}">${esc(more)} &rarr;</a></p>`;
+          return out;
+        });
+      }
       case "email-footer": {
         this.hasFooter = true;
         const line = (k: string) => str(c[k] ?? def.slots[k]?.default);
@@ -651,6 +831,24 @@ export class EmailCompiler {
       default:
         return "";
     }
+  }
+
+  /** A dashed line only the author sees while editing (never in a sent email). */
+  private hint(words: string, id: string, ctx: Ctx): string {
+    return `<p style="margin:0 0 16px;padding:16px;border:1px dashed ${ctx.ink.line};text-align:center;color:${ctx.ink.muted};font-size:13px"${this.a(id)}>${esc(words)}</p>`;
+  }
+
+  /** Cards in rows of `per` cells that stack on a phone (.ecol), as a Box side by side does. */
+  private cardGrid(rows: Record<string, unknown>[], per: number, ctx: Ctx, id: string, own: string, card: (r: Record<string, unknown>, colW: number) => string): string {
+    if (per <= 1) return `<div style="${decl(["margin:0 0 16px", own])}"${this.a(id)}>${rows.map((r) => `<div style="margin:0 0 20px">${card(r, ctx.colW)}</div>`).join("")}</div>`;
+    const w = Math.floor((ctx.colW - GAP * (per - 1)) / per);
+    this.multiColumn = true;
+    let trs = "";
+    for (let i = 0; i < rows.length; i += per) {
+      const cells = rows.slice(i, i + per);
+      trs += `<tr>${cells.map((r, n) => { const last = n === per - 1; return `<td class="ecol" width="${w + (last ? 0 : GAP)}" valign="top" style="${decl([`width:${w + (last ? 0 : GAP)}px`, last ? "" : `padding-right:${GAP}px`, "padding-bottom:16px"])}">${card(r, w)}</td>`; }).join("")}</tr>`;
+    }
+    return `<table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" style="${decl(["margin:0 0 16px", own])}"${this.a(id)}>${trs}</table>`;
   }
 
   /**

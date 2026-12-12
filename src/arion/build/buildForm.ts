@@ -11,6 +11,7 @@ import { compileForPublish } from '../sites/sitePublish';
 import type { SiteFile } from '../../design/siteIcon';
 import { type InterviewState, type ProductRow, productProblems, readInterviewDraft, readProductsDraft, SHOP_PAGE } from './buildInterview';
 import { foundedYearProblem } from './templateScreens';
+import { BRAND_FONTS } from './brandChoices';
 
 export type StepId = 'business' | 'brand' | 'look' | 'pages' | 'address';
 export const STEPS: { id: StepId; label: string }[] = [
@@ -31,8 +32,12 @@ export const NETWORKS: { value: string; label: string }[] = [
   { value: 'youtube', label: 'YouTube' }, { value: 'tiktok', label: 'TikTok' }, { value: 'google', label: 'Google' },
 ];
 
-/** The brand kit's fonts (platform-api FONT_CATALOG), for a business whose kit sent no list. */
-export const FONT_NAMES = ['Inter', 'Roboto', 'Open Sans', 'Lato', 'Montserrat', 'Poppins', 'Oswald', 'Bebas Neue', 'Source Sans Pro', 'Playfair Display', 'Merriweather', 'Lora', 'Georgia', 'Inconsolata'];
+/**
+ * The Brand step's fonts (Brandon approved MOCKUP_BRAND_STEP_2026-12-08, decision 1): the mockup's 29 in their groups,
+ * then every font the step listed before (Roboto, Raleway, Karla, Source Sans Pro, Georgia, Inconsolata). brandChoices.ts
+ * BRAND_FONTS is the list with its groups; this is the names.
+ */
+export const FONT_NAMES = BRAND_FONTS.map((f) => f.name);
 
 export function emptyBusiness(): BuildBusiness {
   return {

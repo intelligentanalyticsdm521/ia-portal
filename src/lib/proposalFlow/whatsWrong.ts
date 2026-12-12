@@ -48,6 +48,15 @@ export function wrongCount(check: CheckAnswer | null | undefined): number {
   return check.problems.reduce((n, p) => n + (p.kind === "customer" ? (p.facts?.length || 1) : 1), 0);
 }
 
+/** The line under the heading: this review is the quote, and each blank is something the customer will see (8 Dec 2026). */
+export const WRONG_INTRO = "This is your quote, ready to send to your customer. Fill each blank below; Send to customer turns on when none are left.";
+
+/** A plain sentence for a blank whose own help is missing or only a label (Contract valid until: the last day the price holds). */
+export function plainFieldHelp(p: { label?: string; text?: string; help?: string }): string | null {
+  if (p.help) return p.help;
+  return /valid until/i.test(`${p.label || ""} ${p.text || ""}`) ? "The last day your customer can say yes to this price: e.g. 30 days from today" : null;
+}
+
 /** "What's wrong (4)". */
 export function wrongHeading(check: CheckAnswer | null | undefined): string {
   return `What's wrong (${wrongCount(check)})`;

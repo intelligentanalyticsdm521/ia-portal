@@ -193,20 +193,24 @@ test("U1 lib/signupLink.ts reads every getida.ai link shape", () => {
   assert.equal(link("?platform=forge").platform, null, "FORGE is booked by a discovery call, not sold here");
 });
 
-test("G1 the product grid: ARGUS is bought here at the catalog's price, FORGE books a discovery call, nothing waits for 2027", async () => {
+// 8 Dec 2026: the product grid became the job picker (JobPicker.tsx); the same ways in are checked through it.
+test("G1 the job picker: ARGUS is bought here at the catalog's price, FORGE books a discovery call, nothing waits for 2027", async () => {
   go("/pricing");
   const { host, unmount } = ui.mount();
   try {
     await settle();
-    const card = (name) => byText(host, "div.rounded-2xl", new RegExp(`^${name[0]}${name}`));
-    assert.match(card("ARGUS").textContent, /Workflows, webhooks and your outside apps/);
-    assert.match(card("ARGUS").textContent, /Free to start\. No card needed\./);
-    assert.match(card("FORGE").textContent, /Software built for you, on the same platform/);
+    await click(host.querySelector("[data-job-pill=argus]"));
+    const pane = () => host.querySelector("[data-pane]");
+    assert.match(pane().textContent, /Let the routine run itself/);
+    assert.match(pane().querySelector("[data-pane-price]").textContent, /Free.*With every IDA account/);
+    await click(host.querySelector("[data-job-pill=forge_hestia]"));
+    assert.match(pane().textContent, /HESTIA for Nonprofits/);
     assert.ok(!/2027|Get notified|Proposal-based|launching/i.test(host.textContent));
     // 16 Nov 2026: FORGE's button opens HESTIA's plans; its other lines keep the discovery call (test/signup-hestia.test.mjs).
-    assert.ok(byText(card("FORGE"), "button", /See HESTIA plans/), "FORGE's button opens HESTIA's plans");
-    assert.match(card("FORGE").querySelector("[data-card-secondary=forge]").textContent, /Book a discovery call/);
-    await click(byText(card("ARGUS"), "button", /Add to your plan/));
+    assert.ok(byText(pane(), "button", /See HESTIA plans/), "FORGE's button opens HESTIA's plans");
+    assert.match(host.querySelector("[data-card-secondary=forge]").textContent, /Book a discovery call/);
+    await click(host.querySelector("[data-job-pill=argus]"));
+    await click(byText(pane(), "button", /Add ARGUS to my plan/));
     assert.equal(new URL(dom.window.location.href).searchParams.get("platform"), "argus");
     assert.match(host.textContent, /Let ARGUS run the routine/);
     assert.match(host.textContent, /1 outside app \(coming soon\)/);
@@ -304,12 +308,13 @@ test("G9 Remove clears the plan the link or the Add button put in Your plan, and
       if (pick) { await click(pick); }
     } finally { unmount(); }
   }
-  // The grid's Add to your plan, then Remove.
+  // The job picker's Add ARGUS to my plan (was the grid's Add to your plan), then Remove.
   go("/pricing");
   const { host, unmount } = ui.mount();
   try {
     await settle();
-    await click(byText(byText(host, "div.rounded-2xl", /^AARGUS/), "button", /Add to your plan/));
+    await click(host.querySelector("[data-job-pill=argus]"));
+    await click(host.querySelector("[data-pane-start=argus]"));
     assert.ok(host.querySelector('button[aria-label="Remove argus from your plan"]'), "ARGUS Standard is in Your plan");
     await click(host.querySelector('button[aria-label="Remove argus from your plan"]'));
     assert.equal(host.querySelector('button[aria-label="Remove argus from your plan"]'), null);

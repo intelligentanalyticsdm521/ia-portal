@@ -41,13 +41,14 @@
 // PURE: no React, no fetch, no import.meta. test/ida-basic-engine.test.mjs and the
 // question bank checker (test/ida-basic-checker.test.mjs).
 
-import { buildCorpus, POST_TERM_CONTEXT, postTermsInContext, type Corpus, type SectionDoc } from "./corpus";
+import { buildCorpus, POST_TERM_CONTEXT, postTermsInContext, type Corpus, type OwnedLine, type Owns, type SectionDoc } from "./corpus";
 import { conceptsIn, correctSpelling, normalize, pairs, tokens } from "./text";
 import { ACTION_IDS, CONCEPT_BY_ID, NETWORK_OBJECTS, OBJECT_IDS, OBJECT_PRIORITY, PRODUCT_IDS, canonicalAction, familyOf } from "./vocab";
 import { predict, type NBModel } from "./classifier";
 import { semanticScores, semanticSpace } from "./semantic";
 import { AREAS, PRODUCT_AREA } from "./areas";
 import { PROFIT_DATA_SECTION } from "../profitPlan";
+import { TIME_OFF_BALANCES_SECTION, asksTimeOffBalance } from "../timeOffAnswer";
 import MODEL_JSON from "./intentModel.json";
 
 const MODEL = MODEL_JSON as unknown as NBModel;
@@ -62,6 +63,11 @@ export interface BasicMeta {
   section?: string | null;
   /** A troubleshooting answer: its area and the step it gave (1-based) of how many. */
   trouble?: { area: string; step: number; of: number } | null;
+  /** A plan limit answer (lib/planStatus.ts): the limit it was about, so "what about posts?" stays on limits. */
+  limit?: string | null;
+  /** A "Do you mean": the How To sections it offered (their labels). A pick of one is that section's steps, never a
+   *  request for work (N-IDA-BASIC-HOWTO-PICK-GIVES-LEVEL-LINE, 19 Nov 2026). */
+  offered?: string[] | null;
 }
 
 /** One earlier message, newest last. */
@@ -162,7 +168,10 @@ export function resolve(text: string, turns: readonly Turn[], corpus: Corpus = b
   // "how do I disconnect it", "disconnect?", "can I remove that": the object is the subject.
   // A generic object ("social", "account") in a follow-up yields to a specific one from before ("LinkedIn").
   const generic = objects.length === 1 && (objects[0] === "social" || objects[0] === "account" || objects[0] === "data") && PRONOUN.test(n);
-  if ((!objects.length || generic) && (PRONOUN.test(n) || (short && actions.length))) {
+  // A question that names a product ("how do I find my way around ARION") has its own subject: it is not a follow-up
+  // unless it points back with a pronoun (N-IDA-BASIC-FIND-YOUR-WAY-LABELS click, 19 Nov 2026: it borrowed the last answer's
+  // objects and got the platform's section again).
+  if ((!objects.length || generic) && (PRONOUN.test(n) || (short && actions.length && !p.products.length))) {
     const s = subjectOf(turns, corpus);
     if (s.objects.length && (!generic || s.objects.some((o) => o !== objects[0]))) {
       objects = [...new Set([...s.objects, ...objects.filter((o) => o !== "social" || !s.objects.some((x) => NETWORK_OBJECTS.has(x)))])];
@@ -234,8 +243,11 @@ export function isTrouble(text: string): boolean {
  * "X is not working", "X stopped working", "I have a problem with X", "X is broken": the thing as a whole is failing and
  * nothing says how. That is always the area's troubleshooting (what to try, in order, then the ticket), never one how-to
  * section, however well the thing's name matches it ("my QR code form is not working" is not "make a QR code").
+ * "My posts are not posting" is the same failure said with the posts' own verb (19 Nov 2026: with feat/ida-in-client-r1's
+ * documents in the corpus "my facebook posts are not posting" scored 30.02 for Get your Facebook post numbers, over the
+ * 30 bar, and got that how-to instead of the social posts troubleshooting).
  */
-export const GENERIC_MALFUNCTION = /\b(not|n'?t|isnt|arent|doesnt|dont|wont|stopped|quit|never) work(ing|s|ed)?\b|\b(is|are|its|it'?s) (broken|down)\b|\bha(s|ve|ving) (an? |some )?(issue|problem|trouble)s?\b|\b(problem|issue|trouble)s? with\b|\bacting (up|weird)\b|\bsomething is (wrong|broken)\b/i;
+export const GENERIC_MALFUNCTION = /\bposts? (are |is |were |was )?(not|n'?t|isnt|arent|wasnt|werent|wont|stopped|never) (post|publish)(ing|ed)?\b|\b(not|n'?t|isnt|arent|doesnt|dont|wont|stopped|quit|never) work(ing|s|ed)?\b|\b(is|are|its|it'?s) (broken|down)\b|\bha(s|ve|ving) (an? |some )?(issue|problem|trouble)s?\b|\b(problem|issue|trouble)s? with\b|\bacting (up|weird)\b|\bsomething is (wrong|broken)\b/i;
 export const DIDNT_WORK = /^(no+|nope|nah|still|it still|that did( not|n'?t) (work|help|fix)|did( not|n'?t) (work|help|fix)|not (fixed|working|yet)|same( thing| problem| issue| error)?|no luck|nothing (changed|happened)|that did nothing|still (not|broken|the same|failing|nothing)|tried (that|it)|done that|already did|i did that)\b/i;
 export const IT_WORKED = /^(yes|yep|yeah|that (worked|fixed it|did it|helped)|it worked|it'?s working|fixed|works now|all good|perfect|great|thanks?|thank you|got it)\b/i;
 
@@ -243,6 +255,31 @@ export type BasicIntent = "howto" | "whereis" | "troubleshoot" | "data" | "accou
 
 /** A question about how the business is doing: its numbers (IDA Advanced, or Insights), never a How To. */
 export const INSIGHT = /^\s*how (did|is|are|was|were|has|have) (my|our|the) (business|sales|revenue|month|week|year|company|numbers)\b|\bcompared (with|to)\b|\b(best|top|worst) (customers?|clients?|services?|months?|sellers?)\b|\bhow much (did|have|do) (i|we) (make|made|earn|earned|sell|sold|spend|spent)\b|\bam i (making|losing) money\b/i;
+
+/**
+ * A question about getting more engagement (likes, comments, shares, reach, followers) or a strategy for it
+ * (N-ASK-IDA-ENGAGEMENT, Brandon's walk 19 Nov 2026: "how can I increase engagement on my social media posts" got
+ * "Do you mean what it is, or switch on Social Media", and "no I mean I need a strategy to increase engagement for
+ * them" got the connect-your-networks troubleshooting). It asks how to do better, so it is never a problem, unless
+ * a hard trouble word says something is failing ("my posts are not posting").
+ */
+export const ENGAGEMENT_ASK = /\b(increas\w*|grow\w*|improv\w*|boost\w*|rais\w*|get(ting)? more|need more|want more|driv\w*|build\w*|better|higher|strateg(y|ies)|ideas?|tips?|advice|suggestions?)\b[^.?!]*\b(engagement|engaging|interactions?|followers?|likes|comments|shares|reach|impressions)\b|\b(engagement|followers?|likes|reach)\b[^.?!]*\b(strateg(y|ies)|ideas?|tips?|advice|suggestions?)\b/i;
+/** Words that put an engagement question on social media (a network, posts, reels, followers). */
+const SOCIAL_CONTEXT = /\b(social|socials|posts?|posting|reels?|instagram|insta|ig|facebook|fb|linkedin|tiktok|youtube|followers?|likes)\b/i;
+/** The How To section that answers it (help/howto/plan-your-social-media.ts). */
+export const ENGAGEMENT_SECTION = "plan-your-social-media#steps-get-more-engagement-on-your-social-posts";
+export function asksEngagement(text: string): boolean {
+  const t = String(text || "");
+  return ENGAGEMENT_ASK.test(t) && !HARD_TROUBLE.test(t);
+}
+/** For the mutation test: with the rule off, his two questions go back to the 19 Nov answers. */
+let engagementRule = true;
+export function setEngagementRule(on: boolean): void { engagementRule = on; }
+/** An engagement question about social media: its words, or the conversation's subject ("for them" after social posts). */
+export function asksSocialEngagement(text: string, objects: readonly string[]): boolean {
+  if (!engagementRule || !asksEngagement(text)) return false;
+  return SOCIAL_CONTEXT.test(text) || objects.some((o) => o === "social" || NETWORK_OBJECTS.has(o));
+}
 
 /** The intent: rules where they are certain, the classifier for the rest. */
 export function intentOf(text: string, turns: readonly Turn[] = [], model: NBModel = MODEL): { intent: BasicIntent; p: number; by: "rule" | "model" } {
@@ -252,6 +289,10 @@ export function intentOf(text: string, turns: readonly Turn[] = [], model: NBMod
   if (lastIda?.basic?.trouble && IT_WORKED.test(t)) return { intent: "feedback_good", p: 1, by: "rule" };
   // How the business is doing ("how did my business do last month") is a question for the numbers, not a How To.
   if (INSIGHT.test(t)) return { intent: "insight", p: 1, by: "rule" };
+  // Asking how to get more engagement is a how-to, never a problem (N-ASK-IDA-ENGAGEMENT, 19 Nov 2026).
+  if (engagementRule && asksEngagement(t)) return { intent: "howto", p: 1, by: "rule" };
+  // How much time off is left is the Balances How To with the numbers in front, never a problem (8 Dec 2026).
+  if (asksTimeOffBalance(t)) return { intent: "howto", p: 1, by: "rule" };
   if (isTrouble(t)) return { intent: "troubleshoot", p: 1, by: "rule" };
   if (TODAY.test(t)) return { intent: "data", p: 1, by: "rule" };
   if (/^\s*(where|which page|which menu)\b|\b(can'?t|can not|cannot|could not|couldn'?t) (find|locate|see where)\b/i.test(t)) return { intent: "whereis", p: 1, by: "rule" };
@@ -328,6 +369,16 @@ export const TUNE_DEFAULT = Object.freeze({
   // their rarity over all the words of both), added to the word score. Fitted on the half of the tuned split the
   // document writers never saw: rank 1 79.5% -> 80.8%.
   ask: 5,
+  // 29 Nov 2026 (D-ASKIDA-RECONCILE-IMPORT-GOT-INBOX-IMPORT): a section's label inside the question (labelInQuestion) counts less when the
+  // question carries a word of its own that the section never says ("import a bank statement" inside "... to reconcile": the Inbox import
+  // never says reconcile). 1.8 -> this. Set equal to labelInQuestion to turn it off.
+  labelPartial: 1.2,
+  // The meaning model on LUMEN (MEANING below): its nearness, 0..1 on the question's own scale, times SEMANTIC_SCALE.
+  meaning: 1,
+  // A section of a product line the business does not have yields to one of a line it has that does the same job and
+  // scores at least this share of it (yieldToOwned, D-IDA-BASIC-MERGE-CONTACTS-HESTIA, 20 Nov 2026). 0 = the rule is off. Only when the business's lines
+  // are known (DecideOptions.owns); the question banks know none, so they grade as before.
+  notOwned: 0.7,
 });
 export type Tune = { -readonly [K in keyof typeof TUNE_DEFAULT]: number };
 let T: Tune = { ...TUNE_DEFAULT };
@@ -375,8 +426,73 @@ export const WHAT_IS = /^\s*(what('?s| is| are| does| do)|whats)\b/i;
 /** "Pay estimate vs payroll runs", "is my profile the same as the business profile": asks to tell two things apart. */
 export const COMPARE = /\b(vs\.?|versus|difference between|differences? (between|of)|the same (thing )?as|same as|which is which|or is (it|that)|which one (do|should) i)\b/i;
 
+/** Does the question name a product line ("SPARK", "the CRM", "HESTIA", "FORGE")? Then that line's sections are what it asks about. */
+export function namesLine(q: Pick<Resolved, "products" | "raw">, line: OwnedLine): boolean {
+  if (line === "hestia") return q.products.includes("forge") || /\bhestia\b/i.test(q.raw);
+  return q.products.includes(line);
+}
+
+/**
+ * A section of a product line the business does not have yields to a section of a line it HAS that does the same job
+ * (D-IDA-BASIC-MERGE-CONTACTS-HESTIA, 20 Nov 2026: Bluebird Dental, no HESTIA, asked "how do I merge two duplicate
+ * contacts" and got HESTIA's People merge over OLIVER's). Both must hold:
+ *   - the same job: the question names a thing and the owned section's heading names it too, with the job asked (send,
+ *     schedule ...) when the question says one, else no other job ("Set how long things take you" is no answer to
+ *     "schedule a job", "make, rename, merge or delete a tag" none to "merge customers", "follow each proposal" none to
+ *     "send a proposal");
+ *   - it scores at least TUNE_DEFAULT.notOwned (0.7) of the other's score.
+ * The other then drops to half the owned section's score, below it and out of its "Do you mean". It never yields to a
+ * section every business has, and never when the question names its line ("what is HESTIA"), so "how do I send an
+ * invoice" without OLIVER is still OLIVER's steps with the plan that has them, and "how do I add a donor" without HESTIA
+ * is still HESTIA's. 0.7: at 0.75, with the meaning model on, Redbird (HESTIA, no OLIVER) asking "how do I merge two
+ * duplicate contacts" (one of OLIVER's asks word for word) kept OLIVER, HESTIA's merge scoring 0.73 of it (found
+ * clicking :5173). Measured on the tuned split and the first bank as the dev businesses (labels assume every product):
+ * of about 3,650 questions, answers that moved off the bank's label: Bluebird 6 (1 onto it), Redbird 21 (4 onto it),
+ * most onto the owned product's own page for the same thing (SPARK's import for OLIVER's, STELLA's Stripe fees and sales
+ * tax for OLIVER's); Summit, which has every line, none. A third test (yield only when the owned section is then the
+ * answer or close to it) was tried and dropped: it cost Redbird 2 right answers and saved none. Only when the business's
+ * lines are known (DecideOptions.owns): the banks know none and grade as before. Changes `hits` in place.
+ */
+function yieldToOwned(hits: Hit[], q: Resolved, owns: Owns): void {
+  // A question that names no thing ("how do I offer it to a worker") has no job to match: nothing yields.
+  if (!q.objects.length || !(T.notOwned > 0)) return;
+  const asked = q.actions.some((a) => a !== "find");
+  const sameJob = (h: Hit) => h.doc.headObjects.includes(q.objects[0]) && (asked ? h.why.some((w) => w.startsWith("action:") || w.startsWith("family:")) : !h.why.includes("other-action"));
+  const notOwned = (h: Hit) => !!h.doc.line && owns[h.doc.line] === false && !namesLine(q, h.doc.line);
+  let bestOwned = 0;
+  for (const h of hits) if (h.doc.line && owns[h.doc.line] === true && sameJob(h) && h.score > bestOwned) bestOwned = h.score;
+  if (!(bestOwned > 0)) return;
+  for (const h of hits) {
+    if (!notOwned(h) || bestOwned < h.score * T.notOwned) continue;
+    h.score = Math.min(h.score, bestOwned) * 0.5;
+    h.why.push(`not-owned:${h.doc.line}`);
+  }
+}
+
 /** BM25F over the sections (words, concepts and word pairs), the meaning layer, then the entity matches. */
-export function retrieve(q: Resolved, corpus: Corpus = buildCorpus(), opts: { intent?: BasicIntent; limit?: number } = {}): Hit[] {
+/**
+ * The page the owner is on (D-PBP-S5-INSIGHTS-ANSWER, 29 Nov 2026). Asked on Digital Presence > Insights > Overview,
+ * "why is my insights page blank" got STELLA's reports troubleshooting (Cash or Accrual basis, the Ledger Inbox) and
+ * Open STELLA Insights: nothing in IDA Basic knew which page the chat was open on. A section about the page on screen
+ * (its own Open page, else its How To's) scores HERE_BOOST times more. Only when the chat says where it is: the question
+ * banks name no page and grade exactly as before. 1.5: enough for a word-for-word ask of the page's own section to lead
+ * the ask a second How To shares (insights-basics' blank-page steps 20.2 against its Business Pulse steps 20.8), well
+ * under the 2x and more a section that names the job asked gets, so a question about another page still goes there.
+ */
+export const HERE_BOOST = 1.5;
+let hereBoost = HERE_BOOST;
+/** For the mutation test: the page boost at another factor (1 = off). */
+export function setHereBoost(f: number | null): void { hereBoost = f ?? HERE_BOOST; }
+const routeOnly = (r: string | null | undefined) => String(r || "").split(/[?#]/)[0].replace(/\/+$/, "").toLowerCase();
+/** Is this section about the page at `here` (a pathname)? PURE. */
+export function isHere(d: Pick<SectionDoc, "open" | "topicRoute">, here: string | null | undefined): boolean {
+  const h = routeOnly(here);
+  if (!h) return false;
+  const own = routeOnly(d.open?.route || d.topicRoute);
+  return !!own && own === h;
+}
+
+export function retrieve(q: Resolved, corpus: Corpus = buildCorpus(), opts: { intent?: BasicIntent; limit?: number; meaning?: ReadonlyMap<string, number> | null; owns?: Owns | null; here?: string | null } = {}): Hit[] {
   const N = corpus.docs.length;
   const idf = (t: string) => { const n = corpus.df.get(t) || 0; return Math.log(1 + (N - n + 0.5) / (n + 0.5)); };
   // The resolved subject joins the words (a follow-up's "it" is LinkedIn).
@@ -389,6 +505,8 @@ export function retrieve(q: Resolved, corpus: Corpus = buildCorpus(), opts: { in
   // Hybrid retrieval: BM25F for the words, LSA (semantic.ts) for the meaning.
   const w = T.semantic;
   const sem = w > 0 ? semanticScores(semanticSpace(corpus), qt) : null;
+  // The meaning model on LUMEN (semanticClient.ts, 20 Nov 2026): each near section 0..1 on this question's own scale.
+  const meaning = T.meaning > 0 && opts.meaning && opts.meaning.size ? opts.meaning : null;
   const said = new Set(qt);
   const qWords = new Set(tokens(q.read).filter((x) => !x.startsWith("§")));
   let qWordWeight = 0;
@@ -426,6 +544,10 @@ export function retrieve(q: Resolved, corpus: Corpus = buildCorpus(), opts: { in
       const c = sem[di];
       if (c > SEMANTIC_FLOOR) { s += w * SEMANTIC_SCALE * c; if (c > 0.5) why.push(`meaning:${c.toFixed(2)}`); }
     }
+    if (meaning) {
+      const c = meaning.get(d.id) || 0;
+      if (c > 0) { s += T.meaning * SEMANTIC_SCALE * c; if (c > 0.5) why.push(`model:${c.toFixed(2)}`); }
+    }
     if (s <= 0) continue;
     // The heading names the action asked about: a sign it is THE section.
     const act = q.actions.find((a) => a !== "find") || null;
@@ -459,6 +581,7 @@ export function retrieve(q: Resolved, corpus: Corpus = buildCorpus(), opts: { in
     // FORGE fits it a little less than the main products' sections (17 Nov 2026, HESTIA merged onto the 19 Nov line:
     // "where do I back up my crm settings" landed on HESTIA's People steps, whose heading says client).
     if (d.software && !q.products.includes("forge") && !/hestia/i.test(q.raw)) { s *= T.software; why.push("other-software"); }
+    // A product line the business does not have (TUNE_DEFAULT.notOwned): below the lines it has, unless the question names it.
     // What kind of section the intent wants.
     if (opts.intent === "troubleshoot") s *= d.kind === "trouble" ? T.troubleWant : T.troubleNotWant;
     else if (d.kind === "trouble") s *= T.troubleElse;
@@ -483,9 +606,16 @@ export function retrieve(q: Resolved, corpus: Corpus = buildCorpus(), opts: { in
     const lab = labelOf(d);
     if (lab === exactLabel) { s *= T.label; why.push("label"); }
     // The question says the section's job in its words ("how do I switch business"): a strong sign.
-    else if (lab.includes(" ") && rawLine.includes(` ${lab} `)) { s *= T.labelInQuestion; why.push("label-in-question"); }
+    else if (lab.includes(" ") && rawLine.includes(` ${lab} `)) {
+      const inLabel = new Set(tokens(lab));
+      const unsaid = [...qWords].filter((t) => !inLabel.has(t) && !d.tf.get(t)).length;
+      s *= unsaid ? T.labelPartial : T.labelInQuestion; why.push(unsaid ? "label-in-question:partial" : "label-in-question");
+    }
+    // The page the owner is on (HERE_BOOST).
+    if (opts.here && hereBoost !== 1 && isHere(d, opts.here)) { s *= hereBoost; why.push("here"); }
     hits.push({ doc: d, score: s, why, ask: askBest });
   }
+  if (opts.owns) yieldToOwned(hits, q, opts.owns);
   hits.sort((a, b) => b.score - a.score || a.doc.id.localeCompare(b.doc.id));
   return hits.slice(0, opts.limit ?? 8);
 }
@@ -516,8 +646,36 @@ export function retrieve(q: Resolved, corpus: Corpus = buildCorpus(), opts: { in
  *   close        still 0.94. With the round 2 documents: 0.98 gives 75% right / 16% wrong; 0.94 72% / 12%; 0.90 69% / 10%;
  *     0.85 65% / 7% (and one question in four becomes a "Do you mean"). A fitted confidence model (12 features, 5-fold)
  *     moved that curve by about two points and was not kept: the simple rule can be read.
+ *
+ * Round 3 (19 Nov 2026, D-IDA-CHECKER-CEILING-AT-EDGE), read off the tuned split and the first bank only:
+ *   weakScore / weakClose   a WEAK match is not a confident answer. When the top section scores under 18 (about the
+ *     weakest tenth of the answers IDA gives) and the runner-up is at 90% of it or more, IDA asks "Do you mean" with the
+ *     top two (and a third that is just as close) instead of answering with the top one. On the tuned split 28 answers were
+ *     weak and close: the top section was right in 7 and another section in 21; the offer holds a right one in 13 (8 of
+ *     them three-way). Tuned split: answered with another section 9.7% -> 9.0%, top-1 79.1% -> 79.0%, right or offered
+ *     84.4% -> 84.7%; first bank 90.1% -> 89.5%. Under 20 saved 0.2 points more wrong answers for 0.2 points of right ones
+ *     (one for one; it also turned "I need to set up an email campaign" into a question), under 24 or from 85% the same, so
+ *     18 / 90% is where it stops. A strong match with a close runner-up keeps the 94% line (`close`).
+ *   The third option is offered in every "Do you mean" (a section inside the same band as the runner-up), which alone took
+ *     the tuned "Do you mean" offering a right one 63.5% -> 67.2%.
  */
-export const DECIDE_DEFAULT = Object.freeze({ minScore: 7, close: 0.94, sameTopic: 1, entityExclusions: 0, strictAlt: 0.6, troubleSection: 30, troubleMargin: 0.9, troubleAsk: 0.4, askAnswers: 1, otherJobExclusion: 0 });
+/*
+ * MEANING (20 Nov 2026): the meaning model on LUMEN (all-MiniLM-L6-v2, Apache 2.0, in LUMEN's own process, free;
+ * serverCorpus.ts, semanticClient.ts). Its nearness for the sections nearest the question (0..1 on the question's own
+ * scale, squared) is added to every section's score (TUNE_DEFAULT.meaning 1, times SEMANTIC_SCALE). Measured on the
+ * tuned split of the code-written bank and the first bank only (test/ida-basic-meaning.test.mjs grades the whole bank
+ * from LUMEN's real answers in test/fixtures/ida-basic-meaning-near.json):
+ *   added with the decision numbers as they were: right 78.6% -> 80.8%, but answered with another section 9.1% -> 10.2%
+ *     (the model makes IDA surer, and some of the "Do you mean"s became wrong answers);
+ *   so, with the model only: weak under modelWeakScore 26 (was 18), and when the model doubts the top section (its
+ *     nearness under modelDoubt 0.5) a runner-up from doubtClose 0.75 of it is close too. Right 80.5%, another section
+ *     9.0%, first bank 88.9% -> 90.7%. Without the model (LUMEN off, slow or failing) nothing here changes.
+ *   20 Nov 2026 (D-IDA-MEANING-VECTORS-SHIFT): LUMEN's vectors are now built one text per model run (stable: an unchanged
+ *     section keeps its bytes), which moves every section's numbers once. Re-measured on the tuned split and the first
+ *     bank only: with 26 / 0.75 the tuned "another section" rose 288 -> 292 of 3,174 (the bar allows 291); with
+ *     modelWeakScore 28 and doubtClose 0.7 it is 287 (9.04%, words alone 9.07%), right 2,556 (80.5%), first bank 435 of 485.
+ */
+export const DECIDE_DEFAULT = Object.freeze({ minScore: 7, close: 0.94, sameTopic: 1, entityExclusions: 0, strictAlt: 0.6, troubleSection: 30, troubleMargin: 0.9, troubleAsk: 0.4, askAnswers: 1, otherJobExclusion: 0, weakScore: 18, weakClose: 0.9, modelWeakScore: 28, modelDoubt: 0.5, doubtClose: 0.7 });
 export type Decide = { -readonly [K in keyof typeof DECIDE_DEFAULT]: number };
 let D: Decide = { ...DECIDE_DEFAULT };
 /** For the measurements and the mutation tests: decide with other numbers (null = the measured ones). */
@@ -544,7 +702,7 @@ const actsMatch = (h: Hit) => h.why.some((w) => w.startsWith("action:") || w.sta
 const objMatch = (h: Hit) => h.why.some((w) => w.startsWith("object:"));
 
 export type BasicResult =
-  | { kind: "answer"; doc: SectionDoc; text: string; meta: BasicMeta; state: "social" | "profit" | null; network: string | null; confidence: number; also?: SectionDoc | null }
+  | { kind: "answer"; doc: SectionDoc; text: string; meta: BasicMeta; state: "social" | "profit" | "engagement" | "timeoff" | null; network: string | null; confidence: number; also?: SectionDoc | null }
   | { kind: "choose"; options: SectionDoc[]; text: string; suggestions: string[]; meta: BasicMeta; confidence: number }
   | { kind: "clarify"; text: string; suggestions: string[]; meta: BasicMeta; confidence: number }
   | { kind: "trouble"; area: string; doc: SectionDoc | null; step: number; of: number; text: string; ticket: boolean; meta: BasicMeta; state: "social" | null; network: string | null; tried: string[] }
@@ -596,6 +754,32 @@ function troubleText(area: string, doc: SectionDoc | null, step: number, of: num
 export interface DecideOptions {
   corpus?: Corpus;
   model?: NBModel;
+  /** The meaning model's near sections for this question (LUMEN, semanticClient.ts); null = the words alone. */
+  meaning?: ReadonlyMap<string, number> | null;
+  /** The product lines the business has (lib/ownedLines.ts); null = not known, every section ranks as before. */
+  owns?: Owns | null;
+  /**
+   * The page the chat is open on (a pathname); null = not known, every section ranks as before (HERE_BOOST).
+   * D-PBP-S1-DISPATCH-IDA and six more (29 Nov 2026): asked on Dispatch, "how do i offer a job to a worker" is Dispatch's
+   * section, not "Do you mean offer, or assign?": of a "Do you mean"'s options, the ONE about this page is the answer
+   * (pagePick), and when every option is about this page the best one answers.
+   */
+  here?: string | null;
+}
+
+const pagePath = (r: string | null | undefined) => String(r || "").split(/[?#]/)[0].replace(/\/+$/, "").toLowerCase();
+/** Is this section about the page the question was asked on (isHere), never the Ask IDA page itself or Home? */
+export function onPage(doc: Pick<SectionDoc, "open" | "topicRoute">, here: string | null | undefined): boolean {
+  const h = pagePath(here);
+  if (!h || h === "/app" || /\/argus_chat$/.test(h)) return false;
+  return isHere(doc, here);
+}
+/** Of the options, the one about this page (its own open page first, then its topic's); null when none or several. */
+export function pagePick(options: readonly SectionDoc[], here: string | null | undefined): SectionDoc | null {
+  const mine = options.filter((d) => onPage(d, here));
+  if (mine.length === 1) return mine[0];
+  const own = mine.filter((d) => d.open && pagePath(d.open.route) === pagePath(here));
+  return own.length === 1 ? own[0] : null;
 }
 
 /**
@@ -637,18 +821,33 @@ export function idaBasic(text: string, turns: readonly Turn[] = [], o: DecideOpt
 
   const q = resolve(t, turns, corpus);
 
+  // A strategy for more engagement on social posts: the engagement How To, with the business's own numbers in front
+  // (N-ASK-IDA-ENGAGEMENT, 19 Nov 2026). Never "what it is or switch it on", never the connect troubleshooting.
+  const engagement = corpus.byId.get(ENGAGEMENT_SECTION);
+  if (engagement && asksSocialEngagement(t, [...q.objects, ...subjectOf(turns, corpus).objects])) {
+    return answerOf(engagement, q, { objects: remember(q, engagement), action: null, section: engagement.id }, 1);
+  }
+  // How much vacation or sick time is left: the Balances How To, with the business's own balances in front (8 Dec 2026).
+  const balances = corpus.byId.get(TIME_OFF_BALANCES_SECTION);
+  if (balances && asksTimeOffBalance(t)) {
+    return answerOf(balances, q, { objects: remember(q, balances), action: null, section: balances.id }, 1);
+  }
+
   if (it.intent === "troubleshoot") {
     // A problem whose fix is ONE section ("it wont let me deactivate the default location", "an invoice didnt make it to
     // QuickBooks"): that section's steps, not the area's general "what to try" (DECIDE_DEFAULT.troubleSection).
     if (D.troubleSection > 0 && !GENERIC_MALFUNCTION.test(t)) {
-      const how = retrieve(q, corpus, { intent: "howto", limit: 4 }).filter((h) => h.doc.kind !== "trouble");
+      const how = retrieve(q, corpus, { intent: "howto", limit: 4, meaning: o.meaning, owns: o.owns ?? null, here: o.here ?? null }).filter((h) => h.doc.kind !== "trouble");
       const one = how[0];
-      if (one && one.score >= D.troubleSection && one.ask >= D.troubleAsk && (!how[1] || how[1].score <= one.score * D.troubleMargin)) {
+      // On the page the section is about, a question that IS one of its asks word for word needs no score bar
+      // (D-PBP-S5-INSIGHTS-ANSWER: "why is my insights page blank" on Insights > Overview scored 30.3 there, the bar 30).
+      const pageAsk = !!one && one.why.includes("here") && one.why.includes("ask");
+      if (one && (one.score >= D.troubleSection || pageAsk) && one.ask >= D.troubleAsk && (!how[1] || how[1].score <= one.score * D.troubleMargin)) {
         const meta0: BasicMeta = { objects: remember(q, one.doc), action: q.actions[0] ?? null, section: one.doc.id };
         return answerOf(one.doc, q, meta0, how[1] ? 1 - how[1].score / one.score : 1, how[1]?.doc || null);
       }
     }
-    const hits = retrieve(q, corpus, { intent: "troubleshoot", limit: 5 });
+    const hits = retrieve(q, corpus, { intent: "troubleshoot", limit: 5, meaning: o.meaning, owns: o.owns ?? null, here: o.here ?? null });
     const area = areaOf(q, hits[0]?.doc.kind === "trouble" ? hits[0].doc : null);
     const doc = corpus.byId.get(AREAS[area]?.section || "") || null;
     const of = doc?.steps.length || 0;
@@ -660,7 +859,7 @@ export function idaBasic(text: string, turns: readonly Turn[] = [], o: DecideOpt
     };
   }
 
-  const hits = retrieve(q, corpus, { intent: it.intent, limit: 8 });
+  const hits = retrieve(q, corpus, { intent: it.intent, limit: 8, meaning: o.meaning, owns: o.owns ?? null, here: o.here ?? null });
   const top = hits[0];
   // The runner-up: another job, and never a troubleshooting section (those are reached by saying something is wrong;
   // "Do you mean change a post's category, or troubleshooting post categories?" is not a question to ask a how-to).
@@ -694,6 +893,8 @@ export function idaBasic(text: string, turns: readonly Turn[] = [], o: DecideOpt
     // sections in the How To files that named it, so "contacts" offered the agency pages), then any others.
     const about = (d: SectionDoc) => d.kind === "steps" && d.objects.some((x) => q.objects.includes(x));
     const known = q.objects.length ? [...new Set([...hits.map((h) => h.doc).filter(about), ...corpus.docs.filter(about)])].slice(0, 4) : [];
+    const pickedHere = known.length >= 2 ? pagePick(known, o.here) : null;
+    if (pickedHere) return answerOf(pickedHere, q, { ...meta, section: pickedHere.id }, 0.3);
     if (known.length >= 2) {
       const name = CONCEPT_BY_ID.get(q.objects[0])?.label || q.objects[0];
       return { kind: "choose", options: known, text: `What would you like to do with ${name}?`, suggestions: known.map((d) => d.label), meta, confidence: 0 };
@@ -710,7 +911,11 @@ export function idaBasic(text: string, turns: readonly Turn[] = [], o: DecideOpt
   // transaction" is the audit log's ask; "change a transaction" only shares its words): the writer of the documents
   // already said whose question this is, so it is not a "Do you mean". (18 Nov 2026: sixteen new bank rows moved the
   // word weights a hair and this very question tipped from 93.9% to 94.0%, into a "Do you mean" between the two.)
-  const askedOnlyOfTop = !!(D.askAnswers && top.why.includes("ask") && second && !second.why.includes("ask"));
+  // ...unless the runner-up is the page the owner is on and the top is not (D-PBP-S5-LOCATIONS-IDA, 29 Nov 2026: on Business
+  // Profile > Locations, "how do I add a second location" is OLIVER's branches word for word AND this page's Google
+  // locations): then it is a real "Do you mean", which names both.
+  const pageRunnerUp = !!(second && second.why.includes("here") && !top.why.includes("here"));
+  const askedOnlyOfTop = !!(D.askAnswers && top.why.includes("ask") && second && !second.why.includes("ask") && !pageRunnerUp);
   // Two sections that score within CLOSE of each other: ask which (DECIDE_DEFAULT says why 0.94, and why two
   // sections of one How To count). Never on a follow-up, and never when the question said a section's own label.
   const genuinelyTwo = second && (D.sameTopic || second.doc.topicId !== top.doc.topicId)
@@ -720,10 +925,42 @@ export function idaBasic(text: string, turns: readonly Turn[] = [], o: DecideOpt
     // their scores. Measured and left OFF (0): on the unseen half of the tuned split it gave 0.6 points fewer "Do you mean" and
     // right 70.9% -> 71.1%, but on the held-out third it turned more of them into wrong answers (10.1% -> 11.0%).
     && !(D.otherJobExclusion && actsMatch(top) && second.why.includes("other-action"));
-  if (second && genuinelyTwo && second.score >= top.score * D.close && second.score >= D.minScore && !q.followUp && !top.why.includes("label") && !top.why.includes("label-in-question") && !askedOnlyOfTop) {
-    const options = [top.doc, second.doc];
-    return { kind: "choose", options, text: `Do you mean ${lower(top.doc.label)}, or ${lower(second.doc.label)}?`, suggestions: options.map((d) => d.label), meta, confidence };
+  // Round 3: a weak match (the top section scores under weakScore) is "close" from weakClose, not only from CLOSE.
+  // With the meaning model (20 Nov 2026, measured on the tuned split; see MEANING below): its nearness is in every
+  // score, so a top section is weak under modelWeakScore, and when the model doubts the top section (not near the
+  // question in meaning) a runner-up from doubtClose of it is "close" too. Without the model: as before.
+  const withModel = !!(T.meaning > 0 && o.meaning && o.meaning.size);
+  const doubt = !!(withModel && D.modelDoubt > 0 && second && (o.meaning!.get(top.doc.id) || 0) < D.modelDoubt);
+  const weakLine = withModel ? D.modelWeakScore : D.weakScore;
+  // The page the owner is on is a real choice from doubtClose of the top too (D-PBP-S5-LOCATIONS-IDA: with the meaning model,
+  // OLIVER's word-for-word "add a second location" scored well above the Google locations of the page the chat was open on).
+  const weak = !!second && ((top.score < weakLine && second.score >= top.score * D.weakClose) || ((doubt || pageRunnerUp) && second.score >= top.score * D.doubtClose));
+  if (second && genuinelyTwo && (second.score >= top.score * D.close || weak) && second.score >= D.minScore && !q.followUp && !top.why.includes("label") && !top.why.includes("label-in-question") && !askedOnlyOfTop) {
+    // A third section, when it is another job again and just as close as the runner-up has to be: "Do you mean X, Y or Z?".
+    const band = weak ? (doubt ? Math.min(D.weakClose, D.doubtClose) : D.weakClose) : D.close;
+    const third = hits.slice(1).find((h) => h !== second && h.doc.kind !== "trouble" && !sameJob(h.doc, top.doc) && !sameJob(h.doc, second.doc)
+      && h.score >= top.score * band && h.score >= D.minScore && (explains || top.doc.kind !== "steps" || (h.doc.kind === "steps" && !/^which\b/i.test(h.doc.heading))));
+    const options = third ? [top.doc, second.doc, third.doc] : [top.doc, second.doc];
+    // Asked on the page one of them is about: that one is the answer (o.here, 29 Nov 2026).
+    // ...except S5's deliberate "both" (pageRunnerUp: the top is another page's job asked word for word, the runner-up is
+    // this page's): that "Do you mean" names both on purpose (D-PBP-S5-LOCATIONS-IDA).
+    const here = pageRunnerUp ? null : pagePick(options, o.here);
+    if (here) return answerOf(here, q, meta, confidence, options.find((d) => d !== here) || null);
+    // Every option is about this page (one How To, one page: Connect your AI's connect, choose who may connect, disconnect):
+    // asked on that page, the best of them is the answer and the next one rides along as "also" (D-PBP-S2-AGENTS-IDA,
+    // 29 Nov 2026: "how do i connect my claude app to ida" on Connect your AI asked back).
+    if (o.here && !pageRunnerUp && options.every((d) => onPage(d, o.here))) {
+      return answerOf(top.doc, q, meta, confidence, second.doc);
+    }
+    const text = third
+      // Semicolons: a label can hold a comma ("see your AI and agent usage, and get more ...").
+      ? `Do you mean one of these: ${lower(top.doc.label)}; ${lower(second.doc.label)}; or ${lower(third.doc.label)}?`
+      : `Do you mean ${lower(top.doc.label)}, or ${lower(second.doc.label)}?`;
+    return { kind: "choose", options, text, suggestions: options.map((d) => d.label), meta, confidence };
   }
+  // (29 Nov 2026) No "answer with a section about this page instead of the top one" step: S5's HERE_BOOST already leans
+  // to the page, and a stronger lean took questions about another page ("which cities visit my website" on the
+  // Dashboard) away from their page (ask-ida-misses-1129).
   return answerOf(top.doc, q, meta, confidence, second?.doc || null);
 }
 
@@ -735,7 +972,8 @@ function answerOf(doc: SectionDoc, q: Resolved, meta: BasicMeta, confidence: num
     kind: "answer", doc, text: sectionWords(doc), meta: { ...meta, section: doc.id },
     // "profit" (17 Nov 2026): the Profit plan's "See what each kind of job really earns" is answered with the business's
     // own numbers in front (live.ts reads GET /profit-plan; lib/profitPlan profitAnswer writes the line).
-    state: network || q.objects.includes("social") ? "social" : doc.id === PROFIT_DATA_SECTION ? "profit" : null, network, confidence, also,
+    // "engagement" (19 Nov 2026): the engagement How To with the business's own last 30 days of social numbers in front.
+    state: doc.id === ENGAGEMENT_SECTION ? "engagement" : network || q.objects.includes("social") ? "social" : doc.id === PROFIT_DATA_SECTION ? "profit" : doc.id === TIME_OFF_BALANCES_SECTION ? "timeoff" : null, network, confidence, also,
   };
 }
 

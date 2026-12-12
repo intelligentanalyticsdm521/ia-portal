@@ -170,8 +170,9 @@ function SwitchToggle({
  * Mount-and-open wrapper around usePlaidLink. The hook needs the token at
  * mount, so the page fetches /link-token first and only then renders this —
  * it auto-opens as soon as the Link script is ready and renders nothing.
+ * Exported: STELLA Payroll's "Link the business bank" opens Plaid's window the same way (7 Dec 2026).
  */
-function PlaidLinkLauncher({
+export function PlaidLinkLauncher({
   token,
   receivedRedirectUri,
   onSuccess,

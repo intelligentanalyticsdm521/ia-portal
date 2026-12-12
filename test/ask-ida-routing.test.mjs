@@ -178,7 +178,9 @@ describe("D. the sizes and the words", () => {
     if (!lumen) { t.skip("no LUMEN checkout beside this one"); return; }
     const social = sisterFile(ROOT, LUMEN, ["LUMEN-API", "ic-lumen"], "src/services/argus/doer/socialTools.js");
     // 22 Nov 2026 (D-TESTS-RED-ON-MAIN-1122): plan_content_month is defined in doer/socialTools.js (not tools.js), so the twin reads both files.
-    const src = [lumen, social].filter((f) => existsSync(f)).map((f) => readFileSync(f, "utf8")).join("\n");
+    // 9 Dec 2026 (IDA jobs + weather): plan_job_moves, jobs_weather and move_jobs are defined in doer/jobTools.js.
+    const jobs = sisterFile(ROOT, LUMEN, ["LUMEN-API", "ic-lumen"], "src/services/argus/doer/jobTools.js");
+    const src = [lumen, social, jobs].filter((f) => f && existsSync(f)).map((f) => readFileSync(f, "utf8")).join("\n");
     const theirs = {};
     let name = null;
     for (const line of src.split(/\r?\n/)) {

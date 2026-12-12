@@ -91,6 +91,8 @@ export interface StudioTemplate {
   /** Your templates: the account row, and where it lives ("design": /api/v1/design-templates; "studio": an old editor template). */
   rowId?: string;
   store?: "design" | "studio";
+  /** Your templates: the card's second line ("Edited Dec 3 · earlier wording kept, see versions"). */
+  note?: string;
 }
 
 /** The chips a canvas size answers: social sizes are Posts (a story is Stories), print sizes Print (a flyer is also Flyers). */
@@ -253,6 +255,7 @@ export function studioEntries(list: StudioTemplate[], kind: StudioKind, kit?: Br
       tags: [t.name, ...cats, size],
       useCase: size ? `${t.useCase} ${size}.` : t.useCase,
       bestFor: t.bestFor,
+      note: t.note,
       preview: () => templatePreview(t.site(), kind, kit),
     });
   }

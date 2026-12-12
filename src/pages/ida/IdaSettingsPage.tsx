@@ -34,13 +34,16 @@ import { briefEssentials } from "../../lib/businessProfileForm";
 import { TONE, productColor } from "../../config/productTheme";
 import { IDA_ACCENT } from "../../components/ida/IdaParts";
 import { useNeedsYou } from "../../hooks/useNeedsYou";
-import { useArgusDoApi, useArgusDoEnabled } from "../../hooks/useArgusDo";
+import { useArgusDoApi, useArgusDoEnabled, useIdaBasicOnly } from "../../hooks/useArgusDo";
 import { useTeamApi } from "../../hooks/useTeam";
 import { useCredits } from "../../hooks/useCredits";
 import { useProductAccess } from "../../hooks/useProductAccess";
 import { useEffectiveTenantId } from "../../lib/tenantContext";
 import { DO_OFF_WORDS, doFailure, type ArgusDoApi } from "../../lib/argusDo";
 import { IdaPermissionsView } from "./IdaPermissionsView";
+import { IadmModal } from "../../components/IadmModal";
+import { DataTable, type Column } from "../../components/oliver/ui/DataTable";
+import { useBreakpoint } from "../../hooks/useBreakpoint";
 import { ConnectYourAiView } from "./ConnectYourAiView";
 import { useConnectAiSwitch, useConnectedAiApi } from "../../hooks/useConnectYourAi";
 import { BRAND } from "../../config/brand";
@@ -52,7 +55,8 @@ import {
   AGENTS_PAGE_INTRO, BRIEF_LINE, BRIEF_OPEN_WORDS, BRIEF_TITLE, COMING_WORDS, HISTORY_EMPTY_WORDS, IDA_AGENTS, IDA_AGENT_LINE, IDA_AGENT_NAME,
   IDA_PLAN_WORDS, IDA_PRODUCT_NAME, IDA_SEES_WORDS, IDA_SETTINGS_CRUMB, IDA_TALKS_WORDS, IDA_VOICE_WORDS, IN_ASK_IDA_WORDS,
   NO_JOBS_WORDS, USAGE_FREE_WORDS, USAGE_FULL_RULE, idaPageLabel, idaTabFrom, jobsWords, readHistory, whenWords,
-  type IdaAgent, type IdaHistoryRow, type IdaTab,
+  historyWords, readHistoryPage, historyQueryFor, historyFiltering, NO_IDA_HISTORY_FILTER, HISTORY_NONE_WORDS, HISTORY_END_WORDS,
+  type IdaAgent, type IdaHistoryFilter, type IdaHistoryRow, type IdaTab,
 } from "../../lib/idaSettings";
 import { AGENT_FEATURE_KEY, YOUR_BUSINESS_ROUTE, agentOfJobView, agentRow, roleCards, waitingByJob, type AgentKey, type JobView, type NeedsSource, type TeamEmployee } from "../../lib/team";
 import { ROLE_NAV, roleNavOf, roleNavRoute } from "../../lib/agentNav";
@@ -324,40 +328,151 @@ function IdaUsagePage() {
   );
 }
 
-function IdaHistoryPage({ api, enabled }: { api: Pick<ArgusDoApi, "history"> & { ready?: boolean }; enabled: boolean | null }) {
+/** What IDA did: one row's words (the same on the table and the phone card). */
+const historyWhat = (r: IdaHistoryRow) => historyWords(r);
+/** PBP-27 (28 Nov 2026): on a phone the history is DataTable's cards (What IDA did as the title, then When and Allowed by). */
+const HISTORY_COLUMNS: Column<IdaHistoryRow>[] = [
+  { key: "what", header: "What IDA did", phone: "title", render: (r) => historyWhat(r) },
+  { key: "when", header: "When", phone: "line", render: (r) => whenWords(r.at) },
+  { key: "allowedBy", header: "Allowed by", phone: "line", render: (r) => r.allowedBy },
+];
+
+function IdaHistoryPage({ api, enabled, offWords = null }: { api: Pick<ArgusDoApi, "history"> & { ready?: boolean }; enabled: boolean | null; offWords?: string | null }) {
   const [rows, setRows] = useState<IdaHistoryRow[] | null>(null);
+  const [more, setMore] = useState<{ has: boolean; next: string | null }>({ has: false, next: null });
+  const [moreBusy, setMoreBusy] = useState(false);
+  const [failedCount, setFailedCount] = useState<number | null>(null);
+  const [open, setOpen] = useState<IdaHistoryRow | null>(null);
+  const { isPhone } = useBreakpoint();
   const [error, setError] = useState<string | null>(null);
+  const [filter, setFilter] = useState<IdaHistoryFilter>(NO_IDA_HISTORY_FILTER);
+  // The words are asked for once typing pauses; the other filters at once.
+  const [asked, setAsked] = useState<IdaHistoryFilter>(NO_IDA_HISTORY_FILTER);
+  useEffect(() => {
+    const id = window.setTimeout(() => setAsked(filter), filter.text === asked.text ? 0 : 350);
+    return () => window.clearTimeout(id);
+  }, [filter]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (enabled !== true || api.ready === false) return;
     let gone = false;
-    api.history().then((b) => { if (!gone) setRows(readHistory(b)); }, (err) => { if (!gone) setError(doFailure(err).words); });
+    api.history(historyQueryFor(asked)).then((b) => {
+      if (gone) return;
+      const p = readHistoryPage(b);
+      setRows(p.rows); setMore({ has: p.hasMore, next: p.next }); setError(null);
+      if (p.failed !== null) setFailedCount(p.failed);
+    }, (err) => { if (!gone) setError(doFailure(err).words); });
     return () => { gone = true; };
-  }, [api, enabled]);
-  if (enabled === false) return <p className={`rounded px-3 py-2 text-sm ring-1 ${TONE.warn.box} ${TONE.warn.ring}`} role="status">{DO_OFF_WORDS}</p>;
+  }, [api, enabled, asked]);
+  const loadOlder = () => {
+    if (!more.next || moreBusy) return;
+    setMoreBusy(true);
+    api.history(historyQueryFor(asked, more.next)).then((b) => {
+      const p = readHistoryPage(b);
+      setRows((cur) => { const have = new Set((cur || []).map((r) => r.id)); return [...(cur || []), ...p.rows.filter((r) => !have.has(r.id))]; });
+      setMore({ has: p.hasMore, next: p.next });
+    }, (err) => setError(doFailure(err).words)).finally(() => setMoreBusy(false));
+  };
+  if (enabled === false) return <p className={`rounded px-3 py-2 text-sm ring-1 ${TONE.warn.box} ${TONE.warn.ring}`} role="status">{offWords || DO_OFF_WORDS}</p>;
   if (error) return <p className={`rounded px-3 py-2 text-sm ring-1 ${TONE.bad.box} ${TONE.bad.ring}`} role="alert">{error}</p>;
   if (!rows) return <p className="text-sm text-slate-500" role="status">Loading...</p>;
-  if (rows.length === 0) return <p className="text-sm text-slate-600" data-ida-history-empty>{HISTORY_EMPTY_WORDS}</p>;
+  const filtering = historyFiltering(filter);
+  if (rows.length === 0 && !filtering && !historyFiltering(asked)) return <p className="text-sm text-slate-600" data-ida-history-empty>{HISTORY_EMPTY_WORDS}</p>;
+  const field = "rounded border border-slate-300 px-2 py-1 text-xs text-slate-900";
   return (
-    <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white" data-ida-history>
-      <table className="w-full min-w-[520px] border-collapse text-sm">
-        <thead>
-          <tr className="text-left text-[11px] font-semibold text-slate-500">
-            <th scope="col" className="py-1.5 pl-3.5 pr-3">When</th>
-            <th scope="col" className="py-1.5 pr-3">What IDA did</th>
-            <th scope="col" className="py-1.5 pr-3">Allowed by</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r) => (
-            <tr key={r.id} className="border-t border-slate-100" data-ida-history-row>
-              <td className="py-2 pl-3.5 pr-3 whitespace-nowrap text-slate-700">{whenWords(r.at)}</td>
-              <td className="py-2 pr-3 text-slate-900">{r.what}{r.product && r.product !== "ida" ? ` (${IDA_PRODUCT_NAME[r.product]})` : ""}{r.status === "undone" ? " Undone." : r.status === "failed" ? " Not done." : ""}</td>
-              <td className="py-2 pr-3 text-[13px] text-slate-600">{r.allowedBy}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+    <div className="flex flex-col gap-3" data-ida-history-page>
+      <div className="flex flex-wrap items-end gap-2 text-xs" data-ida-history-filter>
+        <label className="flex min-w-[10rem] flex-1 flex-col gap-0.5 text-slate-600">Search
+          <input type="search" value={filter.text} onChange={(e) => setFilter((f) => ({ ...f, text: e.target.value }))} placeholder="Words or a date, like Nov 6" className={field} data-ida-history-search />
+        </label>
+        <label className="flex flex-col gap-0.5 text-slate-600">What happened
+          <select value={filter.failedOnly ? "failed" : ""} onChange={(e) => setFilter((f) => ({ ...f, failedOnly: e.target.value === "failed" }))} className={field} data-ida-history-status>
+            <option value="">All</option>
+            <option value="failed">Failed only</option>
+          </select>
+        </label>
+        <label className="flex flex-col gap-0.5 text-slate-600">From day
+          <input type="date" value={filter.from} onChange={(e) => setFilter((f) => ({ ...f, from: e.target.value }))} className={field} data-ida-history-from />
+        </label>
+        <label className="flex flex-col gap-0.5 text-slate-600">To day
+          <input type="date" value={filter.to} onChange={(e) => setFilter((f) => ({ ...f, to: e.target.value }))} className={field} data-ida-history-to />
+        </label>
+        {(failedCount || filter.failedOnly) ? (
+          <button type="button" aria-pressed={filter.failedOnly} onClick={() => setFilter((f) => ({ ...f, failedOnly: !f.failedOnly }))} data-ida-history-failed-chip
+            className={`rounded-full border px-3 py-1 text-xs font-semibold ${filter.failedOnly ? "border-rose-700 bg-rose-700 text-white" : "border-rose-300 bg-rose-50 text-rose-800 hover:bg-rose-100"}`}>
+            Failed{failedCount !== null ? ` (${failedCount})` : ""}
+          </button>
+        ) : null}
+        {filtering && <button type="button" onClick={() => setFilter(NO_IDA_HISTORY_FILTER)} className="rounded border border-slate-300 px-2 py-1 font-semibold text-slate-700" data-ida-history-clear>Clear</button>}
+      </div>
+      {rows.length === 0 && <p className="text-sm text-slate-600" data-ida-history-none>{HISTORY_NONE_WORDS}</p>}
+      {rows.length > 0 && isPhone && <div data-ida-history data-ida-history-cards><DataTable columns={HISTORY_COLUMNS} rows={rows} rowKey={(r) => r.id} onRowClick={(r) => setOpen(r)} /></div>}
+      {rows.length > 0 && !isPhone && (
+        <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white" data-ida-history>
+          <table className="w-full min-w-[520px] border-collapse text-sm">
+            <thead>
+              <tr className="text-left text-[11px] font-semibold text-slate-500">
+                <th scope="col" className="py-1.5 pl-3.5 pr-3">When</th>
+                <th scope="col" className="py-1.5 pr-3">What IDA did</th>
+                <th scope="col" className="py-1.5 pr-3">Allowed by</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.id} className="cursor-pointer border-t border-slate-100 hover:bg-slate-50" data-ida-history-row role="button" tabIndex={0} aria-label={`Details: ${historyWhat(r)}`}
+                  onClick={() => setOpen(r)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setOpen(r); } }}>
+                  <td className="py-2 pl-3.5 pr-3 whitespace-nowrap text-slate-700">{whenWords(r.at)}</td>
+                  <td className="py-2 pr-3 text-slate-900">{historyWhat(r)}</td>
+                  <td className="py-2 pr-3 text-[13px] text-slate-600">{r.allowedBy}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {rows.length > 0 && (
+        <div className="flex justify-center">
+          {more.has ? (
+            <button type="button" disabled={moreBusy} onClick={loadOlder} className="rounded border border-slate-300 bg-white px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-50" data-ida-history-older>{moreBusy ? "Loading..." : "Load older"}</button>
+          ) : (
+            <p className="text-[11px] text-slate-500" data-ida-history-end>{HISTORY_END_WORDS}</p>
+          )}
+        </div>
+      )}
+      {open && <HistoryDetail row={open} onClose={() => setOpen(null)} />}
     </div>
+  );
+}
+
+const STATUS_WORDS: Record<IdaHistoryRow["status"], string> = { done: "Done", undone: "Done, then undone", failed: "Did not work, so nothing was done", not_done: "Not done" };
+
+/** One row's detail pane: what IDA tried, when, the result in plain words, who allowed it, and what to do next on a failure (Codex rest r3). */
+function HistoryDetail({ row, onClose }: { row: IdaHistoryRow; onClose: () => void }) {
+  const d = row.detail;
+  const when = row.at && !Number.isNaN(new Date(row.at).getTime()) ? new Date(row.at).toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" }) : "";
+  const product = row.product && row.product !== "ida" ? IDA_PRODUCT_NAME[row.product] : "";
+  const lines: Array<[string, string]> = [
+    ["What IDA tried", d ? `${d.action}: ${d.target}` : row.what],
+    ["When", when],
+    ...(product ? [["Product", product] as [string, string]] : []),
+    ["What happened", STATUS_WORDS[row.status]],
+    ["In plain words", d?.result || historyWords(row)],
+    ["Allowed by", row.allowedBy],
+  ];
+  return (
+    <IadmModal open product="argus" size="nav" title="What IDA did" subtitle={when} onClose={onClose}>
+      <div className="flex flex-col gap-3 p-1" data-ida-history-detail data-ida-history-detail-status={row.status}>
+        <dl className="grid grid-cols-[8.5rem_minmax(0,1fr)] gap-x-3 gap-y-2 text-sm">
+          {lines.filter(([, v]) => v).map(([k, v]) => (<div key={k} className="contents"><dt className="text-xs font-semibold text-slate-500">{k}</dt><dd className="text-slate-900" data-ida-detail-line={k}>{v}</dd></div>))}
+        </dl>
+        {row.status === "failed" && d?.next && (
+          <div className={`rounded px-3 py-2 text-sm ring-1 ${TONE.warn.box} ${TONE.warn.ring}`} data-ida-detail-next>
+            <b className="block text-xs">What to do next</b>
+            {d.next}
+            <Link to="/app/services/argus_settings?view=ida&tab=do" className="mt-1 block text-xs font-semibold underline" data-ida-detail-setting>Open What IDA may do</Link>
+          </div>
+        )}
+      </div>
+    </IadmModal>
   );
 }
 
@@ -391,6 +506,8 @@ export function IdaSettingsPage() {
   const api = useArgusDoApi();
   const businessId = useEffectiveTenantId();
   const enabled = useArgusDoEnabled(businessId);
+  // IDA Basic (19 Nov 2026, IDA does work by level): the upgrade sentence in place of "IDA can't do work ... yet".
+  const basicOnly = useIdaBasicOnly(businessId);
   // No tab strip (12 Nov 2026): the Settings menu's row is the page, and the page says its name.
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-3 p-6" data-ida-settings data-ida-page={tab}>
@@ -404,13 +521,13 @@ export function IdaSettingsPage() {
         <p className="text-xs text-slate-500" data-ida-crumb>{IDA_SETTINGS_CRUMB}</p>
         <h1 className="text-xl font-bold text-slate-900">{idaPageLabel(tab)}</h1>
       </div>
-      {tab === "do" && <IdaPermissionsView api={api} enabled={enabled} />}
+      {tab === "do" && <IdaPermissionsView api={api} enabled={enabled} offWords={basicOnly} />}
       {tab === "connect" && <ConnectYourAiPage businessId={businessId} />}
       {tab === "agents" && <IdaAgentsPage />}
       {tab === "about" && <IdaAboutPage />}
       {tab === "voice" && <IdaVoicePage />}
       {tab === "usage" && <IdaUsagePage />}
-      {tab === "log" && <IdaHistoryPage api={api} enabled={enabled} />}
+      {tab === "log" && <IdaHistoryPage api={api} enabled={enabled} offWords={basicOnly} />}
     </div>
   );
 }

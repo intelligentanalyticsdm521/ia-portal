@@ -25,6 +25,8 @@ import {
   DbCard, DbError, DbLoading, DbButton, DbInput, DbSelect, DbField, DbTable,
   DbEmpty, DbNotice, useNotice, Pill, DbModal,
 } from "./dbmanager/DbManagerKit";
+import { localDayIso } from "../../lib/localDay";
+import { CoaPicker } from "./CoaPicker";
 
 export type RecurringTemplate = {
   recurring_template_id: string;
@@ -72,7 +74,7 @@ const CADENCES = [
 ];
 const cadenceLabel = (c?: string | null) => CADENCES.find((x) => x.value === c)?.label || c || "—";
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => localDayIso();
 const fmtDate = (d?: string | null) => (d ? String(d).slice(0, 10) : "—");
 const num = (v: unknown) => (v == null || v === "" ? null : Number(v));
 
@@ -285,12 +287,7 @@ function TemplateModal({ template, accounts, onClose, onDone }: {
           label="Account"
           hint={coaId ? (willBeIncome ? "a revenue account: this will post as money IN" : "this will post as money OUT") : "the template cannot run without one"}
         >
-          <DbSelect value={coaId} onChange={(e) => setCoaId(e.target.value)}>
-            <option value="">pick an account</option>
-            {accounts.map((a) => (
-              <option key={a.coa_account_id} value={a.coa_account_id}>{a.code} · {a.name} ({a.type})</option>
-            ))}
-          </DbSelect>
+          <CoaPicker accounts={accounts} value={coaId} onChange={setCoaId} placeholder="Type to find an account (fuel, rent…)" ariaLabel="Search accounts" />
         </DbField>
         <DbField label="Memo" hint="optional: goes on every transaction this template posts">
           <DbInput value={memo} maxLength={1000} onChange={(e) => setMemo(e.target.value)} />

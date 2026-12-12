@@ -22,7 +22,7 @@
 // The page key is a catalog row (min_tier business): PlanWall shows Pro the plan card instead of this page.
 // LUMEN answers { enabled: false } until IDA_MANAGERS_ENABLED is on; then the page says so and draws nothing.
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import { useStellaApi } from "../../hooks/useStellaApi";
 import { openAskArgus } from "../../lib/askArgusOpen";
@@ -44,6 +44,8 @@ import { FLOW_PIECES, FLOW_TABS, flowTabFrom, type FlowStepKey, type FlowTab } f
 import { defaultPlanYear } from "../../lib/businessPlan";
 import { Earn, Locked, OneType } from "../stella/ProfitPlanPage";
 import { PP_WORDS, ULTRA_UPGRADE_ROUTE, profitState, type ProfitPayload } from "../../lib/profitPlan";
+import { IDA_MANAGERS_ENABLED, SBP_TABS } from "../../config/featureFlags";
+import { planPlaceFrom, planTabsRoute, withOld } from "../../lib/planTabs";
 
 const LINE = "#E2E6EF";
 const INK = "#0B1020";
@@ -53,7 +55,7 @@ const CHROME = "#0B1020";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
 
-interface PagePayload {
+export interface PagePayload {
   enabled: boolean;
   soon?: boolean;
   message?: string;
@@ -99,7 +101,25 @@ function WasNow({ was, now, why }: { was?: string | null; now?: string | null; w
   );
 }
 
+/**
+ * Insights > <X> Strategy OPENS THE ONE PLAN SCREEN with that plan picked (approved 7 Dec 2026, decision 3 A: "keep the
+ * entry, change the destination"; pages/ida/PlanTabsPage). An old link's ?tab= lands where that part went. The page as
+ * it was stays reachable with ?old=1 until Brandon has walked both (Gate D), and is what shows while the managers'
+ * switch is off (Ask IDA > Strategic Business Plan is not on the menu then).
+ * 8 Dec 2026: behind the Portal build setting VITE_SBP_TABS (config/featureFlags.ts SBP_TABS; off in .env.production
+ * until Brandon has walked both): while it is off the row opens this page as it was, with its own Tour.
+ */
 export function ManagerPlanPage({ m }: { m: ManagerDef }) {
+  const [params] = useSearchParams();
+  if (IDA_MANAGERS_ENABLED && SBP_TABS && params.get("old") !== "1") {
+    const to = planPlaceFrom({ get: (k) => (k === "plan" ? m.kind : params.get(k)) });
+    return <Navigate replace to={planTabsRoute(m.kind, to.tab, { sub: to.sub, panel: to.panel })} />;
+  }
+  return <ManagerPlanPageOld m={m} />;
+}
+
+/** The product strategy page as it was (Report | Strategy | Adjustments | Needs you): reachable with ?old=1. */
+export function ManagerPlanPageOld({ m }: { m: ManagerDef }) {
   const { get, post, ready } = useSparkApi() as Any;
   const [params, setParams] = useSearchParams();
   // THE CONSULTANT FLOW (decision 1 A, approved 20 Nov 2026): a strategy that runs the five steps shows them as its
@@ -160,11 +180,11 @@ export function ManagerPlanPage({ m }: { m: ManagerDef }) {
           <nav aria-label="Breadcrumb" className="truncate text-[11.5px] text-slate-500">
             <span>{crumbs}</span><span className="mx-1.5 text-slate-300">›</span><b className="font-semibold text-slate-700">{m.plan}</b>
           </nav>
-          <h1 className="m-0 mt-px truncate text-[19px] font-semibold leading-6 tracking-tight text-slate-900">
-            {m.plan}<em className="ml-2.5 text-[12.5px] font-normal not-italic text-slate-500">{PLAN_QUESTION}</em>
+          <h1 className="m-0 mt-px text-[19px] font-semibold leading-6 tracking-tight text-slate-900 sm:truncate">
+            {m.plan}<em className="block text-[12.5px] font-normal not-italic text-slate-500 sm:ml-2.5 sm:inline">{PLAN_QUESTION}</em>
           </h1>
         </div>
-        <div role="tablist" aria-label={m.plan} data-tour="manager-plan-tabs" className="flex flex-shrink-0 gap-0.5 rounded-[9px] border bg-white p-[3px]" style={{ borderColor: LINE }}>
+        <div role="tablist" aria-label={m.plan} data-tour="manager-plan-tabs" className="flex max-w-full flex-shrink-0 flex-wrap gap-0.5 rounded-[9px] border bg-white p-[3px]" style={{ borderColor: LINE }}>
           {(flow ? FLOW_TABS : PLAN_TABS).map((t) => {
             const on = flow ? flowTab === t.key : tab === t.key;
             const count = t.key === "adjustments" || t.key === "track" ? adjWaiting : t.key === "needs-you" ? waiting : 0;
@@ -180,7 +200,7 @@ export function ManagerPlanPage({ m }: { m: ManagerDef }) {
       </div>
 
       {data?.enabled && data.choices && tab !== "needs-you" && (
-        <div className="flex h-[42px] items-center gap-3 overflow-x-auto rounded-[10px] border bg-white px-2.5" style={{ borderColor: LINE }} data-tour="manager-plan-slicers">
+        <div className="flex min-h-[42px] flex-wrap items-center gap-x-3 gap-y-1 rounded-[10px] border bg-white px-2.5 py-1" style={{ borderColor: LINE }} data-tour="manager-plan-slicers">
           <div className="flex items-center gap-1.5"><span className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-500">Year</span>
             {years.map((y) => <button key={y} type="button" aria-pressed={sel?.year === y} onClick={() => { const o = data.choices!.options.find((x) => x.year === y && x.enabled); if (o) go({ year: String(o.year), quarter: String(o.quarter) }); }} className="rounded-md border px-2 text-[12px]" style={{ borderColor: LINE, fontWeight: sel?.year === y ? 600 : 400 }}>{y}</button>)}
           </div>
@@ -194,7 +214,7 @@ export function ManagerPlanPage({ m }: { m: ManagerDef }) {
               </button>
             ))}
           </div>
-          {q && <span className="whitespace-nowrap text-[12px]" style={{ color: MUTED }} data-quarter-line>{quarterLine(q, { weekOf: data.plan?.approved?.weekOfQuarter ?? null, version: data.plan?.approved?.version ?? data.plan?.active?.version ?? null })}</span>}
+          {q && <span className="text-[12px] sm:whitespace-nowrap" style={{ color: MUTED }} data-quarter-line>{quarterLine(q, { weekOf: data.plan?.approved?.weekOfQuarter ?? null, version: data.plan?.approved?.version ?? data.plan?.active?.version ?? null })}</span>}
         </div>
       )}
 
@@ -291,7 +311,7 @@ export function GrowthPlanTab({ data, busy, act, talk }: { data: Any; busy: bool
 /** The Strategy headings that live under Your goal on a five-step strategy page (parity row 14). */
 const GOAL_HEADINGS: ReadonlyArray<string> = Object.freeze(["Goal", "How we judge it"]);
 
-function PlaybookPlanTab({ data, m, talk, only, except }: { data: Any; m: ManagerDef; talk: () => void; only?: ReadonlyArray<string>; except?: ReadonlyArray<string> }) {
+export function PlaybookPlanTab({ data, m, talk, only, except }: { data: Any; m: ManagerDef; talk: () => void; only?: ReadonlyArray<string>; except?: ReadonlyArray<string> }) {
   const p = data.plan;
   // The strategy's "what" (il.strategy) wins over the Playbook plan's empty state (walk 18 Nov 2026: an approved
   // Digital Brand Strategy for Q1 2027 showed "No Digital Brand Strategy yet" because plan.empty was checked first).
@@ -367,7 +387,7 @@ export function ReportTab({ m, data, go, year, quarter, typeKey, weeksElsewhere 
   const stampRow = (
     <div className="flex flex-wrap items-center gap-2 text-[12px]" style={{ color: MUTED }} data-same-run>
       {stamp && <span className="rounded-full px-2.5 py-px font-semibold" style={{ background: "rgba(139,61,255,.08)", color: "#7A36E0" }}>{stamp}</span>}
-      <Link to={BUSINESS_PLAN_ROUTE} className="underline" data-open-plan>{MANAGER_WORDS.openPlan}</Link>
+      <Link to={withOld(BUSINESS_PLAN_ROUTE, params.get("old") === "1")} className="underline" data-open-plan>{MANAGER_WORDS.openPlan}</Link>
       <span>·</span>
       <button type="button" className="underline disabled:opacity-50" disabled={running} onClick={() => void runAgain()} data-action="run-again">{MANAGER_WORDS.runAgain}</button>
     </div>
@@ -435,7 +455,7 @@ export function ReportTab({ m, data, go, year, quarter, typeKey, weeksElsewhere 
  * One job type drill-in, as the Profit plan drew them (pages/stella/ProfitPlanPage Earn and OneType, kept as is). Its plan
  * and How it's counted moved to the Strategic Business Plan (question 5 A), so See the plan and How it's counted open there.
  */
-function StellaEarnings({ typeKey, go }: { typeKey: string | null; go: (n: Record<string, string | null>) => void }) {
+export function StellaEarnings({ typeKey, go }: { typeKey: string | null; go: (n: Record<string, string | null>) => void }) {
   const { get, ready } = useStellaApi();
   const navigate = useNavigate();
   const [d, setD] = useState<ProfitPayload | null>(null);
@@ -447,8 +467,9 @@ function StellaEarnings({ typeKey, go }: { typeKey: string | null; go: (n: Recor
   }, [get, ready]);
   useEffect(() => { load(); }, [load]);
   const state = profitState(d);
-  const toPlan = () => navigate(BUSINESS_PLAN_ROUTE);
-  const toCounted = () => navigate(`${BUSINESS_PLAN_ROUTE}&tab=counted`);
+  const [sp] = useSearchParams();
+  const toPlan = () => navigate(withOld(BUSINESS_PLAN_ROUTE, sp.get("old") === "1"));
+  const toCounted = () => navigate(withOld(`${BUSINESS_PLAN_ROUTE}&tab=counted`, sp.get("old") === "1"));
   return (
     <section className="flex flex-col gap-2" data-stella-earnings data-tour="stella-report-earn">
       <h3 className="m-0 text-[13px] font-bold" style={{ color: INK }}>What your jobs earn</h3>
@@ -470,7 +491,7 @@ function StellaEarnings({ typeKey, go }: { typeKey: string | null; go: (n: Recor
 
 /* ── What Results showed (now below the findings on Report) ─────────────────── */
 
-function GrowthResultsTab({ data, go }: { data: Any; go: (n: Record<string, string | null>) => void }) {
+export function GrowthResultsTab({ data, go }: { data: Any; go: (n: Record<string, string | null>) => void }) {
   const r = data.results;
   if (r.empty) return <Card title={data.plan?.quarter?.when === "next" ? `${data.plan.quarter.label} has not started.` : `No ${MANAGER_NAMES.spark.plan} for this quarter, so nothing to judge.`} tour="growth-results-empty"><p className="text-[12.5px]" style={{ color: MUTED }}>The Growth scorecard without a plan stays on SPARK Insights &gt; Overview.</p></Card>;
   const sc = r.scorecard;
@@ -497,7 +518,7 @@ function GrowthResultsTab({ data, go }: { data: Any; go: (n: Record<string, stri
   );
 }
 
-function PlaybookResultsTab({ data }: { data: Any }) {
+export function PlaybookResultsTab({ data }: { data: Any }) {
   const r = data.results;
   if (r.empty) return <Card title={r.emptyWords || "Nothing to judge yet."}><span /></Card>;
   return (
@@ -510,7 +531,7 @@ function PlaybookResultsTab({ data }: { data: Any }) {
 
 /* ── Adjustments ──────────────────────────────────────────────────────────── */
 
-function AdjustmentsTab({ data, busy, act }: { data: Any; busy: boolean; act: (p: string, b: Record<string, unknown>) => void }) {
+export function AdjustmentsTab({ data, busy, act }: { data: Any; busy: boolean; act: (p: string, b: Record<string, unknown>) => void }) {
   const a = data.adjustments;
   const [note, setNote] = useState<Record<string, string>>({});
   return (
@@ -542,7 +563,7 @@ function AdjustmentsTab({ data, busy, act }: { data: Any; busy: boolean; act: (p
 
 /* ── Needs you ────────────────────────────────────────────────────────────── */
 
-function NeedsYouTab({ data, busy, act, go }: { data: Any; busy: boolean; act: (p: string, b: Record<string, unknown>) => void; go: (n: Record<string, string | null>) => void }) {
+export function NeedsYouTab({ data, busy, act, go }: { data: Any; busy: boolean; act: (p: string, b: Record<string, unknown>) => void; go: (n: Record<string, string | null>) => void }) {
   const n = data.needsYou;
   const waiting = waitingCount(n.items);
   return (

@@ -98,7 +98,7 @@ export function ArionServiceAreaPage() {
   }
 
   async function clear() {
-    if (!confirm("Clear all service-area config? The Visibility & Reach engine will treat all US traffic as local until reconfigured.")) return;
+    if (!confirm("Clear your service area? Until you set it again, your Insights count every visit from the US as local.")) return;
     setForm({ city: "", state: "", regions: [], zips: [] });
     setRegionsInput("");
     setZipsInput("");
@@ -131,7 +131,7 @@ export function ArionServiceAreaPage() {
           <MapPin className="h-6 w-6 text-[#1A7DB5]" /> Service Area
         </h1>
         <p className="text-sm text-slate-500 mt-1">
-          Where your business actually serves customers. The Visibility &amp; Reach trend engine uses this to flag traffic from outside your service area: that traffic doesn't convert for a local service business, so its presence inflates impression counts without contributing real opportunity.
+          Where your business serves customers. Your Insights use it to point out website visits from outside that area: for a local business those visits rarely turn into customers, so they make your numbers look bigger than the work they bring.
         </p>
       </div>
 
@@ -151,7 +151,7 @@ export function ArionServiceAreaPage() {
           <Briefcase className="h-4 w-4 text-[#1A7DB5]" />
           <h2 className="text-sm font-bold text-slate-900">Service Category</h2>
         </div>
-        <p className="text-xs text-slate-500 mb-2">Drives which industry benchmarks the {BRAND.platformShortName} Insights engines compare your performance against (e.g. typical impression-to-visit %, mobile share, form-conversion rate).</p>
+        <p className="text-xs text-slate-500 mb-2">Picks the businesses like yours your Insights compare you with (for example how many people who see you in search visit, how many visit on a phone, and how many fill in a form).</p>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-1.5">
           {SERVICE_CATEGORIES.map((c) => (
             <label key={c.value} className={`flex items-start gap-2 cursor-pointer rounded border p-2 text-xs ${serviceCategory === c.value ? "border-[#1A7DB5] bg-blue-50" : "border-slate-200 bg-white hover:bg-slate-50"}`}>
@@ -172,7 +172,7 @@ export function ArionServiceAreaPage() {
             <input
               value={form.city || ""}
               onChange={(e) => setForm({ ...form, city: e.target.value })}
-              placeholder="For example: Springfield"
+              placeholder="Your city"
               className="w-full text-sm border border-slate-300 rounded px-2 py-1.5"
             />
           </label>
@@ -181,7 +181,7 @@ export function ArionServiceAreaPage() {
             <input
               value={form.state || ""}
               onChange={(e) => setForm({ ...form, state: e.target.value })}
-              placeholder="e.g. Iowa"
+              placeholder="Your state"
               className="w-full text-sm border border-slate-300 rounded px-2 py-1.5"
             />
           </label>
@@ -191,7 +191,7 @@ export function ArionServiceAreaPage() {
           <input
             value={regionsInput}
             onChange={(e) => setRegionsInput(e.target.value)}
-            placeholder="For example: Riverside County, Springfield"
+            placeholder="The counties or towns you serve"
             className="w-full text-sm border border-slate-300 rounded px-2 py-1.5"
           />
           <div className="text-[10px] text-slate-500 mt-1">Used for fuzzy matching against GA4 city/region/country breakdowns.</div>
@@ -202,7 +202,7 @@ export function ArionServiceAreaPage() {
             value={zipsInput}
             onChange={(e) => setZipsInput(e.target.value)}
             rows={3}
-            placeholder="e.g. 50309 50311 50312 50314"
+            placeholder="Your ZIP codes, separated by spaces"
             className="w-full text-sm border border-slate-300 rounded px-2 py-1.5 font-mono"
           />
         </label>
@@ -227,7 +227,7 @@ export function ArionServiceAreaPage() {
       </div>
 
       <div className="mt-4 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-800">
-        <strong>How this is used:</strong> The Visibility &amp; Reach engine compares GA4's geography breakdown against your service area. Sessions from outside the area are quantified ("37% of sessions came from geographies outside your service area"), excluded from the effective impression-to-visit ratio, and surfaced as recommended actions ("Add a country filter to your GA4 reports").
+        <strong>How this is used:</strong> Your Insights compare where your website visitors are (from Google Analytics) with your service area. They say how many visits came from outside it ("37% of visits came from outside your service area"), leave those out when they judge how well search brings you visitors, and suggest what to do about it.
       </div>
     </div>
   );

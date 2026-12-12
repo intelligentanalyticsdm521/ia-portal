@@ -107,6 +107,8 @@ interface IconRailProps {
    * the accessible name. Off everywhere else, so desktop is unchanged.
    */
   compact?: boolean;
+  /** The Consulting button's second line for a client ("Your agency", approved client mockup 17 Nov 2026, scope C1.13). */
+  consultingTagline?: string;
 }
 
 /**
@@ -121,7 +123,7 @@ export function railActiveColor(key: ProductKey): string {
   return "rgb(var(--iadm-orange))";
 }
 
-export function IconRail({ activeProduct, onSelect, compact = false }: IconRailProps) {
+export function IconRail({ activeProduct, onSelect, compact = false, consultingTagline }: IconRailProps) {
   const navigate = useNavigate();
   const location = useLocation();
   // Gear at the bottom of the rail is reserved for platform-level admin tools
@@ -159,6 +161,7 @@ export function IconRail({ activeProduct, onSelect, compact = false }: IconRailP
     // Home is always available. Consulting is founder/client-surface gated
     // elsewhere (applyConsultingNavFilter + RequireFounderRoute), not by
     // subscription — leave its existing behaviour untouched.
+    if (p.key === "consulting" && consultingTagline) return { ...p, tagline: consultingTagline, enabled: true };
     if (p.key === "ida" || p.key === "overview" || p.key === "consulting") return { ...p, enabled: true };
 
     const serviceKey = PRODUCT_SERVICE_KEY[p.key];

@@ -8,6 +8,7 @@
 import type { ModeId, PageSize } from "./schema";
 import { WIDGETS } from "./widgets";
 import type { WidgetDef } from "./widgets/types";
+import { STUDIO_OFFERED_WIDGETS, tileHeld } from "./offeredSwitch";
 
 export interface ModeConfig {
   id: ModeId;
@@ -46,6 +47,10 @@ export const MODES: Record<ModeId, ModeConfig> = {
       "form", "posts",
       // The Shop (step 6): shop and category page, product page, cart, donate. Sold through OLIVER.
       "shop-grid", "shop-product", "shop-cart", "donate",
+      // The offer file's widgets (26 Nov 2026): Off-canvas, Posts carousel (Loop Carousel), Product cards, Product line items, Custom field, Login.
+      "off-canvas", "posts-carousel", "product-cards", "product-line-items", "custom-field", "login",
+      // Ported from the older WordPress-page builder (Gate D, 26 Nov 2026; design/widgets/ported.ts).
+      "book-now", "oliver-invoice", "pay-button", "text-path", "table-of-contents", "facebook-embed", "facebook-page", "hotspot", "sitemap", "author-box", "post-navigation", "price-list",
       // Ported from the older Creative Studio (11 Nov 2026): shapes, a photo in a shape, a photo collage, charts.
       "shape", "frame", "photo-grid", "chart",
     ],
@@ -93,14 +98,20 @@ export const MODES: Record<ModeId, ModeConfig> = {
       // The Box is Elementor's Container: side by side it compiles to a table row (28 Oct 2026).
       "group", "heading", "text", "button", "buttons", "image", "site-logo", "divider", "spacer",
       "image-box", "icon-list", "testimonial", "counter", "rating", "progress-bar", "alert", "cta", "social-icons", "video", "email-footer",
+      // Custom field (the offer file's custom_field, 26 Nov 2026): one merge field, styled like text.
+      "custom-field",
+      // Ported from the older email builder (Gate D, 26 Nov 2026): Icon, Icon box, Price table, Price list, Raw HTML,
+      // Product cards, Posts (the stories the author adds) and Book now.
+      "icon", "icon-box", "price-table", "price-list", "html", "product-cards", "email-posts", "book-now",
     ],
     exports: ["email"],
   },
 };
 
 /** The definitions a mode's panel offers right now (built ones only). */
-export function widgetsForMode(mode: ModeId): WidgetDef[] {
-  return MODES[mode].widgets.map((t) => WIDGETS[t]).filter((d): d is WidgetDef => !!d && d.modes.includes(mode));
+export function widgetsForMode(mode: ModeId, offered: boolean = STUDIO_OFFERED_WIDGETS): WidgetDef[] {
+  // The 26 Nov 2026 widgets are offered only while their switch is on (design/offeredSwitch.ts), as in studios.ts.
+  return MODES[mode].widgets.map((t) => WIDGETS[t]).filter((d): d is WidgetDef => !!d && d.modes.includes(mode) && (offered || !tileHeld(d.type, "", mode)));
 }
 
 /** Types a mode declares that no file defines yet: the later phases' work list. */

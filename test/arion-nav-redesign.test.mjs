@@ -27,6 +27,7 @@ import {
   pageEntitled, tabbedPageLocks, isWordPressSite,
 } from "../src/arion/arionNavMap.ts";
 import { SERVICE_CATALOG } from "../src/config/serviceCatalog.ts";
+import { SOCIAL_HUB_TABS } from "../src/lib/socialHub.ts";
 import { mergeSearchPerformance } from "../src/arion/utils/searchPerformanceMerge.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -81,7 +82,8 @@ describe("1. the rail is the scope's ARION navigation", () => {
   const labels = (label) => (section(label)?.items || []).map((i) => i.label);
 
   test("the sections, in order", () => {
-    assert.deepEqual(ARION.groups.map((g) => g.label), [
+    // The desktop menu's sections: a menuOnly row (Hosting overview, phone menu sheet only, 9 Dec 2026) is not a section.
+    assert.deepEqual(ARION.groups.filter((g) => !g.menuOnly).map((g) => g.label), [
       // 23 Oct 2026 (Brandon: "Nothing is 'on it's own'"): the one-row Workflows section is gone.
       // 23 Oct 2026 (IA Insights redesign): the IA Insights section was the "Insights" row under Dashboard.
       // 1 Nov 2026 (IA Insights BI, approved): Insights is the last section again, a dropdown.
@@ -115,7 +117,8 @@ describe("1. the rail is the scope's ARION navigation", () => {
   // 11 Nov 2026 (Brandon): Social Studio is renamed Social Hub and stays in Creative Studio.
   test("Creative Studio: Social Hub, Canvas Studio, Media Studio; Brand kit is under Settings > ARION", () => {
     assert.deepEqual(labels("Creative Studio"), ["Social Hub", "Canvas Studio", "Media Studio"]);
-    assert.equal(section("Creative Studio").landingRoute, "/app/services/my_brand_templates");
+    // PBP-55 (28 Nov 2026): the heading opens its first row, Social Hub.
+    assert.equal(section("Creative Studio").landingRoute, "/app/services/my_brand_calendar");
     assert.ok(!ROWS.some((r) => r.key === "my_brand_voice"), "Brand kit left Creative Studio");
   });
   test("removed sections and rows stay removed", () => {
@@ -188,7 +191,9 @@ describe("3. every old ARION address still lands on a page", () => {
     for (const [k, to] of Object.entries(MOVED_ARION_KEYS)) {
       const [base, q] = to.split("?");
       const tab = new URLSearchParams(q || "").get("tab");
-      if (tab) assert.ok((ARION_TABBED_PAGES[base] || []).some((t) => t.id === tab), `${k} -> ${base}?tab=${tab}: no such tab`);
+      // Social Hub's own tabs (lib/socialHub.ts SOCIAL_HUB_TABS; Social Content lands on Posts and results, RR-a5.2).
+      const own = base === "my_brand_calendar" ? SOCIAL_HUB_TABS : (ARION_TABBED_PAGES[base] || []).map((t) => ({ key: t.id }));
+      if (tab) assert.ok(own.some((t) => t.key === tab), `${k} -> ${base}?tab=${tab}: no such tab`);
     }
   });
 });

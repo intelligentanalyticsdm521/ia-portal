@@ -17,9 +17,9 @@
 // data (we hold monthly). Both stay in the STELLA/new-data docs as unlocks.
 
 import type { MetricsPayload } from "./arionDashboards";
-import type { DashboardScore, SectionScore, DataPointScore } from "./scoring";
+import type { DashboardScore, SectionScore, DataPointScore, ValueFormat } from "./scoring";
 import { clamp } from "./scoring";
-import { linearForecast, detectAnomaly, weightedImpact, type Forecast } from "./intelligence";
+import { linearForecast, detectAnomaly, weightedImpact, clampForecast, seriesIsSigned, type Forecast } from "./intelligence";
 import type { DetailPayload, DetailReport, DetailItem } from "./detail";
 import { itemMom } from "./detail";
 
@@ -31,6 +31,9 @@ export interface MirrorDashCfg { key: string; label: string; question: string; s
 export interface MirrorDetailMap { from: string; id: string; section: string; label: string; kind: ModelKind }
 export interface MirrorConfig {
   labels: Record<string, string>;
+  /** How a metric's number is written when it is not a plain count (PBP-11, 28 Nov 2026: OLIVER's
+   *  money read "7,909" with no dollar sign). Missing = "number", as before. */
+  formats?: Record<string, ValueFormat>;
   dashboards: MirrorDashCfg[];
   detail?: MirrorDetailMap[];
   /** Report ids taken AS-IS from payload.detail into the Intelligence detail
@@ -49,14 +52,15 @@ function forecastScore(f: Forecast | null, higherIsBetter: boolean): number {
   return clamp(Math.round(base + (good ? confAdj : -confAdj)));
 }
 
-function buildDp(kind: ModelKind, k: string, label: string, series: Array<number | null>, hib: boolean): DataPointScore {
+function buildDp(kind: ModelKind, k: string, label: string, series: Array<number | null>, hib: boolean, format: ValueFormat = "number"): DataPointScore {
   if (kind === "forecast") {
-    const f = linearForecast(series, 3);
+    // PBP-26: the projection stays inside what the number can be (no open rate of -34.5).
+    const f = clampForecast(linearForecast(series, 3), format, seriesIsSigned(series));
     const proj = f ? f.projected[2] : null;
     const cur = series.filter((v): v is number => v != null).slice(-1)[0] ?? null;
     const score = forecastScore(f, hib);
     return {
-      key: k, label, format: "number", visual: "line",
+      key: k, label, format, visual: "line",
       what: f ? `Projected to ${f.direction === "flat" ? "hold near" : "reach"} ${proj != null ? Math.round(proj).toLocaleString() : "—"} in 3 months · ${f.confidence} confidence (r²=${f.r2.toFixed(2)})` : "Not enough history to forecast.",
       series, current: proj, priorMonth: cur,
       movementPct: f && cur ? ((proj! - cur) / Math.abs(cur || 1)) * 100 : null,
@@ -68,7 +72,7 @@ function buildDp(kind: ModelKind, k: string, label: string, series: Array<number
     const sev = a ? Math.abs(a.z) : 0;
     const score = clamp(Math.round(100 - Math.min(100, sev * 25)));
     return {
-      key: k, label, format: "number", visual: "line",
+      key: k, label, format, visual: "line",
       what: a && a.isAnomaly ? `${Math.abs(a.z).toFixed(1)}σ ${a.direction} normal (${Math.round(a.current).toLocaleString()} vs typical ${Math.round(a.baseline).toLocaleString()})` : "Within its normal range.",
       series, current: a?.current ?? null, priorMonth: a?.baseline ?? null,
       movementPct: a ? ((a.current - a.baseline) / Math.abs(a.baseline || 1)) * 100 : null,
@@ -81,7 +85,7 @@ function buildDp(kind: ModelKind, k: string, label: string, series: Array<number
   const mom = ((cur - base) / Math.abs(base)) * 100;
   const score = clamp(Math.round(60 + mom * 0.8));
   return {
-    key: k, label, format: "number", visual: "line",
+    key: k, label, format, visual: "line",
     what: mom >= 0 ? "Gaining on real volume: momentum to protect." : "Slipping on high volume: the biggest lever to recover.",
     series, current: cur, priorMonth: null,
     movementPct: mom, movementScore: score, levelScore: null, levelKind: null,
@@ -92,7 +96,7 @@ function buildDp(kind: ModelKind, k: string, label: string, series: Array<number
 // ── per-line-item detail transforms ───────────────────────────────────────
 function projectItems(rep: DetailReport): DetailItem[] {
   return rep.items.filter((it) => (it.series?.length ?? 0) >= 4).map((it) => {
-    const f = linearForecast(it.series, 3);
+    const f = clampForecast(linearForecast(it.series, 3), rep.format, seriesIsSigned(it.series));
     const proj = f ? f.projected[2] : null;
     const cur = it.series.filter((v): v is number => v != null).slice(-1)[0] ?? null;
     return {
@@ -168,7 +172,7 @@ export function buildIntelligenceMirror(
 
   const dashboards: DashboardScore[] = cfg.dashboards.map((dc) => {
     const sections = dc.sections.map((sc) =>
-      section(sc.key, sc.label, sc.metrics.filter((m) => has(m.k)).map((m) => buildDp(sc.kind, m.k, lbl(m.k), M[m.k], m.hib !== false))));
+      section(sc.key, sc.label, sc.metrics.filter((m) => has(m.k)).map((m) => buildDp(sc.kind, m.k, lbl(m.k), M[m.k], m.hib !== false, cfg.formats?.[m.k]))));
     const measured = sections.filter((s) => s.score != null);
     const score = measured.length ? clamp(Math.round(measured.reduce((s, x) => s + x.score!, 0) / measured.length)) : null;
     const mom = measured.filter((s) => s.movementPct != null);
@@ -212,10 +216,18 @@ export const ARION_MIRROR: MirrorConfig = {
   labels: {
     gsc_clicks: "Search Clicks", gsc_impressions: "Search Impressions", kw_visibility: "Visibility Score",
     gsc_avg_position: "Average Position", kw_top10: "Keywords in Top 10", ga_sessions: "Visits (people who stayed or clicked)",
-    ga_conversions: "Conversions", form_submissions: "Form Submissions", gbp_calls: "Google Calls",
+    ga_conversions: "Total Conversions", form_submissions: "Form Submissions", gbp_calls: "Calls",
     gbp_directions: "Direction Requests", gbp_action_rate: "Action Rate", gbp_website_clicks: "Website Clicks",
-    content_pageviews: "Page Views", lcp_ms: "Load Time (LCP)", security_vulns: "Vulnerabilities",
+    content_pageviews: "Page Views", lcp_ms: "Largest Contentful Paint", security_vulns: "Known Vulnerabilities",
     ga_engagement_rate: "Engagement Rate",
+  },
+  // PBP-26 (29 Nov 2026): one name and one way of writing each number. Every label and format here is
+  // the Trends catalog's own (arionDashboards.ts; test/rest-designs-1129-insights.test.mjs holds them equal).
+  formats: {
+    gsc_clicks: "count", gsc_impressions: "count", kw_visibility: "score", gsc_avg_position: "position", kw_top10: "count",
+    ga_sessions: "count", ga_conversions: "count", form_submissions: "count", gbp_calls: "count", gbp_directions: "count",
+    gbp_action_rate: "percent", gbp_website_clicks: "count", content_pageviews: "count", lcp_ms: "ms", security_vulns: "count",
+    ga_engagement_rate: "percent",
   },
   dashboards: [
     { key: "visibility_trajectory", label: "Visibility Trajectory", question: "Where is your search presence heading?", sections: [
@@ -266,8 +278,14 @@ export const SPARK_MIRROR: MirrorConfig = {
     leads_new: "New Leads", leads_qualified: "Qualified Leads", customers_new: "New Customers",
     open_rate: "Open Rate", click_rate: "Click Rate", emails_sent: "Emails Sent",
     contacts_total: "Total Contacts", contacts_new: "New Contacts", bounce_rate: "Bounce Rate",
-    unsub_rate: "Unsubscribe Rate", automation_executions: "Automation Runs",
+    unsub_rate: "Unsubscribe Rate", automation_executions: "Executions",
     retention_high: "Healthy Contacts", retention_at_risk: "At-Risk Contacts",
+  },
+  // PBP-26: the Trends catalog's formats (sparkDashboards.ts): counts are whole, rates are rates.
+  formats: {
+    leads_new: "count", leads_qualified: "count", customers_new: "count", open_rate: "percent", click_rate: "percent",
+    emails_sent: "count", contacts_total: "count", contacts_new: "count", bounce_rate: "percent", unsub_rate: "percent",
+    automation_executions: "count", retention_high: "percent", retention_at_risk: "percent",
   },
   dashboards: [
     { key: "churn_prediction", label: "Churn Prediction", question: "Which contacts are cooling off before they leave?", sections: [
@@ -311,9 +329,16 @@ export const OLIVER_MIRROR: MirrorConfig = {
   labels: {
     revenue_collected: "Revenue Collected", recurring_revenue: "Recurring Revenue", jobs_completed: "Jobs Completed",
     jobs_scheduled: "Jobs Scheduled", on_time_rate: "On-Time Rate", quotes_sent: "Quotes Sent",
-    quotes_accepted: "Quotes Accepted", outstanding_ar: "Outstanding AR", avg_days_to_pay: "Days to Pay",
-    crew_utilization: "Crew Utilization", reschedule_rate: "Reschedule Rate", repeat_rate: "Repeat Rate",
+    quotes_accepted: "Quotes Accepted", outstanding_ar: "Outstanding Receivables", avg_days_to_pay: "Avg Days to Pay",
+    crew_utilization: "Crew Utilization", reschedule_rate: "Reschedule Rate", repeat_rate: "Repeat Customer Rate",
     booked_ahead_days: "Booked-Ahead Days", idle_capacity: "Idle Capacity",
+  },
+  // PBP-11 (28 Nov 2026): money reads as money.
+  // PBP-26: and every other number as the Trends catalog writes it (oliverDashboards.ts).
+  formats: {
+    revenue_collected: "currency", recurring_revenue: "currency", outstanding_ar: "currency",
+    jobs_completed: "count", jobs_scheduled: "count", on_time_rate: "percent", quotes_sent: "count", quotes_accepted: "count",
+    crew_utilization: "percent", reschedule_rate: "percent", repeat_rate: "percent", idle_capacity: "percent",
   },
   dashboards: [
     { key: "demand_forecast", label: "Demand Forecast", question: "How much work is coming, and can you staff it?", sections: [
@@ -356,11 +381,44 @@ export const OLIVER_MIRROR: MirrorConfig = {
   ],
 };
 
+/**
+ * STELLA (7 Dec 2026: its Insights works exactly like the other products'). The same models over the
+ * five numbers its statements carry month by month: where profit and cash are heading, what is out
+ * of range, and where the room is.
+ */
+export const STELLA_MIRROR: MirrorConfig = {
+  labels: {
+    stella_income: "Income", stella_expenses: "Expenses", stella_net_profit_amount: "Net profit",
+    stella_cash_change: "Change in cash", stella_cash_operating: "Cash from operations",
+  },
+  formats: {
+    stella_income: "currency", stella_expenses: "currency", stella_net_profit_amount: "currency",
+    stella_cash_change: "currency", stella_cash_operating: "currency",
+  },
+  dashboards: [
+    { key: "profit_outlook", label: "Profit Outlook", question: "Where is profit heading?", sections: [
+      { key: "profit_forecast", label: "Profit Forecast", kind: "forecast", metrics: [{ k: "stella_net_profit_amount" }, { k: "stella_income" }, { k: "stella_expenses", hib: false }] },
+      { key: "profit_anomalies", label: "Profit Anomalies", kind: "anomaly", metrics: [{ k: "stella_net_profit_amount" }, { k: "stella_expenses" }] },
+      { key: "profit_opportunities", label: "Profit Opportunities", kind: "opportunity", metrics: [{ k: "stella_income" }, { k: "stella_net_profit_amount" }] },
+    ]},
+    { key: "cash_outlook", label: "Cash Outlook", question: "Will the cash be there?", sections: [
+      { key: "cash_forecast", label: "Cash Forecast", kind: "forecast", metrics: [{ k: "stella_cash_change" }, { k: "stella_cash_operating" }] },
+      { key: "cash_anomalies", label: "Cash Anomalies", kind: "anomaly", metrics: [{ k: "stella_cash_change" }, { k: "stella_cash_operating" }] },
+    ]},
+  ],
+};
+
 export const ARGUS_MIRROR: MirrorConfig = {
   labels: {
-    journey_leads: "Leads", journey_customers: "New Customers", journey_revenue: "Attributed Revenue",
+    // PBP-26: "Leads Captured", as the Overview's tile and the Customer Journey call this number ("Leads 67.9" read as another one).
+    journey_leads: "Leads Captured", journey_customers: "New Customers", journey_revenue: "Attributed Revenue",
     journey_visits: "Website Visits", journey_impressions: "Total Impressions", platform_events: "Platform Events",
     integrations_healthy: "Healthy Integrations", automation_runs: "Automation Runs", data_freshness: "Data Freshness",
+  },
+  formats: {
+    journey_leads: "count", journey_customers: "count", journey_revenue: "currency", journey_visits: "count",
+    journey_impressions: "count", platform_events: "count", integrations_healthy: "percent", automation_runs: "count",
+    data_freshness: "percent",
   },
   dashboards: [
     { key: "revenue_journey", label: "Revenue Journey", question: "Across every product: where are leads, customers, and revenue heading?", sections: [

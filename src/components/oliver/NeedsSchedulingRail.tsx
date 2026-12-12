@@ -9,11 +9,12 @@
 // list; the calendar owns the drop. Scheduling itself is a PATCH on the job,
 // the same field the job detail panel already writes — this adds a second way
 // in, not a second source of truth.
+import { needsSchedulingLine } from "../../lib/oliver/phoneRows";
 import { useCallback, useEffect, useState } from "react";
 import { CalendarPlus, RefreshCw } from "lucide-react";
 import { useOliverApi } from "../../hooks/useOliverApi";
 import { apiErrorMessage } from "../../lib/apiErrorMessage";
-import { plainCode } from "../../lib/plainCode";
+import { ScheduleJobModal } from "./ScheduleJobModal";
 
 const PAGE_SIZE = 50;
 
@@ -26,6 +27,9 @@ export interface UnscheduledJob {
   status: string;
   customer_name?: string | null;
   contact_name?: string | null;
+  /** What GET /jobs really sends (camelCase): the rail read only the snake_case names, so every row said "Service Request" with no customer. */
+  customerName?: string | null;
+  jobNumber?: string | null;
 }
 
 interface Props {
@@ -36,17 +40,21 @@ interface Props {
   onCount?: (n: number) => void;
   /**
    * Touch (mobile app scope, 23 Oct 2026): drag does not work under a thumb,
-   * so a phone gets a date picker on each job instead. Given, each card shows
-   * "Schedule for" with the phone's own date picker; the page does the PATCH.
+   * so a phone gets a Schedule button on each job instead. 7 Dec 2026 (Brandon:
+   * "All scheduling should follow the same trusted UI"): it opens Schedule job,
+   * the ONE scheduling picker (a day, then an open time), in place of the
+   * phone's own date box and its 9:00 AM guess. Given, the button shows; the
+   * page hears what was booked (to refresh and offer who takes it).
    */
-  onPickDate?: (jobId: string, dateYmd: string) => void;
+  onScheduled?: (jobId: string, startIso: string, words: string) => void;
 }
 
-export function NeedsSchedulingRail({ reloadKey, locationId, onCount, onPickDate }: Props) {
+export function NeedsSchedulingRail({ reloadKey, locationId, onCount, onScheduled }: Props) {
   const { get, ready } = useOliverApi();
   const [jobs, setJobs] = useState<UnscheduledJob[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [scheduling, setScheduling] = useState<UnscheduledJob | null>(null);
 
   const load = useCallback(async () => {
     if (!ready) return;
@@ -80,6 +88,20 @@ export function NeedsSchedulingRail({ reloadKey, locationId, onCount, onPickDate
 
   return (
     <div className="rounded-lg border border-slate-200 bg-white">
+      {scheduling && onScheduled && (
+        <ScheduleJobModal
+          jobId={scheduling.job_id!}
+          jobTitle={scheduling.title}
+          jobNumber={scheduling.job_number || scheduling.jobNumber}
+          customerName={scheduling.customer_name || scheduling.contact_name || scheduling.customerName}
+          onClose={() => setScheduling(null)}
+          onScheduled={(startIso, _endIso, lifecycleWords, emailWords) => {
+            const id = scheduling.job_id!;
+            setScheduling(null);
+            onScheduled(id, startIso, [emailWords, lifecycleWords].filter(Boolean).join(" "));
+          }}
+        />
+      )}
       <div className="flex items-center justify-between border-b border-slate-100 px-3 py-2">
         <div className="flex items-center gap-1.5">
           <CalendarPlus className="h-3.5 w-3.5 text-slate-500" />
@@ -102,7 +124,7 @@ export function NeedsSchedulingRail({ reloadKey, locationId, onCount, onPickDate
         </button>
       </div>
 
-      <div className="max-h-[520px] overflow-y-auto p-2">
+      <div className="max-h-[220px] overflow-y-auto p-2 lg:max-h-[520px]" data-needs-scheduling-list>
         {loading && <div className="px-1 py-2 text-xs text-slate-500">Loading…</div>}
 
         {error && (
@@ -131,29 +153,26 @@ export function NeedsSchedulingRail({ reloadKey, locationId, onCount, onPickDate
             title="Drag onto a day to schedule"
           >
             <div className="flex items-baseline justify-between gap-2">
-              <span className="truncate text-xs font-medium text-slate-900">
-                {j.title || "Untitled job"}
+              <span className="truncate text-xs font-medium text-slate-900" data-needs-scheduling-line>
+                {needsSchedulingLine(j.customer_name || j.contact_name || j.customerName, j.title)}
               </span>
-              {j.job_number && (
-                <span className="shrink-0 text-[10px] tabular-nums text-slate-400">{j.job_number}</span>
+              {(j.job_number || j.jobNumber) && (
+                <span className="shrink-0 text-[10px] tabular-nums text-slate-400">{j.job_number || j.jobNumber}</span>
               )}
             </div>
             <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[11px] text-slate-500">
-              <span className="rounded bg-slate-100 px-1 py-px">{plainCode(j.status)}</span>
-              {(j.customer_name || j.contact_name) && (
-                <span className="truncate">{j.customer_name || j.contact_name}</span>
-              )}
+              <span className="rounded bg-amber-50 px-1 py-px text-amber-900" data-needs-scheduling-nodate>No date yet</span>
             </div>
-            {onPickDate && (
-              <label className="mt-2 flex min-h-[44px] items-center gap-2 text-sm text-slate-700">
-                <span className="shrink-0">Schedule for</span>
-                <input
-                  type="date"
-                  className="min-h-[44px] min-w-0 flex-1 rounded-md border border-slate-300 px-2"
-                  aria-label={`Schedule ${j.title || "this job"} for a day`}
-                  onChange={(e) => { if (e.target.value) onPickDate(j.job_id!, e.target.value); }}
-                />
-              </label>
+            {onScheduled && (
+              <button
+                type="button"
+                className="mt-2 min-h-[44px] w-full rounded-md border border-[#1A7DB5] px-2 text-sm font-semibold text-[#1A7DB5] hover:bg-sky-50"
+                aria-label={`Schedule ${j.title || "this job"}`}
+                data-rail-schedule
+                onClick={() => setScheduling(j)}
+              >
+                Schedule it
+              </button>
             )}
           </div>
         ))}

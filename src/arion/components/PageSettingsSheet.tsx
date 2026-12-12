@@ -358,7 +358,7 @@ export function PageSettingsSheet({
                   style={{ ...inputStyle, minHeight: 88, resize: 'vertical' }}
                   value={seoDesc}
                   onChange={(e) => setSeoDesc(e.target.value)}
-                  placeholder="Weekly lawn care in Ashby, from £18 a visit."
+                  placeholder="What this page offers, in your city."
                 />
                 <div style={helpStyle}>
                   {seoDesc.length} characters: about {seo?.recommended?.description ?? 160} works best.
@@ -368,7 +368,7 @@ export function PageSettingsSheet({
                 <input
                   id="seo-keyword" style={inputStyle} value={seoKeyword}
                   onChange={(e) => setSeoKeyword(e.target.value)}
-                  placeholder="lawn care ashby"
+                  placeholder="your service your city"
                 />
 
                 <div style={{ marginTop: 16 }}>

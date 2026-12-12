@@ -9,10 +9,14 @@ import type { DesignSite, Section } from "../schema";
 import { readStudioDesign } from "./finish";
 import { blankEmail } from "./samples";
 import { htmlToWidgets } from "./webFormat";
+import { siteHoldsWords } from "./heldWords";
+import { plainOf } from "../../lib/heldEdit";
 
 export function emailDesignFromDraft(
   draft: { documentJson?: unknown; bodyHtml?: string | null; subject?: string | null; preheader?: string | null },
   businessName: string,
+  /** The words a hold names. A saved design that lacks them while the draft's HTML has them is not what was held: the HTML is shown. */
+  heldWords: string[] = [],
 ): DesignSite {
   const own = readStudioDesign(draft.documentJson);
   const subject = (draft.subject || "").trim();
@@ -23,7 +27,9 @@ export function emailDesignFromDraft(
       ? { ...p, email: { ...p.email, ...(subject ? { subject } : {}), ...(preheader ? { preheader } : {}) } }
       : p)),
   });
-  if (own) return withMeta(own);
+  const bodyText = plainOf(draft.bodyHtml).toLowerCase();
+  const heldInHtmlOnly = !!own && heldWords.length > 0 && !siteHoldsWords(own, heldWords) && heldWords.some((q) => bodyText.includes(q.trim().toLowerCase()));
+  if (own && !heldInHtmlOnly) return withMeta(own);
   const base = blankEmail(businessName, "email");
   const { widgets } = htmlToWidgets(draft.bodyHtml || "");
   if (!widgets.length) return withMeta(base);

@@ -24,6 +24,7 @@ import { ProposalFlow } from "../../components/proposalFlow/ProposalFlow";
 import { getProposalsList, type ProposalsAnswer } from "../../lib/salesApi";
 import { money } from "../../lib/salesBoard";
 import { AUTHORITY_KEYS } from "../../lib/salesAuthority";
+import { DataTable, Pager, usePhonePaging, type Column } from "../../components/oliver/ui";
 import {
   PROPOSALS_WORDS as W, proposalRows, rowsInTab, tabsFor, type ChipTone, type ProposalTab,
 } from "../../lib/salesProposals";
@@ -36,6 +37,8 @@ const CHIP: Record<ChipTone, string> = {
   rose: "bg-rose-100 text-rose-800",
   emerald: "bg-emerald-100 text-emerald-800",
 };
+
+type PRow = ReturnType<typeof proposalRows>[number];
 
 export function SparkProposalsPage() {
   const spark = useSparkApi();
@@ -51,6 +54,8 @@ export function SparkProposalsPage() {
   // The SAME Preview Quotes & Proposals has on its rows (proposal flow, 17 Nov 2026): the proposal as the
   // customer will see it, with What's wrong and Send. Defect N-SPARK-PROPOSAL-NO-PREVIEW, 20 Nov 2026.
   const [reviewId, setReviewId] = useState<string | null>(null);
+  // Slice 2: a sent proposal's Update information opens the same review screen with it showing.
+  const [reviewStart, setReviewStart] = useState<"refresh" | null>(null);
 
   const sparkGet = spark.get;
   const oliverGet = oliver.get;
@@ -66,6 +71,36 @@ export function SparkProposalsPage() {
   // Needs my approval is a tab with SPARK Sales Authority (manager approval).
   const tabs = tabsFor(!approval.locked);
   const shown = rowsInTab(rows, tab);
+
+  // D-PHONE390-PROPOSALS (29 Nov 2026): at 390 the table was 640px wide in a 342px area (Status off the edge,
+  // names clipped, 11 screens tall). A phone gets one card per proposal with every column and both buttons, ten
+  // a page; a tablet or a computer keeps the table.
+  const phoneColumns: Column<PRow>[] = [
+    { key: "customer", header: W.head[0], phone: "title", render: (r) => r.customer },
+    { key: "title", header: W.head[1], render: (r) => r.title },
+    { key: "deal", header: W.head[2], render: (r) => r.dealTitle || W.noDeal },
+    // A line, not the corner number: a per-storm price is words and squeezed the customer to three letters a line (re-click 390).
+    { key: "total", header: W.head[3], render: (r) => (r.perEvent ? (r.amountWords || W.perEvent) : r.total === null ? "-" : money(r.total)) },
+    { key: "status", header: W.head[4], phone: "status", render: (r) => <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${CHIP[r.chip.tone]}`} data-proposal-chip={r.chip.key}>{r.chip.label}</span> },
+    { key: "sent", header: W.head[5], render: (r) => r.sent },
+    { key: "actions", header: "Actions", phone: "full", render: (r) => (
+      <span className="flex flex-wrap gap-2">
+        <button type="button" className="spark-btn min-h-[44px]" data-tour="oliver-proposal-preview" data-preview-proposal={r.id}
+          title={r.chip.key === "draft" ? "See it as the customer will, with what is missing before it can be sent" : "See it as the customer saw it"}
+          onClick={() => { setReviewStart(null); setReviewId(r.id); }}>
+          Preview
+        </button>
+        {r.chip.key !== "draft" && (
+          <button type="button" className="spark-btn min-h-[44px]" data-tour="oliver-proposal-update-information" data-refresh-proposal={r.id}
+            title="Make a new draft of this proposal with today's prices, dates, maps and the customer's locations"
+            onClick={() => { setReviewStart("refresh"); setReviewId(r.id); }}>
+            Update information
+          </button>
+        )}
+      </span>
+    ) },
+  ];
+  const phonePage = usePhonePaging(shown, phoneColumns, null, tab);
 
   return (
     <SparkPageShell
@@ -92,6 +127,12 @@ export function SparkProposalsPage() {
       <div className="spark-mini-card overflow-x-auto" data-proposals-list>
         {shown.length === 0 ? (
           <p className="py-6 text-center text-sm text-slate-500">{W.empty}</p>
+        ) : phonePage.isPhone ? (
+          <div data-proposals-phone-cards>
+            <DataTable rows={phonePage.rows} {...phonePage.tableSort} columns={phoneColumns} rowKey={(r) => r.id}
+              onRowClick={(r) => setOpen(r.id)} rowAttrs={(r) => ({ "data-proposal-row": r.id })} />
+            <Pager {...phonePage.pager} prevTitle="The proposals before these" nextTitle="The next proposals" testId="proposals-pager" />
+          </div>
         ) : (
           <table className="w-full text-xs">
             <thead>
@@ -107,12 +148,20 @@ export function SparkProposalsPage() {
                   <td className="py-2 pr-3"><span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${CHIP[r.chip.tone]}`} data-proposal-chip={r.chip.key}>{r.chip.label}</span></td>
                   <td className="py-2 pr-3 text-slate-600">{r.sent}</td>
                   <td className="py-2 pr-3 text-right" onClick={(e) => e.stopPropagation()}>
-                    {r.chip.key === "draft" && (
+                    <span className="inline-flex gap-1.5">
                       <button type="button" className="spark-btn" data-tour="oliver-proposal-preview" data-preview-proposal={r.id}
-                        title="See it as the customer will, with what is missing before it can be sent" onClick={() => setReviewId(r.id)}>
+                        title={r.chip.key === "draft" ? "See it as the customer will, with what is missing before it can be sent" : "See it as the customer saw it"}
+                        onClick={() => { setReviewStart(null); setReviewId(r.id); }}>
                         Preview
                       </button>
-                    )}
+                      {r.chip.key !== "draft" && (
+                        <button type="button" className="spark-btn" data-tour="oliver-proposal-update-information" data-refresh-proposal={r.id}
+                          title="Make a new draft of this proposal with today's prices, dates, maps and the customer's locations"
+                          onClick={() => { setReviewStart("refresh"); setReviewId(r.id); }}>
+                          Update information
+                        </button>
+                      )}
+                    </span>
                   </td>
                 </tr>
               ))}
@@ -123,7 +172,7 @@ export function SparkProposalsPage() {
       <p className="mt-2 text-[11px] text-slate-500">{W.quotesNote}</p>
 
       {reviewId && (
-        <ProposalFlow reviewProposalId={reviewId} onClose={(msg) => { setReviewId(null); if (msg) setNotice(msg); void load(); }} />
+        <ProposalFlow reviewProposalId={reviewId} startWith={reviewStart} onClose={(msg) => { setReviewId(null); setReviewStart(null); if (msg) setNotice(msg); void load(); }} />
       )}
       {open !== null && (
         <ProposalStudio

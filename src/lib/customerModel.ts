@@ -33,6 +33,15 @@ export interface MixedCustomerRow {
   email_unsubscribed: boolean;
   email_invalid: boolean;
   subscription_status: "active" | "past_due" | "cancelled" | "trialing" | "unpaid" | "incomplete" | null;
+  /**
+   * The shared Add contact drawer (scope SCOPE_ADD_CONTACT_SHARED_2026-11-17 section 3.4):
+   * "Tagged Placeholder in both lists". A business ticked as a placeholder or whose main
+   * contact is not known yet; a person row that is a stand-in. Optional: an older LUMEN
+   * does not send it.
+   */
+  is_placeholder?: boolean | number | null;
+  /** A search that matched a person who works at this business: that person (Codex desktop r2, 9 Dec 2026). */
+  matched_contact?: string | null;
   updated_at: string | null;
 }
 
@@ -225,6 +234,21 @@ export function defaultLocationId(locations: readonly CustomerLocation[]): strin
   return flagged ? flagged.location_id : null;
 }
 
+/**
+ * The customer's MAIN location for a new job (Codex money-loop r8, 9 Dec 2026: "had to assess/select a location in an extra pane").
+ * One location: it. Several: the one flagged default, else the first by sort order (the main/billing address). Never null when
+ * there is any active location; the others stay one tap away as chips. `defaultLocationId` (never guess) still rules the forms
+ * where a wrong site is costly to undo.
+ */
+export function mainLocationId(locations: readonly CustomerLocation[]): string | null {
+  const live = locations.filter((l) => !l.is_archived);
+  if (!live.length) return null;
+  if (live.length === 1) return live[0].location_id;
+  const flagged = live.find((l) => l.is_default);
+  if (flagged) return flagged.location_id;
+  return [...live].sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0))[0].location_id;
+}
+
 /** One line of address, the way every card and option prints it. */
 export function formatLocationAddress(l: Pick<CustomerLocation, "address_line1" | "address_line2" | "city" | "state" | "postal_code"> | null | undefined): string {
   if (!l) return "";
@@ -362,3 +386,39 @@ export const ROLE_HELP: Record<CustomerRole, string> = {
   working: "Hears about the work across every location.",
   site: "Hears about the work at one location. Never sees the balance.",
 };
+
+/**
+ * Codex r6 (9 Dec 2026): Contacts search puts a row whose OWN name has every typed word (a person called Jordan) above a
+ * business that only matched through its contact, an address or a location. Same order otherwise. PURE, stable.
+ */
+export function rankContactSearch<T extends { name?: string | null; customer_kind?: string }>(rows: T[], search: string): T[] {
+  const words = String(search || "").toLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) return rows;
+  const rank = (r: T) => {
+    const n = String(r.name || "").toLowerCase();
+    if (!words.every((w) => n.includes(w))) return 2;
+    return r.customer_kind === "person" ? 0 : 1;
+  };
+  return rows.map((r, i) => ({ r, i, k: rank(r) })).sort((a, b) => a.k - b.k || a.i - b.i).map((x) => x.r);
+}
+
+/**
+ * The customer picker's rows, labelled and ordered (Codex money-loop r6, 9 Dec 2026, new-job picker).
+ * A person who is a homeowner customer AND a contact at a business is two rows from the server; each says what it is:
+ * "Quinn Zzthree · Homeowner" and "Example · Business (Quinn)" (the business row names the person that matched). When the
+ * search matches the person's own name, the homeowner row comes first (the server sorts by name, which put the business first).
+ */
+export function pickerRowTypeLabel(row: Pick<MixedCustomerRow, "customer_kind" | "matched_contact">): string {
+  if (row.customer_kind === "person") return "Homeowner";
+  const first = (row.matched_contact || "").trim().split(/\s+/)[0];
+  return first ? `Business (${first})` : "Business";
+}
+
+export function orderPickerRows<T extends Pick<MixedCustomerRow, "customer_kind" | "name" | "matched_contact">>(rows: T[], typed: string): T[] {
+  const q = typed.trim().toLowerCase();
+  if (!q) return rows;
+  const personHit = (r: T) => r.customer_kind === "person" && r.name.toLowerCase().includes(q);
+  const companyViaPerson = (r: T) => r.customer_kind === "company" && !!r.matched_contact && !r.name.toLowerCase().includes(q);
+  const rank = (r: T) => (personHit(r) ? 0 : companyViaPerson(r) ? 2 : 1);
+  return rows.map((r, i) => ({ r, i })).sort((a, b) => rank(a.r) - rank(b.r) || a.i - b.i).map((x) => x.r);
+}

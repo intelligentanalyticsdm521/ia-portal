@@ -33,6 +33,15 @@ import { OliverPageWrapper } from "../../components/OliverPageWrapper";
 import { CheckCircle2, AlertCircle, FileDown, ArrowRight } from "lucide-react";
 import type { IntakeQuestion } from "../../components/consulting/IntakeTemplateEditorModal";
 import { useAgencyName, fillAgency } from "../../lib/agencyName";
+// 17 Nov 2026, the client side redesign (approved mockup, scope C9): for a CLIENT
+// with CONSULTING_CLIENT_V2 on, the page hides the score, downloads the PDF
+// through the API, opens the client's own project, says "Not answered yet" on an
+// untouched slider, counts picks, and keeps Save draft / Submit in their own row.
+// The agency's view of this page is unchanged.
+import { CONSULTING_CLIENT_V2 } from "../../config/featureFlags";
+import { useAppState } from "../../app/AppState";
+import { isActingAsClient } from "../../lib/actingAsClient";
+import { FORM_THANKS_WORDS, pickedWords } from "../../lib/consultingClient";
 
 // ─── Types ──────────────────────────────────────────────────────────────
 
@@ -82,7 +91,11 @@ function asBool(v: boolean | number | undefined): boolean {
 export function ConsultingIntakeFormPage() {
   const agencyName = useAgencyName(); // the agency serving this business, from data (lib/agencyName.ts)
   const { submissionId } = useParams<{ submissionId: string }>();
-  const { get, patch, post, ready } = useOliverApi();
+  const { get, patch, post, download, ready } = useOliverApi();
+  const appState = useAppState();
+  const founder = !!appState.bootstrap?.user?.isFounder;
+  const clientV2 = CONSULTING_CLIENT_V2 && !(founder && !isActingAsClient(founder, appState.activeTenantId, appState.bootstrap?.homeTenantId));
+  const [pdfErr, setPdfErr] = useState<string | null>(null);
 
   const [submission, setSubmission] = useState<SubmissionDetail | null>(null);
   const [questions, setQuestions] = useState<IntakeQuestion[]>([]);
@@ -245,6 +258,39 @@ export function ConsultingIntakeFormPage() {
     );
   }
 
+  // Post-submit, the client's v2 panel (scope C9.20-C9.23): no score.
+  if (result && clientV2) {
+    return (
+      <OliverPageWrapper
+        title={submission?.template_name || "Form sent"}
+        subtitle={submission?.project_name ? `${fillAgency("{agency} Consulting", agencyName)} · ${submission.project_name}` : fillAgency("{agency} Consulting", agencyName)}
+        error={null}
+        loading={false}
+      >
+        <div className="max-w-2xl mx-auto space-y-3" data-parity="C9.20 C9.21 C9.22 C9.23">
+          <Link to="/app/consulting/home" className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700">← Home</Link>
+          <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800">{FORM_THANKS_WORDS}</div>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <button
+              type="button"
+              onClick={() => { setPdfErr(null); download(`/consulting/intake-submissions/${submissionId}/pdf`, `${submission?.template_name || "form"}.pdf`).catch((e) => setPdfErr((e as Error).message || "Download failed.")); }}
+              className="inline-flex items-center justify-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            >
+              <FileDown className="h-3.5 w-3.5" /> Download PDF copy
+            </button>
+            {result.project_id && (
+              <Link to={`/app/consulting/projects/${encodeURIComponent(result.project_id)}`}
+                className="inline-flex items-center justify-center gap-1.5 rounded-md bg-[#0C4A60] px-3 py-2 text-xs font-semibold text-white hover:bg-[#0a3d50]">
+                Open your project <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            )}
+          </div>
+          {pdfErr && <div className="text-xs text-rose-700">{pdfErr}</div>}
+        </div>
+      </OliverPageWrapper>
+    );
+  }
+
   // Post-submit success panel
   if (result) {
     return (
@@ -313,6 +359,9 @@ export function ConsultingIntakeFormPage() {
       loading={false}
     >
       <div className="max-w-3xl mx-auto space-y-3">
+        {clientV2 && (
+          <Link to="/app/consulting/home" className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700">← Home</Link>
+        )}
         <div className="rounded-xl border border-slate-200 bg-white px-5 py-4">
           <h1 className="text-lg font-bold text-slate-900">{submission?.template_name}</h1>
           <p className="text-xs text-slate-500 mt-0.5">
@@ -332,6 +381,7 @@ export function ConsultingIntakeFormPage() {
             question={q}
             value={answers[q.id]}
             onChange={(v) => updateAnswer(q.id, v)}
+            clientV2={clientV2}
           />
         ))}
 
@@ -348,7 +398,10 @@ export function ConsultingIntakeFormPage() {
 
         {/* Action bar — sticky at the bottom of the viewport so the buttons
             stay reachable on long forms. */}
-        <div className="iadm-stick-foot -mx-2 mt-4 border-t border-slate-200 bg-white/95 backdrop-blur px-4 py-3 flex items-center justify-between gap-2">
+        <div className={clientV2
+          ? "mt-4 rounded-xl border border-slate-200 bg-white px-4 py-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"
+          : "iadm-stick-foot -mx-2 mt-4 border-t border-slate-200 bg-white/95 backdrop-blur px-4 py-3 flex items-center justify-between gap-2"}
+          data-parity={clientV2 ? "C9.15 C9.16 C9.17" : undefined}>
           <button
             type="button"
             onClick={handleSaveDraft}
@@ -374,12 +427,13 @@ export function ConsultingIntakeFormPage() {
 // ─── Per-question input ─────────────────────────────────────────────────
 
 function QuestionInput({
-  index, question, value, onChange,
+  index, question, value, onChange, clientV2 = false,
 }: {
   index: number;
   question: IntakeQuestion;
   value: AnswerValue | undefined;
   onChange: (v: AnswerValue) => void;
+  clientV2?: boolean;
 }) {
   return (
     <div className="rounded-xl border border-slate-200 bg-white px-5 py-4">
@@ -394,10 +448,10 @@ function QuestionInput({
 
       <div className="mt-3">
         {question.type === "slider_1_10" && (
-          <SliderInput value={typeof value === "number" ? value : undefined} onChange={(n) => onChange(n)} />
+          <SliderInput value={typeof value === "number" ? value : undefined} onChange={(n) => onChange(n)} clientV2={clientV2} />
         )}
         {question.type === "multi_select" && (
-          <MultiSelectInput question={question} value={Array.isArray(value) ? value : []} onChange={(arr) => onChange(arr)} />
+          <MultiSelectInput question={question} value={Array.isArray(value) ? value : []} onChange={(arr) => onChange(arr)} clientV2={clientV2} />
         )}
         {question.type === "single_select" && (
           <SingleSelectInput question={question} value={typeof value === "string" ? value : ""} onChange={(s) => onChange(s)} />
@@ -428,8 +482,10 @@ function QuestionInput({
   );
 }
 
-function SliderInput({ value, onChange }: { value: number | undefined; onChange: (n: number) => void }) {
+function SliderInput({ value, onChange, clientV2 = false }: { value: number | undefined; onChange: (n: number) => void; clientV2?: boolean }) {
   const v = typeof value === "number" ? value : 5;
+  // An untouched slider shows 5 but is not an answer (scope C9.9): say so.
+  const unanswered = clientV2 && typeof value !== "number";
   return (
     <div>
       <input
@@ -442,7 +498,7 @@ function SliderInput({ value, onChange }: { value: number | undefined; onChange:
       />
       <div className="mt-1 flex items-center justify-between text-[11px] text-slate-500">
         <span>1</span>
-        <span className="font-bold text-slate-700">{v}</span>
+        <span className={unanswered ? "text-amber-700" : "font-bold text-slate-700"} data-parity={clientV2 ? "C9.9" : undefined}>{unanswered ? "Not answered yet: move the slider" : v}</span>
         <span>10</span>
       </div>
     </div>
@@ -450,11 +506,12 @@ function SliderInput({ value, onChange }: { value: number | undefined; onChange:
 }
 
 function MultiSelectInput({
-  question, value, onChange,
+  question, value, onChange, clientV2 = false,
 }: {
   question: IntakeQuestion;
   value: string[];
   onChange: (v: string[]) => void;
+  clientV2?: boolean;
 }) {
   const max = question.max_select ?? (question.options?.length ?? 0);
   function toggle(opt: string) {
@@ -467,7 +524,7 @@ function MultiSelectInput({
   }
   return (
     <div>
-      {max > 0 && (
+      {max > 0 && !clientV2 && (
         <div className="text-[11px] text-slate-500 mb-1">
           Pick up to {max}. {value.length}/{max} selected.
         </div>
@@ -495,6 +552,7 @@ function MultiSelectInput({
           );
         })}
       </div>
+      {clientV2 && max > 0 && <div className="mt-1 text-[11px] text-slate-500" data-parity="C9.10">{pickedWords(value.length, max)}</div>}
     </div>
   );
 }

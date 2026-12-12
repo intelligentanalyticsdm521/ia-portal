@@ -16,7 +16,7 @@ import { topicById } from "../src/help/topics.ts";
 import { ALL_JOURNEYS } from "../src/journeys/index.ts";
 import { ARGUS_DO_STEPS, ARGUS_DO_SECTION } from "../src/journeys/argusDoJourney.ts";
 import { ARGUS_PAGES } from "../src/journeys/content/argusPages.ts";
-import { IDA_PRODUCTS, OWNER_ALWAYS_NOTE, idaTabRoute } from "../src/lib/idaSettings.ts";
+import { IDA_AGENTS, IDA_PRODUCTS, OWNER_ALWAYS_NOTE, idaTabRoute } from "../src/lib/idaSettings.ts";
 import {
   DO_CHANGE_PLACEHOLDER, permissionButtons, PERMISSIONS_TITLE, MODE_LABELS,
 } from "../src/lib/argusDo.ts";
@@ -30,6 +30,8 @@ const SCREENS = [
   "src/components/argus/ArgusChatbot.tsx", "src/components/argus/do/ArgusDoCards.tsx",
   // PLAN_IDA_WORK 7.6 (16 Nov 2026): the website change card.
   "src/components/argus/do/WebsiteChangeCard.tsx",
+  // 17 Nov 2026 ("Your IDA, working in a client's business", Request 1): the consultant's cards, the owner's card and Needs you.
+  "src/components/ida/InClientCards.tsx", "src/components/ida/IdaNeedsYou.tsx",
 ].map(read).join("\n");
 const steps = (journeyProduct, id) => ALL_JOURNEYS.find((j) => j.product === journeyProduct).steps.find((s) => s.id === id);
 
@@ -48,6 +50,8 @@ function drawn({ attr, value }) {
   // 12 Nov 2026: no tab strip; the Settings menu draws each page's row (SubNav data-subnav-group={sid ...}).
   if (attr === "data-subnav-group" && value) return read("src/components/SubNav.tsx").includes("data-subnav-group={sid || group.label || undefined}") && value === "settings_ida";
   if (attr === "data-ida-job" && value) return SCREENS.includes("data-ida-job={c.key}");
+  // 29 Nov 2026: the agent cards draw data-ida-agent={a} over IDA_AGENTS (the Business Manager card is the literal "ida").
+  if (attr === "data-ida-agent" && value && value !== "ida") return SCREENS.includes("data-ida-agent={a}") && IDA_AGENTS.includes(value);
   if (value) return SCREENS.includes(`${attr}="${value}"`);
   return SCREENS.includes(attr);
 }
@@ -112,8 +116,9 @@ describe("3. the practice never allows, saves or sends", () => {
   test("no Self Guided step waits for a click on Allow, Always, No, Do it, Turn it on, Undo or Save", () => {
     const all = [...ARGUS_DO_STEPS, steps("settings", "settings.ida_settings"), steps("settings", "settings.ida_agents")].flatMap((s) => s.doIt || []);
     const clicks = all.filter((d) => d.advance === "click").map((d) => d.targetSelector);
-    // Send, after typing (a question; the proposal ask; the website change ask, 7.6); on Settings > IDA only opening ARION, the What IDA did row and a job's page.
-    assert.deepEqual(clicks, ['[data-tour="argus-do-send"]', '[data-tour="argus-do-send"]', '[data-tour="argus-do-send"]', '[data-ida-product-toggle="arion"]', `a[href='${idaTabRoute("log")}']`, '[data-ida-job="arion.social"] a']);
+    // Send, after typing (a question; the proposal ask; the website change ask, 7.6; the consultant's question in a client's
+    // business, 17 Nov 2026); on Settings > IDA only opening ARION, the What IDA did row and a job's page.
+    assert.deepEqual(clicks, ['[data-tour="argus-do-send"]', '[data-tour="argus-do-send"]', '[data-tour="argus-do-send"]', '[data-tour="argus-do-send"]', '[data-ida-product-toggle="arion"]', `a[href='${idaTabRoute("log")}']`, '[data-ida-job="arion.social"] a']);
     for (const d of all) assert.doesNotMatch(d.targetSelector, /data-rule-mode-button|data-rule-seg\]|data-rule-max/, "the practice never picks a mode or types a limit");
     // The proposal practice stops at the first card: nothing is added, made or sent.
     assert.match(ARGUS_DO_STEPS[1].doIt.at(-1).body, /presses nothing, so no customer is added and no proposal is made/);
@@ -125,6 +130,14 @@ describe("3. the practice never allows, saves or sends", () => {
     const web = ARGUS_DO_STEPS.find((x) => x.id === "argusdo.website");
     assert.match(web.doIt.at(-1).body, /presses nothing, so nothing changes on your website/);
     for (const d of web.doIt) assert.doesNotMatch(d.targetSelector, /ida-website-approve|ida-website-buttons|data-do-choice/);
+    // 17 Nov 2026 ("Your IDA, working in a client's business"): the consultant's practice asks a question and adds nobody;
+    // the owner's practice reads the card and never presses Approve, the second yes, Decline or Take it back.
+    const inClient = ARGUS_DO_STEPS.find((x) => x.id === "argusdo.in_client");
+    const owner = ARGUS_DO_STEPS.find((x) => x.id === "argusdo.owner_approval");
+    assert.match(inClient.doIt.at(-1).body, /adds nobody and sends nothing/);
+    assert.match(owner.doIt.at(-1).body, /presses nothing, so nothing is approved or declined/);
+    assert.deepEqual(owner.doIt.map((d) => d.advance), ["next", "next"]);
+    for (const d of [...inClient.doIt, ...owner.doIt]) assert.doesNotMatch(d.targetSelector, /data-ida-owner-choice|data-do-take-back|data-ida-needs-take-back|data-ida-owner-decline/);
   });
 });
 

@@ -113,6 +113,13 @@ export function plainCaption(md: string | null | undefined): string {
     .trim();
 }
 
+/** True when every channel the draft goes on has its own words (so no one body is "the default"). PURE. */
+export function draftHasOwnWords(channels: ReadonlyArray<string> | null | undefined, captions: Record<string, string> | null | undefined): boolean {
+  const list = (channels || []).filter(Boolean);
+  if (!list.length || !captions) return false;
+  return list.every((c) => typeof captions[c] === "string" && captions[c].trim() !== "");
+}
+
 /** The channel's own caption, else the post's one body. */
 export function captionFor(view: Pick<DraftView, "captions" | "body">, channel: string): string {
   const own = view.captions?.[channel];
@@ -210,9 +217,43 @@ export function articleDocument(o: { title?: string | null; html: string; imageU
   return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>${ARTICLE_CSS}</style></head><body><article>${hero}${title}${html}</article></body></html>`;
 }
 
-/** The blog post's body as HTML: its HTML when the row has it, else its markdown made HTML. */
+const EMPTY_BITS = "(?:\\s|&nbsp;|<br\\s*/?>)*";
+
+/**
+ * An article's HTML without the blocks that show nothing: an empty list item, a list with no items, an empty paragraph, and a
+ * heading with nothing under it (the next heading is at its level or higher, or the article ends). Repeated until nothing more
+ * goes, because taking an empty list out can leave its heading bare (agent output r4, 9 Dec 2026, Codex r10: a heading, then an
+ * empty list). The same rule ARION applies when a draft is saved (arion-api lib/contentAgent/ownerNotes.js). PURE.
+ */
+export function dropEmptyBlocks(html: string | null | undefined): string {
+  let out = String(html ?? "");
+  if (!out) return out;
+  for (let pass = 0; pass < 6; pass++) {
+    const before = out;
+    out = out
+      .replace(new RegExp(`<li\\b[^>]*>${EMPTY_BITS}</li>`, "gi"), "")
+      .replace(new RegExp(`<(ul|ol)\\b[^>]*>${EMPTY_BITS}</\\1>`, "gi"), "")
+      .replace(new RegExp(`<(p|blockquote)\\b[^>]*>${EMPTY_BITS}</\\1>`, "gi"), "");
+    const parts = out.split(/(<h([1-6])\b[^>]*>[\s\S]*?<\/h\2>)/i);
+    const keep: string[] = [];
+    for (let i = 0; i < parts.length; i += 3) {
+      keep.push(parts[i] ?? "");
+      const whole = parts[i + 1];
+      if (!whole) continue;
+      const level = Number(parts[i + 2]);
+      const under = String(parts[i + 3] ?? "").replace(/<!--[\s\S]*?-->/g, "").trim();
+      const next = parts[i + 5] ? Number(parts[i + 5]) : null;
+      if (!(!under && (next == null || next <= level))) keep.push(whole);
+    }
+    out = keep.join("").replace(/\n{3,}/g, "\n\n");
+    if (out === before) break;
+  }
+  return out.trim();
+}
+
+/** The blog post's body as HTML: its HTML when the row has it, else its markdown made HTML; never an empty block. */
 export function blogBodyHtml(view: Pick<DraftView, "bodyHtml" | "body">): string {
-  return view.bodyHtml || markdownToHtml(view.body);
+  return dropEmptyBlocks(view.bodyHtml || markdownToHtml(view.body));
 }
 
 // ── Email ───────────────────────────────────────────────────────────────────
@@ -486,4 +527,56 @@ export function tellBody(note: string, movedTo: string | null): { note: string; 
 export function answerWords(out: unknown, fallback: string): string {
   const o = obj(out);
   return str(obj(o.data).words) || str(o.words) || fallback;
+}
+
+// ── What the check on a saved edit found (9 Dec 2026, Codex r8 edit-clears-hold) ──────────────────────────────
+
+/** What the server's check on the words as saved found: `held` still held, `words` why (the exact words), `cleared` the hold went. */
+export interface Recheck { held: boolean; cleared: boolean; words: string | null }
+
+/**
+ * The re-check an edit's answer carries: LUMEN answers { data: row, recheck } and ARION { data: { ..., recheck } } (or the
+ * envelope already taken off). null when the product said nothing (the draft was not held, or an older server). PURE.
+ */
+export function recheckOf(out: unknown): Recheck | null {
+  const o = obj(out);
+  const r = obj(o.recheck && typeof o.recheck === "object" ? o.recheck : obj(o.data).recheck);
+  if (!Object.keys(r).length || typeof r.held !== "boolean") return null;
+  return { held: r.held, cleared: r.cleared === true || (!r.held && r.cleared !== false), words: str(r.words) || null };
+}
+
+/**
+ * The sentence the editor says after a save of a HELD draft: the hold went, or it is still held and names the words. Null when
+ * the draft was not held. PURE.
+ */
+export function recheckSaid(r: Recheck | null, wasHeld: boolean): { ok: boolean; words: string } | null {
+  if (!wasHeld) return null;
+  if (!r) return { ok: true, words: "Saved. IDA checks the words again when you press Approve." };
+  if (!r.held) return { ok: true, words: "Hold cleared. Saved, and IDA checked the words again: nothing trips the rules now, so the hold is gone. You can approve it." };
+  return { ok: false, words: `Still held: ${r.words || "Something in it still trips one of your rules."} (Saved. IDA checked the words again.)` };
+}
+
+/**
+ * What would clear a hold that is about a statement the business cannot back (a named university or agency, research, or its
+ * own practice, with no source): say what to do for each place, since the editor shows no source (agent output r3, 9 Dec
+ * 2026: "held on an NDSU Extension statement" with nothing saying how to clear it). Null for any other hold. PURE.
+ */
+export function clearsWords(words: string | null | undefined): string | null {
+  const t = str(words) || "";
+  if (!/cannot back|no source given/i.test(t)) return null;
+  return "To clear each one: remove the claim, or name your source by adding it under Proof you allow in Your business. Then save: IDA checks them again.";
+}
+
+/**
+ * The words a hold names, quoted ("The words: \"...\"" on a campaign, 'In the post, "..."' on a blog or social draft), so the
+ * editor can point at them. PURE.
+ */
+export function heldQuotes(words: string | null | undefined): string[] {
+  const t = str(words) || "";
+  const out: string[] = [];
+  for (const m of t.matchAll(/(?:The words:|In [^"“'‘,]{2,40},)\s*["“'‘](.+?)["”'’](?=[:.\s]|$)/g)) {
+    const q = m[1].trim();
+    if (q && !out.includes(q)) out.push(q);
+  }
+  return out;
 }

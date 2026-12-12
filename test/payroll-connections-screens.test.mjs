@@ -263,7 +263,7 @@ test("menus: STELLA > Payroll holds Pay estimate then Payroll runs; ARGUS Integr
   const ledger = nav.slice(nav.indexOf('label: "Ledger", icon: CreditCard'), nav.indexOf('label: "Payroll", icon: Wallet'));
   assert.doesNotMatch(ledger, /stella_payroll_runs/, "not in Ledger (Brandon's later change)");
   assert.match(nav, /path\.includes\("\/stella_payroll_runs"\)\) return "stella_payroll";/);
-  assert.match(nav, /key: "forge_integrations", label: "Integrations", route: "\/app\/services\/forge_integrations", activeRoutes: \["\/app\/services\/argus\/payroll"\]/);
+  assert.match(nav, /key: "forge_integrations", label: "Integrations", route: "\/app\/services\/forge_integrations", activeRoutes: \["\/app\/services\/argus\/payroll", "\/app\/services\/argus\/integrations", "\/app\/services\/argus\/connect-your-ai"\]/);
   assert.equal(PAYROLL_RUNS_ROUTE, "/app/services/stella_payroll_runs");
   assert.match(read("src/config/serviceCatalog.ts"), /key: 'stella_payroll_runs', displayName: 'Payroll runs', section: 'STELLA'/);
   assert.match(read("src/pages/ServiceRouter.tsx"), /case 'stella_payroll_runs': stellaPage = <StellaPayrollRunsPage \/>/);

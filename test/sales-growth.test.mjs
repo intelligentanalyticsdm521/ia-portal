@@ -61,10 +61,14 @@ test("plain words: no 'tenant', American spelling", () => {
 
 test("the deal card has Call and Follow up, the badge and reason, the drawer and the Renewals panel", () => {
   const page = read("src/pages/spark/SparkDealsPage.tsx");
-  assert.match(page, /data-deal-call=\{d\.id\}/);
-  assert.match(page, /data-deal-follow-up=\{d\.id\}/);
+  // Wave 5 (28 Nov 2026, RR-k3): Call and Follow up are in the card's ... menu ("Reach out"), on a
+  // computer and a phone alike, and either can be the next-step button; both open the drawer.
+  const lib = read("src/lib/dealCard.ts");
+  assert.match(lib, /\{ key: "reach", label: "Reach out", actions: \["call", "follow_up", "booking_link", "draft_email"\] \}/);
+  assert.match(lib, /call: "data-deal-call",\s*follow_up: "data-deal-follow-up",/);
+  assert.match(page, /case "call": setOutreachFor\(\{ kind: "deal", id: d\.id, name: personWords\(d\), title: d\.title, tab: "call" \}\); break;/);
+  assert.match(page, /case "follow_up": setOutreachFor\(\{ kind: "deal", id: d\.id, name: personWords\(d\), title: d\.title, tab: "followup" \}\); break;/);
   assert.doesNotMatch(page, /data-deal-sequence|sequenceButton|tab: "sequence"/, "the Sequence button is gone");
-  assert.match(page, /label: GROWTH_WORDS\.followUpButton, onSelect: \(\) => setOutreachFor\(\{[^}]*tab: "followup" \}\)/, "the phone menu too");
   assert.match(page, /data-deal-growth=/);
   assert.match(page, /<DealOutreachDrawer[\s\S]*target=\{outreachFor\}/);
   assert.match(page, /<AccountGrowthPanel api=\{\{ get, post, put \}\}/);
@@ -90,10 +94,10 @@ test("each tab asks its own key and shows what to buy when locked; the right API
   assert.match(d, /useSalesFeature\(FOLLOW_UP_KEY\)/);
   assert.match(d, /calls\.locked \? <Locked needs=\{calls\.needs\} \/>/);
   assert.match(d, /follow\.locked \? <Locked needs=\{follow\.needs\} \/>/);
-  assert.match(d, /`\/api\/v1\/deals\/\$\{target\.id\}` : `\/api\/v1\/deals\/people\/\$\{target\.id\}`/);
+  assert.match(d, /`\/api\/v1\/deals\/\$\{target\.id\}` : target\.kind === "lead" \? `\/api\/v1\/deals\/leads\/\$\{target\.id\}` : `\/api\/v1\/deals\/people\/\$\{target\.id\}`/);
   assert.match(d, /getFollowUpTemplates\(get\)/, "the templates come from LUMEN through lib/salesApi");
-  assert.match(d, /startFollowUp\(api\.post, target, t\.key\)/);
-  assert.match(d, /if \(!t \|\| t\.locked\) return;/, "a template the plan does not include never starts");
+  assert.match(d, /startFollowUp\(api\.post, \{ kind: target\.kind, id: target\.id \}, t\.key\)/);
+  assert.match(d, /if \(!t \|\| t\.locked \|\| target\.kind === "lead"\) return;/, "a template the plan does not include never starts");
   assert.match(d, /disabled=\{t\.locked\}/);
   assert.doesNotMatch(d, /\/sequences|defaultSteps|startSequence/, "no sequence engine call is left");
   assert.match(d, /href=\{callInfo\.tel\}/, "the Call button is a tel: link");

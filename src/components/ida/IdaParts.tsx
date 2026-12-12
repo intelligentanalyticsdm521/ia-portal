@@ -12,7 +12,7 @@ import { Link } from "react-router-dom";
 import { productColor } from "../../config/productTheme";
 import { IDA_NAME, ROUTING_EMPTY, ROUTING_FOOT, ROUTING_LIVE, ROUTING_TITLE } from "../../lib/askIda";
 import {
-  PRODUCT_NAMES, STATUS_SHORT, STATUS_WORDS, askedProducts, routeHeading,
+  PRODUCT_NAMES, hopStatusWords, hopWords, askedProducts, routeHeading,
   type ChatRouting, type RouteHop, type RoutedProduct,
 } from "../../lib/idaRouting";
 
@@ -110,7 +110,7 @@ function StatusPill({ hop }: { hop: RouteHop }) {
       style={waiting ? { background: IDA_DARK } : undefined}
       data-ida-status={hop.status}
     >
-      {STATUS_WORDS[hop.status]}
+      {hopStatusWords(hop)}
     </span>
   );
 }
@@ -147,7 +147,7 @@ export function RouteBlock({ hops, onOpen }: { hops: RouteHop[]; onOpen?: (href:
   // Every product it went to, a look-up too (the mockup's STELLA "Done" card beside the work).
   return (
     <div className="flex flex-col gap-1.5" data-ida-route="sent">
-      <span className={ROUTE_HEAD}>{hops.length > 1 ? `${IDA_NAME} split this into ${hops.length} jobs` : `${IDA_NAME} sent this to`}</span>
+      <span className={ROUTE_HEAD}>{hops.length > 1 ? `${IDA_NAME} split this into ${hops.length} steps` : `${IDA_NAME} sent this to`}</span>
       {hops.map((h) => <TaskCard key={`${h.product}:${h.what}`} hop={h} onOpen={onOpen} />)}
     </div>
   );
@@ -170,7 +170,7 @@ export function RoutingColumn({ routing }: { routing: ChatRouting | null }) {
             const body = (
               <span>
                 <b className="block text-[13px] text-white">{PRODUCT_NAMES[h.product]}</b>
-                <small className="text-[#AEB8D6]">{h.what} &middot; {STATUS_SHORT[h.status]}</small>
+                <small className="text-[#AEB8D6]">{hopWords(h)}</small>
               </span>
             );
             return (

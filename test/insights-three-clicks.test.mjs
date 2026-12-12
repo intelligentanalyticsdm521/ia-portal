@@ -202,7 +202,6 @@ describe("3. the old addresses land on the matching place", () => {
   // pages: ARION, SPARK and OLIVER since 1 Nov 2026, STELLA and ARGUS since
   // 11 Nov 2026 (IA Insights BI): test/insights-bi.test.mjs, section 14.
   const OLD_TO_NEW = {
-    "stella_ia_insights_intelligence": "/app/services/stella_ia_insights_trends",
     "argus_cross_channel": "/app/services/argus_cross_platform",
     "argus_intelligence": "/app/services/argus_cross_platform",
     "spark_attribution": "/app/services/spark_ia_insights_trends?area=lead_pipeline&tab=attribution",

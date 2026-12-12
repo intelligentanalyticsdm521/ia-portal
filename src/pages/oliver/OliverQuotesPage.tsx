@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { ScheduleJobModal } from "../../components/oliver/ScheduleJobModal";
 import { IadmModal } from "../../components/IadmModal";
 import { DocumentBrandFrame } from "../../components/oliver/DocumentBrandFrame";
 import { useSearchParams } from "react-router-dom";
@@ -20,6 +21,7 @@ import {
 import { brandColor } from "../../config/brand";
 import { formatBusinessDate, formatDeadlineDay } from "../../lib/businessDates";
 import { useBusinessTimeZone } from "../../hooks/useBusinessTimeZone";
+import { EXTEND_QUOTE_DAYS, isPastValid, shownStatus } from "../../lib/oliver/quoteValidity";
 
 interface QuoteRow {
   id: string;
@@ -56,7 +58,38 @@ interface QuoteDetail {
   accepted_at?: string | null;
   created_at: string;
   line_items?: QuoteLineItem[];
+  quote_number?: string | null;
+  /** The sites the quote covers (GET /quotes/:id). */
+  locations?: Array<{ location_id: string; name?: string | null; address_line_1?: string | null; address_line_2?: string | null; city?: string | null; state?: string | null; postal_code?: string | null }>;
+  /** Who it is for (7 Dec 2026, Brandon: "add the customer information to the quote modal"). */
+  customer?: QuoteCustomer | null;
+  /** The job it became once accepted (7 Dec 2026: "a link once accepted to view the job"). */
+  job?: QuoteJob | null;
 }
+
+export interface QuoteCustomer { contact_id: string; name: string | null; company_name: string | null; email: string | null; phone: string | null; address: string | null }
+export interface QuoteJob { job_id: string; job_number: string | null; title: string | null; status: string; scheduled_start: string | null; scheduled_end: string | null; service_address: string | null }
+
+/** Where the work is: the quote's sites, else the job's service address, else the customer's address. PURE. */
+export function quoteServiceAddresses(q: Pick<QuoteDetail, "locations" | "customer" | "job">): string[] {
+  const line = (l: NonNullable<QuoteDetail["locations"]>[number]) => {
+    const city = [l.city, [l.state, l.postal_code].filter(Boolean).join(" ")].filter(Boolean).join(", ");
+    const addr = [l.address_line_1, l.address_line_2, city].filter((x) => x && String(x).trim()).join(", ");
+    // Codex phone round 2 (9 Dec 2026, quote-customer-details): "Service: Des Moines, IA 50310" read as a street
+    // address that was missing. The default site name "Service" is not a name, so it is not printed, and a site saved
+    // without a street says so instead of looking complete.
+    const named = l.name && String(l.name).trim() && !/^service$/i.test(String(l.name).trim()) ? String(l.name).trim() : "";
+    const body = addr && !(l.address_line_1 && String(l.address_line_1).trim()) ? `${addr} (no street address saved)` : addr;
+    return [named, body].filter(Boolean).join(": ");
+  };
+  const sites = (q.locations || []).map(line).filter(Boolean);
+  if (sites.length) return sites;
+  const one = q.job?.service_address || q.customer?.address;
+  return one ? [one] : [];
+}
+
+/** The customer window, loaded when "View job" is first pressed (it lazy-loads this page's drawer itself). */
+const CustomerModalLazy = lazy(() => import("../../components/oliver/customer/CustomerModal").then((m) => ({ default: m.CustomerModal })));
 
 const FILTER_PILLS = [
   { key: "", label: "All" },
@@ -241,7 +274,7 @@ export function OliverQuotesPage({ embedded = false, createSignal = 0, createCar
       header: "Status",
       sortable: true,
       sortAccessor: (r) => r.status,
-      render: (r) => <StatusBadge status={r.status} />,
+      render: (r) => <StatusBadge status={shownStatus(r.status, r.validUntil)} />,
     },
     {
       key: "validUntil",
@@ -554,6 +587,10 @@ export function QuoteDetailDrawer({ quoteId, onClose, onChanged, api }: { quoteI
   const [editItems, setEditItems] = useState<Array<{ description: string; quantity: number; unit_price: number }>>([]);
   const [editValidUntil, setEditValidUntil] = useState<string>("");
   const [editNotes, setEditNotes] = useState<string>("");
+  // An accepted quote's job: open it, or schedule it, from this window (7 Dec 2026).
+  const [viewJob, setViewJob] = useState(false);
+  const [scheduling, setScheduling] = useState(false);
+  const [scheduledSaid, setScheduledSaid] = useState<string | null>(null);
 
   // ── Payment Splits (F2) ────────────────────────────────────────────────
   const [splitKind, setSplitKind] = useState<PaymentSplitKind>("");
@@ -629,6 +666,13 @@ export function QuoteDetailDrawer({ quoteId, onClose, onChanged, api }: { quoteI
   async function markAccepted() {
     setBusy("accept"); setErr(null);
     try { await api.post(`/quotes/${q!.quote_id}/accept`); await reload(); onChanged(); }
+    catch (e) { setErr((e as Error).message); }
+    finally { setBusy(null); }
+  }
+  // Codex money-loop r3 (9 Dec 2026): a sent quote past its valid-until date is Expired; it can be extended or accepted anyway.
+  async function extend() {
+    setBusy("extend"); setErr(null);
+    try { await api.post(`/quotes/${q!.quote_id}/extend`, { days: EXTEND_QUOTE_DAYS }); await reload(); onChanged(); }
     catch (e) { setErr((e as Error).message); }
     finally { setBusy(null); }
   }
@@ -768,7 +812,7 @@ export function QuoteDetailDrawer({ quoteId, onClose, onChanged, api }: { quoteI
   return (
     <DetailDrawer
       open onClose={onClose}
-      title={`Quote · ${fmtMoney(q.total)}`}
+      title={[q.quote_number ? `Quote ${q.quote_number}` : "Quote", q.customer?.name, fmtMoney(q.total)].filter(Boolean).join(" · ")}
       subtitle={`${fmtDate(q.created_at)} · ${q.line_items?.length ?? 0} line item${q.line_items?.length === 1 ? "" : "s"}`}
       width="xl"
       footer={
@@ -777,22 +821,98 @@ export function QuoteDetailDrawer({ quoteId, onClose, onChanged, api }: { quoteI
           <div className="flex-1" />
           <Button variant="ghost" loading={busy === "duplicate"} onClick={duplicate}>Duplicate</Button>
           {q.status === "draft" && <Button variant="primary" loading={busy === "send"} onClick={send}>Send to customer</Button>}
+          {q.status === "sent" && isPastValid(q.status, q.valid_until) && (
+            <Button variant="secondary" loading={busy === "extend"} onClick={extend} data-quote-extend
+              title="Give this quote a new valid-until date, 30 days from today">
+              Extend {EXTEND_QUOTE_DAYS} days
+            </Button>
+          )}
           {q.status === "sent" && (
             <Button variant="primary" loading={busy === "accept"} onClick={markAccepted}
               title="Record that the customer accepted: use this when they said yes by phone or email">
-              Mark accepted
+              {isPastValid(q.status, q.valid_until) ? "Mark accepted anyway" : "Mark accepted"}
+            </Button>
+          )}
+          {q.status === "accepted" && q.job && (
+            <Button variant="secondary" onClick={() => setViewJob(true)} data-quote-view-job>View job</Button>
+          )}
+          {q.status === "accepted" && q.job && (
+            <Button variant="primary" onClick={() => setScheduling(true)} data-quote-schedule-it>
+              {q.job.scheduled_start ? "Reschedule" : "Schedule it"}
             </Button>
           )}
           {q.status === "accepted" && <Button variant="secondary" loading={busy === "convert"} onClick={convert}>Convert to invoice</Button>}
         </>
       }
     >
+      {scheduling && q.job && (
+        <ScheduleJobModal
+          jobId={q.job.job_id}
+          jobTitle={q.job.title}
+          jobNumber={q.job.job_number}
+          customerName={q.customer?.name ?? null}
+          currentStart={q.job.scheduled_start}
+          suggestedDuration={(q.line_items ?? []).reduce((sum, li) => sum + (Number((li as { duration_minutes?: number }).duration_minutes) || 0), 0) || null}
+          onClose={() => setScheduling(false)}
+          onScheduled={async (startIso, _endIso, lifecycleWords, emailWords) => {
+            setScheduling(false);
+            setScheduledSaid(`${q.job?.job_number || "The job"} is on the schedule for ${new Date(startIso).toLocaleString([], { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}. ${emailWords || ""}${lifecycleWords ? ` ${lifecycleWords}` : ""}`.trim());
+            await reload();
+            onChanged();
+          }}
+        />
+      )}
+      {viewJob && q.job && (
+        <Suspense fallback={<div role="status" data-quote-opening-job className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[300] rounded-lg bg-slate-900 px-4 py-2 text-sm text-white shadow-lg">Opening the job…</div>}>
+          <CustomerModalLazy
+            focusJobId={q.job.job_id}
+            onClose={() => { setViewJob(false); void reload(); }}
+            onChanged={onChanged}
+            api={api}
+          />
+        </Suspense>
+      )}
+      {scheduledSaid && <div className="mb-4 rounded-lg bg-emerald-50 ring-1 ring-emerald-200 px-4 py-2 text-sm text-emerald-900" data-quote-scheduled-said>{scheduledSaid}</div>}
+
+      {/* WHO the quote is for (7 Dec 2026, Brandon: "I clicked on a bunch to find
+          one with line items then I wasn't sure which one I ended up clicking"). */}
+      <div className="mb-4 rounded-xl ring-1 ring-gray-200 bg-white p-4 text-sm" data-quote-customer>
+        <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500">Customer</div>
+        {q.customer ? (
+          <div className="grid gap-0.5">
+            <div className="text-base font-semibold text-slate-900">{q.customer.name || "(no name)"}</div>
+            {q.customer.company_name && q.customer.company_name !== q.customer.name && <div className="text-slate-700">{q.customer.company_name}</div>}
+            <div className="flex flex-wrap gap-x-4 gap-y-0.5 text-slate-600">
+              {q.customer.email ? <a href={`mailto:${q.customer.email}`} className="text-[#1A7DB5] hover:underline">{q.customer.email}</a> : <span className="text-slate-400">No email</span>}
+              {q.customer.phone ? <a href={`tel:${q.customer.phone}`} className="text-[#1A7DB5] hover:underline">{q.customer.phone}</a> : <span className="text-slate-400">No phone</span>}
+            </div>
+            {quoteServiceAddresses(q).map((a) => <div key={a} className="text-slate-600">Service address: {a}</div>)}
+            {quoteServiceAddresses(q).length === 0 && <div className="text-slate-400">No service address yet</div>}
+          </div>
+        ) : (
+          <div className="text-slate-500">No customer on this quote.</div>
+        )}
+        {q.status === "accepted" && q.job && (
+          <div className="mt-2 border-t border-gray-100 pt-2 text-slate-700" data-quote-job-line>
+            Job{" "}
+            <button type="button" className="font-semibold text-[#1A7DB5] hover:underline" onClick={() => setViewJob(true)}>
+              {q.job.job_number || "View job"}
+            </button>
+            {q.job.scheduled_start
+              ? <> is on the schedule for {new Date(q.job.scheduled_start).toLocaleString([], { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}.</>
+              : <> is ready to schedule: press Schedule it.</>}
+          </div>
+        )}
+      </div>
+
       {err && <div className="mb-4 rounded-lg bg-red-50 ring-1 ring-red-200 px-4 py-2 text-sm text-red-800">{err}</div>}
       <div className="flex items-center gap-2 mb-5">
-        <StatusBadge status={q.status} size="md" />
+        <StatusBadge status={shownStatus(q.status, q.valid_until)} size="md" />
         {q.sent_at && <span className="text-sm text-slate-500">Sent {fmtDate(q.sent_at)}</span>}
         {q.accepted_at && <span className="text-sm text-emerald-700">Accepted {fmtDate(q.accepted_at)}</span>}
-        {q.valid_until && <span className="text-sm text-slate-500">Valid until {fmtDay(q.valid_until)}</span>}
+        {q.valid_until && <span className={`text-sm ${isPastValid(q.status, q.valid_until) ? "text-red-600 font-semibold" : "text-slate-500"}`} data-quote-valid-until>
+          {isPastValid(q.status, q.valid_until) ? `Expired ${fmtDay(q.valid_until)}: the customer can no longer accept it online` : `Valid until ${fmtDay(q.valid_until)}`}
+        </span>}
       </div>
 
       <div className="rounded-xl bg-slate-50 ring-1 ring-gray-200 p-4 mb-5 text-sm">

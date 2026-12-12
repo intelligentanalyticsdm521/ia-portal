@@ -13,7 +13,8 @@
 //     SECOND/positive-action button = Platform SaaS color.
 //   - Esc to close, click-outside to close (with the drag-text safe-guard
 //     pattern OLIVER's DetailDrawer already used).
-import { useEffect, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { useBreakpoint } from "../hooks/useBreakpoint";
 // The size table lives in its own module so a test can drive it without a DOM
@@ -27,6 +28,22 @@ import { PRODUCT_COLORS as THEME } from "../config/productTheme";
 import { openModal } from "../lib/modalOpen";
 // 11 Nov 2026 (Brandon, walk step 1.6): an Ask IDA panel wears IDA's own brand.
 import { IDA_DARK, IDA_GLOW, IdaOrb } from "./ida/IdaParts";
+// BASE-15 (28 Nov 2026): a record window with unsaved changes asks before it closes. The rule and the
+// words are lib/recordWindow.ts; the question is this same modal at size "confirm".
+import { closeVerdict, UNSAVED_WORDS, isTopWindow } from "../lib/recordWindow";
+
+/** Every open IadmModal, oldest first. Escape belongs to the last one only (the question on top). */
+const OPEN_WINDOWS: symbol[] = [];
+
+/**
+ * The window's own way out, for anything rendered inside it (a footer's Close button): it goes through
+ * the unsaved-changes question when the window says it is `dirty`. Outside a modal it does nothing.
+ */
+const IadmModalCloseContext = createContext<(() => void) | null>(null);
+export function useIadmModalRequestClose(): () => void {
+  const fn = useContext(IadmModalCloseContext);
+  return fn || (() => {});
+}
 
 export type IadmModalProduct = "spark" | "oliver" | "arion" | "argus" | "stella" | "forge";
 
@@ -100,6 +117,26 @@ interface Props {
    * product's accent is not used. Opt-in, so no other call site moves.
    */
   brand?: "ida";
+  /**
+   * BASE-15 (28 Nov 2026): the window holds changes that are not saved. Closing it (the X, Escape, a click
+   * outside, or a footer button that uses useIadmModalRequestClose) asks first: Save / Leave without
+   * saving / Keep editing. Built once here so every record window asks the same way. Opt-in: a window
+   * that never passes `dirty` closes exactly as before.
+   */
+  dirty?: boolean;
+  /**
+   * Run by "Save" in that question. Resolve false (or throw) to keep the window open, anything else to
+   * close it. Without it the question offers only Leave without saving and Keep editing.
+   */
+  onSaveBeforeClose?: () => boolean | void | Promise<boolean | void>;
+  /** A click on the backdrop outside the window, with where it landed, just before the window closes (the calendar's day dialog opens the day under it). */
+  onOutsideClick?: (x: number, y: number) => void;
+  /**
+   * Phone only: a sheet that is this tall (e.g. "70dvh") and sits at the top, so the dimmed page under it can be tapped to close
+   * the window. Every other window stays the full-screen sheet. (Codex phone r6, 9 Dec 2026: Search was a full-screen white sheet
+   * with nothing to tap outside it.)
+   */
+  phoneSheetHeight?: string;
   children: ReactNode;
 }
 
@@ -148,10 +185,32 @@ const HEADER_FG_RESET = {
   "--iadm-head-btn-border": "initial",
 } as React.CSSProperties;
 
+/* Agent output r3 (Codex 9 Dec 2026, Social Hub > Edit the draft): the docked Ask IDA panel is
+   `fixed z-[9000]` and sat OVER every ordinary dialog (z-50), so Cancel and Close could not be
+   clicked. One home: a dialog with no explicit z now sits above the panel. (A full-bleed builder
+   stays at 70 on purpose: the Ask bubble floats over it.) */
+export const MODAL_OVER_ASK_IDA_Z = 9100;
+
+/* Codex phone round 2 (9 Dec 2026, Void): a window opened from inside another window (the invoice window's
+   Void / Mark uncollectible / Refund questions and its Record payment form pass z 60) drew UNDER its parent,
+   which has sat at 9100 since the Ask IDA fix, so the question was hidden and its Not now / Close never got a
+   tap. One home: an ordinary (not full-bleed) window is never lower than 9100, whatever z it asks for, and a
+   tie goes to the one opened later (it is added to the page after its parent). A full-bleed builder keeps its z. */
+export function modalZ(z: number | undefined, fullBleed: boolean | undefined): number {
+  if (fullBleed) return z ?? 70;
+  return Math.max(z ?? 0, MODAL_OVER_ASK_IDA_Z);
+}
+
 export function IadmModal({
   open, onClose, product, eyebrow, title, subtitle,
-  headerActions, chrome, footer, size = "lg", z, wrapHeader = false, brand, children,
+  headerActions, chrome, footer, size = "lg", z, wrapHeader = false, brand, dirty, onSaveBeforeClose, onOutsideClick, phoneSheetHeight, children,
 }: Props) {
+  const windowId = useRef(Symbol("iadm-window"));
+  const [askLeave, setAskLeave] = useState(false);
+  const [savingLeave, setSavingLeave] = useState(false);
+  const requestClose = useCallback(() => {
+    if (closeVerdict(dirty) === "ask") setAskLeave(true); else onClose();
+  }, [dirty, onClose]);
   // Mobile app scope (23 Oct 2026): "Modals become full-screen sheets on a
   // phone." Every size, the builder included, takes the whole screen below
   // 768px, with the safe areas padded and the footer pinned at the bottom.
@@ -159,10 +218,22 @@ export function IadmModal({
   const { isPhone } = useBreakpoint();
   useEffect(() => {
     if (!open) return;
-    function onKey(e: KeyboardEvent) { if (e.key === "Escape") onClose(); }
+    // Escape closes only the window on top (N-ESCAPE-CLOSES-WINDOW-UNDER-A-QUESTION, 28 Nov 2026: Escape
+    // on a question over a record window closed the question AND the window, since both listened).
+    // While the unsaved-changes question is up, Escape answers IT ("Keep editing"), not this window.
+    const me = windowId.current;
+    function onKey(e: KeyboardEvent) { if (e.key === "Escape" && !askLeave && isTopWindow(OPEN_WINDOWS, me)) requestClose(); }
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
+  }, [open, requestClose, askLeave]);
+  // Its place in the stack is taken when it opens and given up when it closes, never on a re-render:
+  // a window that re-registered would jump above the question that sits on it.
+  useEffect(() => {
+    if (!open) return;
+    const me = windowId.current;
+    OPEN_WINDOWS.push(me);
+    return () => { const i = OPEN_WINDOWS.lastIndexOf(me); if (i >= 0) OPEN_WINDOWS.splice(i, 1); };
+  }, [open]);
   useEffect(() => (open ? openModal() : undefined), [open]);
 
   if (!open) return null;
@@ -177,7 +248,7 @@ export function IadmModal({
   }
   function onBackdropUp(e: React.MouseEvent) {
     const t = e.currentTarget as HTMLDivElement;
-    if (t.dataset.iadmModalDown === "1" && e.target === t) onClose();
+    if (t.dataset.iadmModalDown === "1" && e.target === t) { onOutsideClick?.(e.clientX, e.clientY); requestClose(); }
     delete t.dataset.iadmModalDown;
   }
 
@@ -192,11 +263,11 @@ export function IadmModal({
   const width = isPhone ? "100vw" : wide ? dims.widthAtWide! : dims.width;
   const sheet = isPhone;
 
-  return (
+  const node = (
     <div
       role="dialog"
       aria-modal="true"
-      className="fixed inset-0 z-50 flex items-center justify-center"
+      className={`fixed inset-0 z-50 flex justify-center ${sheet && phoneSheetHeight ? "items-start" : "items-center"}`}
       /* A FULL-BLEED SURFACE HAS NO BACKDROP (D-172, round 2) — there is
          nothing behind it to dim, and a scrim over a window-filling editor is
          a grey wash over the author's own colours.
@@ -210,7 +281,7 @@ export function IadmModal({
            (ConsultantModeBanner, sticky at z 60); at z-50 the strip covered
            the editor's top bar (Menu, Send, Measure the property) in a client
            workspace (D-BUILDER-UNDER-WORKSPACE-BANNER, 2 Nov 2026). */
-        ...(z === undefined ? (dims.fullBleed ? { zIndex: 70 } : null) : { zIndex: z }),
+        ...({ zIndex: modalZ(z, dims.fullBleed) }),
       }}
       onMouseDown={onBackdropDown}
       onMouseUp={onBackdropUp}
@@ -222,8 +293,8 @@ export function IadmModal({
         className={`flex flex-col overflow-hidden bg-white${dims.fullBleed || sheet ? "" : " rounded-xl shadow-2xl"}`}
         style={sheet ? {
           width,
-          height: "100dvh",
-          maxHeight: "100dvh",
+          height: phoneSheetHeight ?? "100dvh",
+          maxHeight: phoneSheetHeight ?? "100dvh",
           paddingLeft: "env(safe-area-inset-left)",
           paddingRight: "env(safe-area-inset-right)",
         } : {
@@ -271,7 +342,7 @@ export function IadmModal({
             {headerActions}
             <button
               type="button"
-              onClick={onClose}
+              onClick={requestClose}
               aria-label="Close"
               data-tour="modal-close"
               // SD-010: a tooltip on every button, the close X included.
@@ -287,6 +358,7 @@ export function IadmModal({
 
         {/* Body — internal scroll only. Fixed-size canvas means short
             content shows whitespace; long content scrolls. */}
+        <IadmModalCloseContext.Provider value={requestClose}>
         <div className="flex-1 overflow-y-auto">{children}</div>
 
         {/* Sticky footer (renders when footer prop is provided). */}
@@ -299,9 +371,50 @@ export function IadmModal({
             {footer}
           </div>
         )}
+        </IadmModalCloseContext.Provider>
       </div>
+      {askLeave && (
+        <IadmModal
+          open
+          onClose={() => setAskLeave(false)}
+          product={product}
+          eyebrow={UNSAVED_WORDS.eyebrow}
+          title={UNSAVED_WORDS.title}
+          size="confirm"
+          z={(z ?? (dims.fullBleed ? 70 : 50)) + 10}
+          footer={
+            <>
+              <IadmButton variant="ghost" data-tour="unsaved-keep" onClick={() => setAskLeave(false)} title="Go back to the window; nothing is lost">{UNSAVED_WORDS.keep}</IadmButton>
+              <IadmButton variant="ghost" data-tour="unsaved-leave" disabled={savingLeave} onClick={() => { setAskLeave(false); onClose(); }} title="Close the window and drop the changes">{UNSAVED_WORDS.leave}</IadmButton>
+              {onSaveBeforeClose && (
+                <IadmButton variant="accent" product={product} data-tour="unsaved-save" disabled={savingLeave} title="Save the changes, then close"
+                  onClick={async () => {
+                    setSavingLeave(true);
+                    try {
+                      const ok = await onSaveBeforeClose();
+                      setAskLeave(false);
+                      if (ok !== false) onClose();
+                    } catch {
+                      setAskLeave(false);
+                    } finally {
+                      setSavingLeave(false);
+                    }
+                  }}>
+                  {savingLeave ? "Saving…" : UNSAVED_WORDS.save}
+                </IadmButton>
+              )}
+            </>
+          }
+        >
+          <div data-unsaved-body style={{ padding: 18, fontSize: 13, lineHeight: 1.55, color: "#334155" }}>{UNSAVED_WORDS.body}</div>
+        </IadmModal>
+      )}
     </div>
   );
+  // On the page itself, never inside whatever opened it: a dialog nested in a fixed panel (the draft drawer is z-44) shared that
+  // panel's stacking and sat under the docked Ask IDA (z-45), so Cancel and Close could not be clicked (agent output r3).
+  // (A full-bleed builder stays where it is: it is not opened from inside a drawer.)
+  return typeof document !== "undefined" && !dims.fullBleed ? createPortal(node, document.body) : node;
 }
 
 /**

@@ -33,6 +33,7 @@ import assert from "node:assert/strict";
 import { widgetsFor } from "../src/builder/registry.ts";
 import { BUILDER_OF } from "../src/builder/widgets/families/types.ts";
 import { BUILDER_NAMES, OFFERS, SETTINGS_KEYS, norm, offeredNames } from "./helpers/familyContract.mjs";
+import { widgetsForStudio } from "../src/design/studios.ts";
 
 /**
  * THE LANDER'S ONE LINE — FLIPPED TO `true` ON 2026-09-19.
@@ -88,6 +89,41 @@ import { BUILDER_NAMES, OFFERS, SETTINGS_KEYS, norm, offeredNames } from "./help
  *                                      it is a FLOW with nothing to place.
  */
 const STRICT_MISSING = true;
+
+/**
+ * WHICH PANEL "THE PANEL" IS — CHANGED 2026-11-26, and why.
+ *
+ * When this test was written the five panels were all drawn from
+ * `builder/registry.ts`. Since 11 and 12 Nov 2026 a website page, a landing
+ * page and a newsletter are built in the ONE Design Studio (Brandon: "it's
+ * supposed to be one literal Design Studio"): its panel is
+ * `design/studios.ts widgetsForStudio`, over the one registry in
+ * `design/widgets`. The older landing and newsletter builders are deleted, and
+ * the older website tiles show only on a WordPress page that has not moved to
+ * Website Studio yet. So for those three builders "does the panel offer it" is
+ * asked of the panel people actually open: a widget counts as built when the
+ * studio's panel has a tile that IS it (its type or label) or that covers it
+ * (the Elementor slugs and IA names the tile's definition claims, e.g. the
+ * Menu covers mega-menu, Call to action covers call-to-action in an email).
+ * The older registry's tiles still count too (the WordPress page studio draws
+ * them). Proposal and My Brand are unchanged.
+ *
+ * The 19 that were red on 19 Sep (website 9, landing 8, newsletter 2) closed
+ * on 26 Nov 2026: Menu (mega-menu), Breadcrumbs, Countdown and Call to action
+ * (email) were already in Design Studio; Off-canvas, Posts carousel (Loop
+ * Carousel), Product cards, Product line items, Custom field and Login were
+ * built (design/widgets/offered.ts), and the Carousel's slides can hold
+ * widgets (nested-carousel). test/design-offered-widgets.test.mjs proves each
+ * one draws. Mutation check, 26 Nov: taking "off-canvas" out of
+ * design/modes.ts turns "website" and "landing" red here, naming it.
+ */
+const STUDIO_OF = { website: "website", landing: "landing", newsletter: "newsletter" };
+
+/** Every name the studio's panel answers to for a builder: each tile's type and label, and what its definition covers. */
+function studioNames(builder) {
+  const studio = STUDIO_OF[builder];
+  return studio ? widgetsForStudio(studio).flatMap((d) => [d.type, d.label, ...d.elementor]) : [];
+}
 
 /** The adapter a builder's panel is drawn for. One table, in families/types. */
 const ADAPTER_OF = Object.fromEntries(
@@ -180,6 +216,7 @@ describe("what the panel still owes the offer", () => {
     test(`${builder}: the offered widgets not built yet`, { todo: "promised widgets not built yet (f06605a5 made the offer test strict on purpose); build them or remove them from the offer file" }, () => {
       const have = new Set();
       for (const t of tilesOf(builder)) { have.add(norm(t.kind)); have.add(norm(t.label)); }
+      for (const n of studioNames(builder)) have.add(norm(n));
       const b = OFFERS.builders[builder];
       const wanted = [
         ...(b.elementor || []), ...(b.elementor_free || []), ...(b.elementor_pro || []),

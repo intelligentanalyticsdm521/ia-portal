@@ -377,7 +377,7 @@ export const IMAGE: WidgetDef = {
 };
 
 export const HTML: WidgetDef = {
-  type: "html", label: "Raw HTML", group: "Basic", modes: ["website"], elementor: ["html", "shortcode"],
+  type: "html", label: "Raw HTML", group: "Basic", modes: ["website", "email"], elementor: ["html", "shortcode"],
   hint: "Your own code, published as written. Its weight is not checked.",
   slots: { code: { type: "html", label: "HTML", default: "<!-- your code -->", multiline: true } },
   css: "",

@@ -25,6 +25,7 @@
 import { normalizeSite, type DesignSite } from '../../design/schema';
 import { builderStorageKey } from './sitePublish';
 import { builderSiteKey } from './siteEnv';
+import { stampSavedPages } from './pagePublish';
 import type { PublishEnv, SiteDesignRow, SiteVersion, SiteVersions } from './siteOpsApi';
 
 export type { SiteVersion, SiteVersions };
@@ -279,7 +280,8 @@ export async function changeSiteDesign(api: Pick<SiteDesignApi, 'getDesign' | 'p
     throw new Error('This browser has changes to your website that are not on your account yet, so nothing was changed. Open any page with Edit: Website Studio asks which copy to keep. Then try again.');
   }
   if (o.state === 'offline') throw new Error(`Your account did not answer (${o.reason}), so nothing was changed. Try again in a moment.`);
-  const next = fn(o.site);
+  // A page this change touched (a new page, an address) carries when (Pages draft + Publish, 9 Dec 2026).
+  const next = stampSavedPages(o.site, fn(o.site), new Date().toISOString());
   const hash = await saveSiteDesign(api, store, r, next, o.hash, 'save');
   return { site: next, hash };
 }

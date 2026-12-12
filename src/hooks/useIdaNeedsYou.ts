@@ -23,13 +23,15 @@ import { flowNeedsYou, valueWords, type FlowRef } from "../lib/flowDefinition";
 import { CHAT_WF, type NeedsYouItem as ChatWorkflowItem } from "../lib/chatWorkflows";
 import { WAITING_PATHS, mergeNeedsYou, sourceResult, statusOfError, type NeedsSource } from "../lib/team";
 import type { AgentActivityPayload, AgentActivityRow } from "../components/agents/types";
-import { answeredWords, type Part, type PermissionChoice, type WaitingCard } from "../lib/argusDo";
-import { storeForConversation } from "../lib/argusDoStore";
+import { answeredWords, type Part, type PermissionChoice, type WaitingCard, type WaitingPage } from "../lib/argusDo";
+import { OWNER_ANSWER_EVENT, storeForConversation } from "../lib/argusDoStore";
 import { needsStoreFor, type ChatLike, type NeedsItem, type NeedsReaders, type NeedsState, type WeekNeeds } from "../lib/idaNeedsYou";
 import { useAgentKnowledge } from "./useAgentKnowledge";
 import { useProductAccess } from "./useProductAccess";
 import { approvable } from "../lib/socialHub";
 import type { SchedulePicked } from "../lib/argusDo";
+import { readBatch, type Batch } from "../lib/handoffBatches";
+import { businessDayIso } from "../lib/businessDates";
 
 /** How old a read may be before opening the list reads it again. */
 export const NEEDS_FRESH_MS = 60_000;
@@ -39,13 +41,16 @@ function nextWords(parts: readonly Part[]): string | null {
   const done = parts.find((p) => p.type === "done");
   if (done && done.type === "done") return done.summary;
   const refused = parts.find((p) => p.type === "refused");
-  return refused && refused.type === "refused" ? refused.text : null;
+  if (refused && refused.type === "refused") return refused.text;
+  // A card answered with words only (the owner's Decline, the consultant's Take it back; 17 Nov 2026).
+  const text = parts.find((p) => p.type === "text");
+  return text && text.type === "text" ? text.text : null;
 }
 
 export interface IdaNeeds {
   state: NeedsState;
-  /** Read again when the last read is a minute old (opening the list). */
-  refresh: () => void;
+  /** Read again when the last read is older than maxAgeMs (default a minute: opening the bubble); 0 = read now (pressing Needs you). */
+  refresh: (maxAgeMs?: number) => void;
   /** A chat's card: Allow once, Always, No, or a change (sent as No with the words); pick = the owner's day and time on a switch-on card. */
   answer: (item: NeedsItem, choice: PermissionChoice, change?: string | null, pick?: SchedulePicked) => void;
   /** A week of social drafts: Approve the week (IDA runs your social media, question 8). */
@@ -56,6 +61,10 @@ export interface IdaNeeds {
   decideRun: (item: NeedsItem, d: "approve" | "skip") => void;
   /** A website chat step held for the owner: Send it now / Don't send. */
   decideHeld: (item: NeedsItem, d: "approve" | "skip") => void;
+  /** Show more: the next page of chats' cards, added to the list in place. */
+  showMore: () => void;
+  /** A hand-off batch: Not now (it comes back tomorrow; the drafts stay in their places). */
+  batchNotNow: (item: NeedsItem) => void;
 }
 
 /**
@@ -78,16 +87,23 @@ export function useIdaNeedsYou(businessId: string | null, chats: () => readonly 
   const ready = !!businessId && spark.ready && oliver.ready && arion.ready && doOn !== null && chatsReady;
 
   const readers = useMemo<NeedsReaders>(() => ({
-    waiting: doOn === true ? async (): Promise<WaitingCard[]> => {
+    // IDA off for this business (17 Nov 2026): a consultant's IDA may still have sent its owner a card, and LUMEN
+    // answers the list with those alone (the owner's door). A server that refuses (403) or has no list (404): none.
+    waiting: doOn === false ? async (): Promise<WaitingPage> => {
+      try { const p = await doApi.waitingPage(); return { ...p, cards: p.cards.filter((c) => c.owner === true) }; }
+      catch (err) { if ([403, 404].includes(statusOfError(err) ?? 0)) return { cards: [], total: 0, next: null }; throw err; }
+    } : doOn === true ? async (): Promise<WaitingCard[] | WaitingPage> => {
       try {
-        return await doApi.waiting();
+        // The newest page and the TRUE total (the badge); Show more reads the next page (9 Dec 2026: 50 of 105 were out of sight).
+        return await doApi.waitingPage();
       } catch (err) {
         // An older LUMEN without the list: the summary's waiting cards (no chat named).
         if (statusOfError(err) !== 404) throw err;
-        const s = await doApi.summary(new Date().toISOString().slice(0, 10));
+        const s = await doApi.summary(businessDayIso());
         return s.waiting.map((request) => ({ id: request.id, conversationId: null, createdAt: null, product: null, kind: request.kind, request }));
       }
     } : null,
+    waitingMore: doOn === null ? null : async (cursor: string): Promise<WaitingPage> => doApi.waitingPage(cursor),
     agents: async () => {
       const list: NeedsSource[] = ["arion", "spark", "oliver"];
       const fetchOne = async (s: NeedsSource): Promise<AgentActivityRow[]> => {
@@ -123,6 +139,17 @@ export function useIdaNeedsYou(businessId: string | null, chats: () => readonly 
       const waiting = approvable(w);
       return { start: w.start, label: w.label, countsWords: w.countsWords, usageWords: w.usageWords, ids: waiting.map((d) => d.outputId!).filter(Boolean), titles: waiting.map((d) => d.title || "") };
     } : null,
+    // AI hand-off batches (16 Nov 2026): one card per batch from the person's own AI app, an import or our seeding.
+    // A LUMEN without the batches (404) or a sign-in that can't read them (403): none.
+    handoff: async (): Promise<Batch[]> => {
+      try {
+        const out = await spark.get<{ data?: { batches?: unknown[] } }>("/api/v1/drafts/batches?waiting=1");
+        return (out?.data?.batches || []).map(readBatch).filter((x): x is Batch => !!x);
+      } catch (err) {
+        if ([403, 404].includes(statusOfError(err) ?? 0)) return [];
+        throw err;
+      }
+    },
     chats,
   }), [doOn, doApi, arion, spark, oliver, flows, chats, arionOpen, knowledgeApi]);
 
@@ -131,7 +158,16 @@ export function useIdaNeedsYou(businessId: string | null, chats: () => readonly 
     void store.load(readers, Number.POSITIVE_INFINITY);
   }, [ready, store, readers]);
 
-  const refresh = useCallback(() => { if (ready) void store.load(readers, NEEDS_FRESH_MS); }, [ready, store, readers]);
+  const showMore = useCallback(() => { if (ready) void store.loadMore(readers); }, [ready, store, readers]);
+  const refresh = useCallback((maxAgeMs: number = NEEDS_FRESH_MS) => { if (ready) void store.load(readers, maxAgeMs); }, [ready, store, readers]);
+
+  // An owner's answer reached a consultant's chat on this page: the list reads again, so the answered item leaves it.
+  useEffect(() => {
+    if (!ready || typeof window === "undefined") return;
+    const onAnswer = () => { void store.load(readers, 0); };
+    window.addEventListener(OWNER_ANSWER_EVENT, onAnswer);
+    return () => window.removeEventListener(OWNER_ANSWER_EVENT, onAnswer);
+  }, [ready, store, readers]);
 
   const answer = useCallback((item: NeedsItem, choice: PermissionChoice, change: string | null = null, pick?: SchedulePicked) => {
     if (item.action.kind !== "permission") return;
@@ -149,11 +185,16 @@ export function useIdaNeedsYou(businessId: string | null, chats: () => readonly 
         }
         const last = [...s.entries].reverse().find((e) => e.from === "argus");
         const next = last && last.from === "argus" ? nextWords(last.parts) : null;
-        return { ok: true, words: [answeredWords(choice, words, request.alwaysLabel), next].filter(Boolean).join(" ") };
+        return { ok: true, words: [answeredWords(choice, words, request.alwaysLabel, false, request.kind), next].filter(Boolean).join(" ") };
       }
       const out = await doApi.answer(request.id, choice, words || undefined, pick);
+      // A card a consultant's IDA sent to the owner (or the consultant taking it back): what IDA did is the whole answer
+      // (the owner's reason for a Decline is not "a change").
+      if (item.action.kind === "permission" && (item.action.owner || item.action.waitingOn)) {
+        return { ok: true, words: nextWords(out.turn.parts) || (choice === "no" ? "Declined. Nothing was done." : choice === "take_back" ? "Taken back. Nothing was sent." : "Approved.") };
+      }
       // The chat's own conversation reads the answer back from the server when it is opened.
-      return { ok: true, words: [answeredWords(choice, words, request.alwaysLabel), nextWords(out.turn.parts)].filter(Boolean).join(" ") };
+      return { ok: true, words: [answeredWords(choice, words, request.alwaysLabel, false, request.kind), nextWords(out.turn.parts)].filter(Boolean).join(" ") };
     });
   }, [store, readers, businessId, doApi]);
 
@@ -202,5 +243,16 @@ export function useIdaNeedsYou(businessId: string | null, chats: () => readonly 
     });
   }, [store, readers, knowledgeApi]);
 
-  return useMemo(() => ({ state, refresh, answer, approveWeek, decideApproval, decideRun, decideHeld }), [state, refresh, answer, approveWeek, decideApproval, decideRun, decideHeld]);
+  const batchNotNow = useCallback((item: NeedsItem) => {
+    if (item.action.kind !== "batch") return;
+    const { batchId } = item.action;
+    void store.act(readers, item.key, async () => {
+      try {
+        const out = await spark.post<{ data?: { words?: string } }>(`/api/v1/drafts/batches/${encodeURIComponent(batchId)}/not-now`, {});
+        return { ok: true, words: out?.data?.words || "OK. It comes back to Needs you tomorrow; the drafts stay in their places." };
+      } catch (err) { return { ok: false, words: `That did not work. ${apiErrorMessage(err)}` }; }
+    });
+  }, [store, readers, spark]);
+
+  return useMemo(() => ({ state, refresh, showMore, answer, approveWeek, decideApproval, decideRun, decideHeld, batchNotNow }), [state, refresh, showMore, answer, approveWeek, decideApproval, decideRun, decideHeld, batchNotNow]);
 }

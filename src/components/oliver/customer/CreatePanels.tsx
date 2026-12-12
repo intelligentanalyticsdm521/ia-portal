@@ -22,8 +22,14 @@ import { useOliverLocations } from "../../../hooks/useOliverLocations";
 // (`useOliverLocations` above is the branch; they are different things and
 // oliver's schema keeps them apart for exactly this reason.)
 import { CustomerLocationPicker } from "../../customers/CustomerLocationPicker";
+import { useSparkApi } from "../../../hooks/useSparkApi";
+import { mainLocationId, formatLocationAddress, type CustomerLocation } from "../../../lib/customerModel";
 import { apiErrorMessage } from "../../../lib/apiErrorMessage";
 import { brandColor } from "../../../config/brand";
+// The ONE scheduling picker (7 Dec 2026): New job's time is picked the way the
+// booking page and Schedule job pick it.
+import { SlotPicker, type PickedTime } from "../scheduling/SlotPicker";
+import { localInput, snapDuration } from "../../../lib/oliver/slotPicker";
 
 type Api = {
   get: <T>(p: string) => Promise<T>;
@@ -84,7 +90,7 @@ function WhereFor({
     <div className="card" data-testid="where-for">
       <div className="card-ttl">{title}</div>
       <div className="card-sub" style={{ marginBottom: 10 }}>
-        The site this is for. A customer with one location fills itself in, and never asks.
+        The site this is for. A customer with one location fills itself in, and never asks. No location yet? Type the service address in the boxes that appear and press Add address.
       </div>
       <CustomerLocationPicker
         lockedCustomer={{ kind: subject.kind, id: subject.id, name: customerName || "This customer", oliverContactId: null }}
@@ -93,6 +99,52 @@ function WhereFor({
         multi={multi}
         showSummary
       />
+    </div>
+  );
+}
+
+/**
+ * WHERE a new JOB is, as one line (Codex money-loop r8, 9 Dec 2026: an extra location pane). The customer's main location is
+ * already chosen (one location, or the flagged default, else the first); with several the others are chips, one tap to switch.
+ * A customer with no location yet falls back to the full pane, where the address is typed in.
+ */
+function JobWhere({ subject, customerName, value, onChange }: { subject: PanelSubject; customerName?: string; value: string[]; onChange: (ids: string[]) => void }) {
+  const { get, ready } = useSparkApi();
+  const [locs, setLocs] = useState<CustomerLocation[] | null>(null);
+  useEffect(() => {
+    if (!ready) return;
+    let live = true;
+    get<{ data: CustomerLocation[] }>(`/api/v1/customers/${subject.kind}/${subject.id}/locations`)
+      .then((r) => { if (live) setLocs((r.data || []).filter((l) => !l.is_archived)); })
+      .catch(() => { if (live) setLocs([]); });
+    return () => { live = false; };
+  }, [get, ready, subject.kind, subject.id]);
+  useEffect(() => {
+    if (!locs?.length || value.length) return;
+    const main = mainLocationId(locs);
+    if (main) onChange([main]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [locs]);
+  if (locs === null) return <div className="card" data-testid="where-for" style={{ fontSize: 12, color: "#5A7A8A" }}>Loading the customer's location…</div>;
+  if (locs.length === 0) return <WhereFor subject={subject} customerName={customerName} value={value} onChange={onChange} />;
+  const chosen = locs.find((l) => l.location_id === value[0]) || locs[0];
+  return (
+    <div className="card" data-testid="where-for" data-job-where style={{ padding: "8px 12px" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", fontSize: 12 }}>
+        <span style={{ ...labelS, margin: 0 }}>Where</span>
+        {locs.length === 1 ? (
+          <span data-job-where-one><strong>{chosen.name}</strong> <span style={{ color: "#5A7A8A" }}>{formatLocationAddress(chosen)}</span></span>
+        ) : locs.map((l) => {
+          const on = l.location_id === chosen.location_id;
+          return (
+            <button key={l.location_id} type="button" data-job-where-chip={on ? "on" : "off"} aria-pressed={on} onClick={() => onChange([l.location_id])}
+              title={formatLocationAddress(l)}
+              style={{ border: `1px solid ${on ? "#1A7DB5" : "#CBD5E1"}`, background: on ? "#1A7DB5" : "#fff", color: on ? "#fff" : "#0B1C24", borderRadius: 999, padding: "5px 12px", fontSize: 12, fontWeight: 600, cursor: "pointer", minHeight: 32 }}>
+              {formatLocationAddress(l) || l.name}{l.location_id === mainLocationId(locs) ? " (main)" : ""}
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }
@@ -146,7 +198,7 @@ export function JobCreatePanel({
   /** Optional prefill from external launcher (e.g. Day View click-to-schedule).
    *  Both fields are local-time `YYYY-MM-DDTHH:MM` strings ready to drop into
    *  the datetime-local input. */
-  prefillJob?: { scheduled_start?: string; scheduled_end?: string };
+  prefillJob?: { scheduled_start?: string; scheduled_end?: string; service_address_id?: string | null };
 }) {
   const [recurring, setRecurring] = useState(false);
   const [title, setTitle] = useState("");
@@ -162,10 +214,30 @@ export function JobCreatePanel({
   const locationBody = loc.multi && locationId ? { location_id: locationId } : {};
   // The customer's SITE. One per job (spec section 7 point 4: "a job = one
   // location"), and the server resolves the bill-to from it exactly once.
-  const [serviceLocationIds, setServiceLocationIds] = useState<string[]>([]);
+  const [serviceLocationIds, setServiceLocationIds] = useState<string[]>(prefillJob?.service_address_id ? [prefillJob.service_address_id] : []);
   const serviceLocationBody = serviceLocationIds[0] ? { service_address_id: serviceLocationIds[0] } : {};
   const [scheduledStart, setScheduledStart] = useState(prefillJob?.scheduled_start || "");
   const [scheduledEnd, setScheduledEnd] = useState(prefillJob?.scheduled_end || "");
+  // How long, for the open times the picker offers: what a prefilled slot spans, else an hour.
+  const [duration, setDuration] = useState<number>(() => {
+    const a = prefillJob?.scheduled_start ? new Date(prefillJob.scheduled_start).getTime() : NaN;
+    const b = prefillJob?.scheduled_end ? new Date(prefillJob.scheduled_end).getTime() : NaN;
+    return snapDuration(Number.isFinite(a) && Number.isFinite(b) ? (b - a) / 60000 : null, 60);
+  });
+  const picked: PickedTime | null = scheduledStart
+    ? {
+      startUtc: new Date(scheduledStart).toISOString(),
+      endUtc: scheduledEnd ? new Date(scheduledEnd).toISOString() : new Date(new Date(scheduledStart).getTime() + duration * 60000).toISOString(),
+    }
+    : null;
+  // Codex r6: only a time booked with "Book it anyway" is the owner's choice to overlap; the job stores it (migration 380).
+  const [overridden, setOverridden] = useState(false);
+  const overlapBody = overridden && scheduledStart ? { schedule_overlap_chosen: true } : {};
+  function setPicked(t: PickedTime | null) {
+    setOverridden(!!t?.overridden);
+    setScheduledStart(t ? localInput(t.startUtc) : "");
+    setScheduledEnd(t ? localInput(t.endUtc) : "");
+  }
   const [teamNotes, setTeamNotes] = useState("");
   const [customerNotes, setCustomerNotes] = useState("");
   // F-42 — track whether the user has manually edited team_notes; if not,
@@ -257,6 +329,7 @@ export function JobCreatePanel({
         team_notes: teamNotes.trim() || null,
         customer_notes: customerNotes.trim() || null,
         source: "manual",
+        ...overlapBody,
         ...locationBody,
         ...serviceLocationBody,
       });
@@ -356,6 +429,7 @@ export function JobCreatePanel({
         team_notes: teamNotes.trim() || null,
         customer_notes: customerNotes.trim() || null,
         source: "manual",
+        ...overlapBody,
         ...locationBody,
         ...serviceLocationBody,
       });
@@ -392,7 +466,7 @@ export function JobCreatePanel({
       {topSlot}
       {backLink(onCancel, "jobs")}
       <ErrBox msg={err} />
-      <WhereFor subject={subject} customerName={customerName} value={serviceLocationIds} onChange={setServiceLocationIds} />
+      <JobWhere subject={subject} customerName={customerName} value={serviceLocationIds} onChange={setServiceLocationIds} />
 
       <div className="card">
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
@@ -453,8 +527,13 @@ export function JobCreatePanel({
             </div>
             <div>
               <label style={labelS}>First occurrence date *</label>
-              <input type="datetime-local" value={recurringStartDate}
-                onChange={(e) => setRecurringStartDate(e.target.value)} style={{ ...inputS, maxWidth: 280 }} />
+              <SlotPicker
+                duration={duration}
+                onDuration={setDuration}
+                value={recurringStartDate ? { startUtc: new Date(recurringStartDate).toISOString(), endUtc: new Date(new Date(recurringStartDate).getTime() + duration * 60000).toISOString() } : null}
+                onChange={(t) => setRecurringStartDate(t ? localInput(t.startUtc) : "")}
+                allowTypedTime
+              />
               <div style={{ fontSize: 10, color: "#5A7A8A", marginTop: 4 }}>
                 The subscription's billing cadence is set automatically from the product. We'll create the
                 first scheduled job at this date so you can assign crew immediately.
@@ -499,17 +578,17 @@ export function JobCreatePanel({
               </div>
             )}
 
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginTop: 10 }}>
-              <div>
-                <label style={labelS}>Scheduled start (optional)</label>
-                <input type="datetime-local" value={scheduledStart}
-                  onChange={(e) => setScheduledStart(e.target.value)} style={inputS} />
-              </div>
-              <div>
-                <label style={labelS}>Scheduled end (optional)</label>
-                <input type="datetime-local" value={scheduledEnd}
-                  onChange={(e) => setScheduledEnd(e.target.value)} style={inputS} />
-              </div>
+            <div style={{ marginTop: 10 }} data-new-job-when>
+              <label style={labelS}>When (optional)</label>
+              <SlotPicker
+                duration={duration}
+                onDuration={setDuration}
+                value={picked}
+                onChange={setPicked}
+                allowTypedTime
+                allowNone
+                compact
+              />
             </div>
 
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginTop: 10 }}>
@@ -543,7 +622,14 @@ export function JobCreatePanel({
         </div>
       )}
 
-      <div style={{ display: "flex", gap: 8, justifyContent: "flex-end", paddingTop: 8, borderTop: "1px solid #F1F5F9" }}>
+      {/* Codex money loop r2 (9 Dec 2026, schedule-a-job): the buttons stay in view at the bottom of the window
+          (sticky) instead of waiting at the end of the scroll, and a job made with no time says so. */}
+      {!recurring && !picked && (
+        <div data-new-job-unscheduled-note style={{ fontSize: 12, fontWeight: 600, color: "#92400E" }}>
+          Not scheduled: no date and time picked above, so Create job saves it without a day. You can schedule it next, from the job.
+        </div>
+      )}
+      <div data-new-job-footer style={{ position: "sticky", bottom: 0, zIndex: 5, background: "#fff", display: "flex", gap: 8, justifyContent: "flex-end", padding: "8px 0", borderTop: "1px solid #F1F5F9" }}>
         <Button variant="ghost" onClick={onCancel}>Cancel</Button>
         {/* Bug #34 — "Save as draft" only shows in one-time mode. Recurring
             needs a price + start date to mean anything, so saving a half-
@@ -778,6 +864,8 @@ export function SubscriptionCreatePanel({
   const [lines, setLines] = useState<RecurringLine[]>([]);
   const [trialDays, setTrialDays] = useState("");
   const [startDate, setStartDate] = useState<string>(defaultStartDate());
+  // How long the first job takes, for the open times the picker offers (7 Dec 2026: the ONE picker).
+  const [startDuration, setStartDuration] = useState(60);
   // Founder spec 2026-05-26: never let a sub end up 'incomplete'. Two
   // explicit billing paths — pick one before submit.
   const [collectionMethod, setCollectionMethod] = useState<"charge_automatically" | "send_invoice">("charge_automatically");
@@ -920,10 +1008,16 @@ export function SubscriptionCreatePanel({
           </div>
         )}
 
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginTop: 12 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: 12, marginTop: 12 }}>
           <div>
             <label style={labelS}>First job start date *</label>
-            <input type="datetime-local" value={startDate} onChange={(e) => setStartDate(e.target.value)} style={inputS} />
+            <SlotPicker
+              duration={startDuration}
+              onDuration={setStartDuration}
+              value={startDate ? { startUtc: new Date(startDate).toISOString(), endUtc: new Date(new Date(startDate).getTime() + startDuration * 60000).toISOString() } : null}
+              onChange={(t) => setStartDate(t ? localInput(t.startUtc) : "")}
+              allowTypedTime
+            />
             <div style={{ fontSize: 10, color: "#5A7A8A", marginTop: 4 }}>
               A scheduled job will be auto-created for this date when the subscription is saved.
             </div>

@@ -141,12 +141,14 @@ export function agentPageRedirect(agent: AgentKey, search: string): string | nul
 // needs (Ask IDA v2, MOCKUP_IDA_CHAT_2026-11-16 question 3): everything waiting for your OK, in the middle.
 // plan (the Strategic Business Plan, approved 17 Nov 2026, question 2 A): Ask IDA > Strategic Business Plan, pinned first
 // on the left list; the IDA Business Manager's report with her chat beside it (pages/ida/StrategicBusinessPlanPage).
-export type ChatView = "new" | "chats" | "projects" | "needs" | "plan";
+// documents (Codex r12): every document across the chats, searchable, each with Preview (components/ida/IdaDocuments.tsx).
+export type ChatView = "new" | "chats" | "projects" | "needs" | "documents" | "plan";
 export const CHAT_VIEWS: ReadonlyArray<{ key: ChatView; label: string }> = Object.freeze([
   { key: "new", label: "New chat" },
   { key: "chats", label: "Chats" },
   { key: "projects", label: "Projects" },
   { key: "needs", label: "Needs you" },
+  { key: "documents", label: "Documents" },
   { key: "plan", label: "Strategic Business Plan" },
 ] as Array<{ key: ChatView; label: string }>);
 
@@ -197,6 +199,15 @@ export function navRowActive(route: string, pathname: string, search: string): b
  * open, so only one row of the menu is lit (6 Nov 2026).
  */
 export function plainRowShadowed(route: string, siblings: readonly string[], pathname: string, search: string): boolean {
-  if (route.includes("?")) return false;
-  return siblings.some((o) => o !== route && o.includes("?") && o.split("?")[0] === route && navRowActive(o, pathname, search));
+  const [path, query] = route.split("?");
+  const mine = [...new URLSearchParams(query || "").entries()];
+  // 9 Dec 2026: the same for a row WITH a query that another row's query contains and goes beyond (Run payroll ?view=run,
+  // Bring in your old payroll ?view=run&step=switch): the more specific row wins, so only one row of the menu is lit.
+  return siblings.some((o) => {
+    if (o === route || !o.includes("?") || o.split("?")[0] !== path) return false;
+    const theirs = new URLSearchParams(o.split("?")[1]);
+    if ([...theirs.entries()].length <= mine.length) return false;
+    if (!mine.every(([k, v]) => theirs.get(k) === v)) return false;
+    return navRowActive(o, pathname, search);
+  });
 }

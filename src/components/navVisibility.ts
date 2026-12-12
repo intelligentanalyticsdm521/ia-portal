@@ -225,6 +225,15 @@ export function myBrandLockedOnRail(arionLocked: boolean | null, sparkLocked: bo
 }
 
 /**
+ * A group with exactly one page is that page, not a folder (Codex rest r3, 9 Dec 2026: Automations > Insights held
+ * one page named Insights and took two clicks). It is drawn as a direct link, on the desktop menu and the phone
+ * menu alike (one SubNav draws both). `items` are the rows left after visibility. PURE.
+ */
+export function isSingleRowGroup(group: { label?: string; collapsible?: boolean; items: ReadonlyArray<unknown> }): boolean {
+  return !!group.label && !!group.collapsible && group.items.length === 1;
+}
+
+/**
  * Is a group's list of rows drawn? A group marked `collapsible: false` always
  * is: it has no header to open it with, so hiding it hid its rows for good
  * (ARGUS -> Workflows vanished while an Agents page was open, dev click
@@ -238,4 +247,31 @@ export function groupIsExpanded(
   if (!group.collapsible) return true;
   if (state.hasSectionIds && group.sectionId) return state.activeSection === group.sectionId;
   return state.expanded.has(state.index);
+}
+
+/**
+ * D-PREWALK-DP-STEP-S1 (29 Nov 2026): a Tour or Self Guided stop that lights a menu row (`a[href='/app/...']`)
+ * inside a FOLDED group. The Tour got there by opening the row's page (the menu then opens its group), but a
+ * Self Guided step that asks you to CLICK the row ("Now open Pages") must not open the page for you: the row
+ * was inside the folded Website group, so the step said "I can't find that control". The menu now opens the
+ * group the row is in when a stop names it. Returns the group's index, or -1 when the selector names no row of
+ * these groups. PURE.
+ */
+export function groupIndexForTourTarget(
+  groups: ReadonlyArray<{ items: ReadonlyArray<{ route: string }> }>,
+  selector: string | null | undefined,
+): number {
+  if (!selector) return -1;
+  const m = selector.match(/a\[href=['"]([^'"]+)['"]\]/);
+  if (!m) return -1;
+  const href = m[1];
+  const path = href.split("?")[0];
+  let byPath = -1;
+  for (let gi = 0; gi < groups.length; gi++) {
+    for (const item of groups[gi].items) {
+      if (item.route === href) return gi;
+      if (byPath < 0 && !href.includes("?") && item.route.split("?")[0] === path) byPath = gi;
+    }
+  }
+  return byPath;
 }

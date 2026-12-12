@@ -11,8 +11,7 @@ import {
   DataTable,
   EmptyState,
   Button,
-  type Column,
-} from "../../components/oliver/ui";
+  type Column, Pager, usePhonePaging } from "../../components/oliver/ui";
 
 /** GET /tenant-users row. `tenantUserId` (core.tenant_users) is what /members stores — see MemberIdentity. */
 interface TenantUser {
@@ -45,6 +44,9 @@ function fmtDate(iso?: string | null) {
     return "—";
   }
 }
+
+/** The list's first order: by name. */
+const USERS_SORT = { key: "name", direction: "asc" } as const;
 
 export function OliverTeamAccessPage() {
   const { get, patch, put, ready } = useOliverApi();
@@ -237,6 +239,10 @@ export function OliverTeamAccessPage() {
     } satisfies Column<TenantUser>] : []),
   ];
 
+  // D-PHONE390-TEAMACCESS (29 Nov 2026): at 390 the page ran to about 6.4 screens, one tall card per person. A
+  // phone pages the cards, ten a page, with the shared Pager; a computer keeps the whole table.
+  const usersPage = usePhonePaging(users, columns, USERS_SORT);
+
   // Surface a load failure through the wrapper so it gets the standard
   // error card. Inline action errors (single-row PATCH failures) are
   // shown as a dismissible banner instead so the table stays visible.
@@ -281,12 +287,16 @@ export function OliverTeamAccessPage() {
             description="Once you invite a teammate to OLIVER, they'll show up here so you can pick their role."
           />
         ) : (
-          <DataTable
-            rows={users}
-            columns={columns}
-            rowKey={(u) => u.userId}
-            initialSort={{ key: "name", direction: "asc" }}
-          />
+          <>
+            <DataTable
+              rows={usersPage.rows}
+              {...usersPage.tableSort}
+              columns={columns}
+              rowKey={(u) => u.userId}
+              initialSort={USERS_SORT}
+            />
+            {usersPage.isPhone && <Pager {...usersPage.pager} prevTitle="The people before these" nextTitle="The next people" testId="team-access-pager" />}
+          </>
         )}
       </div>
 

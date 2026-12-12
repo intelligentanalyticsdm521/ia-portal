@@ -22,6 +22,7 @@ import type { ReactNode } from "react";
 import { Lock } from "lucide-react";
 import { PLATFORM_ACCENT } from "../config/productTheme";
 import { FeatureLockedContext } from "./featureLockedContext";
+import { CONSULTING_CLIENT_V2 } from "../config/featureFlags";
 
 export interface FeatureLockedProps {
   /** Human name of the surface, e.g. "Newsletter Studio". */
@@ -147,8 +148,10 @@ export default function FeatureLocked({
                 {/* 2026-08-29 — clients no longer have ANY legacy consulting
                     surface (ServiceRouter redirects them off it). Point them
                     straight at the client consulting surface. */}
+                {/* 17 Nov 2026 (client redesign, scope C11.9): with the switch on,
+                    "Ask a question" opens Requests > New request. */}
                 <a
-                  href="/app/consulting/projects"
+                  href={CONSULTING_CLIENT_V2 ? "/app/consulting/requests?new=1" : "/app/consulting/projects"}
                   className="text-sm font-medium text-slate-600 underline underline-offset-2 hover:text-slate-900"
                 >
                   Ask a question

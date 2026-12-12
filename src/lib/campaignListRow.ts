@@ -81,6 +81,43 @@ export function openRateText(n: RowNumbers): string {
   return `${Math.round((n.opened / n.sent) * 100)}%`;
 }
 
+/**
+ * 8 Dec 2026 (Brandon, Q13): the count beside the rate, "12 opened (25%)". Not tracked and nothing sent read as the rate
+ * does. PURE.
+ */
+export function openedWords(n: RowNumbers): string {
+  const r = openRateText(n);
+  return r === "—" || r === "Not tracked" ? r : `${n.opened.toLocaleString("en-US")} opened (${r})`;
+}
+export function clickedWords(n: RowNumbers): string {
+  const r = clickRateText(n);
+  return r === "—" || r === "Not tracked" ? r : `${n.clicked.toLocaleString("en-US")} clicked (${r})`;
+}
+
+/**
+ * 8 Dec 2026 (Brandon, Q15): a draft the owner's own AI app saved is named "... (From ChatGPT)" (LUMEN
+ * services/drafts/handoff.js writes that chip on the name). The row shows it as a small label and the name without it. PURE.
+ */
+export function appOriginOf(name: string | null | undefined): { label: string | null; name: string } {
+  const raw = String(name || "");
+  const m = /\s*\((From [^()]{1,40})\)\s*$/.exec(raw);
+  return m ? { label: m[1], name: raw.slice(0, m.index).trim() || raw } : { label: null, name: raw };
+}
+
+/**
+ * 8 Dec 2026 (Codex re-test): the Status badge of a row. A campaign that went out reads "Sent" with its day; Ready means
+ * ready to send and not sent. Archived stays Archived; a send in flight keeps its note. PURE.
+ */
+export function statusBadgeOf(
+  c: { life: "draft" | "ready" | "archived"; nums: Pick<RowNumbers, "lastSentAt"> },
+  inFlightNote: string | null,
+): { label: string; note: string | null; sent: boolean } {
+  const base = { draft: "Draft", ready: "Ready", archived: "Archived" }[c.life];
+  const at = c.nums.lastSentAt && !Number.isNaN(Date.parse(c.nums.lastSentAt)) ? new Date(c.nums.lastSentAt).toLocaleDateString() : null;
+  if (c.life !== "archived" && c.nums.lastSentAt) return { label: "Sent", note: inFlightNote || at, sent: true };
+  return { label: base, note: inFlightNote, sent: false };
+}
+
 /** The click rate, by the same rule as the open rate. */
 export function clickRateText(n: RowNumbers): string {
   if (!n.sent) return "—";

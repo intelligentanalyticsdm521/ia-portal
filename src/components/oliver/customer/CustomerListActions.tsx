@@ -13,6 +13,7 @@
 // it is the failure this platform keeps rediscovering. So the invite panel
 // lists the people who were not emailed and why, in words.
 
+import { LooksLikeBusinessPanel } from "../../customers/LooksLikeBusinessPanel";
 import { plainCode } from "../../../lib/plainCode";
 import { useEffect, useMemo, useState } from "react";
 import { Button } from "../ui";
@@ -378,7 +379,8 @@ interface DupContact {
 interface DupGroup { key: string; kind: string; count: number; contacts: DupContact[] }
 
 export function DuplicatesModal({ api, onClose, onMerged }: { api: Api; onClose: () => void; onMerged: () => void }) {
-  const [kind, setKind] = useState<"email" | "phone">("email");
+  // "business" = These look like businesses (17 Nov 2026): people records that are really businesses.
+  const [kind, setKind] = useState<"email" | "phone" | "business">("email");
   const [groups, setGroups] = useState<DupGroup[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
@@ -387,6 +389,7 @@ export function DuplicatesModal({ api, onClose, onMerged }: { api: Api; onClose:
   useEffect(() => {
     let live = true;
     setGroups(null); setErr(null);
+    if (kind === "business") return;
     api.get<DupGroup[]>(`/contacts/duplicates?kind=${kind}`)
       .then((g) => { if (live) setGroups(g || []); })
       .catch((e) => { if (live) setErr(e instanceof Error ? e.message : "Could not look for duplicates"); });
@@ -423,7 +426,11 @@ export function DuplicatesModal({ api, onClose, onMerged }: { api: Api; onClose:
       <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>
         <Button variant={kind === "email" ? "primary" : "secondary"} onClick={() => setKind("email")}>Same email</Button>
         <Button variant={kind === "phone" ? "primary" : "secondary"} onClick={() => setKind("phone")}>Same phone</Button>
+        <Button variant={kind === "business" ? "primary" : "secondary"} data-testid="dup-looks-like-business" onClick={() => setKind("business")}>These look like businesses</Button>
       </div>
+      {kind === "business" ? (
+        <LooksLikeBusinessPanel oliver accent="#1A7DB5" onChanged={onMerged} />
+      ) : (<>
       <p style={{ fontSize: 12, color: "#64748B", marginTop: 0 }}>
         Matched on the email address or the phone number, never on the name: two people
         called Dave Smith are two people.
@@ -458,6 +465,7 @@ export function DuplicatesModal({ api, onClose, onMerged }: { api: Api; onClose:
           ))}
         </div>
       ))}
+      </>)}
     </ModalShell>
   );
 }

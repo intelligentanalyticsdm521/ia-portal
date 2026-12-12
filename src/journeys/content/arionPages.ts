@@ -11,13 +11,16 @@
 import type { PageContentMap } from "../pageGuide";
 import { BRAND } from "../../config/brand";
 import { MANAGER_NAMES } from "../../lib/managerNames";
+import { strategyRowContent } from "./planTabsContent";
 
 export const ARION_PAGES: PageContentMap = {
   // ── Dashboard ───────────────────────────────────────────────────────────
   arion_dashboard: {
     title: "Your website at a glance",
     body:
-      "Start here. This is the one screen that tells you whether your site is healthy, being found, and getting visitors: without opening anything else. Everything below in the menu is the detail behind one of these numbers.",
+      // D-PREWALK-DP-STEP-T1 (29 Nov 2026): the Tour card shows whole sentences up to 60 words (lib/tourWords.ts),
+      // so the four tabs are named in the first sentences, not after the 60th word where the card cut them off.
+      "Start here: how your website and listings are doing, in four tabs: Overview, Search, Hosting and Connections. Pick the website in the bar at the top. Overview has your Trend Score and Visits, Users, Search clicks and Avg position; Search the Console and SEO cards; Hosting the Hosting card and how many sites you have; Connections what is left to connect, counted in the tab's name, and the six connections. Everything below in the menu is the detail behind one of these numbers.",
     onPage: [
       {
         title: "The site you're working on",
@@ -38,8 +41,15 @@ export const ARION_PAGES: PageContentMap = {
         placement: "right",
       },
       {
+        // RR-a4.2 (28 Nov 2026): four tabs switch the pane.
+        title: "Four tabs",
+        body: "Overview, Search, Hosting and Connections. Connections shows in its name how many connections are still to do, and reads just Connections once there are none.",
+        targetSelector: '[data-tour="arion-dashboard-tabs"]',
+        placement: "bottom",
+      },
+      {
         title: "Your scores, one click away",
-        body: "ARION " + BRAND.platformShortName + " Insights at a glance: your ARION Trend Score and what it is made of. Open Insights goes to your scores and every report; ARGUS opens the Business Pulse across all your products.",
+        body: "On Overview: ARION " + BRAND.platformShortName + " Insights at a glance, your ARION Trend Score and what it is made of. Open Insights goes to your scores and every report; ARGUS opens the Business Pulse across all your products.",
         targetSelector: '[data-tour="arion-insights-glance"]',
         placement: "bottom",
       },
@@ -65,7 +75,15 @@ export const ARION_PAGES: PageContentMap = {
         advance: "next",
         waitForMs: 6000,
         title: "How your website is doing",
-        body: "Your ARION Trend Score. Below it are your visitors, search clicks and the Hosting, Console and SEO cards. Website Analytics in the menu has the detail on your traffic.",
+        body: "Your ARION Trend Score, then Visits, Users, Search clicks and Avg position. Search holds the Console and SEO cards, Hosting the Hosting card, Connections what is left to connect. Website Analytics in the menu has the detail on your traffic.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="arion-dashboard-tab-connections"]',
+        advance: "click",
+        waitForMs: 6000,
+        title: "Open Connections",
+        body: "Press Connections. It shows what is left to connect (each with its button) and the six connections.",
         placement: "bottom",
       },
       {
@@ -81,7 +99,7 @@ export const ARION_PAGES: PageContentMap = {
         advance: "next",
         waitForMs: 8000,
         title: "Where pages are built",
-        body: "+ New page sets up a new page and opens it in Website Studio; Edit on a page opens that page there. Nothing reaches your website until you press Publish now. Help's How To has this section written out step by step (Read it). You can stop here.",
+        body: "+ New page sets up a new page and opens it in Website Studio; Edit on a page opens that page there. Nothing reaches your website until you press Publish, in Website Studio or on the page's row. Help's How To has this section written out step by step (Read it). You can stop here.",
         placement: "bottom",
       },
     ],
@@ -149,11 +167,12 @@ export const ARION_PAGES: PageContentMap = {
   },
   arion_website_pages: {
     body:
-      "Every page on your website, and the one place to change what they say. + New page sets up a new page (its name, address, search words, share picture, parent page, and its own header and footer if it should not have the usual ones), then Start your page shows the page templates: pick one or Start from an empty page, and Website Studio opens on it. Each row's Edit opens that page in Website Studio; the Header / footer column says which ones each page gets (they are made in Brand & Layout). Publish now sends your website live; only the files that changed are sent.",
+      "Every page on your website, and the one place to change what they say. + New page sets up a new page (its name, address, search words, share picture, parent page, and its own header and footer if it should not have the usual ones), then Start your page shows the page templates: pick one or Start from an empty page, and Website Studio opens on it. Each row says its status: Live, Draft (not on your website, its menu or its sitemap until it is published) or Live with Unpublished changes, and when it last changed. Each row has two buttons: Edit opens that page in Website Studio, and View opens it on your website, or Publish when it is a draft or has unpublished changes. Publish sends that page only; only the files that changed are sent. Under each page's address it says which header and footer it gets (they are made in Brand & Layout).",
     onPage: [
       {
         title: "+ New page",
-        body: "Sets up a new page first: Page name (the Address, Search title and Search description fill in from it; the counters go to 60 and 160), Share picture, Parent page, Header and Footer (Whatever fits this page, or one for this page only), Show this page in search engines and Add it to the menu, with how it can look on Google. Next: choose a template shows only page templates (Home, About, Services, Contact, Landing / offer, Gallery, Blog list and Your templates), or Start from an empty page. Website Studio then opens on the new page.",
+        body: "Sets up a new page first: its name, address, search words, share picture, parent page, header and footer. Next: choose a template, or Start from an empty page. Website Studio then opens on the new page.",
+        more: "The fields: Page name (the Address, Search title and Search description fill in from it; the counters go to 60 and 160), Share picture, Parent page, Header and Footer (Whatever fits this page, or one for this page only), Show this page in search engines and Add it to the menu (the page joins the menu when you publish it), with how it can look on Google. Next: choose a template shows only page templates (Home, About, Services, Contact, Landing / offer, Gallery, Blog list and Your templates).",
         targetSelector: '[data-tour="pages-new"]',
         placement: "bottom",
       },
@@ -164,14 +183,21 @@ export const ARION_PAGES: PageContentMap = {
         placement: "left",
       },
       {
+        title: "Status",
+        body: "Live: the page is on your website as you see it. Draft: it is not on your website, in its menu or in its sitemap. Unpublished changes: the page is live, and you have saved changes to it that are not live yet. Under it: Published and when, or Draft saved and when.",
+        targetSelector: '[data-testid="page-status"]',
+        placement: "right",
+      },
+      {
         title: "Publish",
-        body: "Sends your website, the pages built in Website Studio and your posts, to your live website, each page with its own header and footer, with its sitemap, robots.txt and llms.txt (a plain summary for AI tools). Nothing goes live until you press Publish now, and it says which version went out. A line under it says whether your sitemap went to Google and Bing and how many changed pages went to IndexNow, or what was not sent and why.",
-        targetSelector: '[data-tour="site-publish-bar"]',
-        placement: "bottom",
+        body: "Publish on a row sends that page to your live website (a draft joins your menu and sitemap), with its header and footer, its sitemap, robots.txt and llms.txt (a plain summary for AI tools). Your other pages stay as they are live. A note says which version went out, how many files were sent, unchanged and removed, with Open it. A line says whether your sitemap went to Google and Bing and how many changed pages went to IndexNow, or what was not sent and why. If a page holds a widget this version of Website Studio cannot publish, it says Published with a problem, naming the page and the widget. Website Studio's Publish does the same for the page open in it. With no host yet, a note above the list says so and Publish is held: press Talk to your service provider there to ask them to set one up.",
+        targetSelector: '[data-tour="pages-row-publish"]',
+        placement: "left",
+        whenMissing: "Every page is live with no unpublished changes, so each row shows View. Publish shows on a row once it is a draft or has unpublished changes. If your website has no host yet, Publish is held and the words No host yet stand beside it, until your service provider sets one up (the note above the list). In Website Studio, Talk to your service provider stands beside the held Publish.",
       },
     ],
     // Self Guided for "Build a web page" (Help; updated 6 Nov 2026 for + New page and Edit).
-    // Opens a page, adds a heading and takes it back out; never makes a page and never presses Publish now.
+    // Opens a page, adds a heading and takes it back out; never makes a page and never presses Publish.
     doIt: [
       {
         targetSelector: '[data-tour="pages-new"]',
@@ -274,16 +300,16 @@ export const ARION_PAGES: PageContentMap = {
         advance: "click",
         waitForMs: 4000,
         title: "Back to your pages",
-        body: "Press Back. You are back on Pages. Nothing went to your website: your website only changes when you press Publish now.",
+        body: "Press Back. You are back on Pages. Nothing went to your website: your website only changes when you press Publish.",
         placement: "bottom",
       },
       {
-        targetSelector: '[data-tour="site-publish-bar"]',
+        targetSelector: '[data-testid="page-status"]',
         advance: "next",
         waitForMs: 6000,
         title: "Publish is your step",
-        body: "When your pages are ready, Publish now sends them live and tells Google, Bing and IndexNow; the line under it says what was sent. This practice stops here and does not press it.",
-        placement: "bottom",
+        body: "Each page says Live, Draft or Unpublished changes. When a page is ready, Publish on its row (or in Website Studio) sends it live and tells Google, Bing and IndexNow; the note says what was sent. This practice stops here and does not press it.",
+        placement: "right",
       },
     ],
   },
@@ -321,16 +347,16 @@ export const ARION_PAGES: PageContentMap = {
   // ── Hosting ─────────────────────────────────────────────────────────────
   arion_hosting_overview: {
     body:
-      "Where your site actually lives: the plan, the server, disk and bandwidth. Mostly you'll never touch this; it's here for when you need to prove something to a developer.",
+      "Whether your website is up: Status, Uptime this month, the Security certificate, CDN, Storage and your Domain. Mostly you'll never touch this; it's here for when you need to prove something to a developer.",
   },
   arion_hosting_domain_dns: {
     body:
-      "Your domain name and its DNS records. Two things matter: the domain doesn't expire, and the SSL certificate stays valid. An expired certificate shows every visitor a security warning, which costs you more than a slow month of SEO.",
+      "Your domain name and its DNS records. Two things matter here: the registration does not run out (Domain renewal) and the records are right (DNS health). The security certificate is on Hosting, Overview. An expired certificate shows every visitor a security warning, which costs you more than a slow month of SEO.",
   },
   arion_hosting_backups: {
     title: "Backups: the page that makes everything else safe",
     body:
-      "Your site is backed up automatically and you can roll back to an earlier day yourself. Look at this once so you believe it: the reason most owners never touch their own website is fear of breaking it permanently. You can't.",
+      "Your website is backed up for you. A website built in Website Studio keeps every publish, and Restore on Website, Staging puts an earlier one back. For a WordPress website, a backup is put back for you. Look at this once so you believe it: the reason most owners never touch their own website is fear of breaking it permanently. You can't.",
   },
 
   // 16 Nov 2026: Hosting > Mailboxes (item 7.7, knowledge-base/walks/MOCKUP_BUSINESS_MAILBOXES_2026-11-10.html;
@@ -394,6 +420,8 @@ export const ARION_PAGES: PageContentMap = {
     title: "Site speed: how fast your website feels",
     body:
       "Core Web Vitals: Google's measure of how fast your site feels to a real person. Load time is a ranking factor and a bounce factor: a slow page loses the visitor before your words get a chance.",
+    more:
+      "The website picker marks your main website (the one typed on your Business Profile, when it matches a connected website; otherwise your oldest live connected one) and the page opens on it. A website with no speed results yet shows Check speed now, which runs the Google PageSpeed check (about a minute; the scores appear when it is done).",
   },
   arion_website_performance_images: {
     title: "Media: the pictures on your website",
@@ -463,7 +491,7 @@ export const ARION_PAGES: PageContentMap = {
   },
   arion_seo_site_audit: {
     body:
-      "A crawl of your site looking for the technical things that quietly hold rankings back: broken links, missing titles, redirect chains. Health scores show green from 80, amber from 50 to 79 and red below 50, and warnings are amber too. Work the errors first and ignore most warnings: Fix it changes what is safe to change (and Undo puts it back), Approve shows new words for you to accept, How to says what to do. The Indexing tab says whether Google has actually kept your pages and which pages Bing could not read; a page that isn't indexed cannot rank at all. Competitor content gap lists services you sell that competitors have a page for and you do not.",
+      "A crawl of your site looking for the technical things that quietly hold rankings back: broken links, missing titles, redirect chains. Health scores show green from 80, amber from 50 to 79 and red below 50, and warnings are amber too. Work the errors first and ignore most warnings: Fix it changes what is safe to change (and Undo puts it back), Approve shows new words for you to accept, How to says what to do. The Indexing tab shows your sitemaps, lets you check one page at a time with URL Inspection, and lists the pages Bing could not read; a page that isn't indexed cannot rank at all. Competitor content gap lists services you sell that competitors have a page for and you do not.",
     // Self Guided for "SEO basics" (Help, 31 Oct 2026): the tabs only; never presses Fix it.
     doIt: [
       {
@@ -471,7 +499,7 @@ export const ARION_PAGES: PageContentMap = {
         advance: "click",
         waitForMs: 6000,
         title: "Open Indexing",
-        body: "Press the Indexing tab. It says which of your pages Google has kept and which Bing could not read. A page that is not indexed cannot be found in search.",
+        body: "Press the Indexing tab. It shows your sitemaps, lets you check one page at a time with URL Inspection, and lists the pages Bing could not read. A page that is not indexed cannot be found in search.",
         placement: "bottom",
       },
       {
@@ -495,7 +523,7 @@ export const ARION_PAGES: PageContentMap = {
   arion_seo_redirects: {
     title: "Redirects & 404s: keep old addresses working",
     body:
-      "Pages people could not find comes first: addresses someone asked for that your website does not have, most asked first (your website's own 404 page tells us). Redirect it sends one to the right page. Redirects lists them all: yours, and the ones made by themselves when a post's, landing page's, category's or tag's address changed. Good means moved for good (what search engines want); For now is for a sale or a short closure. A change reaches your website the next time you publish.",
+      "Add a redirect is at the top. Under it, Pages people could not find lists addresses someone asked for that your website does not have, most asked first (your website's own 404 page tells us). Redirect it sends one to the right page. Redirects lists them all: yours, and the ones made by themselves when a post's, landing page's, category's or tag's address changed. Good means moved for good (what search engines want); For now is for a sale or a short closure. A change reaches your website the next time you publish.",
   },
   arion_seo_links_mentions: {
     title: "Links & Mentions: who links to you",
@@ -536,8 +564,11 @@ export const ARION_PAGES: PageContentMap = {
         placement: "bottom",
       },
       {
+        // PBP-51 (28 Nov 2026): it lit nothing and said nothing about when the card is there.
         title: "If an agency looks after you",
         body: "If an agency manages your business, a card at the top says it connects your Google Business Profile for you: press its button and they set it up with you. You can still connect it yourself below.",
+        targetSelector: '[data-tour="gbp-agency-card"]',
+        whenMissing: "This card shows once an agency manages your business, while your listing is not connected yet.",
         placement: "bottom",
       },
     ],
@@ -566,17 +597,18 @@ export const ARION_PAGES: PageContentMap = {
   },
   arion_business_locations: {
     body:
-      "Your address, hours and service area as Google shows them. Wrong hours is the single most expensive small error in local search: someone drives to you and you're shut.",
+      "Each Google location with its address, phone, website, whether it is verified and which one is primary, and when it was last synced. Hours are not on this list, so check them on the listing in Google: wrong hours is the most expensive small error in local search, because someone drives to you and you're shut.",
   },
   arion_business_reviews: {
     title: "Reviews: the cheapest advantage available to you",
     body:
-      "About 89% of customers expect a reply and only around 5% of businesses give one. Answer everything within a couple of days, especially the negatives: a calm reply to a bad review persuades more future customers than the five-star ones do.",
+      // PBP-48 (28 Nov 2026): "About 89% of customers expect a reply and only around 5% of businesses give one" had no source; removed.
+      "Answer every review within a couple of days, especially the negatives: a calm reply to a bad review persuades more future customers than the five-star ones do.",
   },
   arion_business_listings: {
     title: "Listings: Google, Bing and Apple in one place",
     body:
-      "Your business on Google, Bing Places and Apple Maps. Every iPhone reads Apple's listing, not Google's, and Bing feeds Copilot, so a listing you haven't claimed is a customer who can't find you. All shows the three side by side; each has its own tab.",
+      "Your business on Google, Bing Places and Apple Maps. Every iPhone reads Apple's listing, not Google's, and Bing feeds Copilot, so a listing you haven't claimed is a customer who can't find you. All shows the three one under another; each has its own tab.",
   },
   arion_business_insights: {
     body:
@@ -604,6 +636,17 @@ export const ARION_PAGES: PageContentMap = {
         body: "How you sound, and the checks that hold every draft to it. A lock means it is not in your plan yet.",
         targetSelector: '[data-tour="tab-voice"]',
         placement: "bottom",
+      },
+      {
+        // PBP-41 (28 Nov 2026): moved here from the Digital Presence Tour (Drafts from your AI apps, its last
+        // stop), which left its group for Settings to show it. Same words (journeys/content/handoffBatches.ts).
+        title: "Edit voice profile: the rules the brand check reads",
+        body: "IDA's brand check reads your Brand kit: the Avoid List and Brand Keywords, and three fields for social posts: Hashtags per post (a number), Emoji (None, A few or Any) and Default link (the link your posts end with).",
+        more: "The quick fixes use them; a field left empty means that fix is not offered. An Avoid List entry written as word -> word names the word to use instead. The check also compares a draft with your own approved posts and Voice Examples, in IDA's own code, with no outside service.",
+        targetSelector: '[data-tour="brand-kit-edit-voice"]',
+        route: "/app/services/my_brand_voice?tab=voice",
+        placement: "bottom",
+        whenMissing: "Edit voice profile shows on Brand kit, on the Voice & brand checks tab.",
       },
     ],
     // Self Guided for "Business profile and brand kit" (Help, 31 Oct 2026): types a
@@ -638,7 +681,9 @@ export const ARION_PAGES: PageContentMap = {
   my_brand_templates: {
     title: "Canvas Studio: designs already in your brand",
     body:
-      "Canvas Studio is the free canvas for social posts, flyers and graphics, already in your brand colors and fonts (logos and icons are made in Media Studio). The page lists Your designs, each with a picture of it; hover one for Rename, Duplicate and Delete. + New Canvas starts a NEW design: Blank Canvas at the size you pick (social sizes, print sizes with bleed, Presentation or Custom) with a name, or Start from a Template. Templates shows every template with a picture of it: click one to look, then Load it; it opens as a new design and the template never changes. Every design saves to your account as you go. Canvas Studio is on every ARION plan, Free included. Inside a design, the left side lists the widgets (words, pictures, shapes, Line, Graphic, Table, Text combination, Review card, Product card, Countdown, Mockup, Drawing, Template, Your designs); click anything on the design to change it on the right; with nothing selected the right side is the page: background photo or pattern, Copy into other sizes, Layouts, Styles, Guides, Page notes, Page move, Download settings and Present. To make a short silent video, each widget's Advanced tab has Animation (When it arrives, When it leaves, Speed), each page has a Page move and a Page length, and MP4 and GIF in the top bar save every page with its moves; Templates has six 10 second reels under Stories.",
+      "Canvas Studio is the free canvas for social posts, flyers and graphics, already in your brand colors and fonts (logos and icons are made in Media Studio). The page lists Your designs, each with a picture of it; hover one for Rename, Duplicate and Delete.",
+    more:
+      "The header shows Networks and Posts this month, as on Social Hub, with View plan. A design marked Old editor was made in the editor this one replaced: it opens here and saves back to itself. + New Canvas starts a NEW design: Blank Canvas at the size you pick (social sizes, print sizes with bleed, Presentation or Custom) with a name, or Start from a Template. Templates shows every template with a picture of it: click one to look, then Load it; it opens as a new design and the template never changes. Every design saves to your account as you go. Canvas Studio is on every ARION plan, Free included. Inside a design, the left side lists the widgets (words, pictures, shapes, Line, Graphic, Table, Text combination, Review card, Product card, Countdown, Mockup, Drawing, Template, Your designs); click anything on the design to change it on the right; with nothing selected the right side is the page: background photo or pattern, Copy into other sizes, Layouts, Styles, Guides, Page notes, Page move, Download settings and Present. To make a short silent video, each widget's Advanced tab has Animation (When it arrives, When it leaves, Speed), each page has a Page move and a Page length, and MP4 and GIF in the top bar save every page with its moves; Templates has six 10 second reels under Stories.",
     onPage: [
       {
         title: "+ New Canvas",
@@ -734,7 +779,7 @@ export const ARION_PAGES: PageContentMap = {
   my_brand_assets: {
     title: "Media Studio: your logo, icons and pictures",
     body:
-      "Media Studio is where your logo, icons and banners are made, and where every picture and video is kept: uploads, generated images, logos, finished designs and the videos your reels post. Upload takes JPG, PNG, WEBP or SVG pictures (up to 10 MB) and MP4, MOV or WEBM videos (up to 250 MB on Standard, 500 MB on Pro and Business); every file counts toward your plan's storage (10 GB Standard, 50 GB Pro, 200 GB Business). + New Media starts a NEW one: Blank Media (Logo, Wide logo, Icon, Banner or Custom) or Start from a Template (logo starters made from your business name, icons, banners). Templates shows them all with a picture of each. Make or edit your logo opens the logo saved on your account (or starts one), and it saves as you go; Set as business logo puts it on your website, invoices, proposals and emails. Your colors, fonts and logo themselves live in Brand kit (the link under the logo box). Media Studio comes with ARION Standard and up; on Free the page says so, with the plan change. Setting up your website, I don't have one: make one here opens this logo editor inside setup; Use this logo keeps it in your Media Library and sets it as your logo in Brand kit.",
+      "Media Studio is where your logo, icons and banners are made, and where every picture and video is kept: uploads, generated images, logos, finished designs and the videos your reels post. Upload takes JPG, PNG, WEBP or SVG pictures (up to 10 MB) and MP4, MOV or WEBM videos (up to 250 MB on Standard, 500 MB on Pro and Business); every file counts toward your plan's storage (10 GB Standard, 50 GB Pro, 200 GB Business). + New Media starts a NEW one: Blank Media (Logo, Wide logo, Icon, Banner or Custom) or Start from a Template (logo starters made from your business name, icons, banners). Templates shows them all with a picture of each. Make or edit your logo opens the logo saved on your account (or starts one), and it saves as you go; Set as business logo puts it on your website, invoices, proposals and emails. Your colors, fonts and logo themselves live in Brand kit (the link under the logo box). Media Studio comes with ARION Standard and up; on Free the page says so, with the plan change. Setting up your website, I don't have one: make one here opens this logo editor inside setup; Use this logo keeps it in your Media Library and sets it as your logo in Brand kit. The header shows Storage (GB): what your pictures, videos and website files use of your plan's storage, with View plan.",
     onPage: [
       {
         title: "+ New Media",
@@ -849,9 +894,9 @@ export const ARION_PAGES: PageContentMap = {
     ],
   },
   my_brand_calendar: {
-    title: "Social Hub: the calendar, then every post",
+    title: "Social Hub: your posts across every channel",
     body:
-      "Social Hub's tabs: Calendar, Drafts (next week's posts and reels from your Social plan, waiting for your OK), Plan (your Social plan), Posts and results, and Approvals. Plan with IDA talks your social media through with IDA. What's scheduled and what's already gone out, across your connected channels. + New post opens the post builder: where it goes, the words, a picture (made right there with Create this with Canvas Studio), then Publish now or Schedule for later. Below the calendar is every post with how it did, and the Google Business posts. Click a post on the calendar to reschedule or cancel it. Social Hub is on every ARION plan: Free posts to 1 network, 10 posts a month; Standard schedules Facebook and Instagram up to 30 days ahead; Pro adds LinkedIn and 90 days.",
+      "Every social post in one place, on four tabs: Calendar, Drafts, Posts and results, and Plan. + New post writes one for every channel you connected. Social Hub's tabs: Calendar (what's scheduled and what's gone out, as a month or a week, or a list), Drafts (next week's posts and reels from your Social plan, waiting for your OK), Posts and results (the list with its status, platform and search filter, then every post with how it did, and the Google Business posts) and Plan (your Social plan). The header shows this page's own limits: social networks connected and posts this month, against your plan's numbers, with View plan. Approvals, with how many wait, opens the approval queue. + New post opens the post builder: where it goes, the words, a picture (made right there with Create this with Canvas Studio), then Publish now or Schedule for later. Click a post to open its window: Cancel post (it asks first), Reschedule, Edit in composer. Social Hub opens on a phone too; the editors (Canvas Studio) ask for a tablet or computer. Social Hub is on every ARION plan: Free posts to 1 network, 10 posts a month; Standard schedules Facebook and Instagram up to 30 days ahead; Pro adds LinkedIn and 90 days.",
     onPage: [
       {
         title: "New post",
@@ -867,13 +912,30 @@ export const ARION_PAGES: PageContentMap = {
         placement: "bottom",
       },
       {
-        title: "Drafts and Plan",
-        body: "Drafts is next week's posts and reels, written by IDA from your plan and drawn by Canvas Studio, each waiting for Approve (or Approve the week). Plan is your Social plan, the same document as ARION - Social's Playbook. Posts and results is the list under the calendar.",
+        title: "The tabs",
+        body: "Calendar, Drafts, Posts and results, Plan. Drafts is next week's posts and reels from your plan, each waiting for Approve. Posts and results is the list with its filters, then how each post did. Plan is your Social plan.",
         targetSelector: '[data-tour="social-hub-tabs"]',
         placement: "bottom",
       },
       {
+        // RR-a5.3 (28 Nov 2026): Approvals is a header button with its count.
+        title: "Approvals",
+        body: "Approvals opens the approval queue, with how many wait in brackets: posts and other work waiting for someone's OK.",
+        targetSelector: '[data-tour="social-approvals"]',
+        placement: "bottom",
+      },
+      {
+        // RR-a5.1 / PBP-54 (28 Nov 2026): the page's own limits, not SPARK's.
+        title: "Your networks and posts",
+        body: "Networks is how many social networks you have connected; Posts this month counts the posts made since the 1st and names the days it covers (for example Dec 1-9). Each shows your plan's number beside it when it has one. View plan opens Plan & Pricing at ARION.",
+        targetSelector: '[data-usage-strip="social"]',
+        placement: "bottom",
+        whenMissing: "Your networks and posts show at the top once they can be read.",
+      },
+      {
         // 11 Nov 2026 (Brandon): the picture is made from inside the post, so this stop has no button on the page to point at.
+        // PBP-51 (28 Nov 2026): words to read (the How To), not a Tour stop: the page was dimmed with nothing lit.
+        howToOnly: true,
         title: "The post's picture",
         body: "In the post builder, Create this with Canvas Studio opens Canvas Studio at the post's size: square for a feed post, tall for a Story or a Reel. Ask IDA, in its top bar, writes the words or makes the picture. Use in this post brings the picture back to the post you are writing. A photo already on the post has Edit in Media Studio, which works the same way.",
         placement: "bottom",
@@ -881,24 +943,29 @@ export const ARION_PAGES: PageContentMap = {
       {
         // 16 Nov 2026 (D-SOCIAL-CHANNELS-NO-ENTRY): the way into Social Channels once every network is connected.
         title: "Social channels",
-        body: "Social channels, beside + New post, opens Social Channels: each network's card with Connect, Change pages, Reconnect and Disconnect. It is also a tile on Account menu, All settings.",
+        // PBP-51 (28 Nov 2026): this stop carries the three that follow it in the How To (Connecting a channel,
+        // Your plan's networks and posts, Which page it posts to) and The post's picture above.
+        body: "Social channels, beside + New post, opens Social Channels: each network's card with Connect, Change pages, Reconnect and Disconnect. That is where you connect a network, choose which page it posts to, and see how many networks your plan connects. It is also a tile on Account menu, All settings.",
         targetSelector: '[data-tour="social-channels-link"]',
         placement: "bottom",
       },
       {
         // 16 Nov 2026 (D-SOCIAL-CONNECT-NO-ACCOUNT-CHOICE-RAW-ERROR): Social Channels' Connect step is told here.
+        howToOnly: true,
         title: "Connecting a channel",
         body: "Social channels (or Connect a channel on an empty Social Hub) opens Social Channels. Connect on LinkedIn, Facebook or Instagram opens the sign-in straight away, with the account signed in to in this browser. To use another, press Use a different LinkedIn account (or Use a different Facebook account) under Connect, sign out there, then press Connect. If the account cannot post to a page, the window says why, with Try again and Back to Social Channels.",
         placement: "bottom",
       },
       {
         // 16 Nov 2026 (3.9 plan limit screens, MOCKUP_PLAN_LIMITS_2026-11-16 sections 2 and 3): the plan's networks and posts.
+        howToOnly: true,
         title: "Your plan's networks and posts",
-        body: "ARION Free connects 1 social network and includes 10 social posts a month; Standard connects Facebook and Instagram with no monthly number; Pro adds LinkedIn, TikTok and YouTube. From 80% an orange note on this page counts them, with the way up and its price. At the number, Connect answers on Social Channels at once with a red box (no sign-in window); on Standard the LinkedIn card shows Connect too, and its red box says your plan connects 2 social networks with Move up to ARION Pro and its price. An 11th post on Free shows the red box in the post window, with your post kept as you wrote it.",
+        body: "ARION Free connects 1 social network and includes 10 social posts a month; Standard connects Facebook and Instagram with no monthly number; Pro adds LinkedIn. TikTok and YouTube cannot be connected yet. From 80% an orange note on this page counts them, with the way up and its price. At the number, Connect answers on Social Channels at once with a red box (no sign-in window); on Standard the LinkedIn card shows Connect too, and its red box says your plan connects 2 social networks with Move up to ARION Pro and its price. An 11th post on Free shows the red box in the post window, with your post kept as you wrote it.",
         placement: "bottom",
       },
       {
         // 16 Nov 2026: the page picker lives on Social Channels (Social channels, beside + New post).
+        howToOnly: true,
         title: "Which page it posts to",
         body: "Social channels opens Social Channels. If you manage more than one Facebook or LinkedIn page, or more than one Instagram account, Choose pages opens after you sign in: tick the page this business posts to and press Save. Change pages on a connected card chooses again without signing in.",
         placement: "bottom",
@@ -1026,7 +1093,7 @@ export const ARION_PAGES: PageContentMap = {
   arion_ia_insights_trends: {
     title: "Trends: how each area is moving",
     body:
-      "Trends fits on one screen: your Trend score and each area's main number, the Doing well and Focus section for every Trends area, and a small chart for each area (Search Visibility, Local Presence, Audience & Conversion, Content, Technical & Site Health and Social Presence) with its score and its last 12 months. Click an area's chart to open it. An area opens on one screen too: its numbers (click one for its 12-month trend, then Show it on the main chart), its own Doing well and Focus (See the trend opens the number behind each), and six charts, then its reports by section. Click a bar or a slice to filter the page to that item; Full table opens a report, Keyword rankings, every keyword you track for example, where you can search, sort, filter and export every row.",
+      "Trends fits on one screen: your Trends score and each area's main number, the Doing well and Focus section for every Trends area, and a small chart for each area (Search Visibility, Local Presence, Audience & Conversion, Content, Technical & Site Health and Social Presence) with its score and its last 12 months. Click an area's chart to open it. An area opens on one screen too: its numbers (click one for its 12-month trend, then Show it on the main chart), its own Doing well and Focus (See the trend opens the number behind each), and six charts, then its reports by section. Click a bar or a slice to filter the page to that item; Full table opens a report, Keyword rankings, every keyword you track for example, where you can search, sort, filter and export every row.",
     onPage: [
       { title: "Each area", body: "One small chart per area: its score, its main number over 12 months, and how many things are going well or need you. Click one to open the area.", targetSelector: "[data-tour=\"insights-first-visual\"]", placement: "bottom" },
       { title: "Doing well and Focus", body: "Across every Trends area, the biggest moves either way. Each opens What this means.", targetSelector: "[data-tour=\"insights-ida-says\"]", placement: "right" },
@@ -1034,35 +1101,8 @@ export const ARION_PAGES: PageContentMap = {
     ],
   },
   // IDA as your manager (16 Nov 2026, MOCKUP_IDA_MANAGER_BY_PLAN_2026-11-16, built as drawn). IDA Ultra since 17 Nov 2026; names from src/lib/managerNames.ts; behind VITE_IDA_MANAGERS.
-  arion_ia_insights_presence_plan: {
-    title: `${MANAGER_NAMES.arion.plan}: is the strategy working, and what comes next?`,
-    body:
-      `Your ${MANAGER_NAMES.arion.plan} in one place, built the way a consultant would. Six buttons across the top, the five steps and Needs you: Discover, Where you are, Your goal, Who does what, Track and Needs you. Discover opens first: the interview, 12 questions, one card at a time, each with Approve, Change or Skip. The same interview runs in Ask IDA one card at a time: type Let's do my 2027 business plan. Everything the old four buttons held is here: the Report is under Where you are (the same run as your Strategic Business Plan), the Strategy's Goal and How we judge it are under Your goal and the rest under Who does what, and Adjustments and Weeks of the quarter are under Track. Year and Quarter show last quarter, this quarter or next quarter. It is one strategy for social, blog, Google profile, reviews and SEO; your Social plan is its Social part. Without IDA Ultra (a Business plan, or the IDA Ultra upgrade), IDA does the jobs you switch on and this page says it comes with IDA Ultra.`,
-    onPage: [
-      { title: "Six buttons: the five steps and Needs you", body: "Discover is the interview. Where you are is what's working, the gaps and the Report. Your goal is the goal with the math. Who does what is the cards for you, for IDA in your products and for a consultant, with the rest of the strategy. Track is your check-in day, each change proposed (Approve, Change something or Decline) and the weeks of the quarter. Needs you is this week's card.", targetSelector: "[data-tour=\"manager-plan-tabs\"]", placement: "bottom", whenMissing: "This page shows once IDA as your manager is switched on for your business." },
-      { title: "Discover: the interview", body: "12 questions, one at a time. Each card shows the question, Why IDA asks, What IDA already has (your real numbers, each with a Source link; a number IDA does not have says Not measured yet) and IDA's draft answer when your data answers it. All 12 questions lists every answer with Change my answer.", targetSelector: "[data-tour=\"strategy-step-discover\"]", placement: "top", whenMissing: "Open Discover to see the interview." },
-      { title: "Approve, Change or Skip", body: "Approve keeps IDA's draft word for word, and only shows when there is a draft. Change lets you type your own, then Save my answer. Skip means it is never asked again this year.", targetSelector: "[data-tour=\"strategy-card-decide\"]", placement: "top", whenMissing: "The question card shows on Discover while a question waits for you." },
-      { title: "Where you are", body: "The headline numbers, In one line, then What's working and Gaps, the top five of each, each with its verdict, the details and its Source. Compared with others uses public sources only: search ranking data and AI answers, never another IDA customer's data. Open the full report lists every check, its source, and what is Not measured yet. See my goal moves on.", targetSelector: "[data-tour=\"strategy-step-assess\"]", placement: "top", whenMissing: "Where you are is built when all 12 questions are answered or skipped. Open Where you are to see it." },
-      { title: "Your goal", body: "Website quote requests a quarter, with the math: today's numbers tagged Your data, your goal tagged You said, up to three ways to get there, Not realistic in one year on a way that needs 3 times today's number or more, and IDA recommends on the realistic one. Accept this goal keeps it; Adjust changes your goal only.", targetSelector: "[data-tour=\"strategy-goal-accept\"]", placement: "top", whenMissing: "Open Your goal once Where you are is built." },
-      { title: "Who does what", body: "Three groups: You, IDA, in your products (each card names the product, like ARION SEO) and Consultant: IA can do this for you. Each card says what it is, Closes: the gap, Know it by: the number, and the time or AI usage. Approve, Change or Skip on your cards and IDA's. Anything you said you will not do is left out.", targetSelector: "[data-tour=\"strategy-plan-columns\"]", placement: "top", whenMissing: "Open Who does what once you have pressed Accept this goal." },
-      { title: "Ask IA about this", body: "On a Consultant card, Ask IA about this sends your request to IA. IA sends a quote first; the work is billed by the hour in 15-minute steps, and each card says the rate. Nothing is billed until you approve IA's proposal.", targetSelector: "[data-tour=\"strategy-consultant-ask\"]", placement: "top", whenMissing: "Ask IA about this is on each Consultant card of Who does what." },
-      { title: "Track", body: "Pick the day of the month IDA checks in, then Set my check-in. Your goal, month by month starts with today's numbers; later months say not measured yet until they are measured. Under it: each change proposed, and the weeks of the quarter.", targetSelector: "[data-tour=\"strategy-track\"]", placement: "top", whenMissing: "Open Track once the Who does what cards are decided." },
-      { title: "The Report", body: "The Report is under Where you are: this quarter's run. Each finding has one verdict, On track, Keep an eye on or Needs attention, the same one your Strategic Business Plan shows, with IDA's note under it when looking downstream changed it. A number going up or down is a fact; the verdict says whether it is good for the business. Report opens on a summary: the headline numbers, then On track and Needs attention, or keep an eye on, the top five each by money at stake. A row opens the full report at that finding; Open the full report holds every finding and what IDA could not read. Back to the summary returns. The line at the top says Same run as your Strategic Business Plan with the day, Open the plan and Run again.", targetSelector: '[data-tour="manager-report"], [data-tour="manager-report-full"]', placement: "top", whenMissing: "The Report shows under Where you are once the page is switched on." },
-      { title: "Open the full report", body: "Everything else is one press away: every finding as a full card with IDA's note, and this strategy's own results. The line beside the button says what is inside. Back to the summary, top left, returns; so does your browser's Back.", targetSelector: '[data-tour="manager-report-open-full"], [data-tour="manager-report-full"]', placement: "top", whenMissing: "The button shows under the two columns once the page is switched on. Press Next." },
-      { title: "Year and Quarter", body: "Pick last quarter, this quarter or next quarter. Quarters after next are not offered yet.", targetSelector: "[data-tour=\"manager-plan-slicers\"]", placement: "bottom", whenMissing: "The Year and Quarter show once the page is switched on." },
-      { title: "This week", body: "On Needs you: what happened against the plan, this week's lines with what each needs from you, and Approve the week. Needs you is always this week.", targetSelector: "[data-tour=\"manager-needs-you-week\"]", placement: "top", whenMissing: "Open Needs you to see this week's card." },
-    ],
-    // Self Guided (20 Nov 2026, the consultant flow): open each of the six buttons in order. Nothing changes when you
-    // look; every Approve, Change, Skip, Accept this goal and Ask IA about this is the owner's own press.
-    doIt: [
-      { targetSelector: '[data-plan-tab="discover"]', advance: "click", title: "Open Discover", body: "Click Discover: the interview, one question card at a time, with Approve, Change or Skip. Nothing changes when you look.", placement: "bottom", whenMissing: "This page shows once IDA as your manager is switched on for your business." },
-      { targetSelector: '[data-plan-tab="assess"]', advance: "click", title: "Open Where you are", body: "Click Where you are: what's working and the gaps, each with its verdict and its Source, then this quarter's run, one verdict each. It is built when all 12 questions are answered or skipped.", placement: "bottom" },
-      { targetSelector: '[data-plan-tab="goal"]', advance: "click", title: "Open Your goal", body: "Click Your goal: website quote requests a quarter, with the math. Accept this goal or Adjust is your own step; this walk does not press them.", placement: "bottom" },
-      { targetSelector: '[data-plan-tab="plan"]', advance: "click", title: "Open Who does what", body: "Click Who does what: the cards under You, IDA, in your products and Consultant, then the rest of your strategy with its version history. The cards show once the goal is accepted.", placement: "bottom" },
-      { targetSelector: '[data-plan-tab="track"]', advance: "click", title: "Open Track", body: "Click Track: your check-in day, your goal month by month, each change proposed and the weeks of the quarter.", placement: "bottom" },
-      { targetSelector: '[data-plan-tab="needs-you"]', advance: "click", title: "Open Needs you", body: "Click Needs you: this week's card. Approve the week, or each line's Approve, Change something or Skip, is your own step; this walk does not press them.", placement: "bottom" },
-    ],
-  },
+  // 7 Dec 2026: this row opens the one plan screen with its plan picked (journeys/content/planTabsContent.ts).
+  arion_ia_insights_presence_plan: strategyRowContent("arion"),
   arion_ia_insights_intelligence: {
     title: "Intelligence: where things are heading",
     body:
@@ -1077,12 +1117,12 @@ export const ARION_PAGES: PageContentMap = {
   arion_service_area: {
     title: "Service Area: where you actually work",
     body:
-      "The towns and radius you serve. This is not just a map on your website: it feeds the local-relevance checks in SEO and decides which searches you're expected to show up for. Set it honestly: claiming the whole state when you work one county makes every ranking report look worse than it is.",
+      "The city, state, nearby regions and ZIP codes you serve. This is not just a map on your website: it feeds the local-relevance checks in SEO and decides which searches you're expected to show up for. Set it honestly: claiming the whole state when you work one county makes every ranking report look worse than it is.",
   },
   arion_plugin_provisioning: {
     title: "Plugin Provisioning: connecting your WordPress site",
     body:
-      "Installs and configures the IA plugin on your site, which is what lets the portal read real data and act on the site rather than guessing. Until this is done, website pages here show what we can see from outside only.",
+      "Makes a one-time code that connects the plugin on your WordPress site to your account, which is what lets the portal read real data and act on the site rather than guessing. Until this is done, website pages here show what we can see from outside only.",
   },
 
   // 22 Oct 2026 (SCOPE_ARION_REDESIGN step 5): Settings > ARION > Publishing.
@@ -1133,11 +1173,15 @@ export const ARION_PAGES: PageContentMap = {
   arion_website_posts: {
     title: "Posts: your blog",
     body:
-      "Every post on your website, newest first. On a website built in Website Studio, posts live on a blog page (a blog, a newsletter or a portfolio). With none yet, + New post says Create your blog page first, and its button opens Website Studio on a new blog page with IDA's guide: what it lists and its name, one of 13 looks, then the features one at a time (heading band, featured post, filter bar, post cards, page numbers, subscribe bar, stats strip, call to action) and Create blog page. Every plan has 1 blog page. Posts go through the same steps as pages: + New post sets the post up (title, address, category, tags, summary, share picture, search title and description, its own header and footer), Start your post shows the post templates, and Website Studio opens on its body. Edit opens a post's body in Website Studio; Details holds the words editor, the date and Publish. Which posts a page shows is the Posts block's Query in Website Studio: Show posts from (a landing page, or every one), Include and Leave out (pick categories and tags with + Add) and Any or All of them. On a WordPress website, Add New Post makes a draft and opens it. An approved blog post from your website agent lands here, ready to publish. A post on your Newsletters page (a blog page that lists Newsletter issues) is an issue of your newsletter: its box says This post is Issue #N of your newsletter, and its buttons read Save draft and Publish with the newsletter.",
+      "Every post on your website, newest first. On a website built in Website Studio, posts live on a blog page (a blog, a newsletter or a portfolio). + New post sets a post up and Edit opens its words in Website Studio.",
+    more:
+      "Posts opens on your main website. Each row has a Status (Published, Scheduled or Draft). With none yet, + New post says Your posts need a blog page. Make it and start my post has IDA make the blog page in one click (Blog, with your colors and fonts and IDA's suggestions for each feature), then + New post opens on it. Let me choose the look (4 steps) opens Website Studio on a new blog page with IDA's guide: what it lists and its name, one of 13 looks, then the features one at a time (heading band, featured post, filter bar, post cards, page numbers, subscribe bar, stats strip, call to action), Review (with Back) and Create blog page; Back in Website Studio returns you to your post. The list's links are All, Published, Scheduled, Drafts and Trash, each with its count. A scheduled post's date is the day it goes live. Clicking a post opens a readable view (its Status and date) with an Edit button; Details' button reads Schedule for its day when the date is later. Every plan has 1 blog page. Posts go through the same steps as pages: + New post sets the post up (title, address, category, tags, summary, share picture, search title and description, its own header and footer), Start your post shows the post templates, and Website Studio opens on its body. Edit opens a post's body in Website Studio; Details holds the words editor, the date and Publish. Which posts a page shows is the Posts block's Query in Website Studio: Show posts from (a landing page, or every one), Include and Leave out (pick categories and tags with + Add) and Any or All of them. On a WordPress website, Add New Post makes a draft and opens it. An approved blog post from your website agent lands here, ready to publish. A post on your Newsletters page (a blog page that lists Newsletter issues) is an issue of your newsletter: its box says This post is Issue #N of your newsletter, and its buttons read Save draft and Publish with the newsletter.",
     onPage: [
       {
         title: "Start a post here",
-        body: "+ New post (Add New Post on a WordPress website) starts a blog post: set it up, pick a post template or Start from an empty post, then build it in Website Studio. With no blog page yet it asks you to create one first: Create your blog page opens Website Studio on it with IDA's guide, and Back to your post returns here. Nothing is on your website until you press Publish.",
+        // D-PREWALK-DP-STEP-T3 (29 Nov 2026): the card names the two answers to "Your posts need a blog page" (they were in `more`, which the Tour card does not show).
+        body: "+ New post starts a blog post: set it up, pick a template, then write it in Website Studio. With no blog page yet it first asks: Make it and start my post (IDA makes the blog page in one click) or Let me choose the look (IDA's four-step guide). Nothing is on your website until you press Publish.",
+        more: "On a WordPress website the button reads Add New Post. Make it and start my post makes the blog page and then opens your post on it; Let me choose the look opens Website Studio with IDA's guide to the blog page, in four steps.",
         targetSelector: '[data-tour="posts-new"]',
         placement: "bottom",
       },
@@ -1149,15 +1193,16 @@ export const ARION_PAGES: PageContentMap = {
       },
       // Newsletter from a post (approved 17 Nov 2026).
       {
-        title: "A post on your Newsletters page is your newsletter",
-        body: "Write a newsletter issue here: + New post, Landing page your Newsletters page (Category and Tags start with Newsletter settings' own). The box This post is Issue #N of your newsletter says when it goes: the website as soon as you press Publish with the newsletter, the email at its time to your list, with Open in Newsletter Studio and Send me a test. In Website Studio and in Details the buttons read Save draft (the issue stays a Draft) and Publish with the newsletter (your website is published now, so the post is live, and the issue waits in the queue for its email time). The email is made from the post for inboxes and follows it until you change the email in Newsletter Studio.",
+        title: "Newsletter issues can be posts too",
+        body: "If your newsletter also goes on your website, each issue is a post on a blog page named Newsletters, written here with + New post. Its email is made from the post. A website without a Newsletters page has no issues in this list.",
+        more: "To write one: + New post, then pick your Newsletters page as the post's page (its Category and Tags start with the ones in Newsletter settings). The box This post is Issue #N of your newsletter says when it goes: the website as soon as you press Publish with the newsletter, the email at its time to your list, with Open in Newsletter Studio and Send me a test. In Website Studio and in Details the buttons read Save draft (the issue stays a Draft) and Publish with the newsletter (your website is published now, so the post is live, and the issue waits in the queue for its email time). The email is made from the post for inboxes and follows it until you change the email in Newsletter Studio.",
         targetSelector: '[data-tour="posts-new"]',
         placement: "bottom",
       },
       {
-        title: "Bring posts over from WordPress",
-        body: "Moving off WordPress? Bring posts over from WordPress (shown once your website has a blog page) copies every published post with its date, author, categories, tags and pictures onto the blog page you choose. Each old WordPress address then goes to the post's new address by itself (Digital Presence, SEO, Redirects & 404s), categories and tags keep their addresses, and links between your posts point at the new addresses. Nothing on WordPress changes, and bringing them over twice never makes a post twice.",
-        targetSelector: '[data-tour="posts-import"]',
+        title: "More: Bring posts over from WordPress",
+        body: "More (shown once your website has a blog page) holds Bring posts over from WordPress: it copies every published post with its date, author, categories, tags and pictures onto the blog page you choose. Each old WordPress address then goes to the post's new address by itself (SEO, Redirects & 404s). Nothing on WordPress changes, and bringing them over twice never makes a post twice.",
+        targetSelector: '[data-tour="posts-more"]',
         placement: "bottom",
       },
     ],
@@ -1168,7 +1213,7 @@ export const ARION_PAGES: PageContentMap = {
         advance: "next",
         waitForMs: 8000,
         title: "Where a blog post starts",
-        body: "+ New post sets the post up (title, address, category, tags, summary, share picture, search words, header and footer), then Next: choose a template, then Website Studio opens on its body. With no blog page yet it first says Create your blog page first, and its button opens Website Studio on a new blog page with IDA's guide. On a WordPress website the button reads Add New Post, and it makes the draft as soon as you press it. This practice doesn't press it.",
+        body: "+ New post sets the post up (title, address, category, tags, summary, share picture, search words, header and footer), then Next: choose a template, then Website Studio opens on its body. With no blog page yet it first says Your posts need a blog page: Make it and start my post, or Let me choose the look (4 steps). On a WordPress website the button reads Add New Post. This practice doesn't press it.",
         placement: "bottom",
       },
       {
@@ -1178,7 +1223,17 @@ export const ARION_PAGES: PageContentMap = {
         title: "Find a post",
         body: "Type a word from a post's title: the list narrows to the posts that match (on a WordPress website, press Search posts beside the box). Then press Next. Clear the box to see every post again.",
         placement: "bottom",
-      },      {
+      },
+      {
+        targetSelector: '[data-tour="posts-more"]',
+        advance: "click",
+        waitForMs: 6000,
+        title: "Open More",
+        body: "Press More. It holds Bring posts over from WordPress.",
+        placement: "bottom",
+        whenMissing: "More shows once your website has a blog page.",
+      },
+      {
         targetSelector: '[data-tour="posts-import"]',
         advance: "next",
         waitForMs: 6000,
@@ -1191,7 +1246,9 @@ export const ARION_PAGES: PageContentMap = {
   arion_website_menus: {
     title: "Menus: how people get around your website",
     body:
-      "The links at the top and bottom of your website. Add a page you just built, drag it into order, and choose where the menu shows. A page nobody can reach from a menu is a page nobody finds.",
+      "The links people click to get around your website. On a website built in Website Studio the menu is part of your header: this page says so, and Open Headers & footers takes you to Brand & Layout, where you change its links. A page nobody can reach from a menu is a page nobody finds.",
+    more:
+      "On a WordPress website this page holds the menus themselves: add a page you just built, drag it into order, and choose where the menu shows.",
   },
   arion_website_design: {
     title: "Brand & Layout: your site's look, on every page",
@@ -1208,6 +1265,8 @@ export const ARION_PAGES: PageContentMap = {
         title: "+ New",
         body: "What are you making? Create header or Create footer, then Next. Name it (only you see the name) and say where it shows: Show on or Not on, with Entire site, All pages, All posts, Blog list, Chosen pages or Chosen posts; the line under the rules names the pages it would land on. Next: choose a template shows only header (or footer) templates, then Website Studio opens on it.",
         targetSelector: '[data-tour="parts-new"]',
+        // PBP-51 (28 Nov 2026): + New is on the Headers & footers tab; the stop opens it.
+        route: "/app/services/arion_website_design?tab=header-footer",
         placement: "left",
       },
     ],

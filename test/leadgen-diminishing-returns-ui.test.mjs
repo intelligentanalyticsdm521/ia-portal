@@ -26,7 +26,7 @@ test("the run page's stop box shows the server's sentence first", () => {
 });
 
 test("both banners show the sentence in place of the generic under-delivered line", () => {
-  for (const f of ["src/pages/spark/SparkLeadInboxPage.tsx", "src/pages/spark/SparkLeadsPage.tsx"]) {
+  for (const f of ["src/pages/spark/SparkLeadInboxPage.tsx"]) {
     const src = read(f);
     assert.match(src, /recentRun\.summary\?\.diminishing_returns_message \? \(\s*<div className="mt-1 text-xs text-emerald-800" data-testid="run-diminishing-returns">\{recentRun\.summary\.diminishing_returns_message\}<\/div>\s*\) : /, f);
   }

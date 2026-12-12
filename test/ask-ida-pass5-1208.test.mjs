@@ -132,7 +132,7 @@ test("a show card marked list keeps the mark (show only); its pieces are documen
 
 test("the new version says what the writer left out from the notes, beside what it used", () => {
   const left = "Left out from your notes: the fall aeration special, because it is not in your approved offers.";
-  assert.equal(usedWords({ notes: "Make it shorter and mention our fall aeration special.", questions: [{ a: "x" }, { a: null }], draft_left_out: left }), `Rewritten with your notes and 1 of 2 answers (used). ${left}`);
+  assert.equal(usedWords({ notes: "Make it shorter and mention our fall aeration special.", questions: [{ a: "x" }, { a: null }], draft_left_out: left }), `Rewritten with your notes and 1 of 2 answers (used). ${left.replace("in your approved offers", "in the offers you allow")}`, "ask-ida-pass9-1209: plain words, never the approved offers list");
   assert.equal(usedWords({ notes: "n", questions: [] }), "Rewritten with your notes (used).");
   const [row] = normalizePlanItems({ data: { items: [{ id: "00000000-0000-4000-8000-000000000001", item_id: "00000000-0000-4000-8000-000000000001", topic: "t", status: "drafted", draft_left_out: left }] } }, "arion.blog");
   assert.equal(row?.draft_left_out ?? null, left);
@@ -140,14 +140,13 @@ test("the new version says what the writer left out from the notes, beside what 
 
 /* ── the owner's words: tabs, and the first draft in the Documents pane ─── */
 
-test("the first draft, the notes box and the questions are three tabs (the draft first); every part stays on the page", () => {
+test("the first draft, then the notes and the questions on ONE view (two tabs, the draft first); every part stays on the page", () => {
   const box = readFileSync(new URL("../src/components/argus/knowledge/ContentPlanChatCard.tsx", import.meta.url), "utf8");
-  assert.match(box, /useState<"draft" \| "notes" \| "questions">\(folded \? "questions" : "draft"\)/);
+  assert.match(box, /useState<"draft" \| "words">\(folded \? "words" : "draft"\)/);
   assert.match(box, /<section aria-label=\{OWNER_WORDS\.draftHead\} hidden=\{tab !== "draft"\} data-plan-first-draft>/);
-  // A display class would show a hidden tab: the class follows the tab too (clicked on review: the notes box showed under Questions).
-  assert.match(box, /<label className=\{tab === "notes" \? "block" : "hidden"\} hidden=\{tab !== "notes"\} data-plan-notes>/);
-  assert.match(box, /<div hidden=\{tab !== "questions"\} data-plan-question-list>/);
-  assert.match(box, /`3\. \$\{OWNER_WORDS\.questionsHead\} \(\$\{filled\} of \$\{qs\.length\}\)`/);
+  // The notes box and the questions are both inside the one hidden-or-shown view (ask-ida-pass7-1209: notes then answers is one step).
+  assert.match(box, /<div hidden=\{tab !== "words"\} className="space-y-2" data-plan-words>[\s\S]*data-plan-notes[\s\S]*data-plan-question-list/);
+  assert.match(box, /`2\. \$\{OWNER_WORDS\.wordsHead\} \(\$\{filled\} of \$\{qs\.length\} answered/);
 });
 
 test("a first draft waiting for notes is listed in the Documents pane (Preview there), never drawn twice in the chat", () => {
@@ -182,8 +181,8 @@ test("a permission card with more than six lines shows five, then Show all N; si
   assert.deepEqual(shownBullets(twelve, true), twelve);
   assert.deepEqual(shownBullets(twelve.slice(0, 6), false), twelve.slice(0, 6));
   const parts = readFileSync(new URL("../src/components/argus/do/ArgusDoParts.tsx", import.meta.url), "utf8");
-  assert.match(parts, /shownBullets\(request\.bullets, allLines\)/);
-  assert.match(parts, /`Show all \$\{request\.bullets\.length\}`/);
+  assert.match(parts, /shownBullets\(split\.plain, allLines \|\| EVERY_LINE\.has\(request\.kind\)\)/);
+  assert.match(parts, /`Show all \$\{split\.plain\.length\}`/);
 });
 
 /* ── a where-question about a place stays IDA Basic's ───────────────────── */
@@ -198,7 +197,7 @@ test("'Where do I tell you what my business does ...' asks for a place (IDA Basi
 /* ── rewrite feedback and the words ─────────────────────────────────────── */
 
 test("a rewrite's wait says about a minute; past 90 seconds, that it is taking longer and the owner can leave", () => {
-  assert.equal(rewriteWaitWords(39), "A rewrite takes about a minute. It shows here when it's done.");
+  assert.equal(rewriteWaitWords(39), "39 s so far. A rewrite usually takes under a minute. It shows here when it's done.");
   assert.match(rewriteWaitWords(91), /^It's taking longer than usual\. You can leave this chat: the new version shows here, and in Needs you, when it's done\.$/);
   const card = readFileSync(new URL("../src/components/argus/knowledge/ContentActionCard.tsx", import.meta.url), "utf8");
   assert.match(card, /\{rewriteWaitWords\(seconds\)\}/, "the card says it under Still writing");

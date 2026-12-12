@@ -41,6 +41,7 @@
 // polling (convention_data_fetching).
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { IDA_AGENTS_ROUTE } from "../../lib/idaSettings";
 import { AlertTriangle, CheckCircle2, MessageSquare, PencilRuler, X } from "lucide-react";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import { useIsFounder } from "../../hooks/useIsFounder";
@@ -48,6 +49,7 @@ import { useTeamApi } from "../../hooks/useTeam";
 import { useNeedsYou } from "../../hooks/useNeedsYou";
 import { JobControls } from "../../components/argus/team/JobRow";
 import { NeedsYouList } from "../../components/argus/team/NeedsYouList";
+import { HandoffBatchCards } from "../../components/myBrand/HandoffBatchCards";
 import {
   agentKeyOf, agentOfJobView, agentRoute, jobNameMap, madeByWords, roleName, teamLoadWords,
   type AgentKey, type JobView,
@@ -62,6 +64,8 @@ import { PlanWall } from "../../components/PlanWall";
 import { FlowsHistory, FlowsNeedsYou } from "../../components/flows/FlowsActivity";
 import { useConfirmAutomatic } from "../../components/ida/AutomaticWarning";
 import { modeGoesAutomatic } from "../../lib/automaticWarning";
+import { PageHeader } from "../../components/oliver/ui/PageHeader";
+import { AUTOMATIONS_EYEBROW } from "../argus/automationsHeader";
 // The one builder, for a chat workflow's steps (loaded when a row opens it).
 const FlowBuilderModal = lazy(() => import("../../components/flows/FlowBuilderModal").then((m) => ({ default: m.FlowBuilderModal })));
 import {
@@ -86,6 +90,12 @@ function Refusal({ lines }: { lines: string[] | undefined }) {
 
 const itemKey = (i: NeedsYouItem) => (i.kind === "held" ? `held:${i.run_id}` : `unmatched:${i.unmatched_id}`);
 
+export type WorkflowsShow = "all" | "agents" | "workflows";
+/** ?show= on Workflows > All. PURE. */
+export function workflowsShowFrom(v: string | null): WorkflowsShow {
+  return v === "agents" || v === "workflows" ? v : "all";
+}
+
 export function ArgusWorkflowsPage() {
   const { get, post, put, ready } = useSparkApi();
   const team = useTeamApi();
@@ -105,6 +115,11 @@ export function ArgusWorkflowsPage() {
   // Needs you → the agent chip, kept in the URL (?from=arion; an old ?from=web still works).
   const picked: AgentKey | null = agentKeyOf(params.get("from"));
   const pick = (k: AgentKey | null) => setParams(k ? { tab: "needs-you", from: k } : { tab: "needs-you" }, { replace: true });
+
+  // All: Everything, Agents (the roles) or Workflows, kept in the address (?show=agents). Agent output r3 (9 Dec 2026): the
+  // agents sat below a long run of workflows; "Agents" is one press.
+  const show = workflowsShowFrom(params.get("show"));
+  const setShow = (v: WorkflowsShow) => setParams(v === "all" ? {} : { show: v }, { replace: true });
 
   // The switched-on roles (ARGUS → Agents), one row each on All.
   const [jobs, setJobs] = useState<JobView[]>([]);
@@ -269,7 +284,9 @@ export function ArgusWorkflowsPage() {
 
   // The tab count is the sum: the chat's items, every agent's and the flows'.
   const [flowNeeds, setFlowNeeds] = useState(0);
-  const needsCount = needsYou.length + needs.rows.length + flowNeeds;
+  // AI hand-off batches: one card per batch still waiting, counted in the tab like everything else (19 Nov 2026).
+  const [batchNeeds, setBatchNeeds] = useState(0);
+  const needsCount = needsYou.length + needs.rows.length + flowNeeds + batchNeeds;
   const tabs: Array<{ key: Tab; label: string }> = [
     { key: "all", label: "All" },
     { key: "needs-you", label: `Needs you (${needsCount})` },
@@ -284,6 +301,13 @@ export function ArgusWorkflowsPage() {
       loading={false}
       error={null}
     >
+      {/* D-PBP-S6-AUTOMATIONS (29 Nov 2026): Workflows, Automations and Webhook connections had no title. */}
+      <PageHeader
+        title="Workflows"
+        subtitle="What runs for your business, whether it runs on its own or waits for you, and what it did."
+        eyebrow={AUTOMATIONS_EYEBROW}
+        actions={<Link to="/app/services/argus_health" data-automations-insights-link className="inline-flex items-center rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-[13px] font-semibold text-slate-700">See Insights</Link>}
+      />
       <div className="mb-4 flex flex-wrap gap-2" role="tablist">
         {tabs.map((t) => (
           <button
@@ -328,6 +352,17 @@ export function ArgusWorkflowsPage() {
         </div>
       )}
 
+      {tab === "all" && !productFilter && !loading && !noSpark && jobs.length > 0 && (
+        <div className="mb-3 flex flex-wrap items-center gap-2" role="group" aria-label="What to list" data-workflows-show>
+          {([["all", "Everything"], ["agents", `Agents ${jobs.length}`], ["workflows", "Workflows"]] as Array<[WorkflowsShow, string]>).map(([k, label]) => (
+            <button key={k} type="button" aria-pressed={show === k} onClick={() => setShow(k)} data-workflows-show-chip={k}
+              className={`rounded-full px-3 py-1 text-[11px] font-semibold ring-1 ${show === k ? "bg-slate-900 text-white ring-slate-900" : "bg-white text-slate-700 ring-slate-300"}`}>
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+
       {tab === "all" && productFilter && (
         <div className="mb-2 flex flex-wrap items-center gap-2 rounded-lg bg-slate-50 px-4 py-2.5 text-xs text-slate-700 ring-1 ring-slate-200" data-workflows-filter={productFilter}>
           <span className="flex-1">
@@ -345,13 +380,16 @@ export function ArgusWorkflowsPage() {
           namePlaceholder={WORKFLOW_PRODUCT_FILTERS[productFilter].placeholder}
           emptyWords={`No ${WORKFLOW_PRODUCT_FILTERS[productFilter].name} workflows yet. Start one with New workflow, or from a template. A workflow made elsewhere with a ${WORKFLOW_PRODUCT_FILTERS[productFilter].name} step shows here too.`} />
         </PlanWall>
-      ) : (
+      ) : show === "agents" ? null : (
         <FlowsList title="Workflows" noun="workflow" eyebrow="ARGUS · Workflow" product="argus" templates
           emptyWords="No workflows yet. Start one from a template; a workflow made in SPARK on the Journeys page shows here too." />
       ))}
 
-      {!loading && tab === "all" && !productFilter && (
-        <div className="mb-3 space-y-3">
+      {!loading && tab === "all" && !productFilter && show !== "workflows" && (
+        <div className="mb-3 space-y-3" data-workflows-agents>
+          <p className="text-xs text-slate-600">
+            Each agent&apos;s roles are below. <Link to={IDA_AGENTS_ROUTE} className="font-semibold text-slate-800 underline" data-workflows-agents-link>Open all agents</Link> (Settings &gt; IDA &gt; Agents).
+          </p>
           {jobsError && (
             <div className="flex flex-wrap items-center gap-2 rounded-lg bg-rose-50 px-4 py-2.5 text-xs text-rose-800 ring-1 ring-rose-200" role="alert">
               <span className="flex-1">{jobsError}</span>
@@ -382,7 +420,7 @@ export function ArgusWorkflowsPage() {
         </div>
       )}
 
-      {!loading && !noSpark && !loadError && tab === "all" && !productFilter && (
+      {!loading && !noSpark && !loadError && tab === "all" && !productFilter && show !== "agents" && (
         <div className="space-y-3">
           {workflows.length === 0 && jobs.length === 0 && !jobsLoading && (
             <div className="rounded-lg bg-slate-50 p-4 text-sm text-slate-700 ring-1 ring-slate-200">
@@ -468,6 +506,11 @@ export function ArgusWorkflowsPage() {
       {/* Mounted on every tab so the Needs you count includes the flows' items. */}
       <div hidden={tab !== "needs-you"}>
         <FlowsNeedsYou onCount={setFlowNeeds} />
+      </div>
+
+      {/* AI hand-off batches (16 Nov 2026): one card per batch of drafts from your AI apps; mounted on every tab for the count. */}
+      <div hidden={tab !== "needs-you" || !!picked || loading} className="mb-3">
+        <HandoffBatchCards onCount={setBatchNeeds} />
       </div>
 
       {!loading && tab === "needs-you" && (

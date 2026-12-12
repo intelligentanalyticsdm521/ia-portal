@@ -14,8 +14,13 @@ test('Consulting rail click: agency side opens Overview, not the Clients board',
   assert.doesNotMatch(block, /\/app\/admin\/consulting\/clients/);
 });
 
-test('Consulting rail click: clients still land on their projects page', () => {
-  assert.match(fn, /:\s*"\/app\/consulting\/projects"/);
+// 17 Nov 2026 (approved client mockup, question C1): with the client redesign
+// switched on a client lands on Consulting Home; off, on their projects page.
+test('Consulting rail click: clients land on Home with the redesign on, their projects page with it off', async () => {
+  assert.match(fn, /:\s*clientConsultingLanding\(CONSULTING_CLIENT_V2\)/);
+  const { clientConsultingLanding } = await import('../src/lib/consultingClient.ts');
+  assert.equal(clientConsultingLanding(true), '/app/consulting/home');
+  assert.equal(clientConsultingLanding(false), '/app/consulting/projects');
 });
 
 test('Overview is the first item of the Consulting menu it opens', () => {

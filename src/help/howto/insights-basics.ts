@@ -38,7 +38,7 @@ export const TOPIC: HelpTopic = {
     "where are my reports",
   ],
   minutes: 4,
-  updated: "2026-11-16",
+  updated: "2026-12-08",
   sections: [
     {
       heading: "What Insights are",
@@ -50,14 +50,14 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Steps: find your scores",
-      asks: ["where do i see my scores", "where is my arion score", "where is my business pulse score", "what is under insights in digital presence", "insights for jobs and invoices", "insights for marketing", "insights for my website and search", "insights for my books", "overview trends and intelligence pages", "where things are heading over the next 3 months", "next three months projected", "does ledger and reporting have an intelligence page", "which product has reports as its own menu row", "where is the accountant pack", "where are the insights menus", "all my scores in one place", "how is my business doing"],
+      asks: ["where do i see my scores", "where is my stella score", "does my bookkeeping have a score", "where is intelligence for my books", "i'm having problems finding the score on stella insights", "where is my arion score", "where is my business pulse score", "what is under insights in digital presence", "insights for jobs and invoices", "insights for marketing", "insights for my website and search", "insights for my books", "overview trends and intelligence pages", "where things are heading over the next 3 months", "next three months projected", "does ledger and reporting have an intelligence page", "which product has reports as its own menu row", "where is the accountant pack", "where are the insights menus", "all my scores in one place", "how is my business doing"],
       steps: [
         "For everything at once, open Automations → Insights → Insights. The Business Pulse is first, then your cross-product numbers (click one for its trend), Doing well and Focus, and Score by product: the arrow on each product opens its own Insights.",
         "For your website and search, open Digital Presence → Insights → Overview: one screen with your ARION score and key numbers, Doing well and Focus (three to five of each), and six charts. Click any item for What this means.",
         "For marketing, open CRM & Marketing → Insights → Overview.",
         "For jobs and billing, open Invoicing & Administration → Insights → Overview.",
         "Insights is the last group of those three menus: Overview (what matters right now), then Trends (how each area is moving) and Intelligence (where things are heading, with the next three months projected), each a one-screen dashboard with a small chart per area, and under them the product's strategy page (Digital Brand Strategy, Growth Strategy or Operations Strategy). Click an area to open it, and All reports for every report as a full table. Ledger & Reporting's group holds Overview, Trends, Financial Strategy and Reports: your books have no Intelligence page yet, and they are the only product with Reports as its own menu row.",
-        "For your books, open Ledger & Reporting → Insights → Overview: the same one-screen page, with your income, expenses, net profit and cash, the month and Cash or Accrual basis, and Open an area. Trends shows every area of your books on one page, and Reports lists every statement as a full table, with the Accountant pack under More reports.",
+        "For your books, open Ledger & Reporting → Insights → Overview: exactly the same page as the other products' Insights, with your STELLA score, your income, expenses, net profit and cash, Score by area, the month and Cash or Accrual basis, and Open an area. Trends shows every area of your books on one page, Intelligence shows where your profit and cash are heading over the next three months (Profit Outlook and Cash Outlook), and Reports lists every statement as a full table, with the Accountant pack under More reports. The STELLA score is worked out the same way as every product's score, from how income, expenses, net profit and cash are moving; areas that only hold statements (what you are owed and owe, tax, the ledger) show their statements and are not scored.",
       ],
     },
     {
@@ -78,8 +78,8 @@ export const TOPIC: HelpTopic = {
       steps: [
         "Open Automations → Insights → Insights.",
         "The Business Pulse is the first number: one score out of 100 for the whole business, with how much it moved since last month. Hover it for the detail.",
-        "Read Doing well and Focus under the numbers, then Score by product: each bar is one product's score. Click a bar's arrow to open that product's own Insights.",
-        "Click the Trends tab at the top to see how each cross-product area is moving, and the Intelligence tab for Cross-Platform Intelligence, the reports that read across products.",
+        "Read Doing well and Focus under the numbers, then Score by product: each bar is one product's Score, the same number as that product's card on Home (half its Trends score, half its Intelligence score). ARGUS has a bar too: the ARGUS score Home shows. Click a bar's arrow to open that product's own Insights.",
+        "Click the Trends tab at the top to see how each cross-product area is moving, and the Intelligence tab for Revenue Journey and Platform Connectivity & Data Quality.",
         "The page stays blank (Not enough data yet) until at least one product has a month of numbers. The links on the blank page open each product's Insights and say what fills it.",
       ],
     },
@@ -88,7 +88,7 @@ export const TOPIC: HelpTopic = {
       asks: ["where is my growth strategy", "where is the operations strategy page", "what are the strategy pages under insights", "digital brand strategy page", "financial strategy page", "year and quarter on a strategy page", "is a strategy page the same as my pricing plan", "one strategy for each product"],
       steps: [
         "Open the product's Insights group and click its strategy row: CRM & Marketing → Insights → Growth Strategy, Invoicing & Administration → Insights → Operations Strategy, Digital Presence → Insights → Digital Brand Strategy, or Ledger & Reporting → Insights → Financial Strategy.",
-        "Each page has four tabs: Report (how the strategy is working), Strategy (the plan for the quarter), Adjustments (changes IDA proposes, each with Was, Now and Why) and Needs you (this week's card).",
+        "Growth, Operations and Financial Strategy have four tabs: Report (how the strategy is working), Strategy (the plan for the quarter), Adjustments (changes IDA proposes, each with Was, Now and Why) and Needs you (this week's card). Digital Brand Strategy has six: Discover, Where you are, Your goal, Who does what, Track and Needs you.",
         "Use Year and Quarter at the top to look at another quarter. Talk it through with IDA opens the chat to write or change the plan.",
         "The strategy pages come with IDA Ultra. Without it the page says so and shows where to add it.",
         "These are IDA's plans for one part of the business. The one plan across all of them is the Strategic Business Plan: open Ask IDA at the top of the left rail and click Strategic Business Plan. The plan you pay us for is on Account menu (top right) → Business settings → Plan & Pricing.",
@@ -101,7 +101,7 @@ export const TOPIC: HelpTopic = {
       steps: [
         "Open Digital Presence → Insights → Overview (or the same page in another product's menu) and read the words where the number should be.",
         "Not connected yet: the number needs an account that is not connected, such as Google Analytics or Search Console for your website. Connect it and the number fills in.",
-        "No score yet, or First month: nothing to compare: a score compares this month with the last one, so a new business has nothing to compare until a second month of numbers is in.",
+        "No score yet, or First month: nothing to compare: a score compares this month with the last one, so a new business has nothing to compare until a second month of numbers is in. The card says what it needs: for STELLA, a month of bank lines (connect your bank or import a statement); for OLIVER, a month of jobs and invoices. On Home, the At a glance row under the greeting shows each product's score as a chip that opens its Insights.",
         "Not enough data yet: nothing counts that number month by month yet. Keep working in the product (send invoices, add contacts, publish pages) and it fills in.",
         "Sample data, not your numbers: you are looking at made-up numbers on a test site, shown only for the layout.",
         "A message saying this is a problem on our side, not with your account: press Try again. If it stays, open Ask IDA and send a support ticket.",

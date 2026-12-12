@@ -34,6 +34,8 @@ import { anonymize, logBody } from "../src/lib/idaBasic/misses.ts";
 import { todayAnswer, dataIntentOf } from "../src/lib/askArgusData.ts";
 import { routeBubble } from "../src/lib/askArgusBubble.ts";
 import { doRoute } from "../src/lib/argusDo.ts";
+import { HELP_TOPICS } from "../src/help/topics.ts";
+import { ownsOf } from "../src/lib/idaBasic/ownedLines.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (rel) => readFileSync(path.join(ROOT, rel), "utf8").replace(/\r\n/g, "\n");
@@ -115,9 +117,9 @@ describe("1. the question bank", () => {
     assert.ok(r.code.top1HeldOut >= FLOOR_CODE_HELD_OUT, String(r.code.top1HeldOut));
   });
   const heldOutWrong = r.misses.filter((m) => m.bank !== "first" && m.split === "test" && m.got.includes("#")).length / r.code.heldOut;
-  // 27 Nov 2026 (D-TESTS-RED-ON-MAIN-1127): TODO, held area. The ceiling (10.5%, set in f83ae11d, 17 Nov, after the blind judge) now reads 10.7% because the bank and the section list grew since;
-  // the IDA Basic bank/checker is held for the IDA chat redesign, so neither the ceiling nor the engine is touched. It stays in the run and goes green again when the redesign owns the number.
-  test(`code-written bank, held-out: answered with the wrong section at most ${(WRONG_ANSWER_CEILING * 100).toFixed(1)}% of the time (now ${(100 * heldOutWrong).toFixed(1)}%)`, { todo: "held-out ceiling 10.5% reads 10.7%; IDA Basic bank/checker is held for the IDA chat redesign" }, () => {
+  // 27 Nov 2026 (D-TESTS-RED-ON-MAIN-1127) this was a TODO: the bank and the section list had grown and it read 10.7% against the 10.5% ceiling (set in f83ae11d, 17 Nov, after the blind judge).
+  // 29 Nov 2026 (fix/ask-ida-misses-1129): it reads under the SAME ceiling again (see the number in the title), so the TODO is off. The ceiling is never raised.
+  test(`code-written bank, held-out: answered with the wrong section at most ${(WRONG_ANSWER_CEILING * 100).toFixed(1)}% of the time (now ${(100 * heldOutWrong).toFixed(1)}%)`, () => {
     assert.ok(heldOutWrong <= WRONG_ANSWER_CEILING, String(heldOutWrong));
   });
   test(`the first bank (16 Nov) holds ${Math.round(FLOOR_FIRST * 100)}% (now ${(100 * r.first.top1).toFixed(1)}%)`, () => {
@@ -671,7 +673,7 @@ describe("10. round 2: the best single ask, and a problem that has its own secti
     }
   });
   test("\"it is not working\" stays troubleshooting, however well the thing's name matches a section (mutation: the wording test off)", () => {
-    for (const q of ["my qr code form is not working", "my newsletter campaign has issues", "I'm having problems getting my linked in posts to work"]) {
+    for (const q of ["my qr code form is not working", "my newsletter campaign has issues", "I'm having problems getting my linked in posts to work", "my facebook posts are not posting"]) {
       assert.ok(GENERIC_MALFUNCTION.test(q) || /problems getting/.test(q), q);
       assert.match(kindOf(q), /^trouble:/, q);
     }
@@ -700,5 +702,412 @@ describe("10. round 2: the best single ask, and a problem that has its own secti
     const bare = buildCorpus().docs.filter((d) => !d.asks.length).map((d) => d.id);
     assert.ok(bare.length <= 3, bare.join(", "));
     assert.ok(buildCorpus().docs.reduce((n, d) => n + d.asks.length, 0) >= 9000);
+  });
+});
+
+// 11. N-ASK-IDA-ENGAGEMENT (Brandon's walk, 19 Nov 2026, WORK_PROCESS 4 Gate B+ point 7). His words in Ask IDA:
+//   "how can I increase engagement on my social media posts" -> IDA offered "Do you mean what it is, or switch on Social
+//   Media and pick its day?"; he answered "no I mean I need a strategy to increase engagement for them" -> IDA gave the
+//   connect-your-networks troubleshooting ("LinkedIn isn't connected ... Let's get social posts working. Try this first").
+// EXPECTED PATH: an answer on how to raise engagement: what to post, when, how often, replying, the business's own social
+//   numbers in front when its networks are connected, Growth Strategy and IDA Advanced named. Where IDA does work (IDA
+//   Advanced), the question goes to IDA (the doer), the way "how can I increase sales" does.
+// EXPECTED BEHAVIOR: it answers the question asked; never the switch-on choice, never the troubleshooting card.
+// His two good answers that day stay passing cases.
+import { setEngagementRule, ENGAGEMENT_SECTION, asksEngagement } from "../src/lib/idaBasic/engine.ts";
+import { withEngagementState } from "../src/lib/idaBasic/route.ts";
+describe("11. a strategy for more engagement on social posts (N-ASK-IDA-ENGAGEMENT, 19 Nov 2026)", () => {
+  const FIRST = "how can I increase engagement on my social media posts";
+  const SECOND = "no I mean I need a strategy to increase engagement for them";
+  // The conversation as it happened: his question, then the "Do you mean" IDA gave him.
+  const HIS_TURNS = [
+    { from: "you", text: FIRST },
+    { from: "ida", text: "Do you mean what it is, or switch on Social Media and pick its day?", basic: { objects: ["social"], action: null, section: "plan-your-social-media#what-it-is" } },
+  ];
+  const DO_DEPS = { help: { index: INDEX, features: null, flowNames: [] }, matchIntent: () => ({ intent: null, score: 0 }), searchSteps: () => [], business: "Summit Lawn & Landscape" };
+  const basic = (q, turns = []) => basicRoute(q, turns, DEPS);
+
+  test("his first question, as he asked it: the engagement steps (what to post, when, how often, replies), never the switch-on choice", () => {
+    const r = basic(FIRST);
+    assert.equal(r.kind, "answer");
+    assert.equal(r.result.kind, "answer", r.message.text);
+    assert.equal(r.result.doc.id, ENGAGEMENT_SECTION);
+    assert.equal(r.message.basic.state, "engagement", "the business's own social numbers go in front");
+    assert.doesNotMatch(r.message.text, /Do you mean|switch on Social Media/i);
+    for (const w of [/Social Presence/, /two to four posts a week/, /Reply to every comment/, /Growth Strategy/, /IDA Advanced/]) assert.match(r.message.text, w);
+    assert.equal(r.message.cta?.label, "Ask IDA Advanced for an engagement plan");
+  });
+  test("his second turn, after the \"Do you mean\" he got: still the engagement steps, never the connect troubleshooting", () => {
+    const r = basic(SECOND, HIS_TURNS);
+    assert.equal(r.kind, "answer");
+    assert.notEqual(r.result.kind, "trouble", r.message.text);
+    assert.equal(r.result.doc?.id, ENGAGEMENT_SECTION);
+    assert.doesNotMatch(r.message.text, /Let's get social posts working|isn't connected|Try this first/);
+    assert.equal(intentOf(SECOND, HIS_TURNS).intent, "howto", "a strategy question is never a problem");
+  });
+  test("where IDA does work (IDA Advanced), both turns go to IDA, like \"how can I increase sales\"", () => {
+    assert.equal(doRoute(FIRST, "/app/overview", { ...DO_DEPS, turns: [] }).kind, "do");
+    assert.equal(doRoute(SECOND, "/app/overview", { ...DO_DEPS, turns: HIS_TURNS }).kind, "do");
+    assert.equal(doRoute(SECOND.replace(/^no I mean /i, ""), "/app/overview", { ...DO_DEPS, turns: HIS_TURNS }).kind, "do");
+  });
+  test("his two good answers that day stay IDA's: \"ok my sales are down any suggestions on how to increase sales\" and \"what is my best job in your opinion\"", () => {
+    assert.equal(doRoute("ok my sales are down any suggestions on how to increase sales", "/app/overview", { ...DO_DEPS, turns: [] }).kind, "do");
+    assert.equal(doRoute("what is my best job in your opinion", "/app/overview", { ...DO_DEPS, turns: [] }).kind, "do");
+  });
+  test("the business's own numbers in front: posts, reach, engagement and its share; none connected says so; unread leaves the steps alone", () => {
+    const m = basic(FIRST).message;
+    const conns = [{ platform: "facebook", status: "active", display_name: "Summit" }];
+    const withNums = withEngagementState(m, { window_days: 30, posts: { published: 6 }, reach: 1240, engagement: 87 }, conns);
+    assert.match(withNums.text, /^Your social numbers \(Facebook\), last 30 days: 6 posts went out, 1,240 people reached, 87 likes, comments, shares, saves and clicks \(7\.0% of the people reached\)\./);
+    assert.match(withNums.text, /Get more engagement on your social posts/);
+    const none = withEngagementState(m, null, []);
+    assert.match(none.text, /^None of your social accounts is connected yet/);
+    assert.equal(none.pages[0].id, "my_brand_social_channels");
+    assert.equal(withEngagementState(m, null, null).text, m.text);
+  });
+  test("the neighbors keep their answers: trouble is still trouble, connecting is still connecting, email engagement is not social", () => {
+    assert.equal(basic("I'm having problems getting my linked in posts to work").result?.kind, "trouble");
+    assert.equal(basic("my facebook posts are not posting").result?.kind, "trouble");
+    assert.notEqual(basic("how do I connect my linkedin page").result?.doc?.id, ENGAGEMENT_SECTION);
+    assert.notEqual(basic("how can I increase engagement on my email campaigns").result?.doc?.id, ENGAGEMENT_SECTION);
+    assert.ok(!asksEngagement("where do I see comments on my posts"), "seeing comments is a where-is");
+  });
+  // His two turns are also answered by the new section's own words and the retrained intent model (on review/1117, before
+  // the fix, they were the "Do you mean" and the troubleshooting). The rule is what keeps a strategy question that also says
+  // something is lacking ("still not much reach") out of troubleshooting, and what sends his follow-up to IDA where IDA works.
+  test("MUTATION: with the engagement rule off, a strategy ask that names a shortfall is troubleshooting again, and his follow-up stays with IDA Basic", () => {
+    const SHORTFALL = "still not much reach on instagram, tips to grow it";
+    assert.equal(basic(SHORTFALL).result?.doc?.id, ENGAGEMENT_SECTION);
+    try {
+      setEngagementRule(false);
+      assert.equal(basic(SHORTFALL).result?.kind, "trouble");
+      // ask-ida-pass2-1208 (test bank B1): "no I mean ..." is a correction, which goes to IDA on its own rule, so the
+      // engagement rule is proven on the same ask without the correction words; his own words still go to IDA.
+      const PLAIN = SECOND.replace(/^no I mean /i, "");
+      assert.notEqual(doRoute(PLAIN, "/app/overview", { ...DO_DEPS, turns: HIS_TURNS }).kind, "do");
+      assert.equal(doRoute(SECOND, "/app/overview", { ...DO_DEPS, turns: HIS_TURNS }).kind, "do", "the correction rule");
+    } finally { setEngagementRule(true); }
+  });
+});
+
+// 12. A-GROWTH-PLAN-QUESTIONS (Brandon's walk, 19 Nov 2026: "think like a consultant and ask them questions a marketing
+// manager would ask them not having them choose between email campaigns or following up on leads"). The plan chat now asks
+// a manager's discovery questions (LUMEN services/il/managers/kinds.js QUESTIONS); the How To says so and IDA Basic finds it.
+describe("12. what the growth plan chat asks (A-GROWTH-PLAN-QUESTIONS, 19 Nov 2026)", () => {
+  const sectionOf = (q) => basicRoute(q, [], DEPS).result?.doc?.id;
+  test("\"what questions does ida ask when i plan my growth\": the Growth Manager's What it is, which lists the discovery questions", () => {
+    const r = basicRoute("what questions does ida ask when i plan my growth", [], DEPS);
+    assert.equal(r.result?.doc?.id, "manage-growth#what-it-is");
+    assert.match(r.message.text, /your goal for the next 12 months, your best customers, what sells best, your busy and slow seasons, your budget and time for marketing, what has worked so far, and how much more work you can take on/);
+    // main's live wording (4d7527a2, kept in the 22 Nov merge) says the replies are "never a list of tools"; review's older line said "you never pick between IDA's tools".
+    assert.match(r.message.text, /(?:you never pick between IDA's tools|never a list of tools)/);
+    assert.doesNotMatch(r.message.text, /asks the plan's headings one at a time/);
+  });
+  test("\"why does the growth strategy chat ask about my seasons and budget\": the same section", () => {
+    assert.equal(sectionOf("why does the growth strategy chat ask about my seasons and budget"), "manage-growth#what-it-is");
+  });
+});
+
+describe("13. the lines IDA asks about each time (D-IDA-SETTINGS-REGISTRY-DRIFT, 19 Nov 2026)", () => {
+  // Settings > IDA > What IDA may do lists LUMEN's three eachTime lines (Save your plan, Save your Social plan,
+  // Close a month's books) as "Asks you each time" with no switch. IDA Basic answers why, and a problem making one
+  // automatic reaches the step that says it never is.
+  const SECTION = "argus-permissions#lines-that-say-asks-you-each-time";
+  test("why a line says Asks you each time, or has no Always: the What IDA may do section that says so", () => {
+    for (const q of ["why does close a month's books say asks you each time", "why can't I set save your plan to always", "can ida save my social plan without asking"]) {
+      const r = basicRoute(q, [], DEPS);
+      assert.equal(r.result.kind, "answer", q);
+      assert.equal(r.result.doc.id, SECTION, q);
+      assert.match(r.message.text, /Save your plan \(Every product, Agents\), Save your Social plan \(ARION, Social\) and Close a month's books \(STELLA, Books\)/, q);
+    }
+  });
+  test("\"I'm having problems making close a month's books automatic\": the automatic troubleshooting, whose second step says it never is", () => {
+    const q = "I'm having problems making close a month's books automatic";
+    const r1 = basicRoute(q, [], DEPS);
+    assert.equal(r1.result.kind, "trouble");
+    assert.equal(r1.result.area, "automatic");
+    const turns = [{ from: "you", text: q }, { from: "ida", text: r1.message.text, basic: r1.message.basic }];
+    const r2 = basicRoute(DIDNT_WORK_LABEL, turns, DEPS);
+    assert.match(r2.message.text, /closing a month's books are never automatic: on Settings \(the gear\) → IDA → What IDA may do they say Asks you each time/);
+  });
+});
+
+describe("14. a weak match is a \"Do you mean\", not a confident answer (D-IDA-CHECKER-CEILING-AT-EDGE round 3, 19 Nov 2026)", () => {
+  // When the top section scores under DECIDE_DEFAULT.weakScore and the runner-up is at weakClose of it or more, IDA asks
+  // which, with the top two (and a third just as close), instead of answering with the top one. Read off the tuned split
+  // and the first bank only; the questions below are from the tuned split.
+  test("the numbers: under 18, runner-up at 90% or more; a strong match keeps the 94% line", () => {
+    assert.equal(DECIDE_DEFAULT.weakScore, 18);
+    assert.equal(DECIDE_DEFAULT.weakClose, 0.9);
+    assert.equal(DECIDE_DEFAULT.close, 0.94);
+  });
+  test("\"email just five people i pick\": offers sending a campaign to the people you ticked (mutation: rule off answers with payroll)", () => {
+    const q = "email just five people i pick";
+    const r = idaBasic(q);
+    assert.equal(r.kind, "choose");
+    assert.ok(r.options.some((d) => d.id === "contacts-companies#steps-send-a-campaign-to-a-list-or-to-the-people-you-ticked"), JSON.stringify(r.options.map((d) => d.id)));
+    assert.ok(r.options.length >= 2 && r.options.length <= 3);
+    assert.match(r.text, /^Do you mean /);
+    try {
+      setDecide({ weakScore: 0 });
+      const off = idaBasic(q);
+      assert.equal(off.kind, "answer");
+      assert.notEqual(off.doc.id, "contacts-companies#steps-send-a-campaign-to-a-list-or-to-the-people-you-ticked");
+    } finally { setDecide(null); }
+  });
+  test("\"which agent is using all my ai\": three choices when a third is just as close, the usage section among them", () => {
+    const r = idaBasic("which agent is using all my ai");
+    assert.equal(r.kind, "choose");
+    assert.equal(r.options.length, 3);
+    assert.ok(r.options.some((d) => d.id === "plan-limits#steps-see-your-ai-and-agent-usage-and-get-more-a-boost-or-a-bigger-usage-plan"));
+    assert.match(r.text, /^Do you mean one of these: [^;]+; [^;]+; or [^;]+\?$/);
+    for (const d of r.options) assert.ok(r.text.toLowerCase().includes(d.label.toLowerCase()), d.label);
+  });
+  test("a button picked from the \"Do you mean\" is that How To's steps in the Ask IDA chat, never work for IDA Advanced (D-IDA-BASIC-PICK-GOES-TO-DOER)", () => {
+    const q = "how do I email just five people I pick";
+    const offer = basicRoute(q, [], DEPS);
+    assert.equal(offer.result.kind, "choose");
+    const pick = offer.result.suggestions.find((s) => /people you ticked/i.test(s));
+    assert.ok(pick, JSON.stringify(offer.result.suggestions));
+    const turns = [{ from: "you", text: q }, { from: "ida", text: offer.message.text, basic: offer.message.basic }];
+    const d = doRoute(pick, "/app", { ...bubbleDeps(), turns });
+    assert.equal(d.kind, "free");
+    assert.match(d.route.message.text, /^Send a campaign to a list or to the people you ticked\n1\. /);
+    // The same words typed with no offer before them are still a request for work.
+    assert.equal(doRoute(pick, "/app", bubbleDeps()).kind, "do");
+  });
+  test("a clear question still gets its answer, not a choice", () => {
+    for (const [q, id] of [["how do I disconnect quickbooks from my books", null], ["where do I set up my cold sending domain for leads", null], ["I need to set up an email campaign", "email-campaign#steps"]]) {
+      const r = basicRoute(q, [], DEPS);
+      assert.equal(r.kind, "answer", q);
+      assert.equal(r.result.kind, "answer", `${q}: ${r.result.kind}`);
+      if (id) assert.equal(r.result.doc.id, id);
+    }
+  });
+});
+
+describe("15. the business's own plan, usage and limits, in Brandon's words (D-ASKIDA-BASIC-PLAN-USAGE-LIMITS, 16 Nov 2026)", () => {
+  // His test on Cold Start Test Co. EXPECTED: the plan reader (lib/planStatus.ts) answers from the business's own data, free,
+  // in the bubble and in the Ask IDA chat; never the connect steps, never "Buy a product and pick its plan", never IDA Advanced.
+  const FIRST = "how many social media accounts can I connect on my account?";
+  const THESE = "Do I have a limit on how many of these I can have connected at 1 time?";
+  const PLANS = "what are my plans and usage that I'm signed up for";
+  const expectPlan = (r, limit, q) => {
+    assert.equal(r.kind, "data", `${q}: ${JSON.stringify(r).slice(0, 200)}`);
+    assert.equal(r.intent, "plan", q);
+    assert.equal(r.limit ?? null, limit, q);
+  };
+  test("\"how many social media accounts can I connect on my account?\": the social networks limit, not the connect steps", () => {
+    expectPlan(basicRoute(FIRST, [], DEPS), "my_brand_social_networks", FIRST);
+    expectPlan(routeBubble(FIRST, "/app", { ...bubbleDeps(), turns: [] }), "my_brand_social_networks", FIRST);
+    const d = doRoute(FIRST, "/app", { ...bubbleDeps(), turns: [] });
+    assert.equal(d.kind, "free");
+    expectPlan(d.route, "my_brand_social_networks", FIRST);
+  });
+  test("\"Do I have a limit on how many of these ...\" after it: \"these\" is the social accounts", () => {
+    // After the new answer (it carries its limit) and after the old one (only the question names the subject).
+    for (const ida of [{ from: "ida", text: "Your Standard plan connects up to 2 social networks at a time.", basic: { objects: ["social"], action: null, limit: "my_brand_social_networks" } }, { from: "ida", text: "LinkedIn isn't connected for Cold Start Test Co." }]) {
+      const turns = [{ from: "you", text: FIRST }, ida];
+      expectPlan(basicRoute(THESE, turns, DEPS), "my_brand_social_networks", THESE);
+      const d = doRoute(THESE, "/app", { ...bubbleDeps(), turns });
+      assert.equal(d.kind, "free", THESE);
+      expectPlan(d.route, "my_brand_social_networks", THESE);
+    }
+  });
+  test("\"what are my plans and usage that I'm signed up for\": the whole account, not the sign-up steps, and never IDA Advanced", () => {
+    expectPlan(basicRoute(PLANS, [], DEPS), null, PLANS);
+    const d = doRoute(PLANS, "/app", { ...bubbleDeps(), turns: [] });
+    assert.equal(d.kind, "free", "a question about the account is free");
+    expectPlan(d.route, null, PLANS);
+    for (const q of ["what am I signed up for", "what are my limits"]) expectPlan(basicRoute(q, [], DEPS), null, q);
+  });
+  test("\"what about posts?\" after a limit answer: the posts-a-month limit", () => {
+    const turns = [{ from: "you", text: FIRST }, { from: "ida", text: "Your Standard plan connects up to 2 social networks at a time.", basic: { objects: ["social"], action: null, limit: "my_brand_social_networks" } }];
+    expectPlan(basicRoute("what about posts?", turns, DEPS), "my_brand_social_posts_month", "what about posts?");
+  });
+  test("how to change a plan stays the How To", () => {
+    const r = basicRoute("how do I change my plan", [], DEPS);
+    assert.equal(r.kind, "answer");
+    const ids = r.result.kind === "choose" ? r.result.options.map((d) => d.id) : [r.result.doc.id];
+    assert.equal(ids[0], "choose-your-plans#steps-change-your-plan", JSON.stringify(ids));
+  });
+});
+
+describe("16. business hours and the find-your-way labels (19 Nov 2026)", () => {
+  const HOURS = "business-hours#steps-set-your-business-hours";
+  test("\"how do I set my business hours\": the How To Set your business hours, with its Tour and Self Guided (N-IDA-BASIC-NO-BUSINESS-HOURS-HOWTO)", () => {
+    for (const q of ["how do I set my business hours", "how do I set up my hours", "where do I change our opening hours"]) {
+      const r = basicRoute(q, [], DEPS);
+      assert.equal(r.kind, "answer", q);
+      assert.equal(r.result.kind, "answer", `${q}: ${r.result.kind}`);
+      assert.equal(r.result.doc.id, HOURS, q);
+      assert.match(r.message.text, /Account menu \(top right\) → Business settings → Business Profile/);
+      assert.match(r.message.text, /Press Save business profile/);
+      const card = r.message.pages.at(-1);
+      assert.equal(card.topic, "business-hours", q);
+    }
+    // The card's Tour and Self Guided are the topic's: the Business hours stop (journeys/content/accountPages.ts BUSINESS_HOURS_STEP).
+    const topic = HELP_TOPICS.find((t) => t.id === "business-hours");
+    assert.deepEqual(topic.tour, ["settings.business_hours"]);
+    assert.deepEqual(topic.selfGuided, ["settings.business_hours"]);
+    const d = doRoute("how do I set my business hours", "/app", { ...bubbleDeps(), turns: [] });
+    assert.equal(d.kind, "free", "a how-do-I is never IDA Advanced");
+  });
+  test("each \"find your way around\" section's label names its product (N-IDA-BASIC-FIND-YOUR-WAY-LABELS)", () => {
+    const docs = buildCorpus().docs.filter((d) => /find your way around/i.test(d.label));
+    const labels = docs.map((d) => d.label);
+    assert.equal(new Set(labels.map((l) => l.toLowerCase())).size, labels.length, JSON.stringify(labels));
+    const of = (topic) => docs.find((d) => d.topicId === topic && d.kind === "steps" && /^steps:/i.test(d.heading))?.label;
+    assert.equal(of("arion-basics"), "Find your way around ARION");
+    assert.equal(of("argus-basics"), "Find your way around ARGUS");
+    const r = basicRoute("how do I find my way around arion", [], DEPS);
+    assert.equal(r.result.doc.id, "arion-basics#steps-find-your-way-around-arion");
+    // Asked right after the platform's answer, in the same chat (found clicking :5173): naming ARION is a new subject, not a follow-up.
+    const first = basicRoute("how do I find my way around", [], DEPS);
+    const turns = [{ from: "you", text: "how do I find my way around" }, { from: "ida", text: first.message.text, basic: first.message.basic }];
+    const again = basicRoute("how do I find my way around arion", turns, DEPS);
+    assert.equal(again.result.doc.id, "arion-basics#steps-find-your-way-around-arion");
+  });
+});
+
+// D-IDA-BASIC-MERGE-CONTACTS-HESTIA (20 Nov 2026): "how do I merge two duplicate contacts" was answered with HESTIA's
+// People merge for a business without HESTIA. IDA Basic now knows the product lines the business has (the rail's answer,
+// lib/idaBasic/ownedLines.ts) and a section of a line it does not have yields to one of a line it has that fits nearly as
+// well (engine.ts yieldToOwned). The banks above know no business's lines, so they grade as before; this section does.
+// Businesses as the dev fixtures have them: Bluebird Dental argus, arion, oliver, spark (no HESTIA, no STELLA); Redbird
+// Insurance forge_hestia, spark, stella (no OLIVER; My Brand, so the Digital Presence How Tos count as its own).
+describe("17. the business's own products come first (D-IDA-BASIC-MERGE-CONTACTS-HESTIA, 20 Nov 2026)", () => {
+  const OLIVER_MERGE = "oliver-basics#steps-merge-duplicate-customers-tag-customers-and-save-a-view-of-the-list";
+  const HESTIA_MERGE = "hestia-contacts#steps-merge-two-records-of-the-same-person";
+  const BLUEBIRD = { spark: true, oliver: true, arion: true, stella: false, hestia: false };
+  const REDBIRD = { spark: true, stella: true, arion: true, oliver: false, hestia: true };
+  const on = (q, owns) => basicRoute(q, [], { ...DEPS, owns }).result;
+  const idOf = (r) => (r.kind === "answer" ? r.doc.id : r.kind === "choose" ? `choose:${r.options.map((d) => d.id).join("|")}` : r.kind);
+
+  test("no HESTIA: \"merge two duplicate contacts\" and \"... people\" are OLIVER's customer merge (Find duplicates, Merge into the first)", () => {
+    for (const q of ["how do I merge two duplicate contacts", "how do I merge two duplicate people", "merge duplicate contacts"]) {
+      const r = on(q, BLUEBIRD);
+      assert.equal(idOf(r), OLIVER_MERGE, q);
+    }
+    const m = basicRoute("how do I merge two duplicate contacts", [], { ...DEPS, owns: BLUEBIRD }).message;
+    assert.match(m.text, /Find duplicates/);
+    assert.ok(!/HESTIA/.test(m.text), "never HESTIA's steps");
+  });
+  test("on HESTIA without OLIVER: both are HESTIA's People merge", () => {
+    for (const q of ["how do I merge two duplicate people", "how do I merge two duplicate contacts"]) assert.equal(idOf(on(q, REDBIRD)), HESTIA_MERGE, q);
+  });
+  test("a question that names the line, or that nothing of the business's own fits, still reaches it", () => {
+    // "What is HESTIA" names it: HESTIA's What it is (one, or the choice of its two).
+    const what = on("what is HESTIA", BLUEBIRD);
+    assert.ok(what.kind === "answer" ? /^hestia-/.test(what.doc.id) : what.kind === "choose" && what.options.every((d) => /^hestia-/.test(d.topicId)), idOf(what));
+    assert.equal(idOf(on("how do I add a donor", BLUEBIRD)), idOf(on("how do I add a donor", null)), "a donor is HESTIA's either way");
+    assert.equal(idOf(on("how do I buy HESTIA", BLUEBIRD)), "hestia-plans#steps-buy-hestia-on-the-pricing-page");
+  });
+  test("a product it does not have keeps its steps and its plan when nothing of its own fits (the way up)", () => {
+    for (const [q, owns] of [["how do I send an invoice", REDBIRD], ["how do I schedule a job", REDBIRD], ["how do I reconcile my bank account", BLUEBIRD]]) {
+      assert.equal(idOf(on(q, owns)), idOf(on(q, null)), q);
+    }
+    // Its topic's card stays under the steps (the card says which plan has the page, helpAnswer.ts needsFor).
+    const r = basicRoute("how do I send an invoice", [], { ...DEPS, owns: REDBIRD });
+    assert.equal(r.result.doc.id, "invoices-getting-paid#create-and-send-an-invoice");
+    assert.equal(r.message.pages.at(-1).topic, "invoices-getting-paid");
+  });
+  test("with the meaning model on (found clicking :5173): OLIVER's own ask word for word still yields to HESTIA on Redbird", () => {
+    // LUMEN's nearness for "how do I merge two duplicate contacts" (20 Nov 2026): OLIVER's merge 0.9996, HESTIA's 0.8191.
+    const meaning = new Map([[OLIVER_MERGE, 1], [HESTIA_MERGE, 0.61]]);
+    const r = basicRoute("how do I merge two duplicate contacts", [], { ...DEPS, owns: REDBIRD, meaning }).result;
+    assert.equal(idOf(r), HESTIA_MERGE);
+    assert.equal(idOf(basicRoute("how do I merge two duplicate contacts", [], { ...DEPS, owns: BLUEBIRD, meaning }).result), OLIVER_MERGE);
+  });
+  test("it yields only to the same job: without OLIVER, OLIVER's steps (and its plan) stay when nothing of the business's own does that job", () => {
+    // Merge customers: SPARK's merge a tag is another job; HESTIA's merge scores too little beside OLIVER's own ask.
+    assert.equal(idOf(on("how do I merge two customers", REDBIRD)), OLIVER_MERGE);
+    // Send a proposal: SPARK's follow each proposal names a proposal but not sending one (mutation: action test off -> a "Do you mean" of three others).
+    assert.equal(idOf(on("how do I send a proposal", REDBIRD)), "quotes-proposals#make-and-send-a-proposal");
+    assert.equal(idOf(on("how do I make a proposal", REDBIRD)), "quotes-proposals#make-and-send-a-proposal");
+    assert.equal(idOf(on("how do I schedule a job", REDBIRD)), "jobs-scheduling#schedule-it");
+  });
+  test("lines not known (no answer yet): every question ranks as it did", () => {
+    for (const q of ["how do I merge two duplicate people", "how do I add a contact", "what is HESTIA", "how do I send an invoice"]) {
+      assert.equal(idOf(on(q, null)), idOf(on(q, {})), q);
+    }
+  });
+  test("the bubble and the doer chat read the lines from the help deps", () => {
+    const deps = { ...bubbleDeps(), help: { ...bubbleDeps().help, owns: BLUEBIRD }, turns: [] };
+    const b = routeBubble("how do I merge two duplicate people", "/app", deps);
+    assert.equal(b.kind, "answer");
+    assert.match(b.message.text, /Find duplicates/);
+    const d = doRoute("how do I merge two duplicate people", "/app", deps);
+    assert.equal(d.kind, "free");
+    assert.match(d.route.message.text, /Find duplicates/);
+  });
+  test("which lines a business has: the rail's answer (decided entitlement, else the sign-in list); HESTIA from forge_hestia; My Brand opens Digital Presence", () => {
+    const node = (owned) => ({ owned, decided: true });
+    const payload = { decided: true, products: { oliver: node(false), spark: node(true), arion: node(false), stella: node(true), argus: node(false), my_brand: node(true) } };
+    assert.deepEqual(ownsOf(payload, new Set(["forge", "forge_hestia", "spark", "stella"])), { spark: true, oliver: false, stella: true, arion: true, hestia: true });
+    assert.deepEqual(ownsOf(null, new Set(["argus", "arion", "oliver", "spark"])), { spark: true, oliver: true, stella: false, arion: true, hestia: false });
+    assert.equal(ownsOf(null, new Set()), null, "nothing known: null, ranked as before");
+    // Every How To has its line from its help group: HESTIA's wherever it sits, nothing for Getting started, Ask IDA, ARGUS, Insights.
+    const docs = buildCorpus().docs;
+    assert.equal(docs.find((d) => d.id === HESTIA_MERGE).line, "hestia");
+    assert.equal(docs.find((d) => d.id === "hestia-plans#steps-buy-hestia-on-the-pricing-page").line, "hestia");
+    assert.equal(docs.find((d) => d.id === OLIVER_MERGE).line, "oliver");
+    assert.equal(docs.find((d) => d.topicId === "integrations-hub").line, null);
+    assert.equal(docs.find((d) => d.topicId === "plan-limits").line, null);
+  });
+  test("MUTATION: with the rule off (notOwned 0), the business without HESTIA gets HESTIA's merge again", () => {
+    setTune({ notOwned: 0 });
+    try { assert.equal(idOf(on("how do I merge two duplicate people", BLUEBIRD)), HESTIA_MERGE); }
+    finally { setTune(null); }
+    assert.equal(TUNE_DEFAULT.notOwned, 0.7);
+  });
+});
+
+// 25 Nov 2026: the Integrations app pages, QuickBooks two-mode connect and Reconnect in the hub (the three LATER
+// items of the approved Integrations redesign, behind the app-pages switch, which is ON under node). Each new
+// How To section answers its own questions, and a problem worded "I'm having problems ..." gets troubleshooting
+// steps: the Integrations ones for the apps the hub fixes, the product's own for Stripe, lead intake and Google
+// Business Profile. Written here, not in the question bank: the bank's meaning fixture is LUMEN's to rebuild.
+describe("18. the Integrations app pages (25 Nov 2026)", () => {
+  const kindOf = (q) => { const r = idaBasic(q); return r.kind === "answer" ? r.doc.id : r.kind === "trouble" ? `trouble:${r.area}` : r.kind; };
+  const H = "integrations-hub#";
+  const cases = [
+    ["how do I change my ga4 property in integrations", H + "the-google-analytics-page"],
+    ["where is the google analytics page in integrations", H + "the-google-analytics-page"],
+    ["I'm having problems connecting google analytics", "trouble:connections"],
+    ["how do I connect search console from the integrations page", H + "the-search-console-page"],
+    ["which search console site is connected", H + "the-search-console-page"],
+    ["I'm having problems connecting search console", "trouble:connections"],
+    ["how do I connect bing in integrations", H + "the-bing-webmaster-tools-page"],
+    ["how do I use my own bing account", H + "the-bing-webmaster-tools-page"],
+    ["I'm having problems connecting bing", "trouble:connections"],
+    ["where is the google business profile page in integrations", H + "the-google-business-profile-page"],
+    ["how do I connect google business profile from integrations", H + "the-google-business-profile-page"],
+    ["I'm having problems connecting google business profile in integrations", "trouble:website"],
+    ["where is the stripe page in integrations", H + "the-stripe-page"],
+    ["where do I continue my stripe setup in integrations", H + "the-stripe-page"],
+    ["I'm having problems connecting stripe in integrations", "trouble:payments"],
+    ["where is my lead intake key", H + "the-lead-intake-address-page"],
+    ["how do I rotate my lead intake key", H + "the-lead-intake-address-page"],
+    ["I'm having problems connecting my lead intake address in integrations", "trouble:leads"],
+    ["how do I change my quickbooks mode", H + "the-quickbooks-connect-window-how-you-use-quickbooks"],
+    ["how do I tell ida how I use quickbooks", H + "the-quickbooks-connect-window-how-you-use-quickbooks"],
+    ["I'm having problems connecting quickbooks in integrations", "trouble:connections"],
+    ["I'm having problems reconnecting an app in integrations", "trouble:connections"],
+  ];
+  for (const [q, want] of cases) test(`"${q}" -> ${want}`, () => assert.equal(kindOf(q), want));
+  test("every new section has two questions and a problem of its own here", () => {
+    const sections = [...new Set(cases.map((c) => c[1]).filter((w) => w.startsWith(H)))];
+    assert.equal(sections.length, 7);
+    for (const s of sections) assert.ok(cases.filter((c) => c[1] === s).length >= 2, s);
+    assert.equal(cases.filter((c) => c[0].startsWith("I'm having problems")).length, 8);
+    const docs = buildCorpus().docs;
+    for (const s of sections) assert.ok(docs.some((d) => d.id === s), `${s} is a section IDA Basic reads`);
+  });
+  test("the Integrations troubleshooting still ends at the ticket, with the new steps before it", () => {
+    const src = read("src/help/howto/integrations-hub.ts");
+    const at = src.indexOf("Troubleshooting: when a connection or a request does not work");
+    const steps = src.slice(at, src.indexOf("\n    },", at));
+    assert.ok(steps.indexOf("Reconnect opens nothing") > 0 && steps.indexOf("Reconnect opens nothing") < steps.indexOf("send the support ticket."));
   });
 });

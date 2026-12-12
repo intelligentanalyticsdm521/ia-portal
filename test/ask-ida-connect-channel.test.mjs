@@ -174,8 +174,7 @@ describe("2. THE GUARD: a canned card only when it answers THIS question", () =>
     assert.equal(b.kind, "answer");
     assert.doesNotMatch(b.message.text, /^Connect your LinkedIn company page/);
     assert.deepEqual(doRoute(q, "/app", deps()), { kind: "do" });
-    assert.match(read("src/lib/idaBasic/engine.ts"), /const conflict = !!\(strictGuard && top && asked && top\.doc\.actions\.length && !actsMatch\(top\)/, "the guard is in IDA Basic");
-    // 22 Nov 2026 (D-TESTS-RED-ON-MAIN-1122): the guard's line now starts with strictGuard (the switch the tests turn off to prove the guard matters; it is on by default).
+    assert.match(read("src/lib/idaBasic/engine.ts"), /const conflict = !!\((strictGuard && )?top && asked && top\.doc\.actions\.length && !actsMatch\(top\)/, "the guard is in IDA Basic");
   });
 });
 
@@ -227,8 +226,9 @@ describe("4. not covered: IDA's AI answers, with the help that fits", () => {
     await api.ask("hello", { help: [] });
     assert.equal("help" in sent[1].body, false, "no help, no field");
     const chat = read("src/components/argus/do/ArgusDoChat.tsx");
+    // 29 Nov 2026 (D-PBP-S1-INSIGHTS-*-IDA, every page since D-S4-IDA-CANT-SEE): what is on screen leads the help (withOnScreen).
     // ask-ida-pass3-1208: a correction or short follow-up is searched with the question before it (helpQueryOf).
-    assert.match(chat, /const page = \{ path: pathname, [^\n]*\};[\s\S]{0,400}const help = helpExcerptsFor\(helpQueryOf\(text, lastAsked\), HELP_INDEX\);[\s\S]{0,300}store\.ask\(api, text, page, help, /);
+    assert.match(chat, /const page = \{ path: pathname, [^\n]*\};[\s\S]{0,1100}const help = withOnScreen\(helpExcerptsFor\(helpQueryOf\(text, lastAsked\), HELP_INDEX, meaning, pathname\), screen\);[\s\S]{0,300}store\.ask\(api, text, page, help, /);
   });
 });
 

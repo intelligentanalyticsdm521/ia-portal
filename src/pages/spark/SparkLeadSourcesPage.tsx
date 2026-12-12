@@ -44,6 +44,8 @@ import {
 } from "lucide-react";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import { SparkPageShell } from "../../components/spark/SparkPageShell";
+import { useBreakpoint } from "../../hooks/useBreakpoint";
+import { Pager } from "../../components/oliver/ui";
 import { IadmModal, IadmButton } from "../../components/IadmModal";
 import { friendlyApiError } from "../../lib/leadgenBilling";
 import { ChatWorkflowCard, ChatOwnTools, ChatVisitorEmailsSwitch } from "../../components/spark/ChatWorkflowCard";
@@ -290,8 +292,30 @@ function CopyField({ label, value, once }: { label: string; value: string; once?
   );
 }
 
+/** Chat workflow cards a phone shows on one page (each card is several screens tall). */
+const PHONE_WORKFLOWS_PER_PAGE = 3;
+/** Websites a phone shows on one page: each row is about 230px with its line to paste (ten made the pane 7 screens, re-click 390). */
+const PHONE_SITES_PER_PAGE = 5;
+
+type LeadSourcePane = "website" | "texts" | "platforms";
+/** The phone's three panes, in the page's order. */
+export const LEAD_SOURCE_PANES: Array<{ key: LeadSourcePane; label: string }> = [
+  { key: "website", label: "Website chat" },
+  { key: "texts", label: "Texts & calls" },
+  { key: "platforms", label: "Platforms you connect" },
+];
+
 export function SparkLeadSourcesPage() {
   const { get, post, put, del, ready } = useSparkApi();
+  // D-PHONE390-LEADSOURCES (29 Nov 2026): the page ran to 14.7 screens at 390. Its long lists page on a phone only:
+  // the websites for Website chat ten at a time, the chat workflows three at a time (each one is a tall card).
+  // The sections themselves stay as they are, in the same order. A computer shows every row.
+  const { isPhone } = useBreakpoint();
+  const [phonePane, setPhonePane] = useState<LeadSourcePane>("website");
+  /** "hidden" for a part that is not the phone's chosen pane; "" on a tablet or a computer. */
+  const paneHidden = (pane: LeadSourcePane) => (isPhone && phonePane !== pane ? "hidden" : "");
+  const [sitesPage, setSitesPage] = useState(1);
+  const [workflowsPage, setWorkflowsPage] = useState(1);
 
   const [catalog, setCatalog] = useState<CatalogRow[]>([]);
   const [connections, setConnections] = useState<Connection[]>([]);
@@ -614,8 +638,20 @@ export function SparkLeadSourcesPage() {
           </div>
         )}
 
+        {/* On a phone the three parts are panes behind one row of buttons (panes, not a long scroll; D-S4-PHONE-LEAD-SOURCES,
+            re-click 29 Nov 2026: 10 screens even with the lists paged). A tablet or a computer shows all three as before. */}
+        {isPhone && (
+          <div className="flex flex-wrap gap-2" role="tablist" aria-label="Lead sources parts" data-lead-sources-panes>
+            {LEAD_SOURCE_PANES.map((pane) => (
+              <button key={pane.key} type="button" role="tab" aria-selected={phonePane === pane.key} onClick={() => setPhonePane(pane.key)}
+                className={`min-h-[44px] rounded-full px-4 text-sm font-semibold ${phonePane === pane.key ? "bg-slate-900 text-white" : "bg-white text-slate-700 ring-1 ring-slate-200"}`}>
+                {pane.label}
+              </button>
+            ))}
+          </div>
+        )}
         {/* ── Inbound: the client's OWN properties ─────────────────── */}
-        <section className="rounded-xl bg-white ring-1 ring-slate-200 p-4">
+        <section className={`rounded-xl bg-white ring-1 ring-slate-200 p-4 ${isPhone && phonePane === "platforms" ? "hidden" : ""}`}>
           <div className="flex items-start gap-2">
             <Globe className="mt-0.5 h-4 w-4 flex-shrink-0 text-slate-400" />
             <div>
@@ -627,7 +663,7 @@ export function SparkLeadSourcesPage() {
             </div>
           </div>
 
-          <div className="mt-3 rounded-lg border border-slate-200 p-3">
+          <div className={`mt-3 rounded-lg border border-slate-200 p-3 ${paneHidden("website")}`} data-lead-sources-pane="website">
             <div className="flex items-center gap-2">
               <MessageSquare className="h-4 w-4 flex-shrink-0 text-slate-400" />
               <h3 className="font-semibold text-slate-900">Website chat</h3>
@@ -646,6 +682,7 @@ export function SparkLeadSourcesPage() {
             ) : (
               <ul className="mt-3 space-y-2">
                 {chatSites.map((site, index) => {
+                  if (isPhone && (index < (sitesPage - 1) * PHONE_SITES_PER_PAGE || index >= sitesPage * PHONE_SITES_PER_PAGE)) return null;
                   const hosted = site.kind !== "chat_property";
                   const emailsApply = emailSites.has(site.site_id);
                   const name = site.label || site.domain || "Your website";
@@ -708,10 +745,12 @@ export function SparkLeadSourcesPage() {
 
                       {/* Ask your business, Phase 1 (approved mockup 15 Nov 2026, A1): Look, How
                           your chat replies, Your button and wording, IDA Intake, and the live
-                          preview, under the website it is for. The first website's opens by itself. */}
-                      {(lookOpen[site.site_id] ?? index === 0) ? (
+                          preview, under the website it is for. The first website's opens by itself on a tablet or a
+                          computer; on a phone every website's starts closed (D-S4-PHONE-LEAD-SOURCES re-click 29 Nov: open, the
+                          settings were 4,400px and the page 16 screens), and Hide chat settings is always there to close it. */}
+                      {(lookOpen[site.site_id] ?? (index === 0 && !isPhone)) ? (
                         <>
-                          {chatSites.length > 1 && (
+                          {(chatSites.length > 1 || isPhone) && (
                             <button type="button" onClick={() => setLookOpen((o) => ({ ...o, [site.site_id]: false }))} className="mt-2 text-[11px] font-semibold text-slate-600 underline">
                               Hide chat settings
                             </button>
@@ -755,6 +794,7 @@ export function SparkLeadSourcesPage() {
                 })}
               </ul>
             )}
+            {isPhone && <Pager page={sitesPage} total={chatSites.length} perPage={PHONE_SITES_PER_PAGE} onPage={setSitesPage} prevTitle="The websites before these" nextTitle="The next websites" testId="lead-sources-sites-pager" />}
 
             {addingSite ? (
               <div className="mt-3 rounded-lg border-2 border-[#EF6C33] bg-orange-50 p-3">
@@ -811,7 +851,7 @@ export function SparkLeadSourcesPage() {
 
             {/* Chat workflows (contract §F.1): the buttons-and-steps chat, one
                 card per workflow, and the business's own tools a step can run. */}
-            {playbooks && playbooks.map((pb) => (
+            {playbooks && playbooks.filter((_, i) => !isPhone || (i >= (workflowsPage - 1) * PHONE_WORKFLOWS_PER_PAGE && i < workflowsPage * PHONE_WORKFLOWS_PER_PAGE)).map((pb) => (
               <ChatWorkflowCard
                 key={pb.playbook_id}
                 playbook={pb}
@@ -823,6 +863,7 @@ export function SparkLeadSourcesPage() {
                 onZoneSaved={(ids, tz) => setChatSites((rows) => rows.map((r) => (ids.includes(r.site_id) ? { ...r, timezone: tz } : r)))}
               />
             ))}
+            {isPhone && playbooks && <Pager page={workflowsPage} total={playbooks.length} perPage={PHONE_WORKFLOWS_PER_PAGE} onPage={setWorkflowsPage} prevTitle="The workflows before these" nextTitle="The next workflows" testId="lead-sources-workflows-pager" />}
             {/* "Your own tools" only on an explicit yes from the server: its
                 package answer, or a workflow it marked allowed. A failed load,
                 no answer, or only refused workflows → not offered (fail closed). */}
@@ -861,7 +902,7 @@ export function SparkLeadSourcesPage() {
           </div>
 
           {/* -- Texts & calls (Conversations 2 + 3) ------------------- */}
-          <div className="mt-3 rounded-lg border border-slate-200 p-3">
+          <div className={`mt-3 rounded-lg border border-slate-200 p-3 ${paneHidden("texts")}`} data-lead-sources-pane="texts">
             <div className="flex items-center gap-2">
               <Phone className="h-4 w-4 flex-shrink-0 text-slate-400" />
               <h3 className="font-semibold text-slate-900">Texts &amp; calls</h3>
@@ -1044,14 +1085,14 @@ export function SparkLeadSourcesPage() {
           </div>
         </section>
 
-        <div className="pt-1">
+        <div className={`pt-1 ${paneHidden("platforms")}`}>
           <h2 className="font-semibold text-slate-900">Intake: platforms you connect</h2>
           <p className="mt-0.5 text-xs text-slate-600">
             Somebody else collects the inquiry and hands it to us through their own API.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+        <div className={`grid grid-cols-1 lg:grid-cols-2 gap-3 ${paneHidden("platforms")}`} data-lead-sources-pane="platforms">
           {catalog.map((row) => {
             const mine = byProvider.get(row.provider) || [];
             return (

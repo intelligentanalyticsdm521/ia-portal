@@ -12,6 +12,13 @@ import {
   DbCard, DbError, DbLoading, DbButton, DbInput, DbField, DbTable,
   DbEmpty, DbNotice, useNotice, Pill, DbModal,
 } from "../dbmanager/DbManagerKit";
+import { localDayIso } from "../../../lib/localDay";
+
+/** A mileage rate as money ($0.70), never a bare 0.7 (D-PBP-S3-MILEAGE-UI, 29 Nov 2026). PURE. */
+export function fmtRate(v: number | string | null | undefined): string {
+  const n = Number(v);
+  return Number.isFinite(n) ? `$${n.toFixed(2)}` : "not set";
+}
 
 type Mileage = {
   mileage_entry_id: string; trip_date: string; miles: number; purpose: string | null;
@@ -46,7 +53,7 @@ function MileageTab() {
   const [notice, showNotice] = useNotice();
   const [adding, setAdding] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [form, setForm] = useState({ trip_date: new Date().toISOString().slice(0, 10), miles: "", purpose: "" });
+  const [form, setForm] = useState({ trip_date: localDayIso(), miles: "", purpose: "" });
 
   const load = useCallback(() => {
     if (!api.ready) return;
@@ -61,8 +68,8 @@ function MileageTab() {
       const r = await api.post<{ deduction_amount: number; deduction_rate: number }>("/ledger/mileage", {
         trip_date: form.trip_date, miles: Number(form.miles), purpose: form.purpose.trim() || null,
       });
-      showNotice(`Logged: ${fmtMoney(r.deduction_amount)} deduction at ${r.deduction_rate}/mile.`);
-      setAdding(false); setForm({ trip_date: new Date().toISOString().slice(0, 10), miles: "", purpose: "" });
+      showNotice(`Logged: ${fmtMoney(r.deduction_amount)} deduction at ${fmtRate(r.deduction_rate)} a mile.`);
+      setAdding(false); setForm({ trip_date: localDayIso(), miles: "", purpose: "" });
       load();
     } catch (e) { setError(e); } finally { setBusy(false); }
   }
@@ -83,7 +90,7 @@ function MileageTab() {
         actions={
           <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
             {meta && <span style={{ fontSize: 11, color: "#5A7A8A" }}>
-              {meta.totals.miles.toLocaleString()} miles · {fmtMoney(meta.totals.deduction)} deduction · IRS rate {meta.current_rate}/mile
+              {meta.totals.miles.toLocaleString()} miles · {fmtMoney(meta.totals.deduction)} deduction · IRS rate {fmtRate(meta.current_rate)} a mile
             </span>}
             <DbButton onClick={() => setAdding(true)}>
               <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><Plus size={13} /> Log a trip</span>
@@ -93,21 +100,22 @@ function MileageTab() {
       >
         <div style={{ fontSize: 11, color: "#5A7A8A", marginBottom: 12 }}>
           STELLA applies the IRS standard rate for the year of the trip and books the deduction straight into your
-          P&amp;L: no cash leaves your bank, so it credits owner's equity.
+          P&amp;L. No money leaves your bank: it counts as money you put into the business.
         </div>
         {!rows ? <DbLoading /> : (
           <DbTable
+            phoneCards
             columns={[
               { key: "trip_date", label: "Date", type: "date" },
-              { key: "miles", label: "Miles", type: "decimal" },
-              { key: "purpose", label: "Purpose" },
+              { key: "miles", label: "Miles", type: "decimal", phone: "line" },
+              { key: "purpose", label: "Purpose", phone: "title" },
               { key: "deduction_rate", label: "Rate" },
-              { key: "deduction_amount", label: "Deduction", type: "decimal" },
-              { key: "action", label: "" },
+              { key: "deduction_amount", label: "Deduction", type: "decimal", phone: "amount" },
+              { key: "action", label: "", phone: "full" },
             ]}
             rows={rows.map((m) => ({
               ...m,
-              deduction_rate: <span style={{ fontVariantNumeric: "tabular-nums" }}>{m.deduction_rate}</span>,
+              deduction_rate: <span style={{ fontVariantNumeric: "tabular-nums" }}>{fmtRate(m.deduction_rate)}</span>,
               action: <DbButton variant="danger" onClick={() => remove(m)} disabled={busy}><Trash2 size={12} /></DbButton>,
             })) as never}
             empty={<DbEmpty title="No trips logged" reason="Every business mile is a deduction: log them as you go and STELLA does the maths." />}
@@ -119,7 +127,7 @@ function MileageTab() {
         <DbModal title="Log a trip" onClose={() => setAdding(false)} width={420}>
           <div style={{ display: "grid", gap: 12 }}>
             <DbField label="Date"><DbInput type="date" value={form.trip_date} onChange={(e) => setForm({ ...form, trip_date: e.target.value })} /></DbField>
-            <DbField label="Miles" hint={meta ? `Deduction at ${meta.current_rate}/mile` : undefined}>
+            <DbField label="Miles" hint={meta ? `Deduction at ${fmtRate(meta.current_rate)} a mile` : undefined}>
               <DbInput inputMode="decimal" autoFocus value={form.miles} onChange={(e) => setForm({ ...form, miles: e.target.value })} />
             </DbField>
             <DbField label="Purpose" hint="What was the trip for? Keep it specific: this is your audit trail.">
@@ -150,7 +158,7 @@ function MaterialsTab() {
   const [notice, showNotice] = useNotice();
   const [adding, setAdding] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [form, setForm] = useState({ log_date: new Date().toISOString().slice(0, 10), description: "", quantity: "1", unit_cost: "" });
+  const [form, setForm] = useState({ log_date: localDayIso(), description: "", quantity: "1", unit_cost: "" });
 
   const load = useCallback(() => {
     if (!api.ready) return;
@@ -167,7 +175,7 @@ function MaterialsTab() {
         quantity: Number(form.quantity), unit_cost: Number(form.unit_cost),
       });
       showNotice(`Logged: ${fmtMoney(r.total_cost)} of job materials.`);
-      setAdding(false); setForm({ log_date: new Date().toISOString().slice(0, 10), description: "", quantity: "1", unit_cost: "" });
+      setAdding(false); setForm({ log_date: localDayIso(), description: "", quantity: "1", unit_cost: "" });
       load();
     } catch (e) { setError(e); } finally { setBusy(false); }
   }
@@ -201,14 +209,15 @@ function MaterialsTab() {
         </div>
         {!rows ? <DbLoading /> : (
           <DbTable
+            phoneCards
             columns={[
               { key: "log_date", label: "Date", type: "date" },
-              { key: "description", label: "What" },
-              { key: "supplier_name", label: "Supplier" },
-              { key: "quantity", label: "Qty", type: "decimal" },
-              { key: "unit_cost", label: "Unit", type: "decimal" },
-              { key: "total_cost", label: "Total", type: "decimal" },
-              { key: "action", label: "" },
+              { key: "description", label: "What", phone: "title" },
+              { key: "supplier_name", label: "Supplier", phone: "status" },
+              { key: "quantity", label: "Qty", type: "decimal", phone: "line" },
+              { key: "unit_cost", label: "Unit", type: "decimal", phone: "line" },
+              { key: "total_cost", label: "Total", type: "decimal", phone: "amount" },
+              { key: "action", label: "", phone: "full" },
             ]}
             rows={rows.map((m) => ({
               ...m,

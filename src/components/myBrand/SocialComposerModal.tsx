@@ -78,7 +78,7 @@ import { PlanLimitBox } from "../planLimit/PlanLimit";
 import { emergencyActAsHeaders } from "../../lib/emergencyActAs";
 import { IadmModal, IadmButton } from "../IadmModal";
 import { SocialMockup, CLOSE_PREVIEW_WORDS, type MockupBrand } from "../argus/team/DraftPreview";
-import { captionFor, type DraftView } from "../../lib/draftPreview";
+import { captionFor, draftHasOwnWords, type DraftView } from "../../lib/draftPreview";
 import { PostPictureStudio, USE_IN_POST, naturalSize, type PostPictureOpen, type StoredPicture } from "../../design/ui/PostPictureStudio";
 import { attachPicture, postCanvasSize, replacePicture } from "../../design/postPicture";
 import { sizeText } from "../../design/canvasSizes";
@@ -227,6 +227,10 @@ export interface ComposerDraft {
   extra?: ReactNode;
   /** Save is off: ARION has the note and this draft is being written again. */
   locked?: boolean;
+  /** The window's line under its title, and the picture's line when it has none, where the draft is not in Needs you
+   *  (Social Hub > Drafts, a hand-off batch's draft: Edit, 8 Dec 2026). */
+  subtitle?: string;
+  pictureWords?: string;
 }
 
 interface SocialComposerModalProps {
@@ -880,7 +884,7 @@ export function SocialComposerModal({
       eyebrow={draft ? "SOCIAL MEDIA · DRAFT" : "SOCIAL HUB · POST"}
       title={draft ? "Edit the draft" : initialPost ? "Edit post" : "New post"}
       subtitle={draft
-        ? "Saves the draft in Needs you. Approve it there when it's ready."
+        ? draft.subtitle || "Saves the draft in Needs you. Approve it there when it's ready."
         : initialPost
           ? "Saves as a new post: the original stays on the calendar until you cancel it."
           : "Compose once and publish to every connected channel."}
@@ -1104,9 +1108,13 @@ export function SocialComposerModal({
                       rows={6}
                     />
                   ))}
-                  <div className="text-[11px] text-slate-500">
-                    Default body shown when a platform tab is blank: <span className="italic text-slate-400">{bodyDefault || "(empty)"}</span>
-                  </div>
+                  {/* A draft with its own words for every network has no "default": that line named one network's words
+                      (Instagram's) as the general copy and read as the words the Facebook preview disagreed with (agent output r3). */}
+                  {!(draft && draftHasOwnWords(draft.channels, draft.captions)) && (
+                    <div className="text-[11px] text-slate-500">
+                      Default body shown when a platform tab is blank: <span className="italic text-slate-400">{bodyDefault || "(empty)"}</span>
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -1117,6 +1125,11 @@ export function SocialComposerModal({
                   score={voiceScores[scoringTarget.surface]?.score ?? null}
                   driftReasons={voiceScores[scoringTarget.surface]?.drift_reasons || []}
                   surfaceLabel={customizePerPlatform ? `${PLATFORMS.find((p) => p.key === activeTab)?.name}` : "Default"}
+                  onMark={initialPost?.id && !draft ? async (mark) => {
+                    // IDA's brand check learns from this mark, for this business only (AI hand-off batches, 16 Nov 2026).
+                    const out = await spark.post<{ data?: { words?: string } }>("/api/v1/brand-check/mark", { refTable: "core.tenant_social_post", refId: initialPost.id, mark, surface: "composer" });
+                    return out?.data?.words || (mark ? "Thanks. IDA learned from your mark." : "Mark taken back.");
+                  } : null}
                 />
               </div>
             </section>
@@ -1127,7 +1140,7 @@ export function SocialComposerModal({
                 <div className="mb-2 text-[10px] font-semibold uppercase tracking-wide text-slate-500">Picture</div>
                 {draft.imageUrl
                   ? <img src={draft.imageUrl} alt="" className="max-h-48 rounded-md border border-slate-200" />
-                  : <p className="text-xs text-slate-500">No picture yet. Make one from the card in Needs you.</p>}
+                  : <p className="text-xs text-slate-500">{draft.pictureWords || "No picture yet. Make one from the card in Needs you."}</p>}
               </section>
             )}
 
@@ -1282,7 +1295,7 @@ export function SocialComposerModal({
           {/* Right rail — live previews */}
           <aside className="flex flex-col gap-3">
             <div className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
-              Live Previews
+              Live Previews{draft && <span className="ml-2 font-normal normal-case text-slate-500" data-draft-previews-note>Each network shows its own words, the same ones IDA's brand check reads and that go out.</span>}
               {contentType !== "post" && (
                 <span className="ml-2 rounded-full bg-violet-50 px-2 py-0.5 text-[10px] font-semibold normal-case text-violet-700">
                   {contentType === "story" ? "Story · 9:16" : "Reel · 9:16"}
@@ -1425,25 +1438,59 @@ interface VoiceCheckChipProps {
   score: number | null;
   driftReasons: string[];
   surfaceLabel: string;
+  /**
+   * IDA's brand check (AI hand-off batches, approved 16 Nov 2026, scope 4.4): On brand / Off brand on a saved post
+   * opened here. null: no marks (a new post, or an agent's draft, whose marks are in its own list).
+   */
+  onMark?: ((mark: "on" | "off" | null) => Promise<string>) | null;
 }
-function VoiceCheckChip({ scoring, score, driftReasons, surfaceLabel }: VoiceCheckChipProps) {
+function VoiceCheckChip({ scoring, score, driftReasons, surfaceLabel, onMark = null }: VoiceCheckChipProps) {
   const band = bandForScore(score);
   const dot = bandColor(band);
+  const [why, setWhy] = useState(false);
+  const [mark, setMark] = useState<"on" | "off" | null>(null);
+  const [said, setSaid] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
   const label =
     band === "green" ? "On-brand" :
     band === "yellow" ? "Some drift" :
     band === "red" ? "Off-brand" :
     "Not scored";
+  const press = async (m: "on" | "off") => {
+    if (!onMark) return;
+    const next = mark === m ? null : m;
+    setBusy(true);
+    try { setSaid(await onMark(next)); setMark(next); } catch { setSaid("The mark was not kept. Try again."); } finally { setBusy(false); }
+  };
   return (
-    <div className="flex items-center gap-2 rounded-md border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs">
-      <span className="inline-block h-2 w-2 rounded-full" style={{ background: dot }} />
-      <span className="font-semibold text-slate-700">Brand Voice: {surfaceLabel}:</span>
-      <span className="text-slate-700">{label}{score != null ? ` (${score.toFixed(2)})` : ""}</span>
-      {scoring && <Loader2 className="h-3 w-3 animate-spin text-slate-400" />}
-      {driftReasons.length > 0 && (
-        <span className="truncate text-slate-500" title={driftReasons.join(" · ")}>
-          · {driftReasons.slice(0, 2).join(" · ")}
-        </span>
+    <div className="rounded-md border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs" data-voice-chip>
+      <div className="flex items-center gap-2">
+        <span className="inline-block h-2 w-2 flex-none rounded-full" style={{ background: dot }} />
+        <span className="font-semibold text-slate-700">Brand Voice: {surfaceLabel}:</span>
+        <span className="text-slate-700">{label}{score != null ? ` (${score.toFixed(2)})` : ""}</span>
+        {scoring && <Loader2 className="h-3 w-3 animate-spin text-slate-400" />}
+        {driftReasons.length > 0 && (
+          <span className="truncate text-slate-500" title={driftReasons.join(" · ")}>
+            · {driftReasons.slice(0, 2).join(" · ")}
+          </span>
+        )}
+        {score != null && <button type="button" onClick={() => setWhy(!why)} className="ml-auto flex-none font-semibold underline" data-voice-why>Why?</button>}
+      </div>
+      {why && (
+        <div className="mt-1.5 text-slate-700" data-voice-why-text>
+          <p>{driftReasons.length ? driftReasons.join(" · ") : "Sounds like your approved posts; nothing stands out."}</p>
+          <p className="mt-0.5 text-[11px] text-slate-500">Scored by IDA's own brand check, from your Brand kit, your approved posts and your marks.</p>
+        </div>
+      )}
+      {onMark && score != null && (
+        <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[11px]">
+          <span className="text-slate-600">Is this on brand?</span>
+          <span className="inline-flex overflow-hidden rounded-md border border-slate-300">
+            <button type="button" disabled={busy} aria-pressed={mark === "on"} onClick={() => void press("on")} className={`px-2 py-0.5 font-semibold ${mark === "on" ? "bg-emerald-600 text-white" : "bg-white text-slate-700"}`} data-voice-mark-on>On brand</button>
+            <button type="button" disabled={busy} aria-pressed={mark === "off"} onClick={() => void press("off")} className={`border-l border-slate-300 px-2 py-0.5 font-semibold ${mark === "off" ? "bg-rose-600 text-white" : "bg-white text-slate-700"}`} data-voice-mark-off>Off brand</button>
+          </span>
+          {said && <span className="text-slate-700" role="status">{said}</span>}
+        </div>
       )}
     </div>
   );

@@ -84,7 +84,7 @@ export const TOPIC: HelpTopic = {
         "Columns: press + Add a section for each. Picture or icon picks Picture (from the Media Library), Icon or None. Type its Heading, where the heading goes (optional), and add its Links. Sections in a row is 2, 3, 4 or 5.",
         "Both kinds: Width is The whole page width or The content width. Type the words of the Bar along the bottom, Its link words and where it Goes to. Tick Show the header's button in the bar to put your header's button in it.",
         "To change words on the page itself, double-click them in the open mega menu and type; Enter keeps them, Esc puts them back.",
-        "Publish now on Digital Presence → Website → Pages sends it to your live website.",
+        "Publish headers and footers, on the Headers & footers tab of Digital Presence → Website → Brand & Layout, sends it to your live website.",
       ],
     },
     {
@@ -135,7 +135,7 @@ export const TOPIC: HelpTopic = {
         "Open your header in Website Studio (Headers & footers, Edit) and click the Menu.",
         "Under Content, open Phone menu. Pick a Style, how it Opens as, and tick or untick Header buttons at the bottom.",
         "Press Phone at the top of Website Studio to see it at a phone's width.",
-        "Publish now on Digital Presence → Website → Pages sends it to your live website.",
+        "Publish headers and footers, on the Headers & footers tab of Digital Presence → Website → Brand & Layout, sends it to your live website.",
       ],
     },
     {

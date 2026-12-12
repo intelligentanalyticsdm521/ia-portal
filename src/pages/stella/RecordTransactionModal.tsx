@@ -23,6 +23,8 @@ import { Button } from "../../components/oliver/ui";
 import { STELLA_RASPBERRY, STELLA_PETAL, fmtMoney } from "./stellaTheme";
 // STELLA pack 1, item 9 — one charge, several accounts.
 import { SplitEditor, emptySplit, splitsReady, splitsForApi, type SplitLine } from "./SplitEditor";
+import { localDayIso } from "../../lib/localDay";
+import { CoaPicker } from "./CoaPicker";
 
 export interface CoaAccount {
   coa_account_id: string;
@@ -98,7 +100,7 @@ export function RecordTransactionModal({
   const [coaAccountId, setCoaAccountId] = useState("");
   const [jobId, setJobId] = useState("");
   const [amount, setAmount] = useState("");
-  const [postedDate, setPostedDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [postedDate, setPostedDate] = useState(() => localDayIso());
   const [memo, setMemo] = useState("");
   const [reimbursable, setReimbursable] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -174,7 +176,7 @@ export function RecordTransactionModal({
             <input
               data-tour="stella-record-counterparty"
               style={mInput}
-              placeholder={isIncome ? "e.g. Johnson Residence" : "e.g. Home Depot"}
+              placeholder={isIncome ? "Customer name" : "Vendor name"}
               value={counterparty}
               onChange={(e) => setCounterparty(e.target.value)}
               autoFocus
@@ -183,11 +185,8 @@ export function RecordTransactionModal({
           {!splitting && (
             <label>
               <span style={mLabel}>Account</span>
-              <select data-tour="stella-record-account" style={mInput} value={coaAccountId} onChange={(e) => setCoaAccountId(e.target.value)}>
-                <option value="">Select an account…</option>
-                {preferred.length > 0 && <optgroup label={isIncome ? "Revenue" : "Expenses"}>{preferred.map(optionFor)}</optgroup>}
-                {others.length > 0 && <optgroup label="Other accounts">{others.map(optionFor)}</optgroup>}
-              </select>
+              <CoaPicker dataTour="stella-record-account" inputStyle={mInput} accounts={accounts} value={coaAccountId}
+                onChange={setCoaAccountId} preferredType={preferredType} placeholder="Type to find an account (fuel, rent…)" ariaLabel="Search accounts" />
             </label>
           )}
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>

@@ -142,7 +142,10 @@ test("a suggestion is shown with the rule NAMED, and the page never saves it by 
   // Undo of Personal (2 Oct 2026). The bulk route is pressed too — and only
   // ever with the category the owner picked in the bar, never a suggestion.
   const applies = inbox.match(/patch\(`\/ledger\/transactions\/\$\{[^}]+\}`/g) || [];
-  assert.ok(applies.length <= 3, `the inbox writes the register from ${applies.length} places`);
+  // 28 Nov 2026 (RR-s6.2): a fourth press, "Mark as a transfer", books a card payment or a move between
+  // own accounts to the account the money moved to. Still only ever a button a human presses.
+  assert.ok(applies.length <= 4, `the inbox writes the register from ${applies.length} places`);
+  assert.match(inbox, /async function markTransfer\(r: InboxItem\)/);
   // (a fifth argument, the progress counter, may follow the category)
   assert.match(inbox, /sendBulk\(post, action, targets\.map\(\(r\) => r\.transaction_id\), bulkCoa[,)]/);
   assert.doesNotMatch(inbox, /sendBulk\([^)]*suggestion/);

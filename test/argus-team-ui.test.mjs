@@ -397,13 +397,13 @@ test("the card answers four things before any button, and says which Brief it wa
   assert.match(cardSrc, /const shown = cardRow\(row, jobName\);/, "the products' attribution line is blanked (lib cardRow)");
   assert.equal(/row\.attribution/.test(stripComments(cardSrc)), false, "the card never draws row.attribution");
   assert.match(cardSrc, /row=\{shown\}/);
-  assert.match(cardSrc, /approveLabel=\{approve\.label\}/);
+  assert.match(cardSrc, /approveLabel=\{approveLabelFor\(row, approve\)\}/);
   assert.match(cardSrc, /const cited = briefCitedLine\(row\.brief_cited\);/);
   assert.match(cardSrc, /secondaryLabel="Skip"/);
   assert.match(cardSrc, /declinePrompt=\{skipPrompt\(d\.skip\?\.reason\)\}/);
   assert.match(cardSrc, /declineNoteOptional=\{d\.skip\?\.reason !== "required"\}/);
   // A held draft's Approve opens once a builder saved a change (scope SCOPE_DRAFT_PREVIEW_AND_BUILDER_EDIT, 27 Oct 2026).
-  assert.match(cardSrc, /requireEditsToApprove=\{!approveAllowed\(approve, !!saved\)\}/);
+  assert.match(cardSrc, /requireEditsToApprove=\{!approveAllowed\(approve, !!saved && !saved\.stillHeld\)\}/);
   // A draft from the month plan goes out at its planned time (scope SCOPE_AGENT_KNOWLEDGE_AND_LEARNING 3.3); any other, tomorrow at ten.
   assert.match(cardSrc, /const \[when, setWhen\] = useState\(\(\) => \(plan\?\.plannedAt \? isoToZoneInput\(plan\.plannedAt, null\) : ""\) \|\| tomorrowAtTen\(\)\);/);
   assert.match(cardSrc, /type="datetime-local"/);
@@ -445,10 +445,10 @@ test("All: one row per switched-on role, made by which agent and role, with the 
 
 test("a business without SPARK still sees its roles and its agents' Needs you", () => {
   // 23 Oct 2026: ?tag=stella (one product's flows) shows only that product's flow list.
-  assert.match(workflows, /\{!loading && tab === "all" && !productFilter && \(\s*<div className="mb-3 space-y-3">/, "the role rows are not behind noSpark");
+  assert.match(workflows, /\{!loading && tab === "all" && !productFilter && show !== "workflows" && \(\s*<div className="mb-3 space-y-3"( data-workflows-agents)?>/, "the role rows are not behind noSpark");
   assert.match(workflows, /\{!loading && tab === "needs-you" && \(\s*<div className="mb-3">\s*<NeedsYouList/, "nor is the agents' Needs you");
   assert.match(workflows, /chips=\{\{ picked, onPick: pick \}\}/);
-  assert.match(workflows, /const needsCount = needsYou\.length \+ needs\.rows\.length \+ flowNeeds;/, "the tab count is the sum");
+  assert.match(workflows, /const needsCount = needsYou\.length \+ needs\.rows\.length \+ flowNeeds(?: \+ batchNeeds)?;/, "the tab count is the sum (review/1117 adds the AI hand-off batches)");
   assert.match(list, /export const CHIP_AGENTS: readonly AgentKey\[\] = AGENT_KEYS\.filter\(\(k\) => AGENT_SOURCES\[k\]\.length > 0\);/);
 });
 

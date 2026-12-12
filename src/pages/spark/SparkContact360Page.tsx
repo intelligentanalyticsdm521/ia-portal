@@ -34,6 +34,7 @@ import {
   Hash,
 } from "lucide-react";
 import { PRODUCT_COLORS as THEME } from "../../config/productTheme";
+import { displayPhone } from "../../lib/formatPhone";
 
 interface Contact {
   id: number;
@@ -142,7 +143,7 @@ export function SparkContact360Page() {
               <div className="text-base font-bold text-slate-900 mb-1">{fullName}</div>
               <div className="text-[10px] text-slate-400 mb-3">Contact #{profile.id} · Locale {profile.preferred_locale || "—"}</div>
               <MetaRow icon={Mail} label="Email" value={profile.email} />
-              <MetaRow icon={Phone} label="Phone" value={profile.phone} />
+              <MetaRow icon={Phone} label="Phone" value={displayPhone(profile.phone)} />
               <div className="mt-2 flex gap-1.5">
                 <button onClick={() => setOutreachTab("call")} className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2 py-1 text-xs font-medium text-slate-700 hover:border-[#EF6C33] hover:text-[#EF6C33]" data-contact-call>
                   <Phone className="h-3 w-3" /> {GROWTH_WORDS.callButton}

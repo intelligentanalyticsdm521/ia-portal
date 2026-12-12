@@ -45,8 +45,8 @@ import { SparkPageShell } from "../../components/spark/SparkPageShell";
 import { IadmModal, IadmButton } from "../../components/IadmModal";
 // 27 Oct 2026: the Lead Gen cold sending domain and its mailboxes (SCOPE_LEADGEN_SENDING_DOMAINS_AND_MAILBOXES).
 import { SendingDomainCard } from "../../components/spark/SendingDomainCard";
-// PBP-46 (29 Nov 2026): the header's count and the phone's hint.
-import { senderHeaderLine, pickSenderHint } from "../../lib/senderHeader";
+// PBP-46 (28 Nov 2026): the header's count and the phone's hint.
+import { senderHeaderLine, coldDomainLine, pickSenderHint } from "../../lib/senderHeader";
 import type { SendingDomainState } from "../../lib/sendingDomain";
 import { useBreakpoint } from "../../hooks/useBreakpoint";
 import { LeadJourneyWalkthrough } from "../../components/spark/LeadJourneyWalkthrough";
@@ -675,8 +675,8 @@ export function SparkSenderDomainsPage() {
 
   // ── Derived render helpers ───────────────────────────────────────────────
 
-  // PBP-46 (D-SENDERS-HEADER-COUNT, 29 Nov 2026): the addresses and the ones ready to send, and the cold
-  // email domain. It counted the sender domains and called them senders (0 above a cold domain "Ready to send").
+  // PBP-46 (28 Nov 2026): the addresses and the ones ready to send, and the cold email domain by name.
+  // It counted the sender domains and called them senders (0 above a cold domain "Ready to send").
   const subtitle = senderHeaderLine(senders, coldState);
 
   const iaLocalClean = iaLocal.trim().toLowerCase();
@@ -715,6 +715,7 @@ export function SparkSenderDomainsPage() {
     <SparkPageShell
       title="Sender setup"
       subtitle={subtitle}
+      stats={coldDomainLine(coldState) ? <p className="px-1 text-xs text-slate-600" data-cold-domain-line>{coldDomainLine(coldState)}</p> : undefined}
       help="Decide what address your emails come from. Option 1 gives your business its own address on our email domain: nothing to set up. Option 2 sends from your own domain, which looks more professional but needs four records added to that domain once."
       actions={
         <>
@@ -768,12 +769,17 @@ export function SparkSenderDomainsPage() {
               Two menu entries for one job, ordered back to front. */}
           <div className="border border-slate-200 rounded" data-tour="sender-list">
             <div className="px-3 py-2 border-b border-slate-100 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-              Your sending addresses
+              Your sending addresses (everyday emails)
             </div>
             {senders.length === 0 ? (
               <div className="p-6 text-center text-sm text-slate-500">
                 No sending addresses yet. Click <span className="font-medium">Add sender</span>: it walks you through
                 the whole thing, including the domain.
+                {coldState?.domain && (coldState.mailboxes || []).length > 0 && (
+                  <span className="block mt-2 text-xs text-slate-500" data-cold-not-counted>
+                    The cold email mailboxes in the card above are for Lead Gen only, so they are not counted here.
+                  </span>
+                )}
               </div>
             ) : senders.map((sa) => (
               <button

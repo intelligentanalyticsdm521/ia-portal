@@ -2,8 +2,8 @@
 // 16 Nov 2026: "yeah that mockup looks great ... But yes this is approved." =
 // walks/MOCKUP_IDA_RUNS_YOUR_SOCIALS_2026-11-16 with all 13 Recommended answers).
 //
-//   Tabs        Calendar (today's page, unchanged) | Drafts N | Plan | Posts and results | Approvals
-//               (mockup sections 2 and 3). Calendar is the default; ?tab=drafts and ?tab=plan open the others.
+//   Tabs        Calendar | Drafts N | Posts and results | Plan (28 Nov 2026 order; mockup sections 2 and 3
+//               named them). Calendar is the default; ?tab=drafts, ?tab=posts and ?tab=plan open the others.
 //   Plan        the SAME document as Settings > IDA > Agents > ARION - Social > Playbook (question 2:
 //               one document, two doors), under the plan's twelve generic headings.
 //   Drafts      a week of drafts from arion-api GET /arion/social-week (question 4): reels with their
@@ -14,23 +14,39 @@
 //
 // PURE: no React, no fetch (components/myBrand/SocialPlanTab.tsx and SocialDraftsTab.tsx draw it).
 
-/** The tabs, in the mockup's order. "posts" and "approvals" are where today's page already has them. */
-export type SocialHubTab = "calendar" | "drafts" | "plan" | "posts" | "approvals";
+/**
+ * The tabs (RR-a5.2 and a5.3, design decisions 28 Nov 2026; the names are the 16 Nov approved ones, only
+ * their order and the filter's home changed): Calendar | Drafts N | Posts and results | Plan.
+ *   Posts and results  a real tab now (it used to scroll the page to "Every post"): the status filter
+ *                      row (All, Scheduled, Published, Drafts, the platform and the search) lives inside it,
+ *                      over the list of posts, then Every post and Google Business posts.
+ *   Approvals          a header button with its count (it never was a tab: it opens SPARK > Approvals).
+ */
+export type SocialHubTab = "calendar" | "drafts" | "posts" | "plan";
 export const SOCIAL_HUB_TABS: ReadonlyArray<{ key: SocialHubTab; label: string }> = Object.freeze([
   { key: "calendar", label: "Calendar" },
   { key: "drafts", label: "Drafts" },
-  { key: "plan", label: "Plan" },
   { key: "posts", label: "Posts and results" },
-  { key: "approvals", label: "Approvals" },
+  { key: "plan", label: "Plan" },
 ] as Array<{ key: SocialHubTab; label: string }>);
 
-/** The tab a page address asks for (?tab=); anything else is the Calendar. PURE. */
-export function tabFrom(params: URLSearchParams | { get: (k: string) => string | null }): "calendar" | "drafts" | "plan" {
+/**
+ * The tab a page address asks for (?tab=); anything else is the Calendar. ?posts=google (where the old
+ * Business Profile > Posts address lands) is the Google Business posts inside Posts and results. PURE.
+ */
+export function tabFrom(params: URLSearchParams | { get: (k: string) => string | null }): SocialHubTab {
   const t = params.get("tab");
-  return t === "drafts" || t === "plan" ? t : "calendar";
+  if (t === "drafts" || t === "plan" || t === "posts") return t;
+  return params.get("posts") === "google" ? "posts" : "calendar";
 }
 
-/** Where the Approvals tab goes (the business-tier approval queue, as today). */
+/** The header button that opens SPARK > Approvals, with the number waiting ("Approvals (1)"). PURE. */
+export const APPROVALS_LABEL = "Approvals";
+export function approvalsLabel(waiting: number | null | undefined): string {
+  return waiting && waiting > 0 ? `${APPROVALS_LABEL} (${waiting})` : APPROVALS_LABEL;
+}
+
+/** Where the Approvals button goes (the business-tier approval queue, as today). */
 export const APPROVALS_ROUTE = "/app/services/spark_approvals";
 export const PLAN_WITH_IDA = "Plan with IDA";
 export const CHANGE_WITH_IDA = "Change it with IDA";

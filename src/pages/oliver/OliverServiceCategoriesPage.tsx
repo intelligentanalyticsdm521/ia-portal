@@ -15,7 +15,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { useOliverApi } from "../../hooks/useOliverApi";
 import { OliverPageWrapper } from "../../components/OliverPageWrapper";
-import { PageHeader, EmptyState, Button } from "../../components/oliver/ui";
+import { PageHeader, EmptyState, Button, DataTable, type Column } from "../../components/oliver/ui";
+import { useBreakpoint } from "../../hooks/useBreakpoint";
 
 interface ServiceCategory {
   category_id: string;
@@ -97,11 +98,49 @@ export function OliverServiceCategoriesPage() {
     }
   }
 
+  // D-PHONE390-SVCCATS (29 Nov 2026): at 390 the table was 658px in a 324px box and Icon, Order and Delete ran off
+  // the right edge. A phone gets the base structure's DataTable cards (one card per category with the same six
+  // things: Name, Color, Icon, Order, Description and Delete); a tablet or a computer keeps the table.
+  const { isPhone } = useBreakpoint();
+  const field = { width: "100%", borderRadius: 6, border: "1px solid #e2e8f0", padding: "8px 10px", fontSize: 14, minHeight: 44 } as const;
+  const phoneColumns: Column<ServiceCategory>[] = [
+    { key: "name", header: "Name", phone: "title", render: (c) => (
+      <input type="text" defaultValue={c.name} aria-label="Name"
+        onBlur={(e) => { const v = e.target.value.trim(); if (v && v !== c.name) save(c, { name: v }); }}
+        style={{ ...field, minWidth: 140, fontWeight: 600 }} />
+    ) },
+    { key: "color", header: "Color", render: (c) => (
+      <input type="color" defaultValue={c.color || "#1A3A4A"} aria-label="Color"
+        onBlur={(e) => { if (e.target.value !== (c.color || "#1A3A4A")) save(c, { color: e.target.value }); }}
+        style={{ height: 36, width: 48, borderRadius: 5, border: "1px solid #cbd5e1" }} />
+    ) },
+    { key: "icon", header: "Icon", render: (c) => (
+      <input type="text" defaultValue={c.icon ?? ""} placeholder="Optional" aria-label="Icon"
+        onBlur={(e) => { if (e.target.value !== (c.icon ?? "")) save(c, { icon: e.target.value || null }); }}
+        style={{ ...field, width: 150 }} />
+    ) },
+    { key: "order", header: "Order", render: (c) => (
+      <input type="number" defaultValue={c.sort_order} aria-label="Order"
+        onBlur={(e) => { const n = Number(e.target.value); if (Number.isFinite(n) && n !== c.sort_order) save(c, { sort_order: n }); }}
+        style={{ ...field, width: 90, textAlign: "right" }} />
+    ) },
+    { key: "description", header: "Description", phone: "full", render: (c) => (
+      <label style={{ display: "block", fontSize: 12, color: "#5A7A8A" }}>Description
+        <input type="text" defaultValue={c.description ?? ""} placeholder="Optional"
+          onBlur={(e) => { if (e.target.value !== (c.description ?? "")) save(c, { description: e.target.value || null }); }}
+          style={{ ...field, minWidth: 140, display: "block", marginTop: 4, color: "#0B1C24" }} />
+      </label>
+    ) },
+    { key: "delete", header: "", phone: "full", render: (c) => (
+      <button type="button" onClick={() => remove(c)} style={{ minHeight: 44, padding: "0 14px", background: "#fff", border: "1px solid #FECACA", borderRadius: 8, color: "#dc2626", cursor: "pointer", fontSize: 13, fontWeight: 600 }}>Delete</button>
+    ) },
+  ];
+
   return (
     <OliverPageWrapper title="Service Categories" subtitle="Crew skill taxonomy" error={error} loading={loading}>
       <PageHeader
         title="Service Categories"
-        subtitle="Define the service categories your business covers (Plumbing, Electrical, Cleaning, Pet grooming, etc.). Then tag workers with the categories they cover: used by auto-assignment and the customer's preferred-crew picker."
+        subtitle="The categories your business covers (for example Maintenance or Service call). The same list as Products & Services > Categories: it groups what you sell, and the workers you tag with a category are the ones auto-assignment and the customer's preferred-crew picker use."
       />
 
       <div className="card">
@@ -142,6 +181,10 @@ export function OliverServiceCategoriesPage() {
 
       {cats.length === 0 ? (
         <EmptyState title="No service categories yet" description="Add your first service category above. Workers will be able to be tagged with one or more categories on their profile drawer." />
+      ) : isPhone ? (
+        <div style={{ marginTop: 12 }} data-service-categories="cards">
+          <DataTable rows={cats} columns={phoneColumns} rowKey={(c) => c.category_id} />
+        </div>
       ) : (
         <div className="card" style={{ marginTop: 12 }}>
           <table className="tbl">

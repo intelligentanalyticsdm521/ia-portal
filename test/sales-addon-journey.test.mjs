@@ -47,6 +47,9 @@ const PAGE_FILES = {
   "/app/services/spark_sales_quote_tracking": ["src/pages/spark/SparkProposalsPage.tsx", "src/components/SubNav.tsx"],
   "/app/services/spark_deals": [
     "src/pages/spark/SparkDealsPage.tsx", "src/components/SubNav.tsx",
+    // Wave 5 (28 Nov 2026, RR-k3): the card's next step, Move to and ... menu, the deal's window, their hooks.
+    "src/components/spark/sales/DealCardActions.tsx", "src/components/spark/sales/DealWindow.tsx", "src/lib/dealCard.ts",
+    "src/components/spark/salesAuthority/ApprovalsWaiting.tsx",
     "src/components/spark/sales/DealsForecastCard.tsx", "src/components/spark/sales/ForecastChart.tsx",
     "src/components/spark/sales/DealSignalChips.tsx", "src/components/spark/sales/SalesSettingsCard.tsx",
     "src/components/spark/sales/SalesBookingPageCard.tsx",
@@ -73,8 +76,12 @@ function hookOnPage(sel, src) {
   const m = /^(?:[a-z]+)?\[([a-zA-Z-]+)(?:=(["'])(.*?)\2)?\]$/.exec(s);
   if (!m) return false;
   const [, attr, , value] = m;
-  if (value === undefined) return new RegExp(`\\s${attr}(?=[\\s=>/{])`).test(src);
+  if (value === undefined && new RegExp(`\\s${attr}(?=[\\s=>/{])`).test(src)) return true;
+  // A deal action's hook is written once, in lib/dealCard.ts DEAL_ACTION_HOOKS, and spread on its button (Wave 5, 28 Nov 2026).
+  if (value === undefined) return src.includes(`"${attr}"`) && /\[DEAL_ACTION_HOOKS\[/.test(src);
   if (src.includes(`${attr}="${value}"`) || src.includes(`${attr}='${value}'`)) return true;
+  // A menu group (SubNav data-subnav-group={sectionId}) is beside every page of its product (D-TOUR768-CRM-STOP128, 29 Nov 2026).
+  if (attr === "data-subnav-group" && read("src/components/SubNav.tsx").includes(`sectionId: "${value}"`)) return true;
   if (attr === "data-tour" && src.includes(`dataTour="${value}"`) && /data-tour=\{dataTour\}/.test(src)) return true;
   return false;
 }
@@ -256,7 +263,11 @@ describe("2. every stop points at a hook in the source of its page", () => {
     const pipes = read("src/pages/spark/SparkPipelinesPage.tsx");
     for (const h of ["pipeline-new", "pipeline-list", "pipeline-name", "pipeline-create", "pipeline-stages", "stage-add", "stage-name", "stage-win", "stage-won-lost", "stage-save"]) assert.ok(pipes.includes(`data-tour="${h}"`), h);
     const deals = read("src/pages/spark/SparkDealsPage.tsx");
-    for (const h of ['data-tour="deal-title"', 'data-tour="deal-value"', 'data-tour="deal-close"', 'data-tour="deal-stage"', "data-deal-won={d.id}", "data-deal-lost={d.id}", "data-deal-follow-up={d.id}"]) assert.ok(deals.includes(h), h);
+    for (const h of ['data-tour="deal-title"', 'data-tour="deal-value"', 'data-tour="deal-close"', 'data-tour="deal-stage"']) assert.ok(deals.includes(h), h);
+    // Wave 5 (28 Nov 2026): Won, Lost and Follow up are the card's ... menu items (and the next-step button when it is one).
+    const hooks = read("src/lib/dealCard.ts");
+    for (const h of ['won: "data-deal-won"', 'lost: "data-deal-lost"', 'follow_up: "data-deal-follow-up"']) assert.ok(hooks.includes(h), h);
+    assert.ok(read("src/components/spark/sales/DealCardActions.tsx").includes("{...{ [DEAL_ACTION_HOOKS[k]]: deal.id }}"));
     // The numbers stop is the forecast card on top now (2 Nov 2026), not the old stat strip.
     assert.match(read("src/components/spark/sales/DealsForecastCard.tsx"), /data-forecast data-tour="deals-numbers"/);
     const report = read("src/pages/spark/SparkForecastReportPage.tsx");
@@ -384,7 +395,7 @@ describe("7. the How To: Sell with Sales in SPARK Pro and Business", () => {
   test("registered, in the section, and Read it opens the section's How To", () => {
     assert.ok(t);
     assert.equal(t.title, "Sell with Sales in SPARK Pro and Business");
-    assert.equal(t.updated, "2026-11-11");  // one Creative Studio: Property Maps is a widget in Document Studio (11 Nov 2026)
+    assert.equal(t.updated, "2026-11-29");  // Wave 5: the deal card's next step and ... menu (29 Nov 2026); before it, one Creative Studio (11 Nov 2026)
     assert.equal(t.group, "spark");
     assert.deepEqual(t.path, ["CRM & Marketing", "Sales", "Deals"]);
     assert.deepEqual(t.tour, SALES_ADDON_STEPS.map((s) => s.id));
@@ -413,7 +424,7 @@ describe("7. the How To: Sell with Sales in SPARK Pro and Business", () => {
     assert.ok(heads.some((h) => h.startsWith("SPARK Pro")) && heads.some((h) => h.startsWith("SPARK Business")) && heads.some((h) => h.startsWith("Property Maps")), heads.join(" | "));
     const all = t.sections.flatMap((s) => [...(s.text || []), ...(s.steps || [])]).join(" ");
     assert.match(all, /is the Sales section of CRM & Marketing: Deals, Pipelines and Proposals/);
-    for (const p of ["CRM & Marketing → Sales → Deals → Full report", "CRM & Marketing → Sales → Proposals", "CRM & Marketing → Sales → Deals → Sales settings → Your sales booking page", "CRM & Marketing → Sales → Deals → a deal card → Follow up", "CRM & Marketing → Sales → Deals → Full report → By rep", "CRM & Marketing → Sales → Deals → Full report → Why deals are won and lost", "CRM & Marketing → Sales → Pipelines → New pipeline", "CRM & Marketing → Sales → Property Maps", "CRM & Marketing → Sales → Deals → Sales settings → Authority settings → Round robin", "CRM & Marketing → Sales → Deals → Sales settings → Authority settings → Proposal approval", "CRM & Marketing → Sales → Deals → a deal card → Call", "CRM & Marketing → Sales → Deals → a deal card → Make a proposal"]) assert.ok(all.includes(p), p);
+    for (const p of ["CRM & Marketing → Sales → Deals → Full report", "CRM & Marketing → Sales → Proposals", "CRM & Marketing → Sales → Deals → Sales settings → Your sales booking page", "CRM & Marketing → Sales → Deals → a deal card → its dots menu → Reach out → Follow up", "CRM & Marketing → Sales → Deals → Full report → By rep", "CRM & Marketing → Sales → Deals → Full report → Why deals are won and lost", "CRM & Marketing → Sales → Pipelines → New pipeline", "CRM & Marketing → Sales → Property Maps", "CRM & Marketing → Sales → Deals → Sales settings → Authority settings → Round robin", "CRM & Marketing → Sales → Deals → Sales settings → Authority settings → Proposal approval", "CRM & Marketing → Sales → Deals → a deal card → its dots menu → Reach out → Call", "CRM & Marketing → Sales → Deals → a deal card → Make a proposal"]) assert.ok(all.includes(p), p);
     assert.match(all, /county's facts/);
   });
   test("the two How Tos point at each other", () => {

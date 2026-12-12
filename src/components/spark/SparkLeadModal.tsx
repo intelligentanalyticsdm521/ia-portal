@@ -14,7 +14,7 @@
 //               phone, LinkedIn; per-person Promote; the primary marked
 //   Notes     — free text; "follow up in 7 days" also raises the task
 //   Activity  — the system timeline (notes, promotions, lifecycle, emails)
-//   Actions   — Move to contacts, Modify lifecycle, Suppress domain, Dismiss
+//   Actions   — Move to contacts, Modify lifecycle, Block email domain, Dismiss
 //               (20 Oct 2026: Move to contacts carries the stage over, and a
 //               Lead is asked "Make them a Prospect too?"; Set the stage is the
 //               customer lifecycle's, and the lead stays in the Lead Inbox)
@@ -34,6 +34,10 @@ import {
 } from "lucide-react";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import { IadmModal } from "../IadmModal";
+// The standard record window's footer and question (design decisions 28 Nov 2026, BASE-10/11/14; the
+// lead window follows the same rule as the Invoices, Ledger and Campaigns windows).
+import { RecordWindowFooter } from "../RecordWindowFooter";
+import { ConfirmDialog, type ConfirmAsk } from "../ConfirmDialog";
 import { rowSourceAndChannel } from "../../lib/leadSource";
 import { friendlyApiError } from "../../lib/leadgenBilling";
 // 2 Oct 2026 — why it scored what it scored, in one line under the score.
@@ -64,6 +68,7 @@ import { LeadRuleChip } from "./LeadRuleChip";
 // email field would otherwise look like a bug.
 import { MailOnlyBadge, isMailOnly } from "./MailOnlyBadge";
 import { runLabel } from "../../lib/leadgenRunLabel";
+import { actorLabel, activityActorLabel } from "../../lib/leadActivityActor";
 // 13 Nov 2026: a person lead by their name, never their email address.
 import { leadTitle, isPersonLead, personName, leadCompany } from "../../lib/leadDisplay";
 // 18 Nov 2026 (scope SCOPE_LEAD_FIT_CHECK): "Is it a fit?", its own panel.
@@ -89,6 +94,8 @@ interface LeadNote { id: number; content: string; author: string | null; created
 interface LeadActivityRow {
   id: number; activity_type: string; summary: string; occurred_at: string;
   actor_user_id?: string | null; actor_organization?: string | null;
+  /** The person's name, read by LUMEN from core.users (null when it could not be read). */
+  actor_name?: string | null;
 }
 interface LeadTask { task_id: number; title: string; status: string; due_at: string | null }
 
@@ -286,9 +293,19 @@ export function SparkLeadModal({ leadId, open, onClose, onChanged, onRemoved, in
     await load();
   });
 
+  const [ask, setAsk] = useState<ConfirmAsk | null>(null);
   const suppress = () => {
     if (!lead) return;
-    if (!confirm(`Suppress ${lead.domain}? Future searches will skip this business.`)) return;
+    setAsk({
+      title: `Block ${lead.domain || name}?`,
+      body: "Future searches will skip this business, and nothing is sent to it.",
+      confirmLabel: "Yes, block it",
+      onConfirm: () => suppressNow(),
+      confirmTour: "lead-window-suppress-confirm",
+    });
+  };
+  const suppressNow = () => {
+    if (!lead) return;
     void run("suppress", async () => {
       await post(`/api/v1/leads/${leadId}/suppress`, { scope: "domain", reason: "Suppressed from the lead card" });
       onRemoved?.(lead.id);
@@ -352,13 +369,27 @@ export function SparkLeadModal({ leadId, open, onClose, onChanged, onRemoved, in
       ) : undefined}
       headerActions={scoreBadge}
       size="info"
+      footer={lead ? (
+        <RecordWindowFooter
+          product="spark"
+          actions={[
+            { key: "move", label: busy === "promote" ? "Moving…" : lead.contact_id ? "Move more people" : "Move to contacts", tone: "accent", disabled: !!busy || locked, onClick: () => promote(selected.size ? [...selected] : null, true), title: "Moves them from your Lead Inbox to your contacts, with their lifecycle status", tour: "lead-window-move" },
+            { key: "lifecycle", label: "Modify lifecycle", onClick: () => setTab("actions"), title: "Where they are in your customer lifecycle", tour: "lead-window-lifecycle" },
+            { key: "suppress", label: busy === "suppress" ? "Blocking…" : "Block email domain", tone: "danger", disabled: !!busy, onClick: suppress, title: "Blocks this business from every future search and every outbound send", tour: "lead-window-suppress" },
+            { key: "dismiss", label: busy === "dismiss" ? "Dismissing…" : "Dismiss", tone: "danger", disabled: !!busy, onClick: dismiss, title: "Takes it out of your inbox without blocking the business", tour: "lead-window-dismiss" },
+            spamSubmissionId && websiteSpam.ready ? { key: "spam", label: LEAD_SPAM_TITLE, tone: "danger", inMore: true, disabled: !!busy, onClick: markSpam, tour: "lead-window-spam" } : null,
+          ]}
+        />
+      ) : undefined}
     >
       <div className="flex h-full flex-col">
         {/* PHONE PASS 2026-09-06: `overflow-x-auto`. At 375px this strip is 501px
             of tabs in a 353px modal with `overflow: visible`, so the last two —
             Tags and Delete on the contact, Conversation on the lead — sat off the
-            right of the screen with no way to reach them. */}
-        <div className="flex items-center gap-1 overflow-x-auto border-b border-slate-200 bg-slate-50 px-2 py-1 flex-shrink-0">
+            right of the screen with no way to reach them. 29 Nov 2026 (re-click 390, as the job window's tabs and
+            Conversations' chips): on a phone the tabs wrap, so Conversation and the rest are seen, not hidden past
+            the edge behind a thin scrollbar. */}
+        <div className="flex items-center gap-1 overflow-x-auto max-md:flex-wrap max-md:overflow-x-visible border-b border-slate-200 bg-slate-50 px-2 py-1 flex-shrink-0" data-lead-window-tabs>
           {([
             { key: "overview", label: "Overview", icon: Building2 },
             { key: "contacts", label: lead?.contacts?.length ? `Contacts (${lead.contacts.length})` : "Contacts", icon: Users },
@@ -411,6 +442,18 @@ export function SparkLeadModal({ leadId, open, onClose, onChanged, onRemoved, in
           {/* ── Overview ─────────────────────────────────────────────── */}
           {tab === "overview" && lead && (
             <div className="space-y-4">
+              {/* FIRST in the Overview (Codex r4, 9 Dec 2026): what the person actually said. Only an Intake / Inbound lead
+                  has this (a B2B search lead was never asked a question), so
+                  the block is absent rather than empty for everything else. */}
+              {lead.intake_message && (
+                <div className="rounded-lg border border-slate-200 bg-slate-50 p-3" data-testid="lead-intake-message">
+                  <div className="text-[10px] uppercase tracking-wider text-slate-500 font-semibold mb-1">
+                    What they told you
+                  </div>
+                  <div className="whitespace-pre-wrap text-xs text-slate-800">{lead.intake_message}</div>
+                </div>
+              )}
+
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {isPersonLead(lead)
                   ? <Field icon={Building2} label="Person">{personName(lead) || lead.business_name || "—"}</Field>
@@ -530,18 +573,6 @@ export function SparkLeadModal({ leadId, open, onClose, onChanged, onRemoved, in
               {/* 21 Oct 2026: tags on a person still in the Lead Inbox (a lead in
                   your contacts is tagged on the contact window). */}
               {!lead.contact_id && <LeadTagsField leadId={lead.id} tags={lead.auto_tags_json} onChanged={() => { void load(); onChanged?.(); }} />}
-
-              {/* What the person actually said. Only an Intake / Inbound lead
-                  has this (a B2B search lead was never asked a question), so
-                  the block is absent rather than empty for everything else. */}
-              {lead.intake_message && (
-                <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
-                  <div className="text-[10px] uppercase tracking-wider text-slate-500 font-semibold mb-1">
-                    What they told you
-                  </div>
-                  <div className="whitespace-pre-wrap text-xs text-slate-800">{lead.intake_message}</div>
-                </div>
-              )}
 
               {lead.account && (
                 <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-900">
@@ -710,7 +741,7 @@ export function SparkLeadModal({ leadId, open, onClose, onChanged, onRemoved, in
                     <li key={n.id} className="rounded bg-slate-50 border border-slate-200 p-2.5">
                       <div className="text-xs text-slate-700 whitespace-pre-wrap">{n.content}</div>
                       <div className="mt-1 text-[10px] text-slate-400">
-                        {actorLabel(n.created_by_organization, n.author)} · {new Date(n.created_at).toLocaleString()}
+                        {[actorLabel(n.created_by_organization, n.author), new Date(n.created_at).toLocaleString()].filter(Boolean).join(" · ")}
                       </div>
                     </li>
                   ))}
@@ -735,7 +766,7 @@ export function SparkLeadModal({ leadId, open, onClose, onChanged, onRemoved, in
                       <div className="flex-1 min-w-0">
                         <div className="text-xs font-medium text-slate-900">{activityLabel(a.activity_type)}</div>
                         <div className="text-[11px] text-slate-600">{a.summary}</div>
-                        <div className="text-[10px] text-slate-400">{actorLabel(a.actor_organization, a.actor_user_id)}</div>
+                        {activityActorLabel(a) && <div className="text-[10px] text-slate-400" data-activity-actor>{activityActorLabel(a)}</div>}
                       </div>
                       <div className="text-[10px] text-slate-400 tabular-nums whitespace-nowrap">
                         {new Date(a.occurred_at).toLocaleString()}
@@ -802,7 +833,7 @@ export function SparkLeadModal({ leadId, open, onClose, onChanged, onRemoved, in
               </ActionRow>
 
               <ActionRow
-                title="Suppress domain"
+                title="Block email domain"
                 body="Blocks this business from every future search and every outbound send. Use it for competitors and for anyone who asks not to be contacted."
               >
                 <button
@@ -811,7 +842,7 @@ export function SparkLeadModal({ leadId, open, onClose, onChanged, onRemoved, in
                   onClick={suppress}
                   className="rounded-lg border border-rose-300 bg-white px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50"
                 >
-                  {busy === "suppress" ? "Suppressing…" : "Suppress domain"}
+                  {busy === "suppress" ? "Blocking…" : "Block email domain"}
                 </button>
               </ActionRow>
 
@@ -846,6 +877,7 @@ export function SparkLeadModal({ leadId, open, onClose, onChanged, onRemoved, in
           )}
         </div>
       </div>
+      <ConfirmDialog ask={ask} product="spark" onClose={() => setAsk(null)} z={70} />
       {lead && (
         <MoveToContactsDialog
           open={!!moveAsk}
@@ -908,12 +940,6 @@ function VerifyBadge({ status }: { status: string | null }) {
   );
 }
 
-/** Audit attribution: an IA consultant reads with the agency name; your own
- *  people read as themselves. */
-function actorLabel(organization: string | null | undefined, who: string | null | undefined): string {
-  const person = who || "—";
-  return organization ? `${organization}: ${person}` : person;
-}
 
 const ACTIVITY_LABELS: Record<string, string> = {
   note_added: "Note added",

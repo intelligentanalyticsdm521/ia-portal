@@ -151,7 +151,7 @@ export function SparkSignaturesPage() {
       subtitle={`${list.length} signature${list.length === 1 ? "" : "s"}`}
       help={
         <>
-          A <strong>signature</strong> is a reusable closing block (e.g. "Thanks, the Acme Team") that
+          A <strong>signature</strong> is a reusable closing block (e.g. "Thanks, the Your Business team") that
           you can pick from the SPARK Composer Signature dropdown. The default signature is appended
           whenever a campaign doesn't specify one.
         </>

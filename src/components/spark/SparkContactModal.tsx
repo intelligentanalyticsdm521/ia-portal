@@ -19,6 +19,7 @@
 //   - Same interaction model OLIVER uses → users recognise the pattern.
 import { stageLabel, presetLabel } from "../../lib/lifecycleStages";
 import { ContactReferralLink } from "./ContactReferralLink";
+import { ContactPointsCard } from "../customers/ContactPointsCard";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Mail, Phone, Building2, MapPin, Cake, Tag as TagIcon, List as ListIcon,
@@ -29,6 +30,7 @@ import { useSparkApi } from "../../hooks/useSparkApi";
 import { IadmModal, IadmButton } from "../IadmModal";
 import { ContactCustomFields } from "./ContactCustomFields";
 import { PhoneInput } from "../PhoneInput";
+import { displayPhone } from "../../lib/formatPhone";
 // B18 — a household bought from a licensed direct-mail list. Same badge and
 // same sentence as the lead modal; the channel fields below are not editable
 // because the database will not store what they would write (migration 164).
@@ -53,6 +55,7 @@ import { GROWTH_WORDS } from "../../lib/salesGrowth";
 // <business> customer" when the same person is a contact of another business the person runs.
 import { useContactOverlap, AlsoCustomerChips, GroupOverlapCards } from "../businesses/GroupContactOverlap";
 import { useBusinessGroupSummary } from "../../hooks/useBusinessGroupSummary";
+import { formatDeadlineDay } from "../../lib/businessDates";
 
 export interface ContactLite {
   id: number;
@@ -148,6 +151,10 @@ interface Props {
   onClose: () => void;
   /** Called after a successful save/delete so the parent list can refresh. */
   onChanged?: () => void;
+  /** Codex r12: "Saved. Added to Drew. No new contact was made." shown at the top of the record after the one-press add. */
+  savedLine?: string | null;
+  /** The Saved line mentions a note: the line carries a "See it in Notes" link to that tab. */
+  savedNote?: boolean;
 }
 
 const TIER_COLORS: Record<string, string> = {
@@ -156,7 +163,7 @@ const TIER_COLORS: Record<string, string> = {
   Z: "bg-slate-100 text-slate-600 ring-slate-300",
 };
 
-export function SparkContactModal({ contactId, open, onClose, onChanged }: Props) {
+export function SparkContactModal({ contactId, open, onClose, onChanged, savedLine, savedNote }: Props) {
   const { get, post, put, del, ready } = useSparkApi() as {
     get: <T>(p: string) => Promise<T>;
     post: <T>(p: string, body?: unknown) => Promise<T>;
@@ -595,7 +602,7 @@ export function SparkContactModal({ contactId, open, onClose, onChanged }: Props
       title={loading ? "Loading…" : fullName}
       subtitle={
         <>
-          {contact?.email || contact?.phone || "—"}
+          {contact?.email || displayPhone(contact?.phone) || "—"}
           {contact?.account_name ? ` · ${contact.account_name}` : ""}
           <AlsoCustomerChips also={groupAlso} />
         </>
@@ -618,6 +625,7 @@ export function SparkContactModal({ contactId, open, onClose, onChanged }: Props
       size="info"
     >
       <div className="flex h-full flex-col">
+        {savedLine && <div className="flex-shrink-0 border-b border-emerald-200 bg-emerald-50 px-3 py-2 text-[13px] font-semibold text-emerald-800" role="status" data-contact-saved-line>{savedLine}{savedNote && <button type="button" className="ml-2 underline" data-contact-saved-note-link onClick={() => setTab("notes")}>See it in Notes</button>}</div>}
         {/* Tabs */}
         {/* PHONE PASS 2026-09-06: `overflow-x-auto`. At 375px this strip is 501px
             of tabs in a 353px modal with `overflow: visible`, so the last two —
@@ -770,7 +778,7 @@ export function SparkContactModal({ contactId, open, onClose, onChanged }: Props
                     </div>
                     <div className="mt-1 grid grid-cols-2 gap-x-3 gap-y-1 text-xs text-slate-600">
                       <div><span className="text-slate-400">Website </span>{contact.company_card.website || "—"}</div>
-                      <div><span className="text-slate-400">Phone </span>{contact.company_card.phone || "—"}</div>
+                      <div><span className="text-slate-400">Phone </span>{displayPhone(contact.company_card.phone) || "—"}</div>
                       <div className="col-span-2"><span className="text-slate-400">Bill-to </span>{companyAddressLine(contact.company_card.billing) || "—"}</div>
                     </div>
                     <div className="mt-1 text-[11px] text-slate-500">Company details are edited on the company. Click its name to open it.</div>
@@ -857,7 +865,7 @@ export function SparkContactModal({ contactId, open, onClose, onChanged }: Props
                       ) : (
                         <div className="mt-0.5 text-sm text-slate-900">
                           {contact.date_of_birth
-                            ? new Date(contact.date_of_birth).toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" })
+                            ? formatDeadlineDay(contact.date_of_birth, { month: "long", day: "numeric", year: "numeric" })
                             : <span className="text-slate-400 italic">—</span>}
                         </div>
                       )}
@@ -942,6 +950,11 @@ export function SparkContactModal({ contactId, open, onClose, onChanged }: Props
                 <ContactReferralLink contactId={contactId} stage={contact.lifecycle_stage} email={contact.email} phone={contact.phone} />
               )}
 
+              {/* The labeled emails and phones the shared Add drawer saves (mockup section 3). */}
+              {contactId != null && (
+                <ContactPointsCard customerKind="person" customerId={String(contactId)} onChanged={() => { onChanged?.(); }} />
+              )}
+
               {/* Meta */}
               <div>
                 <h3 className="text-[10px] uppercase font-bold tracking-wider text-slate-500 mb-2">Meta</h3>
@@ -988,7 +1001,9 @@ export function SparkContactModal({ contactId, open, onClose, onChanged }: Props
                             <span>{e.event_type}</span>
                             {e.channel && <span className="text-[9px] uppercase font-bold px-1 py-px rounded bg-slate-200 text-slate-600">{e.channel}</span>}
                           </div>
-                          {detail && <div className="text-[11px] text-slate-600 truncate">{detail}</div>}
+                          {/* Wraps (up to 4 lines, all of it on hover): a form's
+                              message is what the person asked (20 Nov 2026). */}
+                          {detail && <div className="text-[11px] text-slate-600 break-words line-clamp-4" title={detail}>{detail}</div>}
                         </div>
                         <div className="text-[10px] text-slate-400 tabular-nums whitespace-nowrap">
                           {new Date(e.occurred_at).toLocaleString()}
@@ -1434,7 +1449,7 @@ function Field({
       ) : (
         <div className="mt-0.5 flex items-center gap-1 text-sm text-slate-900">
           {Icon && <Icon className="h-3.5 w-3.5 text-slate-400 flex-shrink-0" />}
-          <span className="truncate">{value || <span className="text-slate-400 italic">—</span>}</span>
+          <span className="truncate">{(as === "phone" ? displayPhone(value) : value) || <span className="text-slate-400 italic">—</span>}</span>
         </div>
       )}
     </div>

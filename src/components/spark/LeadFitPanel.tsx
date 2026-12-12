@@ -19,8 +19,9 @@ import { useSparkApi } from "../../hooks/useSparkApi";
 import { apiErrorMessage } from "../../lib/apiErrorMessage";
 import {
   FIT_NOT_FOR_THIS_LEAD, FIT_TONE_DOT, canCheckFit, fitFooter, fitPill, fitSummary,
-  parseFitJson, parseFitShows, verdictOf,
+  parseFitJson, parseFitShows, scoreFieldsOf, verdictOf, fitLeadType,
 } from "../../lib/leadFit";
+import type { LeadScoreFields } from "../../lib/leadFit";
 
 export interface LeadFitFields {
   id: number;
@@ -32,7 +33,8 @@ export interface LeadFitFields {
   fit_checked_at?: string | null;
 }
 
-export interface LeadFitResult {
+/** The fit after a check, and the lead's new score when the check re-scored it (17 Nov 2026: the score counts the fit). */
+export interface LeadFitResult extends LeadScoreFields {
   fit_verdict: string | null;
   fit_json: string | null;
   fit_shows_json: string | null;
@@ -54,6 +56,7 @@ export function LeadFitPanel({ lead, showIntel, onChecked }: Props) {
   const [copied, setCopied] = useState<"yes" | "no" | null>(null);
 
   const eligible = canCheckFit(lead);
+  const leadType = fitLeadType(lead);
   const fit = showIntel ? parseFitJson(lead.fit_json) : null;
   const shows = parseFitShows(lead.fit_shows_json);
   const pill = showIntel ? fitPill(lead.fit_verdict ?? fit?.verdict) : null;
@@ -70,6 +73,7 @@ export function LeadFitPanel({ lead, showIntel, onChecked }: Props) {
         fit_json: d.fit_json ?? null,
         fit_shows_json: d.fit_shows_json ?? null,
         fit_checked_at: d.fit_checked_at ?? null,
+        ...scoreFieldsOf(d),
       });
     } catch (err) {
       // 429 (the daily cap) and 422 (no website) arrive as a plain sentence: shown as given.
@@ -85,10 +89,13 @@ export function LeadFitPanel({ lead, showIntel, onChecked }: Props) {
 
   return (
     <div data-testid="lead-fit">
-      <h3 className="text-[10px] uppercase font-bold tracking-wider text-slate-500 mb-2">Is it a fit?</h3>
+      <div className="mb-2 flex items-center gap-2">
+        <h3 className="text-[10px] uppercase font-bold tracking-wider text-slate-500">Is it a fit?</h3>
+        {leadType.type && <span data-testid="lead-fit-type" className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-700">{leadType.type}</span>}
+      </div>
       <div className="rounded-lg border border-slate-200 bg-white p-3 space-y-3">
         {!eligible ? (
-          <p className="text-xs text-slate-600" data-testid="lead-fit-not-for-lead">{FIT_NOT_FOR_THIS_LEAD}</p>
+          <p className="text-xs text-slate-600" data-testid="lead-fit-not-for-lead">{leadType.why ?? FIT_NOT_FOR_THIS_LEAD}</p>
         ) : (
           <>
             {showIntel ? (

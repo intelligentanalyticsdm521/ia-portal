@@ -147,6 +147,7 @@ test("Gate B: the Tour has a Try another style stop and the build stops name the
   assert.match(byId["arion.newsite_restyle"], /Try another style[\s\S]*Your website can say more[\s\S]*Add them and build again/);
   const howTo = JSON.stringify(TOPIC.sections);
   for (const w of ["Year you started", "Use my own job photos", "Upload a photo", "Try another style", "Your website can say more", "Add them and build again", "IDA Basic check"]) assert.ok(howTo.includes(w), w);
-  assert.equal(TOPIC.updated, "2026-11-16");
+  // 9 Dec 2026: the topic was refreshed on 8 Dec 2026 (Brand kit work), so its updated date moved on purpose.
+  assert.equal(TOPIC.updated, "2026-12-08");
   assert.doesNotMatch(howTo + JSON.stringify(WEBSITE_BUILD_STEPS), /[–—]|\btenants?\b|\bcredits?\b/i);
 });

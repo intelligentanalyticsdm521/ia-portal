@@ -20,9 +20,12 @@ test("+ New post is never disabled; with no blog page it opens the popup", () =>
   assert.match(btn, /landings\.length \? setSetup\(true\) : setNeedLanding\(true\)/);
 });
 
-test("the popup says create your blog page first; its button opens Website Studio on the blog page with IDA's guide (or plans on a plan with none)", () => {
-  assert.match(src, /title="Create your blog page first"/);
+test("the popup says your posts need a blog page; Let me choose the look opens Website Studio on the blog page with IDA's guide (or plans on a plan with none)", () => {
+  // RR-a2.1 (28 Nov 2026): "Your posts need a blog page" with Make it and start my post (one click) and the
+  // 4-step guide kept as Let me choose the look; a plan with no blog page keeps "Create your blog page first".
+  assert.match(src, /title=\{limit === 0 \? 'Create your blog page first' : NEED_BLOG_WORDS\.title\}/);
   assert.match(src, /data-testid="need-landing-create"[^>]*onClick=\{\(\) => \{ void startBlogPage\(\); \}\}/);
+  assert.match(src, /data-testid="need-landing-oneclick"[^>]*onClick=\{\(\) => \{ void makeBlogAndPost\(\); \}\}/);
   assert.doesNotMatch(src, /setNeedLanding\(false\); setLandingModal\('new'\)/, "no longer the four-box pop-up");
   assert.match(src, /openBlogGuide\(params, made\.pageId, made\.widgetId, true\)/);
   assert.match(src, /limit === 0[\s\S]{0,80}See plans/);

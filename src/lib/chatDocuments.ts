@@ -15,6 +15,9 @@
 import { formatInZone, type PlanItem } from "./agentKnowledge";
 import { SHAPE_WORDS, shapeOf } from "./chatPreview";
 
+/** The pane's hide setting for the Documents list (every chat's pieces), kept apart from any one chat's. */
+export const DOCS_LIST_KEY = "list:documents";
+
 export const PANE_WORDS = Object.freeze({
   docs: "Documents",
   how: "How IDA did this",
@@ -29,16 +32,28 @@ export const PANE_WORDS = Object.freeze({
   approve: "Approve",
   change: "Change it",
   download: "Download",
-  empty: "Documents from this chat show here: drafts, a newsletter, your brief, your plan. Ask IDA for one and it lands here.",
+  empty: "Documents from this chat show here: drafts, a newsletter, your brief, your plan. Ask IDA for one and it lands here. Every chat's pieces are together under Documents on the left.",
   closePhone: "Back to the chat",
   // ask-ida-owner-words-1208 (8 Dec 2026): "can you clear the documents section for anything that has been approved".
   hideDone: "Hide approved and sent",
   showAll: "Show all",
+  // Codex r12 write-this-months-posts: which documents this request made and which were already there.
+  originNew: "New from this request",
+  originEarlier: "Was already there",
 });
 
 /** "3 approved or sent are hidden." under the list while they are. PURE. */
 export function hiddenWords(n: number): string {
   return n ? `${n} approved or sent ${n === 1 ? "is" : "are"} hidden.` : "";
+}
+
+/**
+ * The hidden ones named, with their state in the same words the cards use (Codex r13 what-needs-me-content and
+ * documents-panel-clear-approved: "1 approved or sent hidden" did not say which). PURE.
+ */
+export function hiddenNamed(docs: ReadonlyArray<Pick<ChatDoc, "title" | "status">>): string {
+  if (!docs.length) return "";
+  return `${docs.length} approved or sent ${docs.length === 1 ? "is" : "are"} hidden: ${docs.map((d) => `"${d.title}" (${d.status})`).join("; ")}.`;
 }
 
 /** A document that is done: approved (goes out on its date), sent or went out. Nothing else is ever hidden. PURE. */
@@ -81,6 +96,8 @@ export interface ChatDoc {
   tone: "wait" | "ok" | "plain";
   /** The number the owner can say in the chat ("approve 3"), when it has one. */
   n?: number;
+  /** Which came from the request this chat made (new) and which were already on the plan (earlier); unset when not known. */
+  origin?: "new" | "earlier";
 }
 
 const shortDay = (iso: string | null, tz: string | null): string => {
@@ -119,7 +136,7 @@ export function docRows(rows: ReadonlyArray<PlanItem>): PlanItem[] {
     .map((i) => (i.status === "questions" ? { ...i, draft_body: i.draft_body || i.first_draft || null, draft_title: i.draft_title || i.topic } : i));
 }
 
-export function draftDoc(item: PlanItem, n: number, tz: string | null): ChatDoc {
+export function draftDoc(item: PlanItem, n: number, tz: string | null, origin?: ChatDoc["origin"]): ChatDoc {
   const st = draftDocStatus(item, tz);
   return {
     key: draftDocKey(item),
@@ -129,7 +146,16 @@ export function draftDoc(item: PlanItem, n: number, tz: string | null): ChatDoc 
     sub: formatInZone(item.planned_at, tz),
     status: st.words,
     tone: st.tone,
+    ...(origin ? { origin } : {}),
   };
+}
+
+/** "From this request: 2 new. Already there before: 3." over the list; null when no document says where it came from. PURE. */
+export function originSummary(docs: ReadonlyArray<Pick<ChatDoc, "origin">>): string | null {
+  const fresh = docs.filter((d) => d.origin === "new").length;
+  const earlier = docs.filter((d) => d.origin === "earlier").length;
+  if (!fresh && !earlier) return null;
+  return `From this request: ${fresh} new. Already there before: ${earlier}.`;
 }
 
 /** The line on top of a month's drafts: "12 written, 3 approved, 9 waiting". PURE. */

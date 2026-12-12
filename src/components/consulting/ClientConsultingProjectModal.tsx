@@ -22,6 +22,7 @@ import { DeliverableActionPanel } from "./DeliverableActionPanel";
 import { ClientTaskDetailModal, type ClientTaskLike } from "./ClientTaskDetailModal";
 import { Folder, CheckCircle2, Circle, Loader2 } from "lucide-react";
 import { useAgencyName, fillAgency } from "../../lib/agencyName";
+import { formatDeadlineDay } from "../../lib/businessDates";
 
 interface Phase {
   phase_id: number;
@@ -403,7 +404,7 @@ export function ClientConsultingProjectModal({ open, projectId, onClose, onChang
           )}
           {p?.target_completion_date && (
             <span className="text-xs text-slate-600">
-              Target completion: {new Date(p.target_completion_date).toLocaleDateString()}
+              Target completion: {formatDeadlineDay(p.target_completion_date, { year: "numeric", month: "numeric", day: "numeric" })}
             </span>
           )}
           {p?.description && (
@@ -495,7 +496,7 @@ export function ClientConsultingProjectModal({ open, projectId, onClose, onChang
                           <p className="text-[10px] text-slate-500 mt-1">
                             {m.completed_at
                               ? `Completed ${new Date(m.completed_at).toLocaleDateString()}`
-                              : `Target ${new Date(m.target_completion_date!).toLocaleDateString()}`}
+                              : `Target ${formatDeadlineDay(m.target_completion_date!, { year: "numeric", month: "numeric", day: "numeric" })}`}
                           </p>
                         )}
                       </div>
@@ -588,7 +589,7 @@ export function ClientConsultingProjectModal({ open, projectId, onClose, onChang
                       <p className="text-[10px] text-slate-500 mt-1">
                         {ph.completed_at
                           ? `Completed ${new Date(ph.completed_at).toLocaleDateString()}`
-                          : `Target ${new Date(ph.target_completion_date!).toLocaleDateString()}`}
+                          : `Target ${formatDeadlineDay(ph.target_completion_date!, { year: "numeric", month: "numeric", day: "numeric" })}`}
                       </p>
                     )}
                   </div>

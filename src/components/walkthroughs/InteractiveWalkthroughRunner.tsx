@@ -18,12 +18,14 @@
 // box-shadow, tooltip beside target) but wires interaction listeners
 // instead of Next-button-only.
 
-import { announceTourTarget, clearTourTarget, findTourTarget, isFirstChoice, scrollParentBox, sideScrollParentBox, tourScrollOptions, tourSections, tourTargetOffScreen, tourTargetOffSideways, TOUR_TARGET_OPEN_MS, clipToScroller, ringAfterTick } from "../../lib/tourTarget";
+import { announceTourTarget, clearTourTarget, findTourTarget, isFirstChoice, scrollParentBox, sideScrollParentBox, SETTLE_GAP_MS, SETTLE_MAX_MS, tourScrollOptions, tourSections, tourTargetOffScreen, tourTargetOffSideways, tourTargetSettled, TOUR_TARGET_OPEN_MS, clipToScroller, ringAfterTick } from "../../lib/tourTarget";
 import { PLATFORM_BLUE, colorAsText, textOnColor } from "../../config/productTheme";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { X, ChevronLeft } from "lucide-react";
-import { placeTooltip, type Placement } from "./placeTooltip";
+import { boxesChanged, keepClearBoxes, placeTooltip, type Box, type Placement } from "./placeTooltip";
+import { buttonWords, stepButtonLabel } from "../../lib/tourWords";
+import type { StopNeeds } from "../../journeys/types";
 import { atRoute } from "../../lib/routeMatch";
 
 /**
@@ -67,6 +69,17 @@ export interface InteractiveStep {
   /** Said plainly while this step's own target is not on the page yet (only a
    *  fallback, or nothing, is), in place of the generic "can't find" note. */
   whenMissing?: string;
+  /**
+   * A click step whose click is safe to make for the person: Next performs it (clicks the lit control), then moves on.
+   * Next on "Click New campaign" then opens the window, instead of leaving the next step looking for a control that
+   * is not there yet, which looked like the walkthrough had closed (Codex 8 Dec 2026).
+   */
+  nextClicks?: boolean;
+  /** Things the card must not sit on, beside its target: a CSS selector list (placeTooltip `avoid`),
+   *  for example the list a search box opens under itself, or the button the step's words name. */
+  keepClear?: string;
+  /** Left out unless the business has this (journeys/businessRules.ts). */
+  needs?: StopNeeds;
 }
 
 export interface InteractiveFlow {
@@ -84,6 +97,16 @@ export interface InteractiveFlow {
   startAt?: number;
 }
 
+/** The step's own target was on screen and now only a fallback is found: the ring goes, it does not move. PURE. */
+export function lostOwnTarget(ownSeen: boolean, ownNow: boolean, found: unknown): boolean {
+  return !!found && ownSeen && !ownNow;
+}
+
+/** Is `next` the same run as `cur` (the same walkthrough from the same step)? Then its step list is kept. PURE. */
+export function sameRun(cur: Pick<InteractiveFlow, "id" | "startAt">, next: Pick<InteractiveFlow, "id" | "startAt">): boolean {
+  return cur.id === next.id && (Number(cur.startAt) || 0) === (Number(next.startAt) || 0);
+}
+
 function flowStart(flow: InteractiveFlow): number {
   const n = Math.floor(Number(flow.startAt) || 0);
   return n > 0 && n < flow.steps.length ? n : 0;
@@ -94,6 +117,26 @@ function flowStart(flow: InteractiveFlow): number {
  * runner waits for the step's route before it says "This step could not be shown".
  */
 export const STUCK_CARD_MS = 4000;
+/**
+ * N-HELP-RING-SETTLE (28 Nov 2026, seen on SPARK Campaigns): how long a step waits for its OWN target when
+ * only a fallback is on the page, before it lights the fallback. Without the wait the ring was drawn on the
+ * fallback and then jumped (the Tour has had the same grace since 1 Nov, GuidedTour FALLBACK_GRACE_MS).
+ */
+export const SELF_FALLBACK_GRACE_MS = 1500;
+/**
+ * D-TOUR768-DEALSSG-STOP17 (29 Nov 2026): a step whose control is not on the page (Property Maps' Attach to, county
+ * facts and shapes before any property is found) left the screen dimmed with no card for its whole wait (up to 10 s),
+ * so it looked frozen. A step that has its own words for that case (whenMissing) now shows its card with them after
+ * this long, and keeps looking: when the control appears, the note goes and the control is lit (the track re-wires).
+ */
+export const SELF_EARLY_NOTE_MS = 1500;
+/** How long a step looks for its control before it shows its card without it (selfNoteAfterMs). */
+export function selfNoteAfterMs(step: { waitForMs?: number; whenMissing?: string; route?: string }): number {
+  const maxWait = step.waitForMs ?? 4000;
+  // Only on the page the walk is already on: a step that opens another page keeps its full wait, so a page still
+  // loading never flashes its "not here" words (Map a property's "your plan does not include" while Property Maps loads).
+  return step.whenMissing && !step.route ? Math.min(maxWait, SELF_EARLY_NOTE_MS) : maxWait;
+}
 export const STUCK_WORDS = "This step could not be shown";
 export const END_TOUR_LABEL = "End tour";
 
@@ -124,7 +167,13 @@ interface RunnerProps {
   accent?: string;
 }
 
-export function InteractiveWalkthroughRunner({ flow, open, onClose, accent = PLATFORM_BLUE }: RunnerProps) {
+export function InteractiveWalkthroughRunner({ flow: given, open, onClose, accent = PLATFORM_BLUE }: RunnerProps) {
+  // D-PREWALK-REST-STEP-S1 (29 Nov 2026): one run walks ONE list of steps. The Consulting Self Guided read
+  // "1 of 16" on Home, then "2 of 15" after Next: the list was handed in again while the run was open, so the
+  // count (and which step came next) moved under the person. A new run (another id or start) takes the new list.
+  const frozen = useRef(given);
+  if (frozen.current !== given && !sameRun(frozen.current, given)) frozen.current = given;
+  const flow = frozen.current;
   const navigate = useNavigate();
   const location = useLocation();
   const [stepIdx, setStepIdx] = useState(() => flowStart(flow));
@@ -150,6 +199,8 @@ export function InteractiveWalkthroughRunner({ flow, open, onClose, accent = PLA
   /** The tooltip's real rendered height, so placement can't cover the target. */
   const tooltipEl = useRef<HTMLDivElement | null>(null);
   const [tooltipH, setTooltipH] = useState(0);
+  /** What the card keeps clear of, beside its target (the step's keepClear), as boxes on screen. */
+  const [avoid, setAvoid] = useState<Box[]>([]);
   /** Dimmed with no card for a while: the step could not be shown (see STUCK_CARD_MS). */
   const [stuck, setStuck] = useState(false);
 
@@ -190,9 +241,24 @@ export function InteractiveWalkthroughRunner({ flow, open, onClose, accent = PLA
     let raf = 0;
     let advanceListenerCleanup: (() => void) | null = null;
     const start = performance.now();
-    const maxWait = step.waitForMs ?? 4000;
+    const maxWait = selfNoteAfterMs(step);
     const advance = step.advance ?? "click";
 
+    // N-HELP-RING-SETTLE: the search gave up ("I can't find that control") and the listener was never wired.
+    let gaveUp = false;
+    // Brings the target on screen, a few times at most in the step's first seconds (the person's own scrolling
+    // is never fought after that). D-DEALS-SG-STEP7-TARGET-BELOW-FOLD (29 Nov 2026): the forecast opened by the
+    // step before finished loading AFTER "Open a deal" was shown and pushed the first deal card to the bottom
+    // edge; the step only scrolled once, when it was shown, so the card stayed under the fold.
+    let scrolls = 0;
+    const scrollUntil = performance.now() + 6000;
+    function bringIntoView(el: Element) {
+      if (scrolls >= 3 || performance.now() > scrollUntil) return;
+      const rect = el.getBoundingClientRect();
+      const offUpDown = tourTargetOffScreen(rect, scrollParentBox(el), window.innerHeight);
+      const offSideways = tourTargetOffSideways(rect, sideScrollParentBox(el), window.innerWidth);
+      if (offUpDown || offSideways) { scrolls += 1; el.scrollIntoView(tourScrollOptions(offUpDown, offSideways)); }
+    }
     function findAndWire() {
       if (cancelled) return;
       const el = findTourTarget(step.targetSelector);
@@ -223,28 +289,42 @@ export function InteractiveWalkthroughRunner({ flow, open, onClose, accent = PLA
         console.warn(
           `[InteractiveWalkthrough] Target "${step.targetSelector}" not found within ${maxWait}ms for flow "${flow.id}" step ${stepIdx + 1}/${flow.steps.length}.`,
         );
+        gaveUp = true;
         setNotFound(true);
         setReady(true);
         return;
       }
 
+      // Only a fallback answered: give the step's own target a moment before lighting the fallback.
+      if (!isFirstChoice(step.targetSelector, el) && elapsed < Math.min(SELF_FALLBACK_GRACE_MS, maxWait)) {
+        raf = window.setTimeout(findAndWire, 50);
+        return;
+      }
+      gaveUp = false;
+      setNotFound(false);
       setFallbackOnly(!isFirstChoice(step.targetSelector, el));
 
-      // Scroll into view if needed
-      const rect = el.getBoundingClientRect();
-      const offUpDown = tourTargetOffScreen(rect, scrollParentBox(el), window.innerHeight);
-      const offSideways = tourTargetOffSideways(rect, sideScrollParentBox(el), window.innerWidth);
-      if (offUpDown || offSideways) {
-        el.scrollIntoView(tourScrollOptions(offUpDown, offSideways));
-        setTimeout(() => {
+      // Scroll into view if needed (at once), then show the card only once the target has stopped moving:
+      // the New deal window zooms in, and the ring was drawn as an empty white box at the field's
+      // half-grown place for seconds (D-TOUR-TABLET-RING-SETTLE-SLOW, Deals Self Guided steps 2 and 10, 29 Nov 2026).
+      bringIntoView(el);
+      const since = performance.now();
+      const settle = (prev: DOMRect) => {
+        raf = window.setTimeout(() => {
           if (cancelled) return;
-          setTargetRect(measure(el));
-          setReady(true);
-        }, 350);
-      } else {
-        setTargetRect(measure(el));
-        setReady(true);
-      }
+          const now_el = findTourTarget(step.targetSelector);
+          if (!now_el) { setReady(true); return; } // gone while settling: the track below lights it if it comes back
+          bringIntoView(now_el);
+          const now = measure(now_el);
+          if (tourTargetSettled(prev, now) || performance.now() - since > SETTLE_MAX_MS) {
+            setTargetRect(now);
+            setReady(true);
+            return;
+          }
+          settle(now);
+        }, SETTLE_GAP_MS);
+      };
+      settle(measure(el));
 
       // Wire the advance listener.
       //
@@ -327,10 +407,17 @@ export function InteractiveWalkthroughRunner({ flow, open, onClose, accent = PLA
     if (announceTourTarget(step.targetSelector)) raf = window.setTimeout(findAndWire, TOUR_TARGET_OPEN_MS);
     else findAndWire();
 
+    // A list that opens after the step is shown (search results under the box) is read on every tick.
+    function readAvoid() {
+      const boxes = keepClearBoxes(step.keepClear);
+      setAvoid((prev) => (boxesChanged(prev, boxes) ? boxes : prev));
+    }
+    readAvoid();
     function onResize() {
       if (cancelled) return;
       const el = findTourTarget(step.targetSelector);
       if (el) setTargetRect(measure(el));
+      readAvoid();
     }
     window.addEventListener("resize", onResize);
     window.addEventListener("scroll", onResize, true);
@@ -345,9 +432,21 @@ export function InteractiveWalkthroughRunner({ flow, open, onClose, accent = PLA
     // ring with it after two missed ticks, so nothing else is lit in its place (27 Nov 2026).
     let ring: { rect: DOMRect | null; misses: number } = { rect: null, misses: 0 };
     let everSeen = false;
+    // D-PREWALK-SPARK-LEADINBOX-SG9 (29 Nov 2026): Lead Inbox step 9 lights the Lead settings window's title
+    // (its fallback is the Lead settings button). Its words say "close the window with Close, then press Next";
+    // after Close the ring jumped to the fallback button, lighting what the words no longer name. Once the step's
+    // own target has been seen, a fallback in its place counts as the target having left (lostOwnTarget).
+    let ownSeen = false;
     const track = window.setInterval(() => {
       if (cancelled) return;
-      const el = findTourTarget(step.targetSelector);
+      readAvoid();
+      const found = findTourTarget(step.targetSelector);
+      const own = isFirstChoice(step.targetSelector || "", found);
+      if (own) ownSeen = true;
+      const el = lostOwnTarget(ownSeen, own, found) ? null : found;
+      // N-HELP-RING-SETTLE: the control appeared after the "can't find" card went up (a slow page, or the
+      // person opened it). Take the card's note down, light the control and wait for it as the step meant to.
+      if (el && gaveUp) { findAndWire(); return; }
       if (!el) {
         if (!everSeen) return;
         ring = ringAfterTick(ring, null);
@@ -355,6 +454,7 @@ export function InteractiveWalkthroughRunner({ flow, open, onClose, accent = PLA
         return;
       }
       everSeen = true;
+      bringIntoView(el);
       const r = measure(el);
       ring = ringAfterTick(ring, r);
       setTargetRect((prev) =>
@@ -443,6 +543,20 @@ export function InteractiveWalkthroughRunner({ flow, open, onClose, accent = PLA
     }
   }
 
+  /** The Next button: a step that says Next may click for the person (nextClicks) does so, then the click moves the walk on. */
+  function pressNext() {
+    if (step.nextClicks && !notFound && advancedForStep.current !== stepIdx) {
+      const el = findTourTarget(step.targetSelector);
+      if (el) {
+        leftByClick.current = step;
+        el.click();
+        window.setTimeout(nextOrFinish, 600); // the document click listener moves on first; the latch makes this a no-op then
+        return;
+      }
+    }
+    nextOrFinish();
+  }
+
   function finish() {
     markInteractiveCompleted(flow.id);
     onClose();
@@ -501,9 +615,14 @@ export function InteractiveWalkthroughRunner({ flow, open, onClose, accent = PLA
       height: tipH,
       placement: step.placement as Placement | undefined,
       pad,
+      avoid,
     })
     // No target yet — centre it.
     ?? { left: `calc(50% - ${tooltipW / 2}px)`, top: `calc(50% - ${tipH / 2}px)`, width: tooltipW };
+
+  // The words fit the button (PBP-20, PBP-42): the last step says Finish, every other step Next.
+  const isLast = stepIdx + 1 === flow.steps.length;
+  const buttonLabel = stepButtonLabel(isLast);
 
   const advanceCopy = (() => {
     if (notFound) return null; // nothing to click — see the note instead
@@ -535,7 +654,11 @@ export function InteractiveWalkthroughRunner({ flow, open, onClose, accent = PLA
       aria-modal="false"
       aria-label={flow.title}
     >
-      <div style={spotlightStyle} />
+      {/* key: a new stop gets a new ring, and the ring and the plain dim are two different elements. One element
+          switched between `inset: 0` (the dim) and top/left/width/height (the ring) lost its top and left when
+          the shorthand was cleared, so the ring was drawn at the corner of the screen until something moved it:
+          the real cause of N-HELP-RING-SETTLE "the ring is briefly drawn in the wrong place" (28 Nov 2026). */}
+      <div key={`${stepIdx}:${targetRect ? "ring" : "dim"}`} style={spotlightStyle} data-walk-ring={targetRect ? "on" : "off"} />
       {!ready && stuck && (
         <div
           className="fixed z-[9999] rounded-xl bg-white shadow-2xl border-2"
@@ -605,26 +728,25 @@ export function InteractiveWalkthroughRunner({ flow, open, onClose, accent = PLA
           </div>
           <div className="p-4">
             <div className="text-sm font-bold text-slate-900 mb-1.5">{step.title}</div>
-            <div className="text-xs text-slate-600 leading-relaxed mb-3">{step.body}</div>
+            <div className="text-xs text-slate-600 leading-relaxed mb-3" data-walk-body>{buttonWords(step.body, isLast)}</div>
             {advanceCopy && (
               <div
                 className="text-[11px] font-semibold italic"
                 style={{ color: colorAsText(accent) }}
               >
-                {advanceCopy} to continue
+                {buttonWords(advanceCopy, isLast)} {isLast ? "to finish" : "to continue"}
               </div>
             )}
             {step.whenMissing && (notFound || fallbackOnly) && (
               <div className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-2 text-[11px] leading-relaxed text-slate-700" data-walk-when-missing>
-                {step.whenMissing} Click <span className="font-semibold">Next</span> to carry on.
+                {buttonWords(step.whenMissing, isLast)} Click <span className="font-semibold">{buttonLabel}</span> {isLast ? "to end the walkthrough" : "to carry on"}.
               </div>
             )}
             {notFound && !step.whenMissing && (
               <div className="rounded-md border border-amber-300 bg-amber-50 px-2.5 py-2 text-[11px] leading-relaxed text-amber-900">
                 I can't find that control on this screen: it may not be
                 available on your plan, or it may have moved. Click{" "}
-                <span className="font-semibold">Next</span> to carry on with the
-                walkthrough.
+                <span className="font-semibold">{buttonLabel}</span> {isLast ? "to end the walkthrough." : "to carry on with the walkthrough."}
               </div>
             )}
           </div>
@@ -650,12 +772,12 @@ export function InteractiveWalkthroughRunner({ flow, open, onClose, accent = PLA
                   steps keep it disabled until something's typed, so Next never
                   skips past a field the next step depends on. */}
               <button
-                onClick={nextOrFinish}
+                onClick={pressNext}
                 disabled={!notFound && step.advance === "input" && !typedOk}
                 className="inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-semibold disabled:opacity-40"
                 style={{ background: accent, color: textOnColor(accent) }}
               >
-                {stepIdx + 1 === flow.steps.length ? "Finish" : "Next"}
+                {buttonLabel}
               </button>
             </div>
           </div>

@@ -38,6 +38,7 @@ import {
 import type { DesignSite, PartChoice } from '../../design/schema';
 import { useSiteOps, type PublishEnv } from './siteOpsApi';
 import { changeSiteDesign, type BrowserStore } from './siteDesignStore';
+import { PublishLiveButton } from './PublishLiveButton';
 import { useAccountWebTemplates, useSiteDesign, useSiteRef, startingSite } from './StudioStarts';
 import { closeStudio, openStudio, studioTarget } from './studioRoute';
 import { builderSiteKey } from './siteEnv';
@@ -181,7 +182,7 @@ export function HeadersFooters({ siteId, env, media, booking }: { siteId: string
   const saveRules = (draft: SitePart) => {
     setBusy(true); setError(null);
     changeSiteDesign(ops, store(), ref, (cur) => updatePart(cur ?? startingSite(name), draft.id, { name: draft.name.trim() || draft.name, rules: draft.rules }, new Date().toISOString()))
-      .then(() => { setBusy(false); setStep({ at: 'list' }); setReload((n) => n + 1); setNote(`Saved where "${draft.name}" shows. Publish sends it to your website.`); },
+      .then(() => { setBusy(false); setStep({ at: 'list' }); setReload((n) => n + 1); setNote(`Saved where "${draft.name}" shows. Publish headers and footers sends it to your website.`); },
         (e) => { setBusy(false); setError(`Nothing was saved: ${(e as Error).message || 'try again'}.`); });
   };
 
@@ -189,7 +190,7 @@ export function HeadersFooters({ siteId, env, media, booking }: { siteId: string
   const deletePart = (p: SitePart) => {
     setBusy(true); setError(null);
     changeSiteDesign(ops, store(), ref, (cur) => removePart(cur ?? startingSite(name), p.id))
-      .then(() => { setBusy(false); setDeleting(null); setReload((n) => n + 1); setNote(`Deleted "${p.name}". Publish sends the change to your website.`); },
+      .then(() => { setBusy(false); setDeleting(null); setReload((n) => n + 1); setNote(`Deleted "${p.name}". Publish headers and footers sends the change to your website.`); },
         (e) => { setBusy(false); setError(`Nothing was deleted: ${(e as Error).message || 'try again'}.`); });
   };
 
@@ -262,6 +263,11 @@ export function HeadersFooters({ siteId, env, media, booking }: { siteId: string
     <>
       {note && <div role="status" style={{ background: '#DCFCE7', color: '#166534', border: '1px solid #86EFAC', borderRadius: 8, padding: '10px 12px', marginBottom: 12, fontSize: 13 }}>{note}</div>}
       {error && <ErrorBanner message={error} />}
+      {/* Pages draft + Publish (approved 9 Dec 2026, choice 5): new ones, where each shows and deletions publish from here. */}
+      {env === 'production' && parts.length > 0 && (
+        <PublishLiveButton siteId={siteId} what={{ kind: 'parts' }} label="Publish headers and footers" testId="parts-publish"
+          hint="Your headers and footers, and where each shows, saved here and in Website Studio, go on every live page. Draft pages stay off your website." />
+      )}
       <Card title="Headers & footers" subtitle="The headers and footers your pages and posts use. Each one says where it shows."
         action={<button type="button" style={orange} data-testid="parts-new" data-tour="parts-new" onClick={() => { setNote(null); setStep({ at: 'kind', kind: 'header' }); }}>+ New</button>}>
         {parts.length === 0 ? (

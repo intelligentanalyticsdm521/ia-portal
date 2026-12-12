@@ -200,6 +200,15 @@ export function menuTree() {
     }
     tree[root] = kids;
   }
+  // A client's Consulting menu (AppShell builds it from src/lib/consultingClient.ts:
+  // Home, Requests, Projects, Files, Access with the 17 Nov 2026 redesign on;
+  // Service Requests, Deliverables, Projects with it off). Its rows sit under the
+  // same rail button as the agency's, so "Consulting → Files" is a real path.
+  const consultingRoot = rail.consulting?.label || "Consulting";
+  if (tree[consultingRoot]) {
+    const clientRows = [...read("src/lib/consultingClient.ts").matchAll(/\{ key: "client_consulting_[a-z_]+", label: "([^"]+)"/g)].map((m) => m[1]);
+    for (const label of clientRows) if (!tree[consultingRoot].some((k) => k.label === label)) tree[consultingRoot].push({ label });
+  }
   tree.Home = [];
   // FORGE software (13 Nov 2026, rel/hestia-1119): its menu is made from forgeSoftware.ts
   // (SubNav's FORGE_NAV spreads FORGE_SOFTWARE, which this reader cannot evaluate), so each
@@ -217,6 +226,14 @@ export function menuTree() {
     // "Account menu (top right) → Help" names an item of the My account section directly.
     account.push(...items.map((label) => ({ label })));
   }
+  // Several sign-ins (8 Dec 2026, approved mockup MOCKUP_MULTI_SIGNIN_2026-12-08): the Switch sign-in section
+  // (its rows are the browser's own sign-ins, so only Add another sign-in is a fixed item) and the two sign-outs.
+  if (/data-tour="account-signins"/.test(menu) && />\s*Switch sign-in\s*</.test(menu)) {
+    const fixed = ["Add another sign-in"].filter((l) => menu.includes(l));
+    account.push({ label: "Switch sign-in", items: fixed });
+    account.push(...fixed.map((label) => ({ label })));
+  }
+  for (const label of ["Sign out of this sign-in", "Sign out of all"]) if (menu.includes(label)) account.push({ label });
   const tiles = [...read("src/pages/settings/SettingsRoutes.tsx").matchAll(/\{ to: '[^']+', label: '([^']+)'/g)].map((m) => m[1]);
   account.push({ label: "All settings", items: tiles });
   tree["Account menu (top right)"] = account;

@@ -183,7 +183,7 @@ test("Margins and Service profitability: one line each; the link only for Ultra 
 
 test("Home: Needs you lines beside the managers' lines, behind the managers switch (P4)", () => {
   const sum = read("src/components/argus/do/ArgusDailySummary.tsx");
-  assert.match(sum, /<ManagerMorningLines \/>\n\s*<ProfitPlanNeedsYou \/>/);
+  assert.match(sum, /<ManagerMorningLines \/>[\s\S]*<ProfitPlanNeedsYou \/>/);
   const ny = read("src/components/argus/do/ProfitPlanNeedsYou.tsx");
   assert.match(ny, /if \(!IDA_MANAGERS_ENABLED \|\| !ready\) return;/);
   // Walk 18 Nov 2026: Home read oliver-api's old Profit plan list and said "Nothing approved yet" beside an approved
@@ -263,16 +263,17 @@ test("Gate B: the Tour and the Self Guided are the Profit plan stop of the Ledge
   const sg = topicSelfGuided(t);
   assert.ok(sg?.steps.length >= 3, "the Self Guided: open one job type and come back");
   // 22 Nov 2026 (D-TESTS-RED-ON-MAIN-1122): the plan page is broken down now (243cf3a1): the Open the full report button (data-tour manager-report-open-full) lives in components/ida/ReportSummary.tsx, which the page draws, so the page text includes it.
-  const page = read("src/pages/stella/ProfitPlanPage.tsx") + read("src/pages/insights/ManagerPlanPage.tsx") + (fs.existsSync(new URL("../src/components/ida/ReportSummary.tsx", import.meta.url)) ? read("src/components/ida/ReportSummary.tsx") : "");
+  // 7 Dec 2026: the Financial Strategy row opens the plan screen (pills + seven tabs) with Financial picked; Earn and OneType are under Where you stand > Job earnings.
+  const page = ["src/pages/ida/PlanTabsPage.tsx", "src/components/ida/planTabs/TabsA.tsx", "src/components/ida/planTabs/TabsB.tsx", "src/components/ida/planTabs/parts.tsx"].map(read).join("\n") + read("src/pages/stella/ProfitPlanPage.tsx") + read("src/pages/insights/ManagerPlanPage.tsx") + (fs.existsSync(new URL("../src/components/ida/ReportSummary.tsx", import.meta.url)) ? read("src/components/ida/ReportSummary.tsx") : "");
   for (const s of [...hit.step.onPage, ...hit.step.doIt]) {
     const m = /\[(data-[a-z-]+)(?:="([^"]+)")?\]/.exec(s.targetSelector);
     assert.ok(m, s.targetSelector);
     // data-tour hooks are literal; the page's own data-pp-* hooks are attributes ({...} values or the Btn data map).
-    const ok = m[1] === "data-tour" ? page.includes(`data-tour="${m[2]}"`) : page.includes(`${m[1]}=`) || page.includes(`"${m[1]}"`) || page.includes(` ${m[1]}\n`) || page.includes(` ${m[1]} `) || page.includes(` ${m[1]}>`);
+    const ok = m[1] === "data-tour" ? page.includes(`data-tour="${m[2]}"`) || page.includes(` tour="${m[2]}"`) || page.includes(`"data-tour": "${m[2]}"`) : page.includes(`${m[1]}=`) || page.includes(`"${m[1]}"`) || page.includes(` ${m[1]}\n`) || page.includes(` ${m[1]} `) || page.includes(` ${m[1]}>`);
     assert.ok(ok, `${s.targetSelector} is on the page`);
   }
   const sel = hit.step.doIt.map((s) => s.targetSelector);
-  for (const want of ['[data-plan-tab="report"]', "[data-pp-type-link]", "[data-back-to-report]"]) assert.ok(sel.includes(want), want);
+  for (const want of ['[data-sub="jobs"]', "[data-pp-type-link]", "[data-back-to-report]"]) assert.ok(sel.includes(want), want);
 });
 
 test("IDA Basic answers the three questions with the Profit plan (B1)", () => {

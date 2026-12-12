@@ -27,8 +27,9 @@ test("ask-ida-pass3-1208 show: a show card draws each written draft's article in
   const card = read("src/components/argus/knowledge/ContentActionCard.tsx");
   // Ask IDA pass 5: a list card (p.list) draws document cards only; every other show card draws the articles.
   assert.match(card, /\{act === "show" && !listOnly && shown\.filter\(\(i\) => i\.status === "drafted"\)\.map\(\(i, n\) => \(/);
-  assert.match(card, /<FoldedArticle md=\{i\.draft_body\} open=\{n === 0\} \/>/);
-  assert.match(card, /data-content-read=\{i\.item_id\}/);
+  assert.match(card, /<ShownDraft key=\{`read-\$\{i\.item_id\}`\} item=\{i\} open=\{n === 0\}/);
+  assert.match(card, /<FoldedArticle md=\{item\.draft_body\} open=\{open && first\} \/>/);
+  assert.match(card, /data-content-read=\{item\.item_id\}/);
   // The same reader as the owner-words card: Read the article / Hide the article.
   const plan = read("src/components/argus/knowledge/ContentPlanChatCard.tsx");
   assert.match(plan, /export function FoldedArticle\(\{ md, open: startOpen = false \}/);
@@ -70,7 +71,7 @@ test("ask-ida-pass3-1208 x01#2: a correction searches the help with the question
   const pieces = helpExcerptsFor(helpQueryOf("No, I mean the rate for my second location.", "Where is the sales tax setting?"), INDEX);
   assert.ok(pieces.some((p) => /Add a rate/.test(p.text)), pieces.map((p) => p.title).join(" | "));
   const chat = read("src/components/argus/do/ArgusDoChat.tsx");
-  assert.match(chat, /helpExcerptsFor\(helpQueryOf\(text, lastAsked\), HELP_INDEX\)/);
+  assert.match(chat, /helpExcerptsFor\(helpQueryOf\(text, lastAsked\), HELP_INDEX[,)]/);
 });
 
 test("ask-ida-pass3-1208 how: 'things to do', never 'found 1 job'", () => {
@@ -81,7 +82,7 @@ test("ask-ida-pass3-1208 how: 'things to do', never 'found 1 job'", () => {
 
 test("ask-ida-pass3-1208 How To: the Ask IDA How To says what changed", () => {
   const h = read("src/help/howto/ask-ida.ts");
-  assert.match(h, /updated: "2026-12-08"/);
+  assert.match(h, /updated: "2026-12-(0[89]|[123]\d)"/); // 9 Dec 2026 (IDA jobs + weather): the How To moves on with each change, never back
   assert.match(h, /the article itself shows in the chat under its card: the first one open, any other one tap away with Read the article/);
   assert.match(h, /Ask What is waiting on me .* numbered list/);
   assert.match(h, /heading: "Steps: post now, archive campaigns, who to call, a quote by the hour"/);

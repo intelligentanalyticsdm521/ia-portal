@@ -1,6 +1,23 @@
+// OLIVER > Dashboard.
+//
+// 28 Nov 2026 (design decisions RR-o1.1 to o1.3, DESIGN_DECISIONS_FROM_EXISTING_STRUCTURES_2026-11-28;
+// mockup walks/MOCKUP_READINESS_REDESIGNS_2026-11.html screen o1): the 13 stacked sections are
+// kept, moved under tabs (Brandon 20 Nov: "buttons/tabs switch panes, no long scrolls").
+//   On top     the header (a "Trend score" chip that opens Insights, Invoices, Open job board),
+//              the three numbers (Customers owe you, Late, Today) and Do today.
+//   Today      the Today card (headline, today's schedule, collected today, last 7 days), today's
+//              jobs, new service requests. Opens first.
+//   This week  Weekly Glance, Upcoming jobs.
+//   Money      the full Insights strip (Trend score, sparkline, Open Insights, Open ARGUS), the four
+//              tiles, Customers in arrears, Recent payments, Upcoming subscriptions.
+//   Activity   Recent activity, Workflows for your office.
+//   Set up (n) Set up payments, Moving from QuickBooks?, Suggested next steps, Finish your Stripe
+//              setup. The tab goes away when nothing is left.
+// Gate D: test/oliver-designs-1128.test.mjs lists every section of the page before this change and
+// fails while one has no home.
 import { Component, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import {
   ResponsiveContainer, AreaChart, Area, Tooltip,
 } from "recharts";
@@ -12,12 +29,16 @@ import { useProductInsightsPayload } from "../../hooks/useProductInsightsPayload
 import { oliverTrendScore } from "../../analytics/healthSummary";
 import { useFlowsApi } from "../../hooks/useFlows";
 import { OliverPageWrapper } from "../../components/OliverPageWrapper";
-import { PageHeader, Button, StatusBadge } from "../../components/oliver/ui";
+import { PageHeader, Button, StatusBadge, KPICard, NumberRow } from "../../components/oliver/ui";
+import {
+  dashTabs, pickDashTab, setupCount as countSetup, money2, todayNumber, isLocalToday,
+  doTodayRows, DO_TODAY_EMPTY, glanceCount, glanceWeekWords, isBookingRequest, type DashTab,
+} from "../../lib/oliverDashboard";
 import { EngagementAlertCallout } from "../../components/insights/EngagementAlertCallout";
 import { Sparkline } from "../../components/iainsights/Sparkline";
 // OliverSetupCard removed 2026-06-17 — single onboarding nag lives on
 // Command Center (UnifiedSetupCard). Don't add it back here.
-import { SetupHints, type SetupHint } from "../../components/SetupHints";
+import { SetupHints, visibleHints, type SetupHint } from "../../components/SetupHints";
 import { MoveFromQuickBooksLine } from "../../components/MoveFromQuickBooksLine";
 import { useHasStella } from "../../hooks/useHasStella";
 import { ProductWorkflowsLink } from "../../components/flows/ProductWorkflowsLink";
@@ -25,7 +46,7 @@ import { PRODUCT_WORKFLOWS_LINKS } from "../../components/flows/productWorkflows
 import { Sparkles, ArrowUpRight, Calendar as CalendarIcon, Users as UsersIcon, Globe, Zap, MessageSquare } from "lucide-react";
 import { CalendarModal } from "../../components/oliver/customer/CalendarModal";
 import { jobColor, factsFromScheduleEvent } from "../../oliver/jobStatusColors";
-import { CustomerModal } from "../../components/oliver/customer/CustomerModal";
+import { JobModal } from "../../components/oliver/customer/JobModal";
 // F-Stripe-Client-Side (2026-06-23) — dual-path Stripe Connect picker.
 // Shown above all other dashboard content when the tenant hasn't yet
 // connected Stripe (charges_enabled !== true). Replaces the founder
@@ -199,7 +220,7 @@ export function OliverDashboardPage() {
   // exposes a real `published` flag.
   const [activeAutomationsCount, setActiveAutomationsCount] = useState<number | null>(null);
   // The Trend score is Home's and Insights' number (healthSummary.oliverTrendScore over OLIVER's own metrics), not LUMEN's
-  // prior-scores table, which is empty until a monthly snapshot is written (it read a dash beside 66 on Home).
+  // prior-scores table, which is empty until a monthly snapshot is written (it read "not yet" beside 66).
   const trendPayload = useProductInsightsPayload("oliver").payload;
   const iaTrendScore = useMemo(() => oliverTrendScore(trendPayload), [trendPayload]);
   const [iaTrendHistory, setIaTrendHistory] = useState<Array<{ period_end: string; score: number }>>([]);
@@ -369,6 +390,41 @@ export function OliverDashboardPage() {
     },
   ]), [stats, onboarding, activeAutomationsCount]);
 
+  // ── Set up (n): what is left to set up (RR-o1.3). The tab goes away when it is 0. ──
+  const [hintTick, setHintTick] = useState(0);
+  const paymentsCard = !!stripeStatus && stripeStatus.chargesEnabled !== true;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const hintsShown = useMemo(() => visibleHints(oliverHints).length, [oliverHints, hintTick]);
+  const setupLeft = countSetup({ paymentsCard, quickBooksLine: moveDone === false, hints: hintsShown, paymentsRegressed: stripeRegressed });
+
+  // ── The tabs live in the address (?tab=), so Back and a shared link keep them. ──
+  const [params, setParams] = useSearchParams();
+  const tab: DashTab = pickDashTab(params.get("tab"), setupLeft);
+  const tabs = dashTabs(setupLeft);
+  const { isPhone } = useBreakpoint();
+  function openTab(next: DashTab) {
+    const p = new URLSearchParams(params);
+    if (next === "today") p.delete("tab"); else p.set("tab", next);
+    setParams(p, { replace: true });
+  }
+
+  // ── The three numbers on top and Do today (RR-o1.1): only numbers already on this page. ──
+  const todaysJobs = useMemo(
+    () => (ops?.upcoming_jobs || []).filter((j) => isLocalToday(j.scheduled_start))
+      .sort((a, b) => new Date(a.scheduled_start).getTime() - new Date(b.scheduled_start).getTime()),
+    [ops],
+  );
+  const todayTile = todayNumber(today?.jobs_today ?? todaysJobs.length, todaysJobs[0]?.scheduled_start);
+  const doToday = doTodayRows({
+    overdueCount: billing?.overdue_count ?? 0,
+    overdueAmount: billing?.overdue ?? 0,
+    oldestDaysLate: arrears.reduce((m, a) => Math.max(m, Number(a.max_days_late || 0)), 0),
+    // D-PBP-S2-HOME-UI (29 Nov): the count, never the length of the 10-row preview list, so the
+    // Dashboard, Home and Service Requests say the same number (was 5 / 12 / 13).
+    openRequests: today?.open_requests ?? ops?.open_requests?.length ?? 0,
+    draftInvoices: billing?.draft_count ?? 0,
+  });
+
   const topBanner: React.ReactNode = (
     <>
       {moveDone === false && (
@@ -376,14 +432,14 @@ export function OliverDashboardPage() {
           <MoveFromQuickBooksLine hasStella={hasStella} />
         </div>
       )}
-      <SetupHints hints={oliverHints} />
+      <SetupHints hints={oliverHints} onDismiss={() => setHintTick((n) => n + 1)} />
       {stripeRegressed && (
       <div className="card" style={{
         background: "linear-gradient(135deg, #FEF3C7 0%, #FDE68A 100%)",
         border: "1px solid #F59E0B",
       }}>
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16 }}>
-          <div>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16, flexWrap: "wrap" }}>
+          <div style={{ minWidth: 0, flex: "1 1 260px" }}>
             <div style={{ fontSize: 13, fontWeight: 700, color: "#92400E", marginBottom: 4 }}>
               {stripeStatus.connected ? "Finish your Stripe setup to start collecting payments" : "Connect Stripe to start collecting payments"}
             </div>
@@ -411,6 +467,8 @@ export function OliverDashboardPage() {
         subtitle="Everything happening in your business right now"
         actions={
           <>
+            {/* RR-o1.2: the chip opens Insights; the full strip stays in the Money tab. */}
+            <TrendScoreChip score={iaTrendScore} />
             <Link to="/app/services/oliver_invoices"><Button variant="secondary">Invoices</Button></Link>
             <Link to="/app/services/oliver_job_board"><Button variant="primary">Open job board</Button></Link>
           </>
@@ -449,277 +507,373 @@ export function OliverDashboardPage() {
         </div>
       )}
 
-      {/* F-Stripe-Client-Side (2026-06-23) — dual-path Stripe Connect picker.
-          Per spec: show the card when stripe_charges_enabled is NULL or
-          false. That covers both "no account yet" and "account exists but
-          KYC not finished" — the user always lands on the dual-path picker
-          first, and the buttons will resume an in-flight account (Express
-          createOrGetExpressAccount is idempotent). We hide it only once
-          charges are fully enabled. The existing stripeRegressed banner
-          below still fires for the narrower "onboarding complete but
-          regressed" case. */}
-      {stripeStatus && stripeStatus.chargesEnabled !== true && (
-        <DashSectionBoundary label="Set up payments">
-          <SetupPaymentsCard />
-        </DashSectionBoundary>
-      )}
-
-      {/* 1. IA Insights — compact header strip with Open Trends + Open ARGUS */}
-      <DashSectionBoundary label={`${BRAND.platformShortName} Insights`}>
-        <OliverIAInsightsGlance trendScore={iaTrendScore} trendHistory={iaTrendHistory} />
-      </DashSectionBoundary>
-
-      {/* 2. Alerts — only when present (setup checklist + Stripe regression) */}
-      {topBanner}
-
-      {/* 3. Weekly Glance — primary daily operator surface */}
-      <DashSectionBoundary label="Weekly Glance">
-        <WeeklyGlance
-          onOpenCalendar={(initialDate) => {
-            setCalendarInitialDate(initialDate);
-            setCalendarOpen(true);
-          }}
-          onOpenJob={(jobId) => setFocusJobId(jobId)}
-        />
-      </DashSectionBoundary>
-
-      {/* 4. KPI row — secondary stats (smaller than headline area) */}
-      <div className="stat-row" data-tour="oliver-dashboard-money">
-        <div className="stat-card">
-          <div className="stat-lbl">Active jobs</div>
-          <div className="stat-val">{stats?.activeJobs ?? 0}</div>
-        </div>
-        <div className="stat-card">
-          <div className="stat-lbl">Revenue (paid)</div>
-          <div className="stat-val">{fmtMoney(billing?.revenue)}</div>
-          <div className="stat-delta neu">{billing?.paid_count ?? 0} paid invoices</div>
-        </div>
-        <div className="stat-card">
-          <div className="stat-lbl">Outstanding</div>
-          <div className="stat-val">{fmtMoney(billing?.outstanding)}</div>
-          <div className="stat-delta neu">{billing?.open_count ?? 0} open</div>
-        </div>
-        <div className="stat-card">
-          <div className="stat-lbl">Overdue</div>
-          <div className="stat-val" style={{ color: (billing?.overdue ?? 0) > 0 ? "#D97706" : undefined }}>
-            {fmtMoney(billing?.overdue)}
-          </div>
-          <div className="stat-delta neu">{billing?.overdue_count ?? 0} past due</div>
-        </div>
+      {/* RR-o1.1: the three numbers on top. "Customers owe you" is the same total as Invoices. */}
+      <div data-tour="oliver-dashboard-numbers" data-dash-numbers>
+        <NumberRow>
+          <KPICard label="Customers owe you" value={money2(billing?.outstanding)} hint={`${billing?.open_count ?? 0} open invoice${(billing?.open_count ?? 0) === 1 ? "" : "s"}`} />
+          <KPICard
+            label="Late"
+            value={money2(billing?.overdue)}
+            valueColor={(billing?.overdue ?? 0) > 0 ? "#D97706" : undefined}
+            hint={`${billing?.overdue_count ?? 0} invoice${(billing?.overdue_count ?? 0) === 1 ? "" : "s"} past due`}
+          />
+          <KPICard label="Today" value={todayTile.value} hint={todayTile.hint} />
+        </NumberRow>
       </div>
 
-      {/* 23 Oct 2026: OLIVER's workflows have no menu row; they are the one
-          Workflow Builder filtered to OLIVER (flows/productWorkflowsLinks). */}
-      <ProductWorkflowsLink product="oliver" accent="#B45309" className="mb-3" />
-
-      {/* 5. "Today" narrative — sparkline + headline message, secondary placement */}
-      {today && (
-        <DashSectionBoundary label="Today narrative">
-          <TodayHero today={today} />
-        </DashSectionBoundary>
-      )}
-
-      {/* Two-col layout: upcoming jobs + service requests */}
-      <div className="two-col">
-        <div className="card">
-          <div className="card-hdr">
-            <div>
-              <div className="card-ttl">Upcoming jobs</div>
-              <div className="card-sub">Scheduled, assigned, or dispatched: next 14 days</div>
-            </div>
-            <button
-              onClick={() => setCalendarOpen(true)}
-              style={{ background: "none", border: "none", padding: 0, cursor: "pointer", fontSize: 11, color: "#1A7DB5", display: "inline-flex", alignItems: "center", gap: 4 }}
-            >
-              <CalendarIcon className="h-3 w-3" /> Open calendar
-            </button>
-          </div>
-          {!ops?.upcoming_jobs?.length ? (
-            <div style={{ padding: "16px 0", color: "#5A7A8A", fontSize: 12, fontStyle: "italic" }}>
-              No upcoming jobs. New requests appear here when scheduled.
-            </div>
-          ) : (
-            ops.upcoming_jobs.slice(0, 8).map((j) => (
-              <div key={j.job_id} className="hrow" style={{ display: "flex", alignItems: "center", gap: 9 }}>
-                <StatusBadge status={j.status} />
-                <div style={{ flex: 1 }}>
-                  <div style={{ fontSize: 12, fontWeight: 500, color: "#0B1C24" }}>
-                    {j.title || "(untitled)"} · {j.customer_name || "—"}
-                  </div>
-                  <div style={{ fontSize: 10, color: "#5A7A8A", marginTop: 1 }}>
-                    {fmtRelative(j.scheduled_start)} {j.assigned_to && `· ${j.assigned_to}`}
-                  </div>
-                </div>
-                <div style={{ fontSize: 10, color: "#5A7A8A", fontFamily: "monospace" }}>{j.job_number}</div>
-              </div>
-            ))
-          )}
-        </div>
-
-        <div className="card">
-          <div className="card-hdr">
-            <div>
-              <div className="card-ttl">New service requests</div>
-              <div className="card-sub">Awaiting review from the customer portal</div>
-            </div>
-            <Link to="/app/services/oliver_service_requests" style={{ fontSize: 11, color: "#1A7DB5", textDecoration: "none" }}>View all →</Link>
-          </div>
-          {!ops?.open_requests?.length ? (
-            <div style={{ padding: "16px 0", color: "#5A7A8A", fontSize: 12, fontStyle: "italic" }}>
-              No open requests right now.
-            </div>
-          ) : (
-            ops.open_requests.slice(0, 5).map((r) => (
-              <div key={r.job_id} className="hrow" style={{ display: "block", padding: "9px 0" }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                  <span style={{ fontSize: 12, fontWeight: 600, color: "#0B1C24" }}>{r.title || "Service request"}</span>
-                  <span style={{ fontSize: 10, color: "#5A7A8A" }}>{fmtRelative(r.created_at)}</span>
-                </div>
-                <div style={{ fontSize: 11, color: "#5A7A8A", marginTop: 2 }}>{r.customer_name}</div>
-                {r.customer_notes && (
-                  <div style={{ fontSize: 11, color: "#5A7A8A", marginTop: 4, lineHeight: 1.4, fontStyle: "italic" }}>
-                    "{r.customer_notes.slice(0, 120)}{r.customer_notes.length > 120 ? "…" : ""}"
-                  </div>
-                )}
-              </div>
-            ))
-          )}
-        </div>
-      </div>
-
-      {/* Two-col: customers in arrears + recent payments */}
-      <div className="two-col">
-        <div className="card">
-          <div className="card-hdr">
-            <div>
-              <div className="card-ttl">Customers in arrears</div>
-              <div className="card-sub">Highest outstanding balances, overdue first</div>
-            </div>
-            <Link to="/app/services/oliver_reminders" style={{ fontSize: 11, color: "#1A7DB5", textDecoration: "none" }}>View reminders →</Link>
-          </div>
-          {!arrears.length ? (
-            <div style={{ padding: "16px 0", color: "#5A7A8A", fontSize: 12, fontStyle: "italic" }}>
-              All customers are paid up: nothing outstanding.
-            </div>
-          ) : (
-            arrears.slice(0, 5).map((a) => (
-              <Link
-                key={a.contact_id}
-                to="/app/services/oliver_contacts"
-                style={{ textDecoration: "none", color: "inherit" }}
-              >
-                <div className="hrow" style={{ display: "flex", alignItems: "center", gap: 9 }}>
-                  <span className={`hdot ${a.overdue > 0 ? "warn" : "neu"}`} />
-                  <div style={{ flex: 1 }}>
-                    <div style={{ fontSize: 12, fontWeight: 500, color: "#0B1C24" }}>
-                      {a.company_name || a.customer_name}
-                      {a.overdue_count > 0 && (
-                        <span style={{
-                          display: "inline-block", marginLeft: 8, fontSize: 9, fontWeight: 600,
-                          padding: "1px 6px", borderRadius: 999, background: "#FEE2E2", color: "#991B1B",
-                        }}>
-                          {a.overdue_count} overdue
-                          {a.max_days_late ? ` · ${a.max_days_late}d late` : ""}
-                        </span>
-                      )}
-                    </div>
-                    <div style={{ fontSize: 10, color: "#5A7A8A", marginTop: 1 }}>{a.open_count} open invoice{a.open_count === 1 ? "" : "s"}</div>
-                  </div>
-                  <div style={{ textAlign: "right" }}>
-                    <div style={{ fontSize: 12, fontWeight: 600, color: a.overdue > 0 ? "#DC2626" : "#0B1C24" }}>
-                      {fmtMoney(a.outstanding)}
-                    </div>
-                    {a.overdue > 0 && (
-                      <div style={{ fontSize: 10, color: "#DC2626" }}>{fmtMoney(a.overdue)} overdue</div>
-                    )}
-                  </div>
-                </div>
-              </Link>
-            ))
-          )}
-        </div>
-
-        <div className="card">
-          <div className="card-hdr">
-            <div>
-              <div className="card-ttl">Recent payments</div>
-              <div className="card-sub">Last 10 successful payments</div>
-            </div>
-            <Link to="/app/services/oliver_payments" style={{ fontSize: 11, color: "#1A7DB5", textDecoration: "none" }}>View all →</Link>
-          </div>
-          {!billing?.recent_payments?.length ? (
-            <div style={{ padding: "16px 0", color: "#5A7A8A", fontSize: 12, fontStyle: "italic" }}>
-              No payments yet.
-            </div>
-          ) : (
-            billing.recent_payments.slice(0, 8).map((p) => (
-              <div key={p.payment_id} className="hrow" style={{ display: "flex", alignItems: "center", gap: 9 }}>
-                <span className={`hdot ${p.type === "refund" ? "warn" : "ok"}`} />
-                <div style={{ flex: 1 }}>
-                  <div style={{ fontSize: 12, fontWeight: 500, color: "#0B1C24" }}>
-                    {p.customer_name || "—"} {p.invoice_number && <span style={{ fontFamily: "monospace", color: "#5A7A8A", fontSize: 11 }}>· {p.invoice_number}</span>}
-                  </div>
-                  <div style={{ fontSize: 10, color: "#5A7A8A", marginTop: 1 }}>{fmtRelative(p.paid_at)}</div>
-                </div>
-                <div style={{ fontSize: 12, fontWeight: 600, color: p.type === "refund" ? "#9333EA" : "#059669" }}>
-                  {p.type === "refund" ? "−" : ""}{fmtMoney(p.amount)}
-                </div>
-              </div>
-            ))
-          )}
-        </div>
-      </div>
-
-      {/* Upcoming subscriptions (full width) */}
-      <div className="card">
-        <div className="card-hdr">
-          <div>
-            <div className="card-ttl">Upcoming subscriptions</div>
-            <div className="card-sub">Renewals in next 30 days</div>
-          </div>
-          <Link to="/app/services/oliver_recurring" style={{ fontSize: 11, color: "#1A7DB5", textDecoration: "none" }}>View all →</Link>
-        </div>
-          {!billing?.upcoming_subscriptions?.length ? (
-            <div style={{ padding: "16px 0", color: "#5A7A8A", fontSize: 12, fontStyle: "italic" }}>
-              No upcoming subscription renewals.
-            </div>
-          ) : (
-            billing.upcoming_subscriptions.slice(0, 8).map((s) => (
-              <div key={s.subscription_id} className="hrow" style={{ display: "flex", alignItems: "center", gap: 9 }}>
-                <span className="hdot ok" />
-                <div style={{ flex: 1 }}>
-                  <div style={{ fontSize: 12, fontWeight: 500, color: "#0B1C24" }}>{s.service_name || "Subscription"}</div>
-                  <div style={{ fontSize: 10, color: "#5A7A8A", marginTop: 1 }}>{fmtRelative(s.current_period_end)}</div>
-                </div>
-                <div style={{ fontSize: 12, fontWeight: 600, color: "#0B1C24" }}>{fmtMoney(s.amount)}</div>
-              </div>
-            ))
-          )}
-      </div>
-
-      {/* Recent activity stream */}
-      <div className="card">
-        <div className="card-hdr">
-          <div>
-            <div className="card-ttl">Recent activity</div>
-            <div className="card-sub">Status changes, transitions, system events</div>
-          </div>
-          <Link to="/app/services/oliver_activity_log" style={{ fontSize: 11, color: "#1A7DB5", textDecoration: "none" }}>View all →</Link>
-        </div>
-        {!activity.length ? (
-          <div style={{ padding: "16px 0", color: "#5A7A8A", fontSize: 12, fontStyle: "italic" }}>
-            No activity yet.
-          </div>
+      {/* Do today: what needs you, from the numbers above. Each button opens the page where it is done. */}
+      <div className="card" data-tour="oliver-dashboard-do-today" data-do-today>
+        <div className="card-hdr"><div className="card-ttl">Do today</div></div>
+        {doToday.length === 0 ? (
+          <div style={{ padding: "8px 0", color: "#5A7A8A", fontSize: 12 }}>{DO_TODAY_EMPTY}</div>
         ) : (
-          activity.slice(0, 10).map((e) => (
-            <div key={e.id} className="hrow" style={{ display: "flex", alignItems: "center", gap: 9 }}>
-              <StatusBadge status={e.type || "info"} />
-              <div style={{ flex: 1, fontSize: 12, color: "#0B1C24" }}>{e.description}</div>
-              <div style={{ fontSize: 10, color: "#5A7A8A" }}>{fmtRelative(e.timestamp ?? e.created_at)}</div>
+          doToday.map((r) => (
+            <div key={r.key} className="hrow" data-do-today-row={r.key} style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+              <div style={{ flex: "1 1 200px", minWidth: 0 }}>
+                <div style={{ fontSize: 12, fontWeight: 600, color: "#0B1C24" }}>{r.title}</div>
+                <div style={{ fontSize: 11, color: "#5A7A8A", marginTop: 1 }}>{r.line}</div>
+              </div>
+              <Link to={r.to} style={{ flexShrink: 0 }}>
+                <Button variant={r.primary ? "primary" : "secondary"}>{r.button}</Button>
+              </Link>
             </div>
           ))
         )}
       </div>
+
+      {/* The tabs (RR-o1.1 / o1.3). Today opens first. */}
+      <div className="ptabs" role="tablist" aria-label="Dashboard" data-tour="oliver-dashboard-tabs" style={{ marginBottom: 12 }}>
+        {tabs.map((t) => (
+          <button
+            key={t.key}
+            type="button"
+            role="tab"
+            aria-selected={tab === t.key}
+            data-tour={`oliver-dashboard-tab-${t.key}`}
+            className={`ptab${tab === t.key ? " active" : ""}`}
+            onClick={() => openTab(t.key)}
+          >
+            {isPhone ? t.phoneLabel : t.label}
+          </button>
+        ))}
+      </div>
+
+      {tab === "today" && (
+        <div role="tabpanel" data-dash-pane="today">
+          {today && (
+            <DashSectionBoundary label="Today narrative">
+              <TodayHero today={today} />
+            </DashSectionBoundary>
+          )}
+
+          <div className="two-col">
+            <div className="card">
+              <div className="card-hdr">
+                <div>
+                  <div className="card-ttl">Today's schedule</div>
+                  <div className="card-sub">Jobs on today's schedule</div>
+                </div>
+                <button
+                  onClick={() => setCalendarOpen(true)}
+                  style={{ background: "none", border: "none", padding: 0, cursor: "pointer", fontSize: 11, color: "#1A7DB5", display: "inline-flex", alignItems: "center", gap: 4 }}
+                >
+                  <CalendarIcon className="h-3 w-3" /> Open calendar
+                </button>
+              </div>
+              {!todaysJobs.length ? (
+                <div style={{ padding: "16px 0", color: "#5A7A8A", fontSize: 12, fontStyle: "italic" }}>
+                  Nothing on today's schedule.
+                </div>
+              ) : (
+                todaysJobs.slice(0, 8).map((j) => (
+                  <button key={j.job_id} type="button" className="hrow" onClick={() => setFocusJobId(j.job_id)}
+                    style={{ display: "flex", alignItems: "center", gap: 9, width: "100%", background: "none", border: "none", textAlign: "left", cursor: "pointer" }}>
+                    <StatusBadge status={j.status} />
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ fontSize: 12, fontWeight: 500, color: "#0B1C24" }}>
+                        {[j.title || "(untitled)", j.customer_name].filter(Boolean).join(" · ")}
+                      </div>
+                      <div style={{ fontSize: 10, color: "#5A7A8A", marginTop: 1 }}>
+                        {new Date(j.scheduled_start).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}{j.assigned_to && ` · ${j.assigned_to}`}
+                      </div>
+                    </div>
+                    <div style={{ fontSize: 10, color: "#5A7A8A", fontFamily: "monospace" }}>{j.job_number}</div>
+                  </button>
+                ))
+              )}
+            </div>
+
+            <div className="card">
+              <div className="card-hdr">
+                <div>
+                  <div className="card-ttl">New service requests</div>
+                  <div className="card-sub">Awaiting review from the customer portal</div>
+                </div>
+                <Link to="/app/services/oliver_service_requests" style={{ fontSize: 11, color: "#1A7DB5", textDecoration: "none" }}>View all →</Link>
+              </div>
+              {!ops?.open_requests?.length ? (
+                <div style={{ padding: "16px 0", color: "#5A7A8A", fontSize: 12, fontStyle: "italic" }}>
+                  No open requests right now.
+                </div>
+              ) : (
+                ops.open_requests.slice(0, 5).map((r) => (
+                  <div key={r.job_id} className="hrow" style={{ display: "block", padding: "9px 0" }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                      <span style={{ fontSize: 12, fontWeight: 600, color: "#0B1C24" }}>{r.title || "Service request"}</span>
+                      <span style={{ fontSize: 10, color: "#5A7A8A" }}>{fmtRelative(r.created_at)}</span>
+                    </div>
+                    <div style={{ fontSize: 11, color: "#5A7A8A", marginTop: 2 }}>{r.customer_name}</div>
+                    {r.customer_notes && (
+                      <div style={{ fontSize: 11, color: "#5A7A8A", marginTop: 4, lineHeight: 1.4, fontStyle: "italic" }}>
+                        "{r.customer_notes.slice(0, 120)}{r.customer_notes.length > 120 ? "…" : ""}"
+                      </div>
+                    )}
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {tab === "week" && (
+        <div role="tabpanel" data-dash-pane="week">
+          <DashSectionBoundary label="Weekly Glance">
+            <WeeklyGlance
+              onOpenCalendar={(initialDate) => {
+                setCalendarInitialDate(initialDate);
+                setCalendarOpen(true);
+              }}
+              onOpenJob={(jobId) => setFocusJobId(jobId)}
+            />
+          </DashSectionBoundary>
+
+          <div className="card">
+            <div className="card-hdr">
+              <div>
+                <div className="card-ttl">Upcoming jobs</div>
+                <div className="card-sub">Scheduled, assigned, or dispatched: next 14 days</div>
+              </div>
+              <button
+                onClick={() => setCalendarOpen(true)}
+                style={{ background: "none", border: "none", padding: 0, cursor: "pointer", fontSize: 11, color: "#1A7DB5", display: "inline-flex", alignItems: "center", gap: 4 }}
+              >
+                <CalendarIcon className="h-3 w-3" /> Open calendar
+              </button>
+            </div>
+            {!ops?.upcoming_jobs?.length ? (
+              <div style={{ padding: "16px 0", color: "#5A7A8A", fontSize: 12, fontStyle: "italic" }}>
+                No upcoming jobs. New requests appear here when scheduled.
+              </div>
+            ) : (
+              ops.upcoming_jobs.slice(0, 8).map((j) => (
+                <div key={j.job_id} className="hrow" style={{ display: "flex", alignItems: "center", gap: 9 }}>
+                  <StatusBadge status={j.status} />
+                  <div style={{ flex: 1 }}>
+                    <div style={{ fontSize: 12, fontWeight: 500, color: "#0B1C24" }}>
+                      {j.title || "(untitled)"} · {j.customer_name || "—"}
+                    </div>
+                    <div style={{ fontSize: 10, color: "#5A7A8A", marginTop: 1 }}>
+                      {fmtRelative(j.scheduled_start)} {j.assigned_to && `· ${j.assigned_to}`}
+                    </div>
+                  </div>
+                  <div style={{ fontSize: 10, color: "#5A7A8A", fontFamily: "monospace" }}>{j.job_number}</div>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      )}
+
+      {tab === "money" && (
+        <div role="tabpanel" data-dash-pane="money">
+          {/* RR-o1.2: the full strip stays here (sparkline, Open Insights, Open ARGUS). */}
+          <DashSectionBoundary label={`${BRAND.platformShortName} Insights`}>
+            <OliverIAInsightsGlance trendScore={iaTrendScore} trendHistory={iaTrendHistory} />
+          </DashSectionBoundary>
+
+          <div className="stat-row" data-tour="oliver-dashboard-money">
+            <div className="stat-card">
+              <div className="stat-lbl">Active jobs</div>
+              <div className="stat-val">{stats?.activeJobs ?? 0}</div>
+            </div>
+            <div className="stat-card">
+              <div className="stat-lbl">Revenue (paid)</div>
+              <div className="stat-val">{fmtMoney(billing?.revenue)}</div>
+              <div className="stat-delta neu">{billing?.paid_count ?? 0} paid invoices</div>
+            </div>
+            <div className="stat-card">
+              <div className="stat-lbl">Outstanding</div>
+              <div className="stat-val">{money2(billing?.outstanding)}</div>
+              <div className="stat-delta neu">{billing?.open_count ?? 0} open</div>
+            </div>
+            <div className="stat-card">
+              <div className="stat-lbl">Overdue</div>
+              <div className="stat-val" style={{ color: (billing?.overdue ?? 0) > 0 ? "#D97706" : undefined }}>
+                {money2(billing?.overdue)}
+              </div>
+              <div className="stat-delta neu">{billing?.overdue_count ?? 0} past due</div>
+            </div>
+          </div>
+
+          <div className="two-col">
+            <div className="card">
+              <div className="card-hdr">
+                <div>
+                  <div className="card-ttl">Customers in arrears</div>
+                  <div className="card-sub">Highest outstanding balances, overdue first</div>
+                </div>
+                <Link to="/app/services/oliver_reminders" style={{ fontSize: 11, color: "#1A7DB5", textDecoration: "none" }}>View reminders →</Link>
+              </div>
+              {!arrears.length ? (
+                <div style={{ padding: "16px 0", color: "#5A7A8A", fontSize: 12, fontStyle: "italic" }}>
+                  All customers are paid up: nothing outstanding.
+                </div>
+              ) : (
+                arrears.slice(0, 5).map((a) => (
+                  <Link
+                    key={a.contact_id}
+                    to="/app/services/oliver_contacts"
+                    style={{ textDecoration: "none", color: "inherit" }}
+                  >
+                    <div className="hrow" style={{ display: "flex", alignItems: "center", gap: 9 }}>
+                      <span className={`hdot ${a.overdue > 0 ? "warn" : "neu"}`} />
+                      <div style={{ flex: 1 }}>
+                        <div style={{ fontSize: 12, fontWeight: 500, color: "#0B1C24" }}>
+                          {a.company_name || a.customer_name}
+                          {a.overdue_count > 0 && (
+                            <span style={{
+                              display: "inline-block", marginLeft: 8, fontSize: 9, fontWeight: 600,
+                              padding: "1px 6px", borderRadius: 999, background: "#FEE2E2", color: "#991B1B",
+                            }}>
+                              {a.overdue_count} overdue
+                              {a.max_days_late ? ` · ${a.max_days_late}d late` : ""}
+                            </span>
+                          )}
+                        </div>
+                        <div style={{ fontSize: 10, color: "#5A7A8A", marginTop: 1 }}>{a.open_count} open invoice{a.open_count === 1 ? "" : "s"}</div>
+                      </div>
+                      <div style={{ textAlign: "right" }}>
+                        <div style={{ fontSize: 12, fontWeight: 600, color: a.overdue > 0 ? "#DC2626" : "#0B1C24" }}>
+                          {fmtMoney(a.outstanding)}
+                        </div>
+                        {a.overdue > 0 && (
+                          <div style={{ fontSize: 10, color: "#DC2626" }}>{fmtMoney(a.overdue)} overdue</div>
+                        )}
+                      </div>
+                    </div>
+                  </Link>
+                ))
+              )}
+            </div>
+
+            <div className="card">
+              <div className="card-hdr">
+                <div>
+                  <div className="card-ttl">Recent payments</div>
+                  <div className="card-sub">Last 10 successful payments</div>
+                </div>
+                <Link to="/app/services/oliver_payments" style={{ fontSize: 11, color: "#1A7DB5", textDecoration: "none" }}>View all →</Link>
+              </div>
+              {!billing?.recent_payments?.length ? (
+                <div style={{ padding: "16px 0", color: "#5A7A8A", fontSize: 12, fontStyle: "italic" }}>
+                  No payments yet.
+                </div>
+              ) : (
+                billing.recent_payments.slice(0, 8).map((p) => (
+                  <div key={p.payment_id} className="hrow" style={{ display: "flex", alignItems: "center", gap: 9 }}>
+                    <span className={`hdot ${p.type === "refund" ? "warn" : "ok"}`} />
+                    <div style={{ flex: 1 }}>
+                      <div style={{ fontSize: 12, fontWeight: 500, color: "#0B1C24" }}>
+                        {p.customer_name || "—"} {p.invoice_number && <span style={{ fontFamily: "monospace", color: "#5A7A8A", fontSize: 11 }}>· {p.invoice_number}</span>}
+                      </div>
+                      <div style={{ fontSize: 10, color: "#5A7A8A", marginTop: 1 }}>{fmtRelative(p.paid_at)}</div>
+                    </div>
+                    <div style={{ fontSize: 12, fontWeight: 600, color: p.type === "refund" ? "#9333EA" : "#059669" }}>
+                      {p.type === "refund" ? "−" : ""}{fmtMoney(p.amount)}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+
+          {/* Upcoming subscriptions (full width) */}
+          <div className="card">
+            <div className="card-hdr">
+              <div>
+                <div className="card-ttl">Upcoming subscriptions</div>
+                <div className="card-sub">Renewals in next 30 days</div>
+              </div>
+              <Link to="/app/services/oliver_recurring" style={{ fontSize: 11, color: "#1A7DB5", textDecoration: "none" }}>View all →</Link>
+            </div>
+              {!billing?.upcoming_subscriptions?.length ? (
+                <div style={{ padding: "16px 0", color: "#5A7A8A", fontSize: 12, fontStyle: "italic" }}>
+                  No upcoming subscription renewals.
+                </div>
+              ) : (
+                billing.upcoming_subscriptions.slice(0, 8).map((s) => (
+                  <div key={s.subscription_id} className="hrow" style={{ display: "flex", alignItems: "center", gap: 9 }}>
+                    <span className="hdot ok" />
+                    <div style={{ flex: 1 }}>
+                      <div style={{ fontSize: 12, fontWeight: 500, color: "#0B1C24" }}>{s.service_name || "Subscription"}</div>
+                      <div style={{ fontSize: 10, color: "#5A7A8A", marginTop: 1 }}>{fmtRelative(s.current_period_end)}</div>
+                    </div>
+                    <div style={{ fontSize: 12, fontWeight: 600, color: "#0B1C24" }}>{fmtMoney(s.amount)}</div>
+                  </div>
+                ))
+              )}
+          </div>
+        </div>
+      )}
+
+      {tab === "activity" && (
+        <div role="tabpanel" data-dash-pane="activity">
+          {/* Recent activity stream */}
+          <div className="card">
+            <div className="card-hdr">
+              <div>
+                <div className="card-ttl">Recent activity</div>
+                <div className="card-sub">Status changes, transitions, system events</div>
+              </div>
+              <Link to="/app/services/oliver_activity_log" style={{ fontSize: 11, color: "#1A7DB5", textDecoration: "none" }}>View all →</Link>
+            </div>
+            {!activity.length ? (
+              <div style={{ padding: "16px 0", color: "#5A7A8A", fontSize: 12, fontStyle: "italic" }}>
+                No activity yet.
+              </div>
+            ) : (
+              activity.slice(0, 10).map((e) => (
+                <div key={e.id} className="hrow" style={{ display: "flex", alignItems: "center", gap: 9 }}>
+                  <StatusBadge status={e.type || "info"} />
+                  <div style={{ flex: 1, fontSize: 12, color: "#0B1C24" }}>{e.description}</div>
+                  <div style={{ fontSize: 10, color: "#5A7A8A" }}>{fmtRelative(e.timestamp ?? e.created_at)}</div>
+                </div>
+              ))
+            )}
+          </div>
+
+          {/* 23 Oct 2026: OLIVER's workflows have no menu row; they are the one
+              Workflow Builder filtered to OLIVER (flows/productWorkflowsLinks). */}
+          <ProductWorkflowsLink product="oliver" accent="#B45309" className="mb-3" />
+        </div>
+      )}
+
+      {tab === "setup" && (
+        <div role="tabpanel" data-dash-pane="setup">
+          <div style={{ fontSize: 12, color: "#5A7A8A", margin: "0 0 10px" }}>
+            What is left to set up. This tab goes away when it is all done.
+          </div>
+          {/* F-Stripe-Client-Side (2026-06-23) — dual-path Stripe Connect picker,
+              shown until charges are fully enabled. */}
+          {paymentsCard && (
+            <DashSectionBoundary label="Set up payments">
+              <SetupPaymentsCard />
+            </DashSectionBoundary>
+          )}
+          {topBanner}
+        </div>
+      )}
 
       {calendarOpen && (
         <CalendarModal
@@ -729,13 +883,35 @@ export function OliverDashboardPage() {
       )}
 
       {focusJobId && (
-        <CustomerModal
-          focusJobId={focusJobId}
+        <JobModal
+          jobId={focusJobId}
           onClose={() => setFocusJobId(null)}
           api={{ get, post, patch, del }}
         />
       )}
     </OliverPageWrapper>
+  );
+}
+
+// ─── The header's Trend score chip (RR-o1.2) ───────────────────────────────
+// A small chip that opens Insights. The full strip, with its sparkline and the
+// Open ARGUS link, is in the Money tab.
+function TrendScoreChip({ score }: { score: number | null }) {
+  const color = score == null ? "#94A3B8" : score >= 70 ? "#16A34A" : score >= 50 ? "#B45309" : "#DC2626";
+  return (
+    <Link
+      to="/app/services/oliver_ia_insights_health"
+      data-tour="oliver-dashboard-trend-chip"
+      title="Open Insights"
+      style={{
+        display: "inline-flex", alignItems: "center", gap: 6, minHeight: 32, padding: "4px 10px",
+        borderRadius: 999, border: "1px solid #E2E8F0", background: "#fff",
+        fontSize: 12, fontWeight: 600, color: "#0F172A", textDecoration: "none", whiteSpace: "nowrap",
+      }}
+    >
+      <Sparkles className="h-3.5 w-3.5" style={{ color: "#B45309" }} />
+      Trend score <span style={{ color, fontVariantNumeric: "tabular-nums" }}>{score != null ? score : "not yet"}</span>
+    </Link>
   );
 }
 
@@ -1079,7 +1255,7 @@ function WeeklyGlance({
         <div className="card-hdr" style={{ flexWrap: "wrap", gap: 8 }}>
           <div>
             <div className="card-ttl">Today and this week</div>
-            <div className="card-sub">{dedupedEvents.length} job{dedupedEvents.length === 1 ? "" : "s"} in the next 7 days</div>
+            <div className="card-sub">{glanceCount(dedupedEvents).words} in the next 7 days</div>
           </div>
           <button
             type="button"
@@ -1113,7 +1289,7 @@ function WeeklyGlance({
                       {label} <span style={{ fontWeight: 500, color: "#5A7A8A" }}>{date}</span>
                     </span>
                     <span style={{ fontSize: 12, color: "#5A7A8A" }}>
-                      {dayEvents.length === 0 ? "No jobs" : `${dayEvents.length} job${dayEvents.length === 1 ? "" : "s"}`}
+                      {dayEvents.length === 0 ? "No jobs" : glanceCount(dayEvents).words}
                     </span>
                   </button>
                   {dayEvents.length > 0 && (
@@ -1140,7 +1316,7 @@ function WeeklyGlance({
                                 {ev.title || "(untitled)"}
                               </span>
                               <span style={{ display: "block", fontSize: 12, color: "#5A7A8A", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                                {[ev.customer_name, ev.worker_name, ev.type === "booking" ? "booking request" : jc.label].filter(Boolean).join(" · ")}
+                                {[ev.customer_name, ev.worker_name, ev.type === "booking" ? (isBookingRequest(ev) ? "booking request" : "booking") : jc.label].filter(Boolean).join(" · ")}
                               </span>
                             </span>
                           </button>
@@ -1162,7 +1338,7 @@ function WeeklyGlance({
       <div className="card-hdr">
         <div>
           <div className="card-ttl">Weekly Glance</div>
-          <div className="card-sub">{dedupedEvents.length} job{dedupedEvents.length === 1 ? "" : "s"} scheduled in the next 7 days · click a day or job to drill in</div>
+          <div className="card-sub" data-glance-count>{glanceWeekWords(dedupedEvents)} · click a day or job to drill in</div>
         </div>
         <button
           onClick={() => onOpenCalendar()}
@@ -1218,7 +1394,7 @@ function WeeklyGlance({
               ) : (
                 <>
                   <span style={{ fontSize: 10, color: "#5A7A8A", fontWeight: 600 }}>
-                    {dayEvents.length} job{dayEvents.length === 1 ? "" : "s"}
+                    {glanceCount(dayEvents).words}
                   </span>
                   <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
                     {dayEvents.slice(0, 3).map((ev) => {
@@ -1234,7 +1410,7 @@ function WeeklyGlance({
                         ev.title || "(untitled)",
                         ev.customer_name ? `· ${ev.customer_name}` : "",
                         ev.worker_name ? `· ${ev.worker_name}` : "",
-                        ev.type === "booking" ? "· booking request" : "",
+                        ev.type === "booking" ? (isBookingRequest(ev) ? "· booking request" : "· booking") : "",
                         `· ${jc.label}`,
                       ].filter(Boolean).join(" ");
                       return (

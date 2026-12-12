@@ -30,7 +30,7 @@ export interface Concept {
 
 export const CONCEPTS: readonly Concept[] = Object.freeze([
   // -- actions ------------------------------------------------------------------------------
-  { id: "disconnect", kind: "action", words: ["disconnect", "unlink", "unhook", "unconnect", "revoke", "remove the connection", "remove connection", "log out of", "sign out of", "detach", "turn off the connection", "stop it posting", "stop posting to", "disconnected", "unsync", "stop syncing", "stop the sync", "turn off the sync"] },
+  { id: "disconnect", kind: "action", words: ["disconnect", "unlink", "unhook", "cut ties with", "cut ties", "unconnect", "revoke", "remove the connection", "remove connection", "log out of", "sign out of", "detach", "turn off the connection", "stop it posting", "stop posting to", "disconnected", "unsync", "stop syncing", "stop the sync", "turn off the sync"] },
   { id: "reconnect", kind: "action", words: ["reconnect", "re connect", "connect again", "connect it again", "link again", "relink", "re link", "re authorize", "reauthorize", "expired", "needs to be reconnected", "needs reconnect", "re sync", "resync"] },
   { id: "connect", kind: "action", words: ["connect", "link up", "hook up", "hook in", "integrate", "integration", "sync up", "authorize", "plug in", "tie in", "attach", "link my", "link the", "link a", "link it", "link to", "link our"] },
   { id: "close", kind: "action", words: ["close", "shut down", "shut it down", "terminate", "close out", "leave the platform", "quit", "stop using"] },
@@ -74,7 +74,12 @@ export const CONCEPTS: readonly Concept[] = Object.freeze([
   { id: "stripe", kind: "object", area: "payments", label: "Stripe", words: ["stripe", "stripe account", "card processing", "merchant account", "payment processor", "stripe connect", "card reader"] },
   // 18 Nov 2026 (Move from QuickBooks, approved): moving the books over is a job of its own, not the
   // QuickBooks connection; and a carried-over invoice's reminders are not a tax-filing reminder.
-  { id: "qbomove", kind: "object", area: "books", label: "moving from QuickBooks", words: ["move from quickbooks", "moving from quickbooks", "move my books", "switch from quickbooks", "switching from quickbooks", "leave quickbooks", "carried over", "carried-over", "had not cleared", "not cleared", "uncleared"] },
+  { id: "appversions", kind: "object", area: "appversions", label: "your crew app version", words: ["crew app version", "app version", "staffing version", "on-site version", "front desk version", "customer app template", "your apps"] },
+  { id: "frontdesk", kind: "object", area: "frontdesk", label: "the front desk tablet", words: ["front desk", "front desk tablet", "counter tablet", "staff pin", "pin pad", "check-in board", "lobby form", "lobby tablet"] },
+  { id: "coverage", kind: "object", area: "coverage", label: "filling a shift", words: ["filling a shift", "fill a shift", "fill the shift", "called off", "call-off", "call off", "open shift", "shift offer", "coverage board"] },
+  // 19 Nov 2026 (home address and qualifications on the team member): the fill list words.
+  { id: "qualification", kind: "object", area: "coverage", label: "qualifications on the fill list", words: ["qualification", "qualifications", "not qualified", "expired license", "expired qualification", "license expired", "certification expired", "distance not on file", "starting address"] },
+  { id: "qbomove", kind: "object", area: "qbomove", label: "moving from QuickBooks", words: ["move from quickbooks", "moving from quickbooks", "move my books", "switch from quickbooks", "switching from quickbooks", "leave quickbooks", "carried over", "carried-over", "had not cleared", "not cleared", "uncleared"] },
   { id: "quickbooks", kind: "object", area: "connections", label: "QuickBooks", words: ["quickbooks", "quick books", "qbo", "intuit", "quickbooks online", "quick books online"] },
   // A person's own profile (name, sign-in) is not the Business Profile, the Brand kit or the Google Business Profile.
   // "how do I update my profile" was answered with the business's address and phone (Brandon, 17 Nov 2026).
@@ -86,7 +91,7 @@ export const CONCEPTS: readonly Concept[] = Object.freeze([
   // and answered "Buy HESTIA on the pricing page". An add-on is its own thing.
   { id: "addon", kind: "object", area: "account", label: "add-ons", words: ["add-on", "add-ons", "addon", "addons", "add on", "add ons", "extra user", "extra users", "extra website", "extra websites", "extra storage", "extra mailbox", "extra sender", "another user seat", "user seat", "user seats", "more seats", "more storage", "more users"] },
   { id: "plan", kind: "object", area: "account", label: "your plan", words: ["plan", "plans", "subscription", "subscriptions", "tier", "pricing", "membership", "package"] },
-  { id: "team", kind: "object", area: "team", label: "your team", words: ["team member", "team members", "teammate", "teammates", "user", "users", "login for", "staff login", "office manager", "my assistant", "my partner", "accountant", "bookkeeper", "role", "roles", "permissions", "access", "their access", "someone access", "team access", "invitation", "invitations", "pending invite", "admin user", "read only", "read-only", "view only", "view-only", "what can they see"] },
+  { id: "team", kind: "object", area: "account", label: "your team", words: ["team member", "team members", "teammate", "teammates", "user", "users", "login for", "staff login", "office manager", "my assistant", "my partner", "accountant", "bookkeeper", "role", "roles", "permissions", "access", "their access", "someone access", "team access", "invitation", "invitations", "pending invite", "admin user", "read only", "read-only", "view only", "view-only", "what can they see"] },
   { id: "idaperm", kind: "object", area: "ida", label: "what IDA may do", words: ["what ida may do", "ida may do", "what ida can do", "ida permissions", "allow ida", "let ida"] },
   { id: "businessgroup", kind: "object", area: "businesses", label: "your businesses", words: ["switch business", "switch businesses", "another business", "other business", "business group", "second business", "business picker", "my group", "your group", "to the group", "all businesses", "my other business", "second company", "another company", "sister company", "sister companies", "other company", "my other company", "second llc", "both my businesses", "two businesses", "my two businesses"] },
   { id: "worker", kind: "object", area: "jobs", label: "a worker", words: ["worker", "workers", "crew", "crew member", "crew members", "technician", "tech", "techs", "employee", "employees", "contractor", "contractors", "helper", "laborer", "field worker", "subcontractor", "my guys", "my crew", "the crew", "field tech", "field techs"] },
@@ -115,6 +120,10 @@ export const CONCEPTS: readonly Concept[] = Object.freeze([
   { id: "domain", kind: "object", area: "website", label: "your website's domain", words: ["domain", "domains", "domain name", "domain names", "website domain", "custom domain", "my own domain", "web address", "dns", "dns record", "dns records", "nameserver", "nameservers", "ssl", "certificate"] },
   { id: "sender", kind: "object", area: "email", label: "your sender", words: ["sender", "senders", "from address", "from name", "sending address", "reply to", "reply-to", "add sender", "default sender"] },
   { id: "textmsg", kind: "object", area: "texting", label: "texting", words: ["text message", "text messages", "sms", "texting", "texts", "phone number", "business number", "10dlc", "carrier registration"] },
+  // 26 Nov 2026: Website Studio's Off-canvas, Posts carousel, Product cards, Product line items, Custom field and Login widgets, and a Carousel's slides.
+  { id: "pagewidget", kind: "object", area: "pagewidgets", label: "a widget on your page", words: ["off-canvas", "off canvas", "offcanvas", "side panel", "slide out panel", "slide-out panel", "posts carousel", "loop carousel", "carousel slide", "carousel slides", "slide of my carousel", "my carousel", "product cards", "product card widget", "product line items", "line items widget", "add from my shop", "custom field widget", "fill from my business details", "login widget", "login box", "sign in box", "use my customer app",
+    // 26 Nov 2026 (ported from the older builder): Book now, OLIVER invoice, Pay button, Text path, Table of contents, Hotspot, Price list, Facebook page and embed, Sitemap, Author box, Post navigation.
+    "book now button", "book now widget", "use my booking page", "oliver invoice widget", "invoice card", "pay button", "buy now button", "pick from my shop", "text path", "table of contents widget", "hotspot", "hotspot widget", "price list widget", "facebook page widget", "facebook embed", "sitemap widget", "author box", "post navigation"] },
   { id: "website", kind: "object", area: "website", label: "your website", words: ["website", "web site", "site", "web page", "webpage", "homepage", "home page", "my site", "webpage", "web pages", "website page", "website pages"] },
   { id: "landing", kind: "object", area: "website", label: "landing pages", words: ["landing page", "landing pages"] },
   { id: "header", kind: "object", area: "website", label: "headers and footers", words: ["header", "footer", "headers", "footers", "headers and footers", "menu bar"] },
@@ -136,14 +145,23 @@ export const CONCEPTS: readonly Concept[] = Object.freeze([
   { id: "review", kind: "object", area: "listings", label: "reviews", words: ["review", "reviews", "rating", "ratings", "reputation", "google review", "google reviews", "star rating"] },
   { id: "password", kind: "object", area: "signin", label: "signing in", words: ["password", "sign in", "signin", "log in", "login", "logging in", "signing in", "two factor", "2fa", "verification code", "locked out", "sign out", "signout", "log out", "logout", "signed out", "logged out", "sign-in", "still there", "password reset", "reset email", "reset link", "log off", "logoff", "logging off", "sign me out", "log me out", "locked out of my account", "two step", "two-step"] },
   { id: "notification", kind: "object", area: "account", label: "notifications", words: ["notification", "notifications", "alerts", "push", "phone alerts", "app notifications", "push notification", "push notifications", "notify me", "alert me"] },
+  // A client's Consulting (17 Nov 2026, the approved client mockup): the work an agency does for them. Before
+  // "project" (Ask IDA's chat projects), so "my consulting project" troubles are consulting's.
+  { id: "consulting", kind: "object", area: "consulting", label: "your consulting work", words: ["consulting", "my agency", "service request", "service requests", "deliverable", "deliverables", "intake form", "questionnaire", "change request", "managed consulting"] },
   { id: "project", kind: "object", area: "ida", label: "projects", words: ["project", "projects", "chat folder", "folder for chats"] },
   { id: "ticket", kind: "object", area: "general", label: "a support ticket", words: ["support ticket", "ticket", "support", "help desk", "talk to someone", "talk to a person", "contact support", "customer service"] },
   // 16 Nov 2026: IDA Learning (one switch, on by default) and the warning before work goes automatic.
   { id: "idalearning", kind: "object", area: "learning", label: "IDA Learning", words: ["ida learning", "ida learn", "ida learns", "learning", "learn from my business", "learns from my business", "learn from my data", "train on my content", "training on my content", "ai training", "help improve ida", "opt out of learning"] },
   // 17 Nov 2026: IDA Ultra's Profit Analyst (Ledger & Reporting > Insights > Profit plan): what each kind of job really earns.
   { id: "profitplan", kind: "object", area: "profitplan", label: `your ${MANAGER_NAMES.stella.plan}`, words: ["profit plan", "profit analyst", "financial strategy", "finance manager", "most profitable kind of job", "most profitable kind of work", "most profitable job", "most profitable service", "kind of job", "kinds of job", "kind of work", "job type", "job types", "profit per hour", "profit per job", "lose money after", "losing money after", "lose money on", "after all the work", "really earn", "pay best for the work"] },
+  // 17 Nov 2026 ("Your IDA, working in a client's business", Request 1): a consultant's own IDA in a client's business,
+  // and the client owner approving what the consultant's IDA sent them.
+  { id: "inclient", kind: "object", area: "inclient", label: "your IDA in a client's business", words: ["client's business", "clients business", "client business", "my client's crew", "my clients crew", "client's crew", "clients crew", "sent the owner for approval", "sent to the owner for approval"] },
+  { id: "consultantwork", kind: "object", area: "consultantwork", label: "your consultant's request", words: ["my consultant asked", "consultant asked ida", "consultant's request", "consultants request", "my consultant needs my ok", "consultant needs my ok", "from my consultant", "what my consultant asked"] },
   // 18 Nov 2026: the Strategic Business Plan (Ask IDA > Strategic Business Plan), run by the IDA Business Manager.
   // 19 Nov 2026: FORGE Plan & Pricing on HESTIA (HESTIA > Settings > Plan & Pricing).
+  // 19 Nov 2026 (IDA does the work by level): "IDA keeps saying doing the work is IDA Advanced".
+  { id: "idalevel", kind: "object", area: "idalevel", label: "getting IDA to do the work", words: ["doing the work is ida advanced", "the work is ida advanced", "ida to do the work", "ida do the work", "ida level", "ida levels", "ida only answers"] },
   { id: "hestiaplan", kind: "object", area: "hestiaplan", label: "your HESTIA plan", words: ["hestia plan", "my hestia plan", "hestia pro", "hestia premium", "hestia standard", "upgrade hestia", "see hestia plans", "forge plan", "forge plans", "forge plan and pricing", "hestia staff users", "hestia extra staff users"] },
   { id: "businessplan", kind: "object", area: "businessplan", label: "your Strategic Business Plan", words: ["strategic business plan", "business plan", "my plan for next year", "plan for next year", "plan for 2027", "my plan for 2027", "ida business manager", "business manager", "actionable plan", "what do we do next year"] },
   { id: "automaticmode", kind: "object", area: "automatic", label: "turning on automatic", words: ["turn on automatic", "turning on automatic", "turn on anyway", "keep reviewing", "go automatic", "automatic mode", "ida ai can make mistakes"] },
@@ -164,6 +182,13 @@ export const CONCEPTS: readonly Concept[] = Object.freeze([
   { id: "backup", kind: "object", area: "website", label: "backups", words: ["backups", "website backup", "website backups", "restore point", "config backup"] },
   { id: "seo", kind: "object", area: "listings", label: "SEO", words: ["seo", "keyword", "keywords", "ranking", "rankings", "search performance", "site audit", "backlink", "backlinks", "search engine"] },
   { id: "analytics", kind: "object", area: "listings", label: "website analytics", words: ["analytics", "website analytics", "site traffic", "traffic", "visitors", "page views", "pageviews", "site speed", "bounce rate", "conversions"] },
+  // 7 Dec 2026 (STELLA Payroll plans): running payroll in IDA is its own job with its own troubleshooting, not the books area
+  // (Payroll runs imported from a payroll service stay "payroll").
+  { id: "stellapayroll", kind: "object", area: "stellapayroll", label: "STELLA Payroll", words: ["stella payroll", "approve payroll", "approving payroll", "payroll checker", "form 8655", "next-day pay", "next-day deposits", "next-day deposit", "same-day pay", "same-day deposits", "payroll reserve", "payroll plan", "extra check", "final pay", "bank for payroll", "payroll bank", "payroll setup", "govconnectiowa", "myiowaui", "payroll review"] },
+  // 7 Dec 2026 (STELLA Payroll paid time off, D13 + D17): answering a request (OLIVER > Team) is its own job, apart from the
+  // rules, paid holidays and balances (STELLA > Payroll > Time off).
+  { id: "timeoffrequest", kind: "object", area: "timeoffrequests", label: "time off requests", words: ["time off request", "time off requests", "approve time off", "approving time off", "approve a vacation request", "vacation request", "vacation requests", "day off request", "request for time off", "who's off", "whos off", "book anyway", "decline time off", "say no to time off"] },
+  { id: "timeoff", kind: "object", area: "timeoff", label: "time off", words: ["time off", "paid time off", "pto", "vacation hours", "vacation balance", "vacation policy", "sick time", "sick leave", "sick days", "paid holiday", "paid holidays", "holiday pay", "time off balance", "time off balances", "time off rule", "time off rules", "accrue", "accrual", "carry over", "carries over"] },
   { id: "payroll", kind: "object", area: "books", label: "payroll", words: ["payroll", "payroll run", "payroll runs", "pay estimate", "pay period", "paycheck", "paychecks", "pay stub", "gusto", "adp", "paychex", "overtime"] },
   { id: "timezone", kind: "object", area: "account", label: "your time zone", words: ["time zone", "timezone", "time zones"] },
   { id: "tour", kind: "object", area: "general", label: "tours and tutorials", words: ["tour", "tours", "tutorial", "tutorials", "walkthrough", "walkthroughs", "self guided", "onboarding", "how to videos"] },
@@ -260,8 +285,8 @@ const NETWORK_OBJECTS_LIST = ["linkedin", "facebook", "instagram", "tiktok", "yo
 
 /** When a question names several things, the one its area and answer follow: the most specific first. */
 export const OBJECT_PRIORITY: readonly string[] = Object.freeze([
-  "linkedin", "facebook", "instagram", "tiktok", "youtube", "xnet", "fee", "gbp", "bank", "stripe", "quickbooks", "tax1099", "hestiaplan", "businessplan", "profitplan",
-  "coldsender", "leadjourney", "senderdomain", "mailbox", "domain", "myprofile", "bizprofile", "custsub", "idabill",
+  "linkedin", "facebook", "instagram", "tiktok", "youtube", "xnet", "fee", "gbp", "timeoffrequest", "timeoff", "stellapayroll", "bank", "stripe", "quickbooks", "tax1099", "hestiaplan", "businessplan", "profitplan", "inclient", "consultantwork", "idalevel",
+  "pagewidget", "coldsender", "leadjourney", "senderdomain", "mailbox", "domain", "myprofile", "bizprofile", "custsub", "idabill",
   "idalog", "unsub", "conversation", "vendor", "deal", "redirect", "backup", "payroll", "timezone", "seo", "analytics", "tour",
   "webhook", "apiaccess", "qrcode", "survey", "referral", "anomaly", "customfield", "signature", "emailtemplate", "territory", "segment", "list", "signupform", "form", "task",
   "reschedule", "calendar", "writeoff", "lineitem", "coupon", "shipping", "servicecategory", "address", "location", "product",
@@ -269,5 +294,5 @@ export const OBJECT_PRIORITY: readonly string[] = Object.freeze([
   "competitor", "plugin", "staging", "trash", "voice", "design", "picture", "agent",
   "team", "invoice", "proposal", "quote", "payout", "payment", "worker", "job", "booking", "postterm", "scheduledposts", "newsletter", "campaign", "sender", "textmsg", "lead", "workflow", "report",
   "comments", "postquery", "filterbar", "blog", "landing", "header", "brandkit", "website", "review", "logo", "password", "notification", "app", "idaperm", "businessgroup", "plan", "account", "social", "google",
-  "expense", "company", "contact", "ticket", "project", "chat", "idalearning", "automaticmode", "data",
+  "expense", "company", "contact", "ticket", "consulting", "project", "chat", "idalearning", "automaticmode", "data",
 ]);

@@ -44,7 +44,7 @@ export function BusinessServices() {
 
   const d = data as any;
   if (!d || d.error || d.connected === false) {
-    return <GbpStatusCard error={d?.error} surface="overview" />;
+    return <GbpStatusCard error={d?.error} surface="services" />;
   }
 
   const suggested: Array<{ serviceTypeId: string; displayName: string }> = d.suggested || [];

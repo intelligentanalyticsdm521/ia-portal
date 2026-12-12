@@ -41,7 +41,7 @@ export const TOPIC: HelpTopic = {
     "change the tag on a post",
   ],
   minutes: 7,
-  updated: "2026-11-17",
+  updated: "2026-11-29",
   sections: [
     {
       heading: "What your blog page is",
@@ -59,6 +59,28 @@ export const TOPIC: HelpTopic = {
         "Every post lives on a blog page: a page of your website that lists your posts (a blog, a newsletter or a portfolio). Every ARION plan has 1 blog page; Pro has 3 and Business 5.",
         "The blog page is a normal page of your website, built in Website Studio. On it is a Posts widget that draws your posts in one of 13 looks (Signal, Spotlight, Dispatch, Stream, Sidebar, Showcase, Atlas, Horizon, Archive, Edition, Editorial, Magazine and Broadsheet), each light or dark and Simple, Classic or Bold.",
         "Each post's own page wears the blog's look: the steps back to the blog at the top, its categories, date, author and read time, the post, its tags, buttons to share it, who wrote it, more posts beside it and three more under it.",
+      ],
+    },
+    {
+      // RR-a2.1 (28 Nov 2026): the first post in one click; the 4-step guide stays as Let me choose the look.
+      heading: "Steps: make your blog page in one click",
+      asks: [
+        "make my blog page for me",
+        "your posts need a blog page",
+        "make it and start my post",
+        "my blog page was made at blog-2",
+        "the box said /blog/ but my blog is somewhere else",
+        "quickest way to start a blog",
+        "first blog post",
+        "skip the blog page guide",
+      ],
+      open: { label: "Open Posts", route: "/app/services/arion_website_posts" },
+      steps: [
+        "Open Digital Presence → Website → Posts and press + New post. With no blog page yet, a box says Your posts need a blog page.",
+        "On a phone Cancel, Or ask IDA to draft it and Save draft stay at the bottom of the screen while you type. On a phone, one line above the title says: write the title and text and save a draft; keep Use the standard post layout ticked (the Article layout with your text in it) and the post is complete and can be published from the phone; finishing the layout on a computer is optional, or ask IDA. On a phone the setup shows only what a draft needs: a Site picker (on a phone, your websites listed as rows with their type and a tick on the current one; tap a row to pick it; the website you are on is ticked; pick another and the post is started for it, with no visit to Overview first), the title (the address fills from it) and a Text box. At the top of the Posts list on a phone the same rows are shown directly, so one tap changes website; on a wider screen Site: names the website and Change opens a list. Press Save draft to keep it as a draft, or Or ask IDA to draft it. A new post starts on your Blog page. If that page is also your newsletter's page, the box under the title names it (for example This post goes on your Blog page, which is set up as your newsletter's page) and says the post is one issue of your newsletter. The category, tags, summary, picture and search words are for a tablet or computer.",
+        "Press Make it and start my post. IDA makes the page Blog at the address the box names (/blog/, or the next free one such as /blog-2/ when a blog page is already made at /blog/; a blog page you started in the guide and never made is used, never doubled) in your website's colors and fonts, with its suggestion for each of the eight features (the same as Use all my suggestions in the guide), puts it in your menu, and opens + New post on it.",
+        "Write your post as usual. To change the blog page's look later, open Digital Presence → Website → Pages, Edit on Blog, select the posts on the page and press Set up with IDA.",
+        "Not now closes the box; Let me choose the look (4 steps) opens the guide below instead.",
       ],
     },
     {
@@ -84,17 +106,17 @@ export const TOPIC: HelpTopic = {
         "back to your post",
       ],
       steps: [
-        "Open Digital Presence → Website → Posts and press + New post. With no blog page yet, a box says Create your blog page first.",
-        "Press Create your blog page. Website Studio opens on a new page called Blog with the Posts widget on it, and IDA's guide in the panel on the right. Until you have posts, the page shows Sample cards so you can see the look; they never go on your website.",
+        "Open Digital Presence → Website → Posts and press + New post. With no blog page yet, a box says Your posts need a blog page.",
+        "Press Let me choose the look (4 steps). Website Studio opens on a new page called Blog with the Posts widget on it, and IDA's guide in the panel on the right. Until you have posts, the page shows Sample cards so you can see the look, with titles about the services on your website; they never go on your website.",
         "Basics: pick what it lists (Blog posts, Newsletter issues or Portfolio items), its Name (the page's heading and its name in your menu) and its Address. Press Next: the look.",
         "Look: click through the 13 looks; each one is your real page. IDA marks the one it suggests for your business and says why. Pick Light or Dark, and Simple, Classic or Bold. Use my brand colors and fonts puts your colors on it where they stay easy to read. Some looks turn on their usual extras (Archive the Subscribe bar, Horizon the Stats strip, Editorial and Broadsheet the Subscribe bar and Call to action) and IDA says so: press Keep it or Turn it off. Pick another look and extras you did not keep go back off.",
         "Features: IDA takes you through eight, one at a time, in the order they sit on the page: Heading band, Featured post, Filter bar, Post cards, Page numbers, Subscribe bar, Stats strip and Call to action. The one IDA is talking about has a purple outline on the page, and one that is off shows faded. Each has IDA's suggestion and why; press Turn it on or Skip. Its main settings show under it once it is on. Use all my suggestions sets all eight in one click.",
         "In Heading band, Write my heading gives three headings to pick from. It is the only part of the guide that uses AI, and the button says so; everything else IDA says is free.",
-        "In Filter bar, add your categories (Add from your services makes one for each thing you do) and tags. Each category becomes a tab once it has posts. The bar shows only when two or more categories have posts; until then the preview shows sample categories so you can see it.",
+        "In Filter bar, add your categories (Add from your services makes one for each service on your website) and tags. Each category becomes a tab once it has posts. The bar shows only when two or more categories have posts; until then the preview shows sample categories so you can see it.",
         "In Subscribe bar, pick the SPARK list sign-ups go to, or press Make a \"Blog subscribers\" list.",
-        "Review: the whole page and a list of what is on and off, each with Change. Press Create blog page. The page gets its address, joins your menu, and your categories and tags are made.",
-        "Press Back to your post. + New post opens on your new blog page, and its categories and tags are offered under Category and Tags, one click each.",
-        "Publish now on Digital Presence → Website → Posts (or Pages) puts the blog page on your live website.",
+        "Review: the whole page and a list of what is on and off, each with Change; Back returns to the last feature. Press Create blog page. The page gets its address, joins your menu, and your categories and tags are made.",
+        "Press Back to your post (or Back at the top left of Website Studio). + New post opens on your new blog page, and its categories and tags are offered under Category and Tags, one click each. Back before the blog page is made returns you to the Your posts need a blog page box.",
+        "Publish on the blog page's row (Digital Presence → Website → Pages) puts the blog page on your live website; Publish now on Digital Presence → Website → Posts sends your posts.",
       ],
     },
     {
@@ -141,7 +163,7 @@ export const TOPIC: HelpTopic = {
       ],
       steps: [
         "Open Digital Presence → Website → Posts.",
-        "Click the post's title in the list (Details on its row opens the same page). Edit opens only the post's words in Website Studio, so use the title.",
+        "Click the post's title in the list: it opens a readable view with its Status and date, and an Edit button (Details on its row opens the settings page). Edit opens only the post's words in Website Studio, so use the title.",
         "In the right column, below Summary, are Categories and Tags. Each one the post has is a chip with an x.",
         "To take one off, press the x on its chip (for example Newsletter).",
         "To add one, type its name in the box (Add a category, then Enter, or Add a tag, then Enter) and press Enter. A name you have used before is offered as you type; a new name is made for you.",
@@ -257,7 +279,7 @@ export const TOPIC: HelpTopic = {
         "Include: press + Add. In the pop-up, pick Both, Categories or Tags, type to find one, tick as many as you like (Select all shown ticks every one in the list; each shows how many posts it has), then press Add selected. Empty means every post on the landing page.",
         "Leave out: press + Add and tick the categories and tags this page should never show, then Add selected. Press × on a chip to take it off.",
         "A post shows when it has: Any of the included pieces (the usual choice), or All of the included pieces (only posts that have every one).",
-        "Read the line under it: This page will show about so many posts, in their order, so many per page. Press Save, then Publish now.",
+        "Read the line under it: This page will show about so many posts, in their order, so many per page. Press Save draft, then Publish.",
       ],
       text: [
         "A category you make later is not added to any page by itself: a page with an Include shows only what it names, so add the new one here when you want it on the page. A page with Include empty shows every post on its landing page, new categories too.",
@@ -278,7 +300,7 @@ export const TOPIC: HelpTopic = {
         "A post is missing: open the page in Website Studio, click the posts, and in All settings, Query, check Show posts from is the landing page the post is on (or Every landing page), that Include names one of its categories or tags (or is empty), and that Leave out names none of them.",
         "Too few posts: A post shows when it has All of the included pieces shows only posts with every one; set it to Any of the included pieces.",
         "A new category's posts do not show: a page with an Include shows only what it names. Press + Add under Include and tick the new category.",
-        "Posts from another landing page show: set Show posts from to this page's landing page instead of Every landing page, then press Publish now.",
+        "Posts from another landing page show: set Show posts from to this page's landing page instead of Every landing page, then press Publish.",
         "Still not fixed? Ask IDA (the bubble at the bottom right of every page) and press Open a support ticket under its answer, or press I'm stuck. The ticket form opens filled in with your question, your business and what you tried; press Send the ticket and it comes straight to our team, who answer at your account email.",
       ],
     },
@@ -307,6 +329,26 @@ export const TOPIC: HelpTopic = {
       ],
     },
     {
+      heading: "Steps: fine-tune a list of posts",
+      asks: [
+        "skip the first posts in my list",
+        "leave out the newest post from my list",
+        "change the words when my blog has no posts",
+        "change the words on the page number arrows",
+        "move my page numbers to the right",
+        "rename the All tab on my blog",
+        "change the color of my post titles",
+        "make my post tabs go down the side",
+        "center the words in my post cards",
+      ],
+      text: [
+        "In Website Studio, click the posts, open All settings and pick a look first; these controls show once a look is picked.",
+        "Query > Skip the first leaves out that many posts from the start of the list, after the list is put in order (the offset). Query > Words when there are no posts replaces No posts yet on your website when the list is empty.",
+        "Pagination > Page numbers sit moves the page numbers left, center or right; the two Words boxes put your words on the newer and older links instead of the arrows.",
+        "Filter bar > Words on the first tab renames All; Tabs sit, Tabs run and Space between tabs lay the tabs out; Tab words color changes their color. Colors > Title words, Summary words and Author, date and read time color the words on the cards, and Card > Words line up sets left, center or right.",
+      ],
+    },
+    {
       heading: "Troubleshooting: the filter bar",
       asks: [
         "a tab on my blog shows only a few posts",
@@ -317,7 +359,7 @@ export const TOPIC: HelpTopic = {
         "filter bar problems",
       ],
       steps: [
-        "A tab shows only a few posts: the topic pages are made when you publish. Press Publish now (Digital Presence → Website → Pages), then reload the page and click the tab again.",
+        "A tab shows only a few posts: the topic pages are made when you publish. Press Publish now on Digital Presence → Website → Posts, then reload the page and click the tab again.",
         "No filter bar on the page: it shows only when two or more categories have posts. Give your posts their categories (Digital Presence → Website → Posts, open the post, Category), then press Publish now.",
         "A post is missing from its tab: check that the post is published and has that category, and that the Posts block's Query lets it through (Show posts from is the landing page the post is on, or Every landing page; Include names it or is empty; Leave out does not name it).",
         "The filter bar is gone on another page: each Posts block has its own settings. Click the posts on that page in Website Studio, open All settings, turn on Show the filter bar in the Filter bar group, then press Publish now.",
@@ -369,10 +411,10 @@ export const TOPIC: HelpTopic = {
         "remove an old article",
       ],
       steps: [
-        "Open Digital Presence → Website → Posts.",
+        "Open Digital Presence → Website → Posts. It opens on your main website.",
         "To remove a post, press Trash on its row. It says the post is in the trash: it comes off your website the next time you publish (the Publish bar at the top of Posts).",
         "To bring it back, press the Trash filter above the list (beside Published and Drafts), then Restore on the post.",
-        "Drafts shows the posts that are not published yet. To take a published post off your website without deleting it, click its title, press Save draft in the Publish box, and publish your website again.",
+        "On a phone each post is a compact card with its title, Status and date, and Edit, Details, View and Trash under it. Every row has a Status (Published, Scheduled or Draft), and the links above the list (All, Published, Scheduled, Drafts, Trash) show how many are in each. Drafts shows the posts that are not published yet. To take a published post off your website without deleting it, click its title, press Save draft in the Publish box, and publish your website again.",
         "Landing page (Every landing page, or one of them) and Search posts, above the list, narrow it down.",
       ],
     },

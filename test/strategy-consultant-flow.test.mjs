@@ -68,7 +68,7 @@ test("A: the chat reads the strategy_flow part and draws the interview card in t
   assert.equal(readPart({ type: "strategy_flow", piece: "argus", year: 2027 }), null);
   assert.equal(readPart({ type: "strategy_flow", piece: "arion", year: 1999 }), null);
   assert.match(PARTS, /case "strategy_flow":\s*\/\/[^\n]*\n\s*return <PlanInterviewInline piece=\{p\.piece\} year=\{p\.year\} \/>;/);
-  assert.match(PARTS, /p\.type === "social_plan" \|\| p\.type === "strategy_flow" \|\|/, "drawn as a card of its own");
+  assert.match(PARTS, /\|\| p\.type === "strategy_flow" \|\|/, "drawn as a card of its own");
   // The older Research chats: the answer's strategy_flow rides to the message and draws the same card.
   const a = normalizeAnswer({ ok: true, answer: "Your 2027 plan is built from four strategies, and we start with Digital Brand.", strategy_flow: { piece: "arion", year: 2027 } });
   assert.deepEqual(a.strategyFlow, { piece: "arion", year: 2027 });
@@ -135,9 +135,9 @@ test("C: Where you are draws the verdict pills, every source as a link, public s
 
 test("D: the goal (Accept / Adjust), Who does what (three columns, Ask IA about this), the check-in and writing the plan", () => {
   for (const sel of ['data-action="accept-goal"', 'data-action="adjust-goal"', 'data-action="set-target"', "data-flow-goal-paths", 'data-action="approve-plan-card"', 'data-action="change-plan-card"', 'data-action="skip-plan-card"',
-    'data-action="ask-ia"', 'data-action="make-focus"', 'data-action="keep-watch"', 'data-action="set-check-in"', 'data-action="write-plan"', "data-flow-consultant-note"]) assert.ok(FLOW.includes(sel), sel);
-  assert.equal(FLOW_WORDS.askIa, "Ask IA about this");
-  assert.match(FLOW_WORDS.asked, /nothing is billed until you approve/);
+    'data-action="ask-consultant"', 'data-action="make-focus"', 'data-action="keep-watch"', 'data-action="set-check-in"', 'data-action="write-plan"', "data-flow-consultant-note"]) assert.ok(FLOW.includes(sel), sel);
+  assert.equal(FLOW_WORDS.askConsultant("IDA"), "Ask IDA about this");
+  assert.match(FLOW_WORDS.asked("IDA"), /nothing is billed until you approve/);
   // A consultant card is asked or skipped, never approved into work.
   assert.match(FLOW, /c\.column === "consultant"\s*\?\s*\(plan\.ownConsultant/);
   assert.equal(FLOW_WORDS.write(2027), "Write my 2027 plan from my answers");

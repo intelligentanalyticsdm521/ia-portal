@@ -29,7 +29,7 @@ import { Link } from "react-router-dom";
 import { AlertTriangle, ArrowRight, Check, ExternalLink, Loader2, Undo2, X } from "lucide-react";
 import { TONE, textOnColor } from "../../../config/productTheme";
 import {
-  answeredWords, permissionButtons, showMeFirstAsk, shownBullets, undoLabel, CARD_LINES_SHOWN, PICK_DAYS, PICK_TIMES,
+  answeredWords, permissionButtons, showMeFirstAsk, shownBullets, splitGroups, undoLabel, CARD_LINES_SHOWN, PICK_DAYS, PICK_TIMES,
   type CardAnswer, type DoLink, type Part, type PermissionChoice, type PermissionRequest, type SchedulePicked,
 } from "../../../lib/argusDo";
 import type { Answered, DoState } from "../../../lib/argusDoStore";
@@ -40,6 +40,9 @@ import { routesOfTurn } from "../../../lib/idaRouting";
 import { lookedAtOfParts } from "../../../lib/idaWork";
 import type { WebsiteChangeView } from "../../../lib/idaWebsiteChanges";
 import { WebsiteChangeCard } from "./WebsiteChangeCard";
+// Consultant mode ("Your IDA, working in a client's business", 17 Nov 2026): what IDA understood, what was sent
+// to the client's owner, and what the owner answered.
+import { OwnerAnswerCard, ReadbackCard, SentForApprovalCard } from "../../ida/InClientCards";
 import { ContentPlanChatCard } from "../knowledge/ContentPlanChatCard";
 import { ContentActionCard } from "../knowledge/ContentActionCard";
 import { DocsFilterLine } from "../../ida/ChatPane";
@@ -67,8 +70,17 @@ export function skipAnswer(question: string): string {
   return `Skip this question: "${String(question || "").slice(0, 200)}"`;
 }
 
+/**
+ * Bold markers a model wrote anyway are taken out (LUMEN asks for plain text, but a rewrite's answer came back with
+ * "**Wording:**" drawn as asterisks, found clicking Rewrite on brand on :5173, 19 Nov 2026: N-ASK-IDA-RAW-BOLD). PURE.
+ */
+export function plainText(text: string): string {
+  return String(text || "").replace(/\*\*([^*\n]+?)\*\*/g, "$1").replace(/__([^_\n]+?)__/g, "$1");
+}
+
 /** Plain words (LUMEN sends plain text, never markdown), with numbered or bulleted lines laid out. */
-export function DoText({ text }: { text: string }) {
+export function DoText({ text: raw }: { text: string }) {
+  const text = plainText(raw);
   const lines = text.split("\n");
   const LIST = /^\s*(\d{1,3}[.)]|[-*•])\s+(.*)$/;
   if (!lines.some((l) => LIST.test(l))) return <span className="whitespace-pre-line break-words">{text}</span>;
@@ -78,7 +90,8 @@ export function DoText({ text }: { text: string }) {
         const m = LIST.exec(l);
         if (!l.trim()) return <span key={i} className="block h-2" />;
         return m
-          ? <span key={i} className="mt-0.5 flex gap-1.5"><span className="w-5 flex-shrink-0 text-right">{m[1]}</span><span className="min-w-0 flex-1">{m[2]}</span></span>
+          // A line that carries its own number after the list's ("1. 1. Of the three ...") shows one number (Codex r11 write-this-months-posts).
+          ? <span key={i} className="mt-0.5 flex gap-1.5"><span className="w-5 flex-shrink-0 text-right">{m[1]}</span><span className="min-w-0 flex-1">{/^\d{1,3}[.)]/.test(m[1]) ? m[2].replace(/^\d{1,3}[.)]\s+/, "") : m[2]}</span></span>
           : <span key={i} className="block">{l}</span>;
       })}
     </span>
@@ -92,6 +105,9 @@ function PortalLink({ link, onOpen, className }: { link: DoLink; onOpen?: (href:
     </Link>
   );
 }
+
+// A reminders card shows every selected invoice and the email words up front, never five of twelve (Codex r9 chase-late-invoices).
+const EVERY_LINE: ReadonlySet<string> = new Set(["send.invoice_reminder"]);
 
 export interface PermissionCardProps {
   request: PermissionRequest;
@@ -110,6 +126,10 @@ export function PermissionCard({ request, answered = null, busy = false, onChoos
   const [changing, setChanging] = useState(false);
   const [change, setChange] = useState("");
   const [allLines, setAllLines] = useState(false);
+  // Push the week (Codex 9 Dec 2026): the jobs come under a heading per day pair, each opened on its own.
+  const split = splitGroups(request);
+  const [openGroups, setOpenGroups] = useState<ReadonlySet<number>>(new Set());
+  const allOpen = split.groups.length > 0 && openGroups.size === split.groups.length;
   const box = useRef<HTMLTextAreaElement>(null);
   // Social Media's switch-on card: the day and the time start EMPTY; Turn it on waits for both (scope 4.1).
   const [day, setDay] = useState("");
@@ -134,14 +154,33 @@ export function PermissionCard({ request, answered = null, busy = false, onChoos
       className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-[13px] text-slate-800"
     >
       <h4 id={titleId} className={titled ? "text-[13px] font-bold text-slate-900" : "sr-only"}>{request.title}</h4>
-      {request.bullets.length > 0 && (
+      {split.groups.length > 0 && (
+        <div className="mt-1.5 space-y-1" data-do-groups>
+          {split.groups.map((g, gi) => (
+            <details
+              key={g.title + gi}
+              open={openGroups.has(gi)}
+              onToggle={(e) => { const on = (e.currentTarget as HTMLDetailsElement).open; setOpenGroups((cur) => { if (cur.has(gi) === on) return cur; const n = new Set(cur); if (on) n.add(gi); else n.delete(gi); return n; }); }}
+              className="rounded-lg border border-slate-200 bg-slate-50 px-2 py-1"
+              data-do-group
+            >
+              <summary className="cursor-pointer text-[12px] font-semibold text-slate-900">{g.title}</summary>
+              <ul className="mt-1 list-disc space-y-0.5 pl-5 text-[12px]">{g.lines.map((b, i) => <li key={i}><DoText text={b} /></li>)}</ul>
+            </details>
+          ))}
+          <button type="button" className="text-[12px] font-semibold text-slate-900 underline" onClick={() => setOpenGroups(allOpen ? new Set() : new Set(split.groups.map((_, i) => i)))} data-do-groups-all>
+            {split.groups.every((g) => /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun)/.test(g.title)) ? (allOpen ? "Close every day" : "Open every day") : (allOpen ? "Close all" : "Open all")}
+          </button>
+        </div>
+      )}
+      {split.plain.length > 0 && (
         <ul className="mt-1 list-disc space-y-0.5 pl-5 text-[12px]">
-          {shownBullets(request.bullets, allLines).map((b, i) => <li key={i}><DoText text={b} /></li>)}
+          {shownBullets(split.plain, allLines || EVERY_LINE.has(request.kind)).map((b, i) => <li key={i}><DoText text={b} /></li>)}
         </ul>
       )}
-      {request.bullets.length > CARD_LINES_SHOWN + 1 && (
+      {split.plain.length > CARD_LINES_SHOWN + 1 && !EVERY_LINE.has(request.kind) && (
         <button type="button" className="mt-0.5 text-[12px] font-semibold text-slate-900 underline" onClick={() => setAllLines((v) => !v)} aria-expanded={allLines} data-do-permission-all>
-          {allLines ? "Show fewer" : `Show all ${request.bullets.length}`}
+          {allLines ? "Show fewer" : `Show all ${split.plain.length}`}
         </button>
       )}
       {request.previews.length > 0 && (
@@ -168,7 +207,7 @@ export function PermissionCard({ request, answered = null, busy = false, onChoos
       )}
       {done ? (
         <p className={`mt-2 text-[12px] font-semibold ${answered!.choice === "no" && !answered!.change ? "text-slate-700" : TONE.ok.text}`} role="status" data-do-answered={answered!.expired ? "expired" : answered!.change ? "change" : answered!.choice}>
-          {answeredWords(answered!.choice, answered!.change, request.alwaysLabel, !!answered!.expired)}
+          {answeredWords(answered!.choice, answered!.change, request.alwaysLabel, !!answered!.expired, request.kind)}
         </p>
       ) : (
         <>
@@ -281,7 +320,8 @@ export function ArgusDoParts({ parts, answered, undone, busy, onAsk, onChoose, o
   // The text, links, sources and suggestions sit in ARGUS's bubble; the cards stand on their own (as the mockup draws them).
   const groups: Array<{ card: boolean; parts: Array<{ p: Part; i: number }> }> = [];
   parts.forEach((p, i) => {
-    const card = p.type === "permission" || p.type === "done" || p.type === "steps" || p.type === "refused" || p.type === "card" || p.type === "social_plan" || p.type === "strategy_flow" || p.type === "content_plan" || p.type === "content_action" || p.type === "newsletter"
+    const card = p.type === "permission" || p.type === "done" || p.type === "steps" || p.type === "refused" || p.type === "card" || p.type === "social_plan"
+      || p.type === "readback" || p.type === "sent_for_approval" || p.type === "owner_answer" || p.type === "strategy_flow" || p.type === "content_plan" || p.type === "content_action" || p.type === "newsletter"
       // IDA's Documents pane setting (8 Dec 2026, clicked on the review stack): drawn as a card so it runs and shows; in the
       // bubble it drew nothing and the pane never hid what IDA said it hid.
       || p.type === "docs_filter";
@@ -350,11 +390,14 @@ function BubblePart({ p, busy, onAsk, onOpen, onSeeAll, onShowWork }: { p: Part;
         <div className="mt-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2" data-do-part="question" data-tour="ida-plan-question">
           {p.step && p.total ? <span className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500">Question {p.step} of {p.total}</span> : null}
           <b className="block text-slate-900">{p.question}</b>
+          {/* A question with no Skip button (IDA asking about a crew line, 17 Nov 2026) says its note first, and
+              its own "Skip the line" answer is one of the chips; the plan chat keeps its Skip button and its order. */}
+          {p.note && !p.skip && <span className="mt-0.5 block text-[11px] text-slate-600">{p.note}</span>}
           <div className="mt-1.5 flex flex-wrap gap-1.5">
-            {p.chips.filter((c) => !/^skip\b/i.test(c.trim())).map((c) => <button key={c} type="button" disabled={busy} onClick={() => onAsk(c)} className={PLAIN} data-do-chip={c}>{c}</button>)}
+            {p.chips.filter((c) => !p.skip || !/^skip\b/i.test(c.trim())).map((c) => <button key={c} type="button" disabled={busy} onClick={() => onAsk(c)} className={PLAIN} data-do-chip={c}>{c}</button>)}
             {p.skip && <button type="button" disabled={busy} onClick={() => onAsk(skipAnswer(p.question))} className={`${PLAIN} text-slate-600`} data-do-chip-skip>Skip</button>}
           </div>
-          {p.note && <span className="mt-1 block text-[11px] text-slate-600">{p.note}</span>}
+          {p.note && p.skip && <span className="mt-1 block text-[11px] text-slate-600">{p.note}</span>}
         </div>
       );
     default:
@@ -407,6 +450,13 @@ function CardPart({ p, answered, undone, busy, onChoose, onUndo, onOpen, cards, 
       );
     case "social_plan":
       return <SocialPlanCard part={p} onOpen={onOpen} />;
+    case "readback":
+      return <ReadbackCard part={p} />;
+    case "sent_for_approval":
+      // Take it back answers the waiting action (the consultant's own); what it became is the chat's answered map.
+      return <SentForApprovalCard part={p} answered={answered[p.actionId] || null} busy={busy} onTakeBack={(id) => onChoose(id, "take_back")} onOpen={onOpen} />;
+    case "owner_answer":
+      return <OwnerAnswerCard part={p} onOpen={onOpen} />;
     case "strategy_flow":
       // The strategy interview (A-SBP-CONSULTANT-FLOW), as a conversation. ArgusDoChat draws it itself; this is any other host.
       return <PlanInterviewInline piece={p.piece} year={p.year} />;
@@ -418,7 +468,7 @@ function CardPart({ p, answered, undone, busy, onChoose, onUndo, onOpen, cards, 
       return <NewsletterChatCard issueId={p.issueId} action={p.action} />;
     case "docs_filter":
       // The Documents pane without what is approved or sent, or all of it again (ask-ida-owner-words-1208).
-      return <DocsFilterLine hide={p.hide} titles={p.titles} at={p.at} />;
+      return <DocsFilterLine hide={p.hide} titles={p.titles} at={p.at} scope={p.scope} />;
     case "content_action":
       // What the owner asked for in words, done here with their own sign-in, then the previews (D-IDA-NOT-A-REAL-CHAT).
       return <ContentActionCard {...p} />;

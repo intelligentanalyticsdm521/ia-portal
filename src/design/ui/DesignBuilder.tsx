@@ -17,7 +17,7 @@
  * Add template" sit on the page. The right panel is Content | Style |
  * Advanced for every widget, column and section.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useLocation } from "react-router-dom";
 import { builderProduct, type BuilderProduct } from "../../lib/builderProduct";
@@ -26,12 +26,14 @@ import { AskIdaButton, IDA_ACTION } from "../../builder/AskIdaButton";
 import { IDA_DARK, IdaOrb } from "../../components/ida/IdaParts";
 import type { BrandKit } from "../../lib/brandKit";
 import { compilePage, pagePathOf, previewHtml } from "../compile";
+import { markDraftLinks } from "../draftLinks";
 import { brandChecks } from "../brandChecks";
 import { socialChecks, type PlanItem } from "../social";
 import { effectCosts, weightReadout } from "../effects";
+import { weightRows, speedChipTitle, SPEED_WORDS, SPEED_DETAILS_TITLE } from "../speedWords";
 import {
   addColumn, addSection, addWidget, duplicateNode, findInSite, moveNode, patchSection,
-  removeNode, setAmbient, setAnimation, setOption, setSlot, setTabsHold, setStyle, setTheme, setFrame, setSize,
+  removeNode, setAmbient, setAnimation, setOption, setSlot, setPanelsHold, setStyle, setTheme, setFrame, setSize,
   refreshAssetUrls, assetIdsOf, addSectionAt, canDrop, insertSections, insertWidgetAt, moveSectionTo,
   moveWidgetTo, patchColumn, setFlex, setPartStyle, setStructure, setStyleMeta, type DropTarget,
   copyNode, pasteNode, pasteStyle, resetStyle, deleteNode, arrangeWidget, renameWidget, moveOnto, setEditorHidden, type Clip,
@@ -50,9 +52,10 @@ import { NewPageDialog } from "./NewPageDialog";
 import { partStudioTitle, regionsFor, siteMenuItems, siteParts, type PartKind, type PartSettings } from "../siteParts";
 import { builderStart } from "../studioOpen";
 import { replaceWidget } from "../editOps";
+import { markWordsIn, widgetWithWords } from "../email/heldWords";
 import { webStudioTemplates, newFromTemplate, type StudioKind, type StudioTemplate } from "../studioTemplates";
 import { STUDIOS, studioOfMode, widgetsForStudio, type StudioId } from "../studios";
-import { StudioTemplatePicker } from "./StudioTemplatePicker";
+import { StudioTemplatePicker, type StudioTemplatePickerProps } from "./StudioTemplatePicker";
 import { PageSearchFields } from "./PageSearchFields";
 import { logoStartingPoints } from "../samples/canvas";
 import { readSavedSections, removeSavedSections, saveSections, sectionKind, SECTION_KINDS, type SavedSections, type SectionKind } from "../sectionLibrary";
@@ -60,6 +63,8 @@ import { barName, browserCopyId, keepInLibrary, listTemplates as listAccountTemp
 import { SiteSettingsPanel } from "./SiteSettingsPanel";
 import { siteBrandKit, socialLinksOf } from "../siteSettings";
 import { holdsWidgets, panelFor } from "../tabPanels";
+import { CustomFieldPicker, OfferedExtras } from "./OfferedWidgetExtras";
+import { STUDIO_OFFERED_WIDGETS } from "../offeredSwitch";
 import { alignFrames, deleteMany, distributeFrames, duplicateMany, groupFrames, moveFrames, setFrames, setStyleMany, toggleInSelection, type GroupAlign } from "../multiSelect";
 import { editTargetFor, editedValue, editedPathValue, startEditing } from "./inlineEdit";
 import { ContextMenu, Toast, menuItems, type MenuAction } from "./EditorMenus";
@@ -95,6 +100,7 @@ import { NARROW_MEDIA_QUERY } from "../../builder/responsive";
 import { PhoneGate } from "../../components/mobile/PhoneStop";
 import type { StopNoun } from "../../lib/phoneStop";
 import { openBuilder } from "../../builder/builderOpen";
+import { postsCarouselCardsLabel } from "../widgets/offered";
 import { DocumentFields, field, label, ListRowOpen, PagesForLinks, smallBtn, SlotEditor, type PickImage, type TextAssist } from "./SlotEditors";
 import { BUILTIN_TAGS } from "../../builder/merge";
 import { CanvasStage, canvasSlotValue, FrameFields, LogoVersionsPanel, useCanvasExports, framesOf, CanvasLayers, MultiPanel, CanvasPageStrip, CanvasPresent, CanvasPageGrid } from "./CanvasParts";
@@ -136,6 +142,10 @@ export interface HostEdit {
   apply: (site: DesignSite, page: number, selected: string | null) => { site: DesignSite; select?: string | null };
 }
 
+/** A message with a link and a tone (Pages draft + Publish: Draft saved / Published / Published with a problem). */
+export interface BuilderNote { text: string; url?: string | null; urlLabel?: string; tone?: "live" | "draft" | "problem" }
+const isNote = (v: unknown): v is BuilderNote => !!v && typeof v === "object" && typeof (v as BuilderNote).text === "string";
+
 export interface DesignBuilderProps {
   mode?: ModeId;
   kit: BrandKit;
@@ -155,7 +165,7 @@ export interface DesignBuilderProps {
    * proposal"). A promise that answers true says the work is saved (Website
    * Studio on a WordPress page: Publish wrote it to the website).
    */
-  onApply?: (site: DesignSite) => void | Promise<boolean | string | void>;
+  onApply?: (site: DesignSite, page: number) => void | Promise<boolean | string | BuilderNote | void>;
   /** Logo mode: upload the SVG and make it the Brand kit's logo. */
   onSetBusinessLogo?: (svg: string, version: string) => Promise<void>;
   /** Logo/icon mode: keep the icon in the business's library. */
@@ -217,6 +227,8 @@ export interface DesignBuilderProps {
    * The builder never opens what was on the screen last (builderStart).
    */
   startTemplates?: StudioTemplate[] | null;
+  /** Your templates' Versions (Document Studio, Q17): passed to the start picker. */
+  startVersions?: StudioTemplatePickerProps["versions"];
   /** A line over the start screen's cards (templates that did not load). */
   startNotice?: string | null;
   /**
@@ -331,7 +343,25 @@ export interface DesignBuilderProps {
    * After an explicit Save reached the account: what else the save does, and the words to show (a post on
    * the Newsletters page: its newsletter issue made or updated from it, Newsletter from a post, 17 Nov 2026).
    */
-  afterSave?: (site: DesignSite) => Promise<string | null>;
+  afterSave?: (site: DesignSite, page: number) => Promise<string | BuilderNote | null>;
+  /**
+   * Website Studio on a page or a header or footer (Pages draft + Publish, approved 9 Dec 2026): the status
+   * beside the name in the bar (Live, Draft, Unpublished changes), worked out from the site on screen.
+   */
+  publishStatus?: (site: DesignSite, page: number) => { label: string; tone: "live" | "draft" } | null;
+  /** The final action's tooltip ("Publishes every page with this header"). */
+  applyTitle?: string;
+  /**
+   * Why the final action will not work, said in words beside it BEFORE the press (Codex 9 Dec 2026 r2: "No host yet"
+   * only after Publish). blocks: the button is held too. null: nothing in the way.
+   */
+  applyReason?: (site: DesignSite, page: number) => { words: string; blocks: boolean } | null;
+  /** The step beside a held final action (Codex 9 Dec 2026 r3: "No host yet" with no way to ask for one), drawn after the reason while it blocks. */
+  applyHelp?: ReactNode;
+  /** The addresses of pages that are only drafts (never live yet): the preview's menu draws a link to one as a draft. */
+  draftPaths?: (site: DesignSite) => string[];
+  /** Said, and the final action held, while it runs ("Publishing…"). */
+  applyBusy?: string;
   /** The business's booking page, for the templates' Book now buttons. */
   booking?: { label: string; href: string } | null;
   /**
@@ -342,6 +372,8 @@ export interface DesignBuilderProps {
    * blog page. `openOn`: a widget to open the guide on as the Studio opens.
    */
   postsGuide?: PostsGuideHost | null;
+  /** The words a hold names (an agent's held email): the block holding them opens selected and in view, the words marked in the canvas. */
+  heldWords?: string[] | null;
 }
 
 /** Elementor's "Select your structure": shares of the row. Email keeps to three columns (a 600px inbox). */
@@ -502,7 +534,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
   // Website Studio on a header or footer: the page drawn around it (mockup screen 9: "pick another page to preview").
   // It opens on the first page the header lands on (6 Nov 2026, found clicking: it opened on the home page).
   const [previewAt, setPreviewAt] = useState(() => props.part?.start ?? 0);
-  const [selected, setSelected] = useState<string | null>(() => props.postsGuide?.openOn ?? null);
+  const [selected, setSelected] = useState<string | null>(() => props.postsGuide?.openOn ?? (props.heldWords?.length && start.site ? widgetWithWords(start.site.pages[start.page]?.sections ?? [], props.heldWords) : null));
   // The Posts widget whose right panel shows "Set up with IDA" (else All settings), and what it outlines on the page.
   const [guideFor, setGuideFor] = useState<string | null>(() => props.postsGuide?.openOn ?? null);
   const [guidePreview, setGuidePreview] = useState<{ focus: string | null; categories: string[] }>({ focus: null, categories: [] });
@@ -514,6 +546,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
     setMenuRow((cur) => (index === null ? (cur?.widgetId === m[1] ? null : cur) : cur?.widgetId === m[1] && cur.index === index ? cur : { widgetId: m[1], index }));
   }, []);
   const guideScrolled = useRef<string | null>(null);
+  const heldScrolled = useRef(false);
   // More than one selected (Shift-click, a drag box on a canvas, a group): the whole selection, `selected` first.
   // Empty when one or none is selected; it is let go when the selection moves to something outside it.
   const [multi, setMulti] = useState<string[]>([]);
@@ -545,7 +578,13 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
   // A Drawing selected: Draw on the page (on until switched off), else the pointer moves it (Canvas parity 16 Nov 2026).
   const [drawOn, setDrawOn] = useState(true);
   const [pageGrid, setPageGrid] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
+  const [message, setMessageText] = useState<string | null>(null);
+  // A message's link and tone (BuilderNote); a plain message clears them.
+  const [messageNote, setMessageNote] = useState<BuilderNote | null>(null);
+  const [applying, setApplying] = useState(false);
+  const setMessage = useCallback((m: string | BuilderNote | null) => {
+    if (isNote(m)) { setMessageNote(m); setMessageText(m.text); } else { setMessageNote(null); setMessageText(m); }
+  }, []);
   const [picking, setPicking] = useState<{ current: ImageValue | null; resolve: (v: ImageValue | null) => void } | null>(null);
   // Ask ARGUS (the bar's one door to the AI, D-DESIGN-STUDIO-NO-ARGUS-CREATE): write words, make a picture.
   const [askOpen, setAskOpen] = useState(false);
@@ -812,6 +851,9 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
   const studioWeb = mode === "website" && !!(props.onEditPart || props.part);
   // The guide's outline and the sample cards' categories reach the preview only (never a saved or published page).
   const megaOpen = menuRow && menuRow.widgetId === selected ? menuRow : null;
+  const draftFn = props.draftPaths;
+  const draftKey = site && draftFn ? draftFn(site).join("|") : "";
+  const drafts = useMemo(() => (draftKey ? draftKey.split("|") : []), [draftKey]);
   const previewExtras = useMemo(() => {
     const base = guideFor ? { ...(props.extras ?? {}), postsGuide: { widgetId: guideFor, focus: guidePreview.focus, categories: guidePreview.categories } } : props.extras;
     return megaOpen ? { ...(base ?? {}), megaOpen } : base;
@@ -864,8 +906,8 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
       if (plainView) return `<!doctype html><meta charset="utf-8"><pre style="margin:0;padding:24px;font:14px/1.6 ui-monospace,Consolas,monospace;white-space:pre-wrap">${(sampleNames ? fillPreview(email.text, props.previewSample) : email.text).split(UNSUBSCRIBE_TOKEN).join("(your unsubscribe link)").replace(/&/g, "&amp;").replace(/</g, "&lt;")}</pre>`;
       return inboxPreview(email.html, inbox, { dark: darkPreview, sample: props.previewSample, fill: sampleNames }).html;
     }
-    return compiled ? previewHtml(compiled) : "";
-  }, [compiled, email, inbox, darkPreview, plainView, props.previewSample, sampleNames]);
+    return compiled ? markDraftLinks(previewHtml(compiled), drafts) : "";
+  }, [compiled, email, inbox, darkPreview, plainView, props.previewSample, sampleNames, drafts]);
   /* The canvas frame's own page (D-DOC-STUDIO-SCROLL-JUMPS): `frameSrc` is what
      the iframe was LOADED with and changes only when there is no page to write
      into; `shownRef` is what is on it now; `liveSrc` is the latest work. */
@@ -1045,9 +1087,15 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
     const focusKey = focusEl?.getAttribute("data-ida-focus") ?? null;
     if (focusEl && focusKey !== guideScrolled.current) { focusEl.scrollIntoView({ block: "center" }); scrollY.current = win.scrollY; }
     guideScrolled.current = focusKey;
+    // A held email: the words the hold names are marked, and the first one is brought into view (once).
+    const held = props.heldWords;
+    if (held?.length) {
+      const mark = markWordsIn(d, held);
+      if (mark && !heldScrolled.current) { mark.scrollIntoView({ block: "center" }); scrollY.current = win.scrollY; heldScrolled.current = true; }
+    }
     // The plain-text view has nothing to select.
     chromeRef.current = d.querySelector("[data-ds-id]") || d.querySelector("main") || d.querySelector("table.ec") ? installChrome(win, d, chromeApi) : null;
-  }, [chromeApi]);
+  }, [chromeApi, props.heldWords]);
   onFrameLoadRef.current = onFrameLoad;
   /* EVERY EDIT AFTER THE FIRST PAGE IS WRITTEN IN PLACE (D-DOC-STUDIO-SCROLL-JUMPS).
      A new `srcdoc` is a navigation: the page painted at the top and was scrolled
@@ -1102,8 +1150,8 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
     };
     const list = props.startTemplates ?? [sample];
     return (
-      <Shell onClose={props.onClose} backLabel={props.backLabel} product={product} title={props.studioName ?? studio.name}>
-        <StudioTemplatePicker kind={kind} templates={list} kit={props.kit} product={product} z={1300} notice={props.startNotice ?? null}
+      <Shell backdrop onClose={props.onClose} backLabel={props.backLabel} product={product} title={props.studioName ?? studio.name}>
+        <StudioTemplatePicker kind={kind} templates={list} kit={props.kit} product={product} z={1300} notice={props.startNotice ?? null} versions={props.startVersions}
           onClose={props.onClose}
           onBlank={() => setSiteRaw(props.blank())}
           onUse={(t) => setSiteRaw(t.id === "studio-sample" ? props.starter() : isEmail || isPage || studio.onePage ? (JSON.parse(JSON.stringify(t.site())) as DesignSite) : newFromTemplate(t))} />
@@ -1206,10 +1254,17 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
     if (!props.onApply) return;
     if (isEmail && stops.length) { setMessage(`Fix this first: ${stops.map((g) => g.title).join("; ")}.`); return; }
     const at = edits;
-    const r = props.onApply(site);
+    if (applying) return;
+    const r = props.onApply(site, page);
+    if (props.applyBusy && r && typeof (r as Promise<unknown>).then === "function") {
+      setApplying(true);
+      setMessage(props.applyBusy);
+      void (r as Promise<unknown>).then(() => setApplying(false), () => setApplying(false));
+    }
     // A final action that answers true has saved the work (a WordPress page published): nothing is left to ask about on Back.
     // Words instead of true: saved, and they are said (a post's Publish with the newsletter, 17 Nov 2026).
-    if (r && typeof (r as Promise<unknown>).then === "function") void (r as Promise<unknown>).then((ok) => { if (ok === true || typeof ok === "string") setSavedEdits(at); if (typeof ok === "string") setMessage(ok); }, (e) => setMessage((e as Error)?.message || "That did not work. Your work is still here."));
+    // A page's Publish answers a note with a link and a tone (Pages draft + Publish, 9 Dec 2026).
+    if (r && typeof (r as Promise<unknown>).then === "function") void (r as Promise<unknown>).then((ok) => { if (ok === true || typeof ok === "string" || isNote(ok)) setSavedEdits(at); if (typeof ok === "string" || isNote(ok)) setMessage(ok); }, (e) => setMessage({ text: (e as Error)?.message || "That did not work. Your work is still here.", tone: "problem" }));
   };
   const sendTest = async () => {
     if (!props.onSendTest) return;
@@ -1320,7 +1375,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
       explicitSave.current = true;
       void saveToAccount().then(async (ok) => {
         if (ok && props.afterSave) {
-          try { setMessage((await props.afterSave(site)) || "Saved to your account."); } catch (e) { setMessage(`Saved to your account. ${(e as Error).message || ""}`.trim()); }
+          try { setMessage((await props.afterSave(site, page)) || "Saved to your account."); } catch (e) { setMessage(`Saved to your account. ${(e as Error).message || ""}`.trim()); }
           return;
         }
         setMessage(ok ? "Saved to your account." : `Saved in this browser only: your account did not answer (${accountReasonRef.current ?? "no reply"}). It goes to your account on the next save that works.`);
@@ -1522,6 +1577,15 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
       {versionsButton}
     </>
   ) : null;
+  // Live / Draft / Unpublished changes (Pages draft + Publish, approved 9 Dec 2026), from the site on screen.
+  const pubState = props.publishStatus ? props.publishStatus(site, page) : null;
+  const applyReason = props.applyReason ? props.applyReason(site, page) : null;
+  const publishPill = pubState ? (
+    <span data-testid="ds-publish-state" data-tour="ds-publish-state" data-state={pubState.tone} role="status"
+      style={{ fontSize: 12, fontWeight: 600, padding: "5px 9px", borderRadius: 999, background: pubState.tone === "live" ? "#E5F5EC" : "#FEF3E2", color: pubState.tone === "live" ? "#0E7A4F" : "#B45309" }}>
+      {pubState.label}
+    </span>
+  ) : null;
   const saveTemplateButton = saveTemplateFn ? <button type="button" style={ghost} onClick={() => setNaming(`${(doc?.email?.subject || doc?.title || "Newsletter").trim()} (template)`)} data-testid="ds-save-template">Save as template</button> : null;
   const sendTestButton = isEmail && props.onSendTest ? <button type="button" style={ghost} onClick={() => { void sendTest(); }} disabled={testing} data-testid="email-send-test">Send me a test</button> : null;
 
@@ -1579,9 +1643,13 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
         <button type="button" style={ghost} onClick={redo} disabled={!future.length}>Redo</button>
         {themeButton}
         {!isCanvas && <button type="button" style={ghost} aria-pressed={structureOpen} title="Structure: everything on the page (Ctrl+Shift+I)" data-testid="ds-structure-open" onClick={() => setStructureOpen((o) => !o)}>Structure</button>}
+        {/* RR-a1.1 (28 Nov 2026): a web page's chip is the same light in plain words; the numbers are under
+            the page's Advanced tab (RR-a1.3). Document Studio keeps its numbers until RR-a1.2 is answered. */}
         {weight && (
-          <span data-testid="ds-weight" title="What this page weighs as published, before pictures" style={{ fontSize: 12, padding: "5px 9px", borderRadius: 6, background: weight.verdict === "light" ? "#14532D" : weight.verdict === "medium" ? "#713F12" : "#7F1D1D" }}>
-            {weight.totalKb} KB · CSS {weight.cssKb} KB · JS {weight.jsKb} KB{weight.lcpMs ? ` · effects +${weight.lcpMs} ms` : ""}
+          <span data-testid="ds-weight" data-speed={weight.verdict} title={isPage ? "What this page weighs as published, before pictures" : speedChipTitle(weight)} style={{ fontSize: 12, padding: "5px 9px", borderRadius: 6, background: weight.verdict === "light" ? "#14532D" : weight.verdict === "medium" ? "#713F12" : "#7F1D1D" }}>
+            {isPage
+              ? <>{weight.totalKb} KB · CSS {weight.cssKb} KB · JS {weight.jsKb} KB{weight.lcpMs ? ` · effects +${weight.lcpMs} ms` : ""}</>
+              : SPEED_WORDS[weight.verdict]}
           </span>
         )}
         <span data-testid="ds-brand" style={{ fontSize: 12, padding: "5px 9px", borderRadius: 6, background: findings.length ? "#7C2D12" : "#14532D" }}>
@@ -1593,12 +1661,15 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
         <AskIdaButton variant="label" data-testid="ds-ask-argus" data-tour="ds-ask-argus" aria-haspopup="dialog" aria-expanded={askOpen}
           title="Ask IDA: write words or make a picture for this design"
           onClick={() => { setAskOpen(true); setAskError(null); setAskOptions([]); }} />
+        {publishPill}
         {accountChip}
         {saveButton}
         {saveTemplateButton}
         {isPage && <button type="button" style={ghost} onClick={printPdf}>Print / Save as PDF</button>}
         {sendTestButton}
-        {props.onApply && <button type="button" style={gold} onClick={apply} data-testid="ds-apply" data-tour="ds-apply">{props.applyLabel ?? "Use these changes"}</button>}
+        {props.onApply && applyReason && <span data-testid="ds-apply-reason" role="status" style={{ fontSize: 12, fontWeight: 600, color: "#FCD34D" }}>{applyReason.words}</span>}
+        {props.onApply && applyReason?.blocks && props.applyHelp}
+        {props.onApply && <button type="button" style={gold} onClick={apply} data-testid="ds-apply" data-tour="ds-apply" title={props.applyTitle} disabled={applying || !!applyReason?.blocks} aria-busy={applying || undefined}>{applying && props.applyBusy ? props.applyBusy : props.applyLabel ?? "Use these changes"}</button>}
         {props.publishUrl && !isPage && !isCanvas && <button type="button" style={gold} onClick={publish}>Publish to dev folder</button>}
         {isCanvas && exportsFor && (
           <>
@@ -1940,6 +2011,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                   <>
                     <label style={label}>{isPage ? "Title" : "Page name"}
                       <input style={field} value={doc.title} onChange={(e) => setDoc({ title: e.target.value })} />
+                      {!isPage && <span data-testid="ds-page-name-hint" style={{ fontSize: 11, color: "#64748B", fontWeight: 400 }}>This is the page's title: it shows in Pages and the menu. The search title below is what Google shows.</span>}
                     </label>
                     {!isPage && (
                       <>
@@ -1989,7 +2061,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                         <span style={{ fontSize: 11, color: "#64748B" }}>They show when you press Print / Save as PDF.</span>
                       </Group>
                     )}
-                    <Readouts weight={weight} costs={costs} findings={findings} unknown={compiled?.unknown ?? []} onPick={setSelected} />
+                    <Readouts weight={weight} weightTable={isPage} costs={costs} findings={findings} unknown={compiled?.unknown ?? []} onPick={setSelected} />
                     <p style={{ fontSize: 12, color: "#64748B" }}>Click anything on the page to change it. Right-click for Copy, Paste and Delete.</p>
                   </>
                 )}
@@ -2006,14 +2078,24 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                   </>
                 )}
                 {tab === "advanced" && (
-                  <Group title="Search engines">
-                    <label style={label}>Canonical address (the one address search engines should list)
-                      <input style={field} value={doc.meta?.canonical ?? ""} placeholder="https://example.com/page/" onChange={(e) => setMeta({ canonical: e.target.value.trim() })} />
-                    </label>
-                    <label style={label}>Language (for example en, es, fr)
-                      <input style={field} value={doc.meta?.lang ?? ""} placeholder={site.lang ?? "en"} onChange={(e) => setMeta({ lang: e.target.value.trim().slice(0, 12) })} />
-                    </label>
-                  </Group>
+                  <>
+                    <Group title="Search engines">
+                      <label style={label}>Canonical address (the one address search engines should list)
+                        <input style={field} value={doc.meta?.canonical ?? ""} placeholder="https://example.com/page/" onChange={(e) => setMeta({ canonical: e.target.value.trim() })} />
+                      </label>
+                      <label style={label}>Language (for example en, es, fr)
+                        <input style={field} value={doc.meta?.lang ?? ""} placeholder={site.lang ?? "en"} onChange={(e) => setMeta({ lang: e.target.value.trim().slice(0, 12) })} />
+                      </label>
+                    </Group>
+                    {/* RR-a1.3 (28 Nov 2026): a web page's seven page-weight rows, closed, one click deeper. All rows kept. */}
+                    {!isPage && weight && (
+                      <details data-testid="ds-speed-details" style={{ fontSize: 12 }}>
+                        <summary style={{ cursor: "pointer", fontWeight: 700, padding: "6px 0" }}>{SPEED_DETAILS_TITLE}</summary>
+                        <p style={{ fontSize: 12, color: "#475569", margin: "4px 0 6px" }}>{SPEED_WORDS[weight.verdict]}. What this page weighs as published, before pictures.</p>
+                        <WeightTable weight={weight} />
+                      </details>
+                    )}
+                  </>
                 )}
               </>
             );
@@ -2086,8 +2168,9 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                           <FrameFields w={w} onFrame={(patch) => commit(setFrame(site, page, w.id, patch))} page={doc ? { width: canvasBoxOf(doc).width, height: canvasBoxOf(doc).height } : undefined} onArrange={(how) => commit(arrangeWidget(site, page, w.id, how))} flip={toolOn(studioId, "flip-any") && w.type !== "image" && w.type !== "frame"} />
                         </Group>
                       )}
-                      {w.type === "posts" && mode === "website" && (
+                      {w.type === "posts" && mode === "website" && props.studio !== "landing" && (
                         // A Posts widget: IDA's guided setup, or every setting (the 14 panels). Approved 12 Nov 2026.
+                        // Not on a landing page (26 Nov 2026 port): it has no blog, so its cards are the author's own.
                         <div role="group" aria-label="How to set up these posts" data-testid="posts-guide-switch" style={{ display: "flex", gap: 4, margin: "4px 0 8px" }}>
                           <button type="button" data-testid="posts-guide-open" aria-pressed={guideFor === w.id} style={{ ...smallBtn, flex: 1, fontWeight: 700, background: guideFor === w.id ? "#EDE4FF" : "#fff" }} onClick={() => { setGuideFor(w.id); setTab("content"); }}>Set up with IDA</button>
                           <button type="button" data-testid="posts-guide-all" aria-pressed={guideFor !== w.id} style={{ ...smallBtn, flex: 1, background: guideFor !== w.id ? "#E0F2FE" : "#fff" }} onClick={() => { setGuideFor(null); setGuidePreview({ focus: null, categories: [] }); }}>All settings</button>
@@ -2118,36 +2201,65 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                       {!(w.type === "posts" && guideFor === w.id) && Object.keys(def.slots).length > 0 && (
                         <Group title="Content" testId="ds-content-slots">
                           {/* Tabs (G10): what each tab holds. Widgets: each tab is a Container (Elementor's Nested Tabs); words: rich text. */}
-                          {w.type === "tabs" && (
-                            <div data-testid="ds-tabs-hold" style={{ display: "grid", gap: 4 }}>
-                              <span style={label}>Each tab holds</span>
-                              <div role="group" aria-label="Each tab holds" style={{ display: "flex", gap: 4 }}>
-                                {([["widgets", "Widgets"], ["words", "Words only"]] as const).map(([v, l]) => {
+                          {(w.type === "tabs" || (w.type === "carousel" && (STUDIO_OFFERED_WIDGETS || holdsWidgets(w)))) && (() => {
+                            // The same switch for a Carousel's slides (Elementor's nested Carousel, 26 Nov 2026).
+                            const tabs = w.type === "tabs";
+                            const one = tabs ? "tab" : "slide";
+                            const tid = tabs ? "ds-tabs-hold" : "ds-slides-hold";
+                            return (
+                            <div data-testid={tid} style={{ display: "grid", gap: 4 }}>
+                              <span style={label}>Each {one} holds</span>
+                              <div role="group" aria-label={`Each ${one} holds`} style={{ display: "flex", gap: 4 }}>
+                                {([["widgets", "Widgets"], ["words", tabs ? "Words only" : "A picture and words"]] as const).map(([v, l]) => {
                                   const on = (v === "widgets") === holdsWidgets(w);
-                                  return <button key={v} type="button" aria-pressed={on} data-testid={`ds-tabs-hold-${v}`} style={{ ...smallBtn, flex: 1, ...(on ? { background: "#1E293B", color: "#fff", borderColor: "#1E293B" } : {}) }}
-                                    onClick={() => { if (on) return; const r = setTabsHold(site, page, w.id, v); commit(r.site); if (r.lost) setMessage(`${r.lost} widget${r.lost === 1 ? "" : "s"} in the tabs could not become words and ${r.lost === 1 ? "was" : "were"} taken out. Undo brings ${r.lost === 1 ? "it" : "them"} back.`); }}>{l}</button>;
+                                  return <button key={v} type="button" aria-pressed={on} data-testid={`${tid}-${v}`} style={{ ...smallBtn, flex: 1, ...(on ? { background: "#1E293B", color: "#fff", borderColor: "#1E293B" } : {}) }}
+                                    onClick={() => { if (on) return; const r = setPanelsHold(site, page, w.id, v); commit(r.site); if (r.lost) setMessage(`${r.lost} widget${r.lost === 1 ? "" : "s"} in the ${one}s could not become words and ${r.lost === 1 ? "was" : "were"} taken out. Undo brings ${r.lost === 1 ? "it" : "them"} back.`); }}>{l}</button>;
                                 })}
                               </div>
-                              <span style={{ fontSize: 11, color: "#64748B" }}>{holdsWidgets(w)
+                              <span style={{ fontSize: 11, color: "#64748B" }}>{tabs ? (holdsWidgets(w)
                                 ? "Each tab is a Container: click a tab's title on the page to show it, then drag widgets into it (or select it and click a widget on the left). Add, rename, move and remove tabs in the list below; a tab's widgets go with it."
-                                : "Each tab's panel is words. Widgets puts each tab's words in a Text widget inside its own Container, so you can add any widget to a tab."}</span>
+                                : "Each tab's panel is words. Widgets puts each tab's words in a Text widget inside its own Container, so you can add any widget to a tab.")
+                                : (holdsWidgets(w)
+                                ? "Each slide is a Container: drag widgets into a slide on the page (or select the slide and click a widget on the left). Add, name, move and remove slides in the list below; a slide's widgets go with it."
+                                : "Each slide is a picture, a title and words. Widgets turns each slide into a Container holding them, so you can add any widget to a slide.")}</span>
                             </div>
-                          )}
+                            );
+                          })()}
                           {/* A Proposal part's `kind` is what it IS (Totals, Signature), never a box to type in (18 Nov 2026: it showed "Kind: totals"). */}
                           {Object.entries(def.slots).filter(([k, sp]) => !(w.type === "proposal-block" && k === "kind") && slotShown(w, def, sp)).map(([k, raw]) => {
                             // The Posts block's Fill from is the Query picker (approved mockup 17 Nov 2026): in Query once it has a look, here before.
+                            // A Pay button's price is picked from the shop (Pick from my shop, below), never typed.
+                            if (w.type === "pay-button" && (k === "price" || k === "api")) return null;
+                            // An inbox draws no icon on a button, so Book now's Icon is not offered in an email (a control works where it is shown).
+                            if (w.type === "book-now" && k === "icon" && isEmail) return null;
+                            // A landing page has no blog: its Posts are the cards its author adds in the list (26 Nov 2026 port).
+                            if (w.type === "posts" && props.studio === "landing" && k === "source") return (
+                              <span key={`${w.id}-landing-posts`} data-testid="ds-landing-posts-note" style={{ fontSize: 11, color: "#64748B" }}>A landing page stands on its own, so it has no posts of its own: add each card in the list above (title, summary, picture, address and category). The filter bar shows when the cards have two or more categories.</span>
+                            );
                             if (w.type === "posts" && mode === "website" && k === "source") return w.options?.post_skin ? null : (
                               <PostsQueryPicker key={`${w.id}-query`} source={String(w.content.source ?? "")} options={{ ...(w.options ?? {}) }} data={props.postsGuide?.query ?? null}
                                 onChange={(src, o) => commit(Object.entries(o).reduce((s2, [ok, ov]) => setOption(s2, page, w.id, ok, ov), setSlot(site, page, w.id, "source", src)))} />
                             );
-                            // A tab that holds widgets has no words box of its own (its Container holds them).
-                            const spec = w.type === "tabs" && k === "items" && holdsWidgets(w) && raw.item ? { ...raw, item: Object.fromEntries(Object.entries(raw.item).filter(([f]) => f !== "body")) } : raw;
+                            // The Posts carousel fills from the same Query picker on a website; a landing page has no posts, so its cards are the author's own.
+                            if (w.type === "posts-carousel" && k === "source") return props.studio !== "landing" && props.postsGuide?.query ? (
+                              <PostsQueryPicker key={`${w.id}-query`} source={String(w.content.source ?? "")} options={{ ...(w.options ?? {}) }} data={props.postsGuide.query}
+                                onChange={(src, o) => commit(Object.entries(o).reduce((s2, [ok, ov]) => setOption(s2, page, w.id, ok, ov), setSlot(site, page, w.id, "source", src)))} />
+                            ) : null;
+                            // A Custom field's Field offers only what works here, and a pick brings the business's own value with it.
+                            if (w.type === "custom-field" && k === "field") return (
+                              <CustomFieldPicker key={`${w.id}-field`} w={w} mode={mode} onPick={(f, v) => commit(setSlot(setSlot(site, page, w.id, "field", f), page, w.id, "value", v))} />
+                            );
+                            // A tab that holds widgets has no words box of its own (its Container holds them); a slide that holds widgets keeps only its name.
+                            const spec = w.type === "tabs" && k === "items" && holdsWidgets(w) && raw.item ? { ...raw, item: Object.fromEntries(Object.entries(raw.item).filter(([f]) => f !== "body")) }
+                              : w.type === "posts-carousel" && k === "posts" ? { ...raw, label: postsCarouselCardsLabel(props.studio) }
+                              : w.type === "carousel" && k === "slides" && holdsWidgets(w) && raw.item ? { ...raw, item: { title: { ...raw.item.title, label: "Slide name (for you; not shown)" } } } : raw;
                             return (
                             <SlotEditor key={`${w.id}-${k}`} name={`${w.id}-${k}`} spec={spec} value={w.content[k] ?? null} pickImage={pickImage} tags={isEmail}
                               onChange={(v: SlotValue) => commit(setSlot(site, page, w.id, k, v))}
                               assist={isEmail && props.textAssist ? (value, onChange, rich) => props.textAssist!({ kind: "text", value, rich, onChange }) : undefined} />
                             );
                           })}
+                          <OfferedExtras w={w} mode={mode} onSlot={(k, v) => commit(setSlot(site, page, w.id, k, v))} onSlots={(patch) => commit(Object.entries(patch).reduce((s2, [k, v]) => setSlot(s2, page, w.id, k, v), site))} say={setMessage} />
                         </Group>
                       )}
                       {def.options && !(w.type === "posts" && guideFor === w.id) && (() => {
@@ -2195,7 +2307,7 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
                                 {(["base", "tablet", "phone"] as const).map((d) => <button key={d} type="button" aria-pressed={dev === d} style={{ ...smallBtn, flex: 1, background: dev === d ? "#E0F2FE" : "#fff" }} onClick={() => { setStyleDevice(d); setDevice(d === "base" ? "desktop" : d); }}>{d === "base" ? "All screens" : d === "tablet" ? "Tablet" : "Phone"}</button>)}
                               </div>
                             )}
-                            {w.type === "posts" && mode === "website" && sec === "Query" && (
+                            {w.type === "posts" && mode === "website" && props.studio !== "landing" && sec === "Query" && (
                               <PostsQueryPicker source={String(w.content.source ?? "")} options={Object.fromEntries(Object.entries(def.options ?? {}).map(([ok, o]) => [ok, w.options?.[ok] !== undefined ? w.options[ok] : o.default]))} data={props.postsGuide?.query ?? null}
                                 onChange={(src, o) => commit(Object.entries(o).reduce((s2, [ok, ov]) => setOption(s2, page, w.id, ok, ov), setSlot(site, page, w.id, "source", src)))} />
                             )}
@@ -2665,8 +2777,11 @@ function DesignBuilderEditor(props: DesignBuilderProps) {
       )}
       {message && (
         <div role="status" style={{ position: "absolute", bottom: 14, left: "50%", transform: "translateX(-50%)", background: "#0F1F2A", color: "#fff", padding: "10px 16px", borderRadius: 8, fontSize: 13, maxWidth: "80%", display: "flex", gap: 12, alignItems: "center" }}>
-          <span style={{ wordBreak: "break-all" }}>{message.split("|")[0]}</span>
-          {message.includes("|") && <a href={message.split("|")[1]} target="_blank" rel="noopener" style={{ color: productColor(product), fontWeight: 700 }}>Open the site</a>}<button type="button" style={ghost} onClick={() => setMessage(null)}>OK</button>
+          {messageNote ? (
+            <span data-testid="ds-note" data-tone={messageNote.tone ?? ""} style={{ whiteSpace: "pre-line", overflowWrap: "anywhere", borderLeft: messageNote.tone ? `4px solid ${messageNote.tone === "live" ? "#5FD09A" : "#F2B15C"}` : undefined, paddingLeft: messageNote.tone ? 10 : 0 }}>{messageNote.text}</span>
+          ) : <span style={{ wordBreak: "break-all" }}>{message.split("|")[0]}</span>}
+          {messageNote?.url ? <a data-testid="ds-note-link" href={messageNote.url} target="_blank" rel="noopener" style={{ color: productColor(product), fontWeight: 700, whiteSpace: "nowrap" }}>{messageNote.urlLabel ?? "Open it"}</a>
+            : !messageNote && message.includes("|") && <a href={message.split("|")[1]} target="_blank" rel="noopener" style={{ color: productColor(product), fontWeight: 700 }}>Open the site</a>}<button type="button" style={ghost} onClick={() => setMessage(null)}>OK</button>
         </div>
       )}
       {versionsOpen && props.versions && (
@@ -2999,8 +3114,23 @@ function ImageSlotLike({ label: l, value, pick, onChange }: { label: string; val
   );
 }
 
-function Readouts({ weight, costs, findings, unknown, onPick }: {
+/** The seven page-weight rows (design/effects.ts weightRows). */
+function WeightTable({ weight }: { weight: ReturnType<typeof weightReadout> }) {
+  return (
+    <table data-testid="ds-weight-rows" style={{ fontSize: 12, width: "100%", borderCollapse: "collapse" }}>
+      <tbody>
+        {weightRows(weight).map(([k, v]) => (
+          <tr key={k}><td style={{ padding: "3px 0", color: "#475569" }}>{k}</td><td style={{ padding: "3px 0", textAlign: "right", fontWeight: 600 }}>{v}</td></tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+function Readouts({ weight, weightTable, costs, findings, unknown, onPick }: {
   weight: ReturnType<typeof weightReadout> | null;
+  /** Document Studio keeps "Page weight (as published)" here; a web page has it under Advanced (RR-a1.3). */
+  weightTable: boolean;
   costs: ReturnType<typeof effectCosts>;
   findings: ReturnType<typeof brandChecks>;
   unknown: string[];
@@ -3009,14 +3139,12 @@ function Readouts({ weight, costs, findings, unknown, onPick }: {
   if (!weight) return null;
   return (
     <>
-      <h4 style={h4}>Page weight (as published)</h4>
-      <table style={{ fontSize: 12, width: "100%", borderCollapse: "collapse" }}>
-        <tbody>
-          {[["Page (HTML)", `${weight.htmlKb} KB`], ["CSS", `${weight.cssKb} KB (${weight.criticalKb} KB inline for the first screen)`], ["Script", weight.jsKb ? `${weight.jsKb} KB` : "none"], ["Total before pictures", `${weight.totalKb} KB`], ["Requests before pictures", String(weight.requests)], ["Pictures", String(weight.images)], ["Loaded later by embeds", weight.laterKb ? `${weight.laterKb} KB` : "none"]].map(([k, v]) => (
-            <tr key={k}><td style={{ padding: "3px 0", color: "#475569" }}>{k}</td><td style={{ padding: "3px 0", textAlign: "right", fontWeight: 600 }}>{v}</td></tr>
-          ))}
-        </tbody>
-      </table>
+      {weightTable && (
+        <>
+          <h4 style={h4}>Page weight (as published)</h4>
+          <WeightTable weight={weight} />
+        </>
+      )}
       <h4 style={h4}>Effects and their speed cost</h4>
       {costs.length === 0 && <p style={{ fontSize: 12, margin: 0 }}>No effects on this page.</p>}
       {costs.map((c, i) => (
@@ -3050,7 +3178,7 @@ export function studioTitle(o: { mode: ModeId; studioName?: string; studio?: str
   return `${studio} · ${n || "Untitled"}`;
 }
 
-function Shell({ title, toolbar, onClose, backLabel, product, children }: { title: string; toolbar?: React.ReactNode; onClose: () => void; backLabel?: string; product: BuilderProduct; children: React.ReactNode }) {
+function Shell({ title, toolbar, onClose, backLabel, product, backdrop = false, children }: { title: string; toolbar?: React.ReactNode; onClose: () => void; backLabel?: string; product: BuilderProduct; /** The start window is the one dialog: the studio behind it is a picture, not a second dialog that takes clicks. */ backdrop?: boolean; children: React.ReactNode }) {
   // The Ask ARGUS bubble steps aside while a builder owns the screen.
   useEffect(() => openBuilder(), []);
   useEffect(() => {
@@ -3061,7 +3189,7 @@ function Shell({ title, toolbar, onClose, backLabel, product, children }: { titl
   // A portal to <body>: a door inside a page header (Social Studio, Design Studio)
   // sits in a stacking context the side menu would otherwise cover.
   return createPortal(
-    <div role="dialog" aria-modal="true" aria-label={title} data-testid="design-builder" data-tour="ds-shell" style={{ position: "fixed", inset: 0, zIndex: DESIGN_BUILDER_Z, display: "flex", flexDirection: "column", background: "#CBD5E1", fontFamily: "Inter, system-ui, sans-serif" }}>
+    <div {...(backdrop ? { "aria-hidden": true, "data-studio-backdrop": "1" } : { role: "dialog", "aria-modal": true, "aria-label": title })} data-testid="design-builder" data-tour="ds-shell" style={{ position: "fixed", inset: 0, zIndex: DESIGN_BUILDER_Z, display: "flex", flexDirection: "column", background: "#CBD5E1", fontFamily: "Inter, system-ui, sans-serif", ...(backdrop ? { pointerEvents: "none" } : null) }}>
       {/* The bar wears its product's color as the rule under it, as every builder's does (walk 11 Nov 2026 step 1.6). */}
       <div style={{ ...bar, borderBottom: `3px solid ${productColor(product)}` }} data-builder-product={product}>
         <button type="button" style={ghost} onClick={onClose} aria-label={backLabel ?? "Back"} data-tour="ds-back">← {backLabel ?? "Back"}</button>

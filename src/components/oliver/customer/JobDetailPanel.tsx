@@ -10,7 +10,9 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ScheduleJobModal } from "../ScheduleJobModal";
+import { ScheduleJobModal, emailOutcomeWords } from "../ScheduleJobModal";
+import { SlotPicker, type PickedTime } from "../scheduling/SlotPicker";
+import { snapDuration } from "../../../lib/oliver/slotPicker";
 import { Button, StatusBadge } from "../ui";
 import { ContactActions } from "../../mobile/ContactActions";
 import type { AddressParts } from "../../mobile/contactLinks";
@@ -21,7 +23,11 @@ import { ChangeOrdersCard } from "./ChangeOrdersCard";
 import {
   JOB_LINES_LOCKED_LINE, jobFinishedAndInvoiced, jobMoney, jobOffersCreateInvoice, jobTakesChangeOrders,
 } from "../../../lib/onsiteJob";
+import { JobOverlapBadge } from "./JobOverlapBadge";
 import { brandColor } from "../../../config/brand";
+// Paid time off (mockup MOCKUP_STELLA_PAYROLL_PTO_2026-12-08 part 3): + Add worker on someone who is off asks first.
+import { useAskFirst } from "../TimeOffSchedule";
+import { offWordsFromError } from "../../../lib/stellaPayrollTimeOff";
 
 interface JobDetail {
   id: string;
@@ -90,13 +96,6 @@ const ALL_STATUSES: Array<{ key: string; label: string }> = [
 // the agreed total — the quote plus every accepted change order); this only
 // prints it, it never re-derives it.
 const fmtMoney = jobMoney;
-function toLocalDtInput(iso?: string): string {
-  if (!iso) return "";
-  const d = new Date(iso);
-  if (isNaN(d.getTime())) return "";
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
 
 export interface JobDetailPanelProps {
   jobId: string;
@@ -109,21 +108,31 @@ export interface JobDetailPanelProps {
   /** Render this above the panel — used by CustomerModal for the
    *  "← back to all jobs" link. */
   topSlot?: React.ReactNode;
+  /** When given, the customer name is a link that opens the customer (the job window, 9 Dec 2026). */
+  onOpenCustomer?: () => void;
 }
 
-export function JobDetailPanel({ jobId, api, onChanged, topSlot }: JobDetailPanelProps) {
+export function JobDetailPanel({ jobId, api, onChanged, topSlot, onOpenCustomer }: JobDetailPanelProps) {
   const [job, setJob] = useState<JobDetail | null>(null);
   const [lineItems, setLineItems] = useState<LineItem[]>([]);
   const [originalLineItems, setOriginalLineItems] = useState<LineItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [askFirstWindow, askFirst] = useAskFirst();
   const [toast, setToast] = useState<string | null>(null);
+  /** "Avery Rasmussen added to this job · Undo": kept here, not in the picker, because the panel reloads (and the picker unmounts) after a save. */
+  const [added, setAdded] = useState<{ workerId: string; name: string } | null>(null);
 
   const [editingDetails, setEditingDetails] = useState(false);
   const [eTitle, setETitle] = useState("");
-  const [eStart, setEStart] = useState("");
-  const [eEnd, setEEnd] = useState("");
+  // The job's time in Edit details is picked in the ONE scheduling picker
+  // (Brandon, 7 Dec 2026: "All scheduling should follow the same trusted UI");
+  // Type a time instead keeps any start and end, and No time yet clears it.
+  const [eTime, setETime] = useState<PickedTime | null>(null);
+  const [eDuration, setEDuration] = useState(60);
+  // The customer is emailed when the time moves (PATCH /jobs/:id); a tick, on by default, as on Schedule job.
+  const [eEmail, setEEmail] = useState(true);
   const [eNotes, setENotes] = useState("");
 
   const reload = useCallback(async () => {
@@ -169,8 +178,15 @@ export function JobDetailPanel({ jobId, api, onChanged, topSlot }: JobDetailPane
   function startEditDetails() {
     if (!job) return;
     setETitle(job.title || "");
-    setEStart(toLocalDtInput(job.scheduledDate));
-    setEEnd(toLocalDtInput(job.scheduledEnd));
+    setETime(job.scheduledDate
+      ? { startUtc: new Date(job.scheduledDate).toISOString(), endUtc: new Date(job.scheduledEnd || job.scheduledDate).toISOString() }
+      : null);
+    // How long: the job's own start to end, else what was quoted, else an hour.
+    const quoted = lineItems.reduce((sum, it) => sum + (Number(it.duration_minutes) || 0), 0);
+    const own = job.scheduledDate && job.scheduledEnd
+      ? (new Date(job.scheduledEnd).getTime() - new Date(job.scheduledDate).getTime()) / 60000 : 0;
+    setEDuration(snapDuration(own > 0 ? own : quoted, 60));
+    setEEmail(true);
     setENotes(job.description || "");
     setEditingDetails(true);
   }
@@ -178,14 +194,18 @@ export function JobDetailPanel({ jobId, api, onChanged, topSlot }: JobDetailPane
   async function saveDetails() {
     setBusy("save-details"); setErr(null);
     try {
-      await api.patch(`/jobs/${jobId}`, {
+      const before = job?.scheduledDate ? new Date(job.scheduledDate).getTime() : null;
+      const moved = !!eTime && new Date(eTime.startUtc).getTime() !== before;
+      const saved = await api.patch<{ schedule_notice?: { sent?: boolean; reason?: string } | null }>(`/jobs/${jobId}`, {
         title: eTitle.trim(),
-        scheduled_start: eStart ? new Date(eStart).toISOString() : null,
-        scheduled_end: eEnd ? new Date(eEnd).toISOString() : null,
+        scheduled_start: eTime ? eTime.startUtc : null,
+        scheduled_end: eTime ? eTime.endUtc : null,
+        ...(eTime?.overridden ? { schedule_overlap_chosen: true } : {}),
         team_notes: eNotes,
+        notify_customer: eEmail,
       });
       setEditingDetails(false);
-      setToast("Details saved");
+      setToast(moved ? `Details saved. ${emailOutcomeWords(eEmail, saved?.schedule_notice ?? null)}` : "Details saved");
       await reload();
       onChanged?.();
     } catch (e) { setErr(`Save failed: ${(e as Error).message}`); }
@@ -264,9 +284,9 @@ export function JobDetailPanel({ jobId, api, onChanged, topSlot }: JobDetailPane
           lineItems.reduce((sum, it) => sum + (Number(it.duration_minutes) || 0), 0) || null
         }
         onClose={() => setSchedulingOpen(false)}
-        onScheduled={async (startIso, _endIso, lifecycleWords) => {
+        onScheduled={async (startIso, _endIso, lifecycleWords, emailWords) => {
           setSchedulingOpen(false);
-          setToast(`${job?.scheduledDate ? "Moved to" : "Scheduled for"} ${new Date(startIso).toLocaleString()}. The customer has been emailed.${lifecycleWords ? ` ${lifecycleWords}` : ""}`);
+          setToast(`${job?.scheduledDate ? "Moved to" : "Scheduled for"} ${new Date(startIso).toLocaleString()}. ${emailWords || "The customer has been emailed."}${lifecycleWords ? ` ${lifecycleWords}` : ""}`);
           await reload();
           onChanged?.();
         }}
@@ -277,11 +297,12 @@ export function JobDetailPanel({ jobId, api, onChanged, topSlot }: JobDetailPane
       jobId={jobId}
       api={api}
       topSlot={topSlot}
+      onOpenCustomer={onOpenCustomer}
       err={err} toast={toast}
       busy={busy}
       editingDetails={editingDetails}
-      eTitle={eTitle} eStart={eStart} eEnd={eEnd} eNotes={eNotes}
-      setETitle={setETitle} setEStart={setEStart} setEEnd={setEEnd} setENotes={setENotes}
+      eTitle={eTitle} eTime={eTime} eDuration={eDuration} eEmail={eEmail} eNotes={eNotes}
+      setETitle={setETitle} setETime={setETime} setEDuration={setEDuration} setEEmail={setEEmail} setENotes={setENotes}
       startEditDetails={startEditDetails} saveDetails={saveDetails} cancelEditDetails={() => setEditingDetails(false)}
       setSchedulingOpen={setSchedulingOpen} scheduledDate={job?.scheduledDate}
       lineItems={lineItems} setLineItems={setLineItems}
@@ -295,12 +316,36 @@ export function JobDetailPanel({ jobId, api, onChanged, topSlot }: JobDetailPane
         await reload();
         onChanged?.();
       }}
-      onAssignWorker={async (workerId) => {
-        await api.post(`/dispatch/assign`, { job_id: jobId, worker_id: workerId });
+      added={added}
+      onUndoAdded={async () => {
+        if (!added) return;
+        const a = added; setAdded(null);
+        try {
+          await api.post(`/dispatch/unassign`, { job_id: jobId, worker_id: a.workerId });
+          setToast(`Undone. ${a.name} is off this job again.`);
+          await reload();
+          onChanged?.();
+        } catch (e) { setErr((e as Error).message); }
+      }}
+      onAssignWorker={async (workerId, hooks) => {
+        // Ask before writing (PTO r4): the server answers 409 worker_off BEFORE it saves anything, so the question comes
+        // first, with no "Assigning..." and no save; only a Book anyway saves (and only then does the button say Assigning...).
+        try {
+          await api.post(`/dispatch/assign`, { job_id: jobId, worker_id: workerId });
+        } catch (e) {
+          const off = offWordsFromError(e);
+          if (!off) throw e;
+          if (!(await askFirst(off))) return "not_booked" as const;
+          hooks?.saving();
+          await api.post(`/dispatch/assign`, { job_id: jobId, worker_id: workerId, confirm_off: true });
+        }
+        setAdded({ workerId, name: hooks?.name || "They" });
         await reload();
         onChanged?.();
+        return "booked" as const;
       }}
     />
+    {askFirstWindow}
     </>
   );
 }
@@ -323,14 +368,16 @@ type JobLayoutProps = {
     patch: <T>(p: string, b: unknown) => Promise<T>;
   };
   topSlot?: React.ReactNode;
+  onOpenCustomer?: () => void;
   err: string | null;
   toast: string | null;
   busy: string | null;
   editingDetails: boolean;
-  eTitle: string; eStart: string; eEnd: string; eNotes: string;
+  eTitle: string; eTime: PickedTime | null; eDuration: number; eEmail: boolean; eNotes: string;
   setETitle: (v: string) => void;
-  setEStart: (v: string) => void;
-  setEEnd: (v: string) => void;
+  setETime: (v: PickedTime | null) => void;
+  setEDuration: (v: number) => void;
+  setEEmail: (v: boolean) => void;
   setENotes: (v: string) => void;
   startEditDetails: () => void;
   setSchedulingOpen: (v: boolean) => void;
@@ -347,7 +394,9 @@ type JobLayoutProps = {
   isTerminal: boolean;
   changeStatus: (s: string) => Promise<void>;
   onAssignmentHours: (assignmentId: string, hours: number | null) => Promise<void>;
-  onAssignWorker: (workerId: string) => Promise<void>;
+  onAssignWorker: (workerId: string, hooks?: { saving: () => void; name?: string }) => Promise<"booked" | "not_booked">;
+  added: { workerId: string; name: string } | null;
+  onUndoAdded: () => Promise<void>;
 };
 
 type JobTab = "details" | "lines" | "workers" | "activity" | "proof";
@@ -387,6 +436,7 @@ function JobLayout(p: JobLayoutProps) {
               onChange={p.changeStatus}
             />
             {job.scheduledDate && <span style={{ fontSize: 11, color: "#5A7A8A" }}>Scheduled {new Date(job.scheduledDate).toLocaleString()}</span>}
+            <JobOverlapBadge jobId={job.id} start={job.scheduledDate} end={job.scheduledEnd} status={job.status} get={p.api.get} />
             {Number(job.total) > 0 && <span style={{ fontSize: 11, color: "#5A7A8A" }}>Total: <strong>{fmtMoney(job.total)}</strong></span>}
             {/* On-site flow Phase B: the customer's saved card, before anyone charges. */}
             <CardOnFileBadge contactId={job.contactId} api={p.api} />
@@ -394,10 +444,19 @@ function JobLayout(p: JobLayoutProps) {
           {/* Call · Text · Email · Directions (mobile app scope, Phase 1 job card). */}
           <JobContactBar contactId={job.contactId} api={p.api} />
         </div>
+        {/* A job with no date leads with the one thing to do: open the week and pick a day (Codex r6, 9 Dec 2026). */}
+        {!job.scheduledDate && job.status !== "cancelled" && (
+          <Button variant="primary" data-job-schedule-it onClick={() => p.setSchedulingOpen(true)}>Schedule it</Button>
+        )}
       </div>
 
       {p.err && (
         <div style={{ marginBottom: 12, background: "#FEE2E2", border: "1px solid #FECACA", color: "#991B1B", borderRadius: 6, padding: "8px 12px", fontSize: 12 }}>{p.err}</div>
+      )}
+      {p.added && (
+        <div role="status" style={{ marginBottom: 12, background: "#DCFCE7", border: "1px solid #BBF7D0", color: "#166534", borderRadius: 6, padding: "8px 12px", fontSize: 12 }} data-assign-added>
+          {p.added.name} added to this job · <button type="button" onClick={() => void p.onUndoAdded()} style={{ background: "none", border: "none", padding: 0, color: "#166534", textDecoration: "underline", cursor: "pointer", fontSize: 12, fontWeight: 700 }} data-assign-undo>Undo</button>
+        </div>
       )}
       {p.toast && (
         <div style={{ marginBottom: 12, background: "#DCFCE7", border: "1px solid #BBF7D0", color: "#166534", borderRadius: 6, padding: "8px 12px", fontSize: 12 }}>{p.toast}</div>
@@ -416,11 +475,13 @@ function JobLayout(p: JobLayoutProps) {
           {/* PHONE PASS 2026-09-06: five tabs need 332px and the stacked column
               is 305px, so "Proof of Work" hung off the edge with `overflow:
               visible` — visible in the sense of painted, not of reachable.
-              Scroll the strip; `flex-shrink: 0` on the tabs keeps them from
-              being squeezed into unreadable slivers instead. */}
-          <div role="tablist" style={{
-            display: "flex", gap: 2, marginBottom: 10,
-            overflowX: "auto",
+              `flex-shrink: 0` on the tabs keeps them from being squeezed into
+              unreadable slivers. 29 Nov 2026 (D-PHONE390-JOBTABS): the strip
+              wraps to a second row, as STELLA's tabs and the status chips do
+              (D-PBP-S1-PHONE-TABSTRIP); scrolling inside itself cut it at
+              "Activity (2" with no sign there was more. */}
+          <div role="tablist" data-job-tabs style={{
+            display: "flex", flexWrap: "wrap", gap: 2, marginBottom: 10,
             borderBottom: "1px solid #E5E7EB",
           }}>
             <TabBtn label="Details" active={tab === "details"} onClick={() => setTab("details")} />
@@ -434,8 +495,8 @@ function JobLayout(p: JobLayoutProps) {
             <DetailsTab
               job={job}
               editingDetails={p.editingDetails}
-              eTitle={p.eTitle} eStart={p.eStart} eEnd={p.eEnd} eNotes={p.eNotes}
-              setETitle={p.setETitle} setEStart={p.setEStart} setEEnd={p.setEEnd} setENotes={p.setENotes}
+              eTitle={p.eTitle} eTime={p.eTime} eDuration={p.eDuration} eEmail={p.eEmail} eNotes={p.eNotes}
+              setETitle={p.setETitle} setETime={p.setETime} setEDuration={p.setEDuration} setEEmail={p.setEEmail} setENotes={p.setENotes}
               startEditDetails={p.startEditDetails} saveDetails={p.saveDetails} cancelEditDetails={p.cancelEditDetails}
               saving={p.busy === "save-details"}
             />
@@ -551,7 +612,9 @@ function JobLayout(p: JobLayoutProps) {
         <aside style={{ position: "sticky", top: 0 }}>
           <div className="card" style={{ marginBottom: 12 }}>
             <div className="card-ttl">Customer</div>
-            <div style={{ fontSize: 13, color: "#0B1C24", marginTop: 4, fontWeight: 600 }}>{job.customerName || "—"}</div>
+            {p.onOpenCustomer && job.customerName
+              ? <button type="button" data-job-customer-link onClick={p.onOpenCustomer} style={{ display: "block", marginTop: 4, padding: 0, border: "none", background: "none", cursor: "pointer", fontSize: 13, fontWeight: 600, color: "#1A7DB5", textDecoration: "underline", textAlign: "left" }}>{job.customerName}</button>
+              : <div style={{ fontSize: 13, color: "#0B1C24", marginTop: 4, fontWeight: 600 }}>{job.customerName || "—"}</div>}
             {job.customerEmail && <div style={{ fontSize: 11, color: "#5A7A8A", marginTop: 2 }}>{job.customerEmail}</div>}
           </div>
 
@@ -567,6 +630,10 @@ function JobLayout(p: JobLayoutProps) {
                   {p.scheduledDate ? "Reschedule" : "Schedule job"}
                 </Button>
                 <Button variant="secondary" onClick={p.startEditDetails}>Edit details</Button>
+                {/* 8 Dec 2026 (Codex): after scheduling there was no way from here to the calendar entry. */}
+                {p.scheduledDate && (
+                  <Button variant="secondary" data-job-see-calendar onClick={() => navigate("/app/services/oliver_schedule")}>See it on the calendar</Button>
+                )}
                 {/* 2026-09-25: the only "+ Create invoice" from a job lived in a
                     drawer nothing rendered any more. The Invoices page already
                     takes ?from_job and pre-seeds the customer and the job. */}
@@ -637,16 +704,17 @@ function SummaryRow({ label, value, bold }: { label: string; value: string; bold
 
 function DetailsTab({
   job, editingDetails,
-  eTitle, eStart, eEnd, eNotes,
-  setETitle, setEStart, setEEnd, setENotes,
+  eTitle, eTime, eDuration, eEmail, eNotes,
+  setETitle, setETime, setEDuration, setEEmail, setENotes,
   startEditDetails, saveDetails, cancelEditDetails, saving,
 }: {
   job: JobDetail;
   editingDetails: boolean;
-  eTitle: string; eStart: string; eEnd: string; eNotes: string;
+  eTitle: string; eTime: PickedTime | null; eDuration: number; eEmail: boolean; eNotes: string;
   setETitle: (v: string) => void;
-  setEStart: (v: string) => void;
-  setEEnd: (v: string) => void;
+  setETime: (v: PickedTime | null) => void;
+  setEDuration: (v: number) => void;
+  setEEmail: (v: boolean) => void;
   setENotes: (v: string) => void;
   startEditDetails: () => void;
   saveDetails: () => Promise<void>;
@@ -661,15 +729,24 @@ function DetailsTab({
           <span style={{ display: "block", fontSize: 11, fontWeight: 600, color: "#5A7A8A", marginBottom: 4 }}>Title</span>
           <input value={eTitle} onChange={(e) => setETitle(e.target.value)} style={jdInputStyle} />
         </label>
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginTop: 10 }}>
-          <label>
-            <span style={{ display: "block", fontSize: 11, fontWeight: 600, color: "#5A7A8A", marginBottom: 4 }}>Scheduled start</span>
-            <input type="datetime-local" value={eStart} onChange={(e) => setEStart(e.target.value)} style={jdInputStyle} />
-          </label>
-          <label>
-            <span style={{ display: "block", fontSize: 11, fontWeight: 600, color: "#5A7A8A", marginBottom: 4 }}>Scheduled end</span>
-            <input type="datetime-local" value={eEnd} onChange={(e) => setEEnd(e.target.value)} style={jdInputStyle} />
-          </label>
+        <div style={{ marginTop: 10 }} data-edit-details-when>
+          <span style={{ display: "block", fontSize: 11, fontWeight: 600, color: "#5A7A8A", marginBottom: 4 }}>Scheduled start and end</span>
+          <SlotPicker
+            duration={eDuration}
+            onDuration={setEDuration}
+            value={eTime}
+            onChange={setETime}
+            initialDay={job.scheduledDate ? new Date(job.scheduledDate) : null}
+            allowTypedTime
+            allowNone
+            disabled={saving}
+          />
+          {eTime && (!job.scheduledDate || new Date(eTime.startUtc).getTime() !== new Date(job.scheduledDate).getTime()) && (
+            <label style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12, color: "#0B1C24", marginTop: 8, cursor: "pointer" }} data-email-customer>
+              <input type="checkbox" checked={eEmail} onChange={(e) => setEEmail(e.target.checked)} disabled={saving} />
+              Email the customer the {job.scheduledDate ? "new " : ""}time
+            </label>
+          )}
         </div>
         <label style={{ display: "block", marginTop: 10 }}>
           <span style={{ display: "block", fontSize: 11, fontWeight: 600, color: "#5A7A8A", marginBottom: 4 }}>Team notes (internal)</span>
@@ -898,7 +975,7 @@ function AddWorkerControl({
   api, onAssign, alreadyAssigned,
 }: {
   api: { get: <T>(p: string) => Promise<T> };
-  onAssign: (workerId: string) => Promise<void>;
+  onAssign: (workerId: string, hooks?: { saving: () => void; name?: string }) => Promise<"booked" | "not_booked">;
   alreadyAssigned: string[];
 }) {
   const [open, setOpen] = useState(false);
@@ -906,6 +983,9 @@ function AddWorkerControl({
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  /** Pressed Assign, waiting to hear whether the person is off: the button says nothing about saving yet. */
+  const [checking, setChecking] = useState<string | null>(null);
+  const [outcome, setOutcome] = useState<string | null>(null);
   const assignedSet = new Set(alreadyAssigned);
 
   async function openPicker() {
@@ -919,17 +999,21 @@ function AddWorkerControl({
   }
 
   async function assign(workerId: string) {
-    setBusy(workerId); setErr(null);
+    const full = workers.find((w) => w.id === workerId)?.name || "They";
+    const first = full.split(" ")[0];
+    setChecking(workerId); setErr(null); setOutcome(null);
     try {
-      await onAssign(workerId);
-      setOpen(false);
+      const r = await onAssign(workerId, { saving: () => setBusy(workerId), name: full });
+      if (r === "not_booked") setOutcome(`Not booked. ${first} stays off this job.`);
+      else setOpen(false);
     } catch (e) { setErr((e as Error).message); }
-    finally { setBusy(null); }
+    finally { setBusy(null); setChecking(null); }
   }
 
   if (!open) {
     return (
       <div style={{ marginTop: 10 }}>
+        {outcome && <div role="status" style={{ fontSize: 12, fontWeight: 600, color: outcome.startsWith("Not booked") ? "#B45309" : "#047857", marginBottom: 6 }} data-assign-outcome>{outcome}</div>}
         <button
           type="button" onClick={openPicker}
           style={{
@@ -953,6 +1037,7 @@ function AddWorkerControl({
           Cancel
         </button>
       </div>
+      {outcome && <div role="status" style={{ fontSize: 12, fontWeight: 600, color: outcome.startsWith("Not booked") ? "#B45309" : "#047857", marginBottom: 6 }} data-assign-outcome>{outcome}</div>}
       {err && (
         <div style={{ background: "#FEE2E2", border: "1px solid #FECACA", color: "#991B1B", borderRadius: 6, padding: "6px 10px", fontSize: 11, marginBottom: 8 }}>
           {err}
@@ -969,10 +1054,14 @@ function AddWorkerControl({
           {workers.map((w) => {
             const isAssigned = assignedSet.has(w.id);
             return (
-              <div key={w.id} style={{
-                display: "flex", justifyContent: "space-between", alignItems: "center",
-                padding: "6px 4px", borderBottom: "1px solid #F1F5F9",
-              }}>
+              <div key={w.id} data-assign-row={w.id}
+                onClick={() => { if (!isAssigned && busy !== w.id && checking !== w.id) void assign(w.id); }}
+                onMouseEnter={(e) => { if (!isAssigned) e.currentTarget.style.background = "#F0F9FF"; }}
+                onMouseLeave={(e) => { e.currentTarget.style.background = ""; }}
+                style={{
+                  display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8,
+                  padding: "10px 8px", borderBottom: "1px solid #CBD5E1", cursor: isAssigned ? "default" : "pointer",
+                }}>
                 <div>
                   <div style={{ fontSize: 12, color: "#0B1C24", fontWeight: 500 }}>{w.name}</div>
                   <div style={{ fontSize: 10, color: "#5A7A8A" }}>
@@ -983,7 +1072,8 @@ function AddWorkerControl({
                   <span style={{ fontSize: 10, color: "#94A3B8", fontStyle: "italic" }}>already assigned</span>
                 ) : (
                   <button
-                    type="button" onClick={() => assign(w.id)} disabled={busy === w.id}
+                    type="button" onClick={(e) => { e.stopPropagation(); void assign(w.id); }} disabled={busy === w.id || checking === w.id}
+                    aria-label={`Assign ${w.name}`}
                     style={{
                       fontSize: 11, padding: "4px 10px",
                       background: "#fff", color: brandColor("#0C4A60"),
@@ -991,7 +1081,7 @@ function AddWorkerControl({
                       borderRadius: 4, cursor: busy ? "wait" : "pointer",
                     }}
                   >
-                    {busy === w.id ? "Assigning…" : "Assign"}
+                    {busy === w.id ? "Assigning…" : `Assign ${w.name.split(" ")[0]}`}
                   </button>
                 )}
               </div>

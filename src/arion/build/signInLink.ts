@@ -63,3 +63,61 @@ export function welcomeEmailForOther(search: string, signedInEmail: string): str
   if (!want || !signedInEmail) return null;
   return want === signedInEmail.trim().toLowerCase() ? null : want;
 }
+
+/**
+ * "Already have one? Sign in instead" on the setup page (approved mockup MOCKUP_MULTI_SIGNIN_2026-12-08,
+ * screen 3): Microsoft's sign-in (not create-account) with the email filled in, then back to the website setup.
+ * AppGate reads signin=1 + prefill_email.
+ */
+export function signInInsteadLinkFor(email: string, sessionId: string): string {
+  const q = new URLSearchParams({ signin: '1', prefill_email: email, return_to: setupReturnPath(sessionId) });
+  return `/app?${q.toString()}`;
+}
+
+/**
+ * Which screen a welcome or sign-in link shows while this browser is signed in (approved mockup
+ * MOCKUP_MULTI_SIGNIN_2026-12-08, screen 2, decision 4A: always ask first, never switch silently). Pure.
+ *   create  the link's email has no sign-in here: "You're signed in as X. Continue as Y?" (create-account)
+ *   signin  the link's email already signed in here, or the link says it has a sign-in (signin=1), or a
+ *           create for it was already tried in this tab and did not make it (Microsoft said it exists):
+ *           "Y already has a sign-in. Sign in as Y instead?"
+ *   same    a welcome link for the sign-in in use: "Welcome back", unless this tab just made or chose it
+ *   null    no link, nobody signed in, or nothing to ask
+ */
+export type LinkScreenKind = 'create' | 'signin' | 'same';
+export interface LinkScreen { kind: LinkScreenKind; email: string }
+
+export function linkScreenFor(o: {
+  search: string;
+  signedInEmail: string;
+  knownEmails: string[];
+  /** True when this tab already sent this email to create-account, or already chose it from a link screen. */
+  handled: (email: string) => boolean;
+  /** True when this tab already sent this email to create-account. */
+  triedCreate: (email: string) => boolean;
+}): LinkScreen | null {
+  let p: URLSearchParams;
+  try { p = new URLSearchParams(o.search); } catch { return null; }
+  const welcome = p.get('welcome') === '1';
+  const signin = p.get('signin') === '1';
+  if (!welcome && !signin) return null;
+  const email = String(p.get('prefill_email') || '').trim().toLowerCase();
+  const me = String(o.signedInEmail || '').trim().toLowerCase();
+  if (!email || !me) return null;
+  if (email === me) {
+    if (signin || o.handled(email)) return null;
+    return { kind: 'same', email };
+  }
+  const known = o.knownEmails.some((e) => String(e || '').trim().toLowerCase() === email);
+  if (known || signin || o.triedCreate(email)) return { kind: 'signin', email };
+  return { kind: 'create', email };
+}
+
+/** The address without the link's parameters ("Stay as X": carry on as the sign-in in use). Pure. */
+export function withoutLinkParams(search: string): string {
+  let p: URLSearchParams;
+  try { p = new URLSearchParams(search); } catch { return ''; }
+  for (const k of ['welcome', 'signin', 'prefill_email', 'return_to']) p.delete(k);
+  const s = p.toString();
+  return s ? `?${s}` : '';
+}

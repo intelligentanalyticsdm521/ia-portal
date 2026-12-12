@@ -55,14 +55,18 @@ test("Self Guided measures through the one clipped measure and drops a ring whos
   assert.match(src, /clipToScroller\(/);
   assert.doesNotMatch(src, /setTargetRect\(el\.getBoundingClientRect\(\)\)/, "no unclipped measure left");
 });
-test("Booking Self Guided shows Calendar sync while the editor is open, and ends on Cancel", () => {
+test("Booking Self Guided: the editor's Calendar sync link before the editor closes on Cancel, then the page's Calendar sync window (PBP-6, 28 Nov 2026)", () => {
   const steps = OLIVER_PAGES.oliver_booking.doIt;
-  const sync = steps.findIndex((s) => s.targetSelector.includes("oliver-booking-calendar-sync"));
+  const link = steps.findIndex((s) => s.targetSelector.includes("oliver-booking-editor-calendar-link"));
   const close = steps.findIndex((s) => s.targetSelector.includes("oliver-booking-close"));
-  assert.ok(sync > 0 && close > sync, "Calendar sync comes before the step that closes the editor");
-  assert.equal(close, steps.length - 1, "the close step is last");
-  assert.match(steps[close].body, /Finish/);
-  assert.doesNotMatch(steps[sync].body, /Finish/);
+  const open = steps.findIndex((s) => s.targetSelector.includes("oliver-booking-calendar-sync-open"));
+  const card = steps.findIndex((s) => s.targetSelector === '[data-tour="oliver-booking-calendar-sync"]');
+  assert.ok(link > 0 && close > link, "the editor's link comes before the step that closes the editor");
+  assert.ok(open > close && card > open, "then the page's Calendar sync button and its window");
+  assert.equal(card, steps.length - 1, "the window's card is last");
+  assert.match(steps[card].body, /Finish/);
+  assert.doesNotMatch(steps[close].body, /Finish/);
+  assert.doesNotMatch(steps[link].body, /Finish/);
 });
 test("the steps that say press Cancel light the Cancel button", () => {
   const last = (k) => OLIVER_PAGES[k].doIt[OLIVER_PAGES[k].doIt.length - 1];

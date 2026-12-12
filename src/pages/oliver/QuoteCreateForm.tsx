@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
+import { CustomerLocationPicker, type CustomerLocationSelection } from "../../components/customers/CustomerLocationPicker";
 import { useOliverApi } from "../../hooks/useOliverApi";
 import { apiErrorMessage } from "../../lib/apiErrorMessage";
 import { Button } from "../../components/oliver/ui";
-import { addDaysIso, businessDayIso } from "../../lib/businessDates";
 import { everyContact } from "../../lib/oliver/everyContact";
+import { addDaysIso, businessDayIso } from "../../lib/businessDates";
 
 interface JobListItem {
   id: string;
@@ -107,6 +108,8 @@ export function QuoteCreateForm({ onCreated, onCancel, initialJobId, initialCont
   const [offerings, setOfferings] = useState<Offering[]>([]);
   const [selectedJobId, setSelectedJobId] = useState(initialJobId || "");
   const [selectedContactId, setSelectedContactId] = useState(initialContactId || "");
+  // RR-o2.1 (28 Nov 2026): the customer is picked in the same search box New invoice and the Job Board use.
+  const [picked, setPicked] = useState<CustomerLocationSelection>({ customer: null, locationIds: [] });
   const [items, setItems] = useState<LineItemDraft[]>([{ ...blankItem }]);
   const [validUntil, setValidUntil] = useState("");
   const [notes, setNotes] = useState("");
@@ -247,7 +250,11 @@ export function QuoteCreateForm({ onCreated, onCancel, initialJobId, initialCont
         notes: notes.trim() || null,
       };
       if (mode === "job") body.job_id = selectedJobId;
-      else body.contact_id = selectedContactId;
+      else {
+        body.contact_id = selectedContactId;
+        // The location picked in the search box rides with the quote (POST /quotes takes location_ids).
+        if (picked.locationIds.length) body.location_ids = picked.locationIds;
+      }
 
       // 2026-09-02 — the response used to be thrown away, so this form could
       // not send what it had just created: you saved a draft, closed the modal,
@@ -332,16 +339,33 @@ export function QuoteCreateForm({ onCreated, onCancel, initialJobId, initialCont
 
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 12 }}>
         {mode === "customer" ? (
-          <Field label="Customer">
-            <select data-tour="oliver-quote-customer" value={selectedContactId} onChange={(e) => setSelectedContactId(e.target.value)} style={selectStyle}>
-              <option value="">Pick a customer</option>
-              {contacts.map((c) => (
-                <option key={c.contact_id} value={c.contact_id}>
-                  {contactName(c)}{c.email ? ` · ${c.email}` : ""}
-                </option>
-              ))}
-            </select>
-          </Field>
+          initialContactId ? (
+            // Opened from a customer's own record: the customer is already known, so the list stays
+            // on them (it was a plain list of every customer in no order, with no search).
+            <Field label="Customer">
+              <select data-tour="oliver-quote-customer" value={selectedContactId} onChange={(e) => setSelectedContactId(e.target.value)} style={selectStyle}>
+                <option value="">Pick a customer</option>
+                {contacts.map((c) => (
+                  <option key={c.contact_id} value={c.contact_id}>
+                    {contactName(c)}{c.email ? ` · ${c.email}` : ""}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          ) : (
+            <div style={{ gridColumn: "1 / -1" }} data-tour="oliver-quote-customer">
+              <CustomerLocationPicker
+                value={picked}
+                createDoor="oliver-customer-search"
+                scope="oliver"
+                onChange={(next) => {
+                  setPicked(next);
+                  // The quote is still written against the OLIVER contact; the picker decides which one.
+                  setSelectedContactId(next.customer?.oliverContactId || "");
+                }}
+              />
+            </div>
+          )
         ) : (
           <Field label="Job">
             <select value={selectedJobId} onChange={(e) => setSelectedJobId(e.target.value)} style={selectStyle}>
@@ -363,6 +387,7 @@ export function QuoteCreateForm({ onCreated, onCancel, initialJobId, initialCont
       {offerings.length > 0 && (
         <Field label="Add from your service catalog (optional)">
           <select
+            data-tour="oliver-line-catalog"
             onChange={(e) => { if (e.target.value) { addPriceLine(e.target.value); e.target.value = ""; } }}
             style={selectStyle}
             defaultValue=""

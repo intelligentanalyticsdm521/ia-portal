@@ -45,8 +45,8 @@
  * Three independent locks. Any one of them alone is sufficient.
  */
 import { FOUNDER_TENANT_ID_DEFAULT } from "./founderTenant";
-import { getActAsTenantId } from "./actAsSession";
-import { resolveDevTenantId } from "./devBusinesses";
+import { getActAsTenantId, setActAsTenantId } from "./actAsSession";
+import { devTabDefault, resolveDevTenantId, type DevTenantInputs } from "./devBusinesses";
 
 export const DEV_AUTH = import.meta.env.VITE_DEV_AUTH === '1';
 export const DEV_TENANT = String(import.meta.env.VITE_DEV_TENANT || '').trim();
@@ -60,6 +60,48 @@ export const DEV_TENANT = String(import.meta.env.VITE_DEV_TENANT || '').trim();
  * fixture business (LUMEN src/middleware/devAuth.js).
  */
 export const DEV_FOUNDER = import.meta.env.VITE_DEV_AUTH === '1' && import.meta.env.VITE_DEV_FOUNDER === '1';
+/**
+ * 19 Nov 2026 ("IDA works in a client business", Request 1): sign a Consultant
+ * Workspace tab (Consulting > Clients > View as) of this dev Portal in as a named
+ * person (x-dev-consultant: <email>) instead of the client's first member, so a
+ * consultant who is NOT a member of the client can be clicked on dev. Every other
+ * tab keeps its business's first member (the agency tab, the owner's tab). Set only on a private Vite
+ * (VITE_DEV_CONSULTANT=<email> on its command line), never in a shared .env.
+ * Folds at build time like DEV_AUTH. Sent to platform-api and LUMEN only (their
+ * dev seams read it; OLIVER keeps the business's first member). The header is
+ * only an ask: both honour it only with DEV_AUTH_CONSULTANT=1, not production,
+ * not App Service, for an allow-listed fixture business.
+ */
+export const DEV_CONSULTANT: string =
+  import.meta.env.VITE_DEV_AUTH === '1' ? String(import.meta.env.VITE_DEV_CONSULTANT || '').trim().toLowerCase() : '';
+function platformOrigin(): string | null {
+  try {
+    return new URL(String(import.meta.env.VITE_PLATFORM_API_BASE_URL || '')).origin;
+  } catch {
+    return null;
+  }
+}
+function asksDevConsultant(url: string): boolean {
+  // Only a Consultant Workspace tab (View as) is the consultant: the agency tab you opened it from stays its
+  // business's own dev person, and an owner's tab on the same Vite stays the owner, so one review host walks both sides.
+  if (!DEV_CONSULTANT || !consultantWorkspaceTarget()) return false;
+  try {
+    const origin = new URL(url, window.location.origin).origin;
+    return origin === lumenOrigin() || origin === platformOrigin();
+  } catch {
+    return false;
+  }
+}
+/** The client this tab was opened on with View as, while it is a Consultant Workspace tab. */
+function consultantWorkspaceTarget(): string | null {
+  try {
+    if (sessionStorage.getItem('iadm.portal.consultantWorkspace.v1') !== 'true') return null;
+    return sessionStorage.getItem('iadm.portal.consultantTargetTid.v1');
+  } catch {
+    return null;
+  }
+}
+
 /** Only LUMEN reads the ask; the other backends' CORS would refuse the header. */
 function lumenOrigin(): string | null {
   try {
@@ -130,10 +172,13 @@ export function resolveDevTenant(): string {
   // The ORDER lives in lib/devBusinesses.ts as a pure function so
   // test/dev-business-picker.test.mjs can prove it without a browser — this
   // module reads `import.meta.env` and the test runner cannot import it.
-  return resolveDevTenantId(
-    { emergencyTarget, actAsTenantId, activeTenantId, envPin: DEV_TENANT },
-    FOUNDER_TENANT,
-  );
+  const inputs: DevTenantInputs = { emergencyTarget, consultantTarget: consultantWorkspaceTarget(), actAsTenantId, activeTenantId, envPin: DEV_TENANT };
+  // DEV ONLY, per tab (20 Nov 2026): a tab with no pick of its own keeps the business it first named. The shared value
+  // (activeTenantId, rewritten by every tab's AppGate) is only its first default, so a switch in another tab never
+  // moves this one (lib/devBusinesses.ts devTabDefault). DEV_AUTH is inlined at build time: a production build has none.
+  const keep = DEV_AUTH ? devTabDefault(inputs, FOUNDER_TENANT) : null;
+  if (keep) { setActAsTenantId(keep); inputs.actAsTenantId = keep; }
+  return resolveDevTenantId(inputs, FOUNDER_TENANT);
 }
 
 /** Loopback only. Anything else — notably *.azurewebsites.net — is left alone. */
@@ -182,6 +227,7 @@ export function installDevAuthFetch(): void {
     // than let every LUMEN/oliver call 401 for the whole 30-minute session.
     headers.delete('x-actas-mode');
     if (asksDevFounder(url)) headers.set('x-dev-founder', '1');
+    if (asksDevConsultant(url)) headers.set('x-dev-consultant', DEV_CONSULTANT);
     // Some clients send `Authorization: Bearer undefined` when MSAL is absent;
     // the backend would try to verify it as a real token and 401 before the
     // dev seam is consulted. Strip it — devAuth runs first only if no Bearer

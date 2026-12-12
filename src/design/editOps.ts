@@ -13,14 +13,21 @@ import type { Column, DesignDoc, DesignSite, FlexSpec, Frame, PageSize, Section,
 import { MAX_BOX_DEPTH } from "./schema";
 import { WIDGETS } from "./widgets";
 import { blankWidget } from "./widgets/types";
-import { holdsWidgets, newTabsWidget, remapPanels, syncTabPanels, tabsToWidgets, tabsToWords, type NewId } from "./tabPanels";
+import { holdsWidgets, newOffCanvasWidget, newTabsWidget, panelListKey, remapPanels, syncTabPanels, tabsToWidgets, tabsToWords, type NewId } from "./tabPanels";
 
 /** Fresh ids for several new nodes in one change (none taken twice). */
 function idMaker(site: DesignSite, taken: Set<string> = new Set()): NewId {
   return (prefix) => { const id = freshId(site, prefix, taken); taken.add(id); return id; };
 }
 
-/** Is this widget a panel of a Tabs widget that holds widgets (G10)? Its tab row owns it. */
+/** The rows that own a holder's panels (a Tabs' tabs, a Carousel's slides); none for an Off-canvas. */
+function panelRows(box: WidgetNode): { key: string | null; items: SlotRecord[] } {
+  const key = panelListKey(box);
+  const v = key ? box.content?.[key] : null;
+  return { key, items: Array.isArray(v) ? (v as SlotRecord[]) : [] };
+}
+
+/** Is this widget a panel of a Tabs widget that holds widgets (G10)? Its tab row owns it. The same for a Carousel's slide and an Off-canvas's panel. */
 function tabPanelHit(hit: Hit | null): hit is Hit & { box: WidgetNode } {
   return !!hit && hit.kind === "widget" && hit.widget!.type === "group" && !!hit.box && holdsWidgets(hit.box);
 }
@@ -132,7 +139,7 @@ export function setSlot(site: DesignSite, page: number, widgetId: string, slot: 
   // Tabs that hold widgets (G10): a tab added, removed or moved in the list takes its panel with it.
   return mapWidget(site, page, widgetId, (w) => {
     const next = { ...w, content: { ...w.content, [slot]: value } };
-    return slot === "items" && holdsWidgets(next) ? syncTabPanels(next, idMaker(site)) : next;
+    return slot === panelListKey(next) && holdsWidgets(next) ? syncTabPanels(next, idMaker(site)) : next;
   });
 }
 
@@ -140,6 +147,13 @@ export function setSlot(site: DesignSite, page: number, widgetId: string, slot: 
 export function setTabsHold(site: DesignSite, page: number, widgetId: string, hold: "widgets" | "words"): { site: DesignSite; lost: number } {
   const hit = findInSite(site, page, widgetId);
   if (!hit || hit.kind !== "widget" || hit.widget!.type !== "tabs") return { site, lost: 0 };
+  return setPanelsHold(site, page, widgetId, hold);
+}
+
+/** The same switch for any widget whose rows own panels: Tabs, and a Carousel's slides (Elementor's nested Carousel, 26 Nov 2026). */
+export function setPanelsHold(site: DesignSite, page: number, widgetId: string, hold: "widgets" | "words"): { site: DesignSite; lost: number } {
+  const hit = findInSite(site, page, widgetId);
+  if (!hit || hit.kind !== "widget" || !panelListKey(hit.widget!)) return { site, lost: 0 };
   let lost = 0;
   const next = mapWidget(site, page, widgetId, (w) => {
     if (hold === "widgets") return tabsToWidgets(w, idMaker(site));
@@ -345,6 +359,7 @@ export function addWidget(site: DesignSite, page: number, type: string, at: stri
   let w = blankWidget(def, id);
   if (type === "group") w.children = [];
   if (type === "tabs") w = newTabsWidget(w, idMaker(site, new Set([id])));
+  if (type === "off-canvas") w = newOffCanvasWidget(w, idMaker(site, new Set([id])));
   if (frame) w.frame = frame;
   const hit = at ? findInSite(site, page, at) : null;
   if (!hit) {
@@ -438,11 +453,11 @@ export function removeNode(site: DesignSite, page: number, id: string): DesignSi
   }
   // A tab's panel goes with its tab (G10): the row and the panel together; the last tab stays.
   if (tabPanelHit(hit)) {
-    const items = Array.isArray(hit.box.content.items) ? (hit.box.content.items as SlotRecord[]) : [];
-    if (items.length <= 1) return site;
+    const { key, items } = panelRows(hit.box);
+    if (!key || items.length <= 1) return site;
     const at = items.findIndex((r) => r.panel === id);
     const keep = items.filter((_, i) => i !== (at >= 0 ? at : hit.widgetIndex!));
-    return setSlot(site, page, hit.box.id, "items", keep);
+    return setSlot(site, page, hit.box.id, key, keep);
   }
   return mapOwner(site, page, hit.section.id, hit.ownerId!, (l) => l.filter((w) => w.id !== id));
 }
@@ -462,9 +477,9 @@ export function moveNode(site: DesignSite, page: number, id: string, delta: -1 |
   if (hit.kind === "column") return mapSection(site, page, hit.section.id, (s) => ({ ...s, columns: swap(s.columns, hit.columnIndex!, delta) }));
   // Moving a tab's panel up or down moves its tab (G10).
   if (tabPanelHit(hit)) {
-    const items = Array.isArray(hit.box.content.items) ? (hit.box.content.items as SlotRecord[]) : [];
+    const { key, items } = panelRows(hit.box);
     const at = items.findIndex((r) => r.panel === id);
-    return at < 0 ? site : setSlot(site, page, hit.box.id, "items", swap(items, at, delta));
+    return !key || at < 0 ? site : setSlot(site, page, hit.box.id, key, swap(items, at, delta));
   }
   return mapOwner(site, page, hit.section.id, hit.ownerId!, (l) => swap(l, hit.widgetIndex!, delta));
 }
@@ -520,6 +535,7 @@ export function insertWidgetAt(site: DesignSite, page: number, type: string, to:
   let w = blankWidget(def, id);
   if (type === "group") w.children = [];
   if (type === "tabs") w = newTabsWidget(w, idMaker(site, new Set([id])));
+  if (type === "off-canvas") w = newOffCanvasWidget(w, idMaker(site, new Set([id])));
   const o = ownerDepth(site, page, to.ownerId)!;
   return { id, site: mapOwner(site, page, o.sectionId, to.ownerId, (l) => { const i = Math.max(0, Math.min(l.length, to.index)); return [...l.slice(0, i), w, ...l.slice(i)]; }) };
 }
@@ -634,11 +650,13 @@ export function duplicateNode(site: DesignSite, page: number, id: string): { sit
   if (!hit || hit.kind === "column") return { site, id };
   // Duplicating a tab's panel duplicates the tab: its row and its widgets, right after it (G10).
   if (tabPanelHit(hit)) {
+    const { key, items } = panelRows(hit.box);
+    // An Off-canvas has ONE panel: it is never copied beside itself.
+    if (!key) return { site, id };
     const copy = copyWithIds(site, hit.widget!, new Set());
-    const items = Array.isArray(hit.box.content.items) ? (hit.box.content.items as SlotRecord[]) : [];
     const at = Math.max(0, items.findIndex((r) => r.panel === id));
     const row: SlotRecord = { ...(items[at] ?? { title: "Tab" }), panel: copy.id };
-    const next = mapWidget(site, page, hit.box.id, (t) => syncTabPanels({ ...t, content: { ...t.content, items: [...items.slice(0, at + 1), row, ...items.slice(at + 1)] }, children: [...(t.children ?? []), copy] }, idMaker(site)));
+    const next = mapWidget(site, page, hit.box.id, (t) => syncTabPanels({ ...t, content: { ...t.content, [key]: [...items.slice(0, at + 1), row, ...items.slice(at + 1)] }, children: [...(t.children ?? []), copy] }, idMaker(site)));
     return { site: next, id: copy.id };
   }
   if (hit.kind === "widget") {

@@ -14,6 +14,10 @@ import type { HelpTopic } from "./types";
 // 11 Nov 2026 (approved Ask IDA mockup): the chat is Ask IDA (group ida, its own entry at the top of
 // the left rail); the id is kept so every old link and Tour button still opens it. What ARGUS may do
 // keeps its name until the screens' rename (plan item 1.9).
+// 19 Nov 2026 (Brandon: "yes, queue removing the list" and "Then IDA only does the work when the business asks it
+// to"): IDA does the work by the business's IDA level (LUMEN services/argus/doer/gate.js; Portal lib/argusDo.ts
+// readDoLevel, lib/askArgusBubble.ts aiWorkMessage with the upgrade sentence), not a pilot list; the morning
+// summary's AI lines only when the owner sets its line to Always (LUMEN lib/argusDoSummaryRunner.js).
 export const TOPIC: HelpTopic = {
   id: "ask-argus-do-it",
   group: "ida",
@@ -43,15 +47,16 @@ export const TOPIC: HelpTopic = {
     "how much did we invoice this month",
   ],
   minutes: 5,
-  updated: "2026-11-16",
+  updated: "2026-11-19",
   sections: [
     {
       heading: "What it is",
       asks: ["what work can ida do for me", "can ida send an invoice for me", "can ida chase late invoices", "can ida write and schedule a campaign", "can ida sort my bank inbox", "can ida answer a new inquiry", "will ida do things without asking me", "does ida doing work cost ai usage", "ida only answers and wont do the work", "what is a helper", "quote follow-up helper"],
       text: [
-        "IDA answers questions about your business from your own data and can do the work for you: chase late invoices, create and send an invoice, make a proposal for a customer, answer a new inquiry, write and schedule an email campaign from a sentence, and sort the lines in your bank Inbox. It can also turn on a helper, like Quote follow-up, so the work happens on its own next time.",
+        "IDA answers questions about your business from your own data and can do the work for you: chase late invoices, create and send an invoice, make a proposal for a customer, answer a new inquiry, write and schedule an email campaign from a sentence, sort the lines in your bank Inbox, and move jobs to another day (each move waits for your Move these). It can also turn on a helper, like Quote follow-up, so the work happens on its own next time.",
         "Nothing goes out, is charged or is turned on until you allow it, unless you told IDA it may always do that kind of work (within its limit) in What IDA may do.",
-        "Asking a question is free (IDA Basic). Doing work uses your AI usage (IDA Advanced), and each request says roughly how much before you allow it. Work IDA finishes on its own, without an outside AI, uses only a very small amount. IDA doing work is being turned on business by business; until it is on for yours, Ask IDA answers where things are and how they work, as before.",
+        "Asking a question is free (IDA Basic). Doing work uses your AI usage (IDA Advanced), and each request says roughly how much before you allow it. Work IDA finishes on its own, without an outside AI, uses only a very small amount. IDA does the work on IDA Advanced (Pro plans) and IDA Ultra (Business plans and agencies). On IDA Basic (Free and Standard plans), Ask IDA answers questions and where things are and how they work; the section IDA levels: which plans IDA does the work on says what it shows when you ask for work.",
+        "IDA only does work you ask for. Nothing runs on its own unless you switched it on: an agent's job, a manager's week, or the morning summary's lines (Settings (the gear) → IDA → What IDA may do → Write a morning summary of yesterday with AI).",
       ],
     },
     {
@@ -103,11 +108,33 @@ export const TOPIC: HelpTopic = {
       ],
     },
     {
+      heading: "IDA levels: which plans IDA does the work on",
+      open: { label: "Open Plan & Pricing", route: "/app/settings/plan-pricing" },
+      asks: ["which plans can ida do the work on", "why wont ida write my social post", "ida says writing and doing the work is ida advanced", "what is ida basic advanced and ultra", "thats ai work ida basic answers questions", "can ida write posts on the free plan", "which ida level does my plan have", "ida only answers questions on the standard plan"],
+      steps: [
+        "Your plan sets IDA's level. Free and Standard plans have IDA Basic: it answers questions from your business's data and says where things are and how they work, for free. Pro plans have IDA Advanced: IDA also writes and does the work you ask for, like a social post, a campaign or chasing late invoices, and it uses your AI usage. Business plans have IDA Ultra: everything IDA Advanced does, plus the managers and the Strategic Business Plan.",
+        "On IDA Basic, ask IDA to write or do something (for example Write a social post about our fall tune-up) and it answers That's AI work: IDA Basic answers questions from your business's data, and writing and doing the work is IDA Advanced, which you add with the IDA Advanced upgrade or a Pro plan under Account menu (top right) → Business settings → Plan & Pricing. It also says where you can do it yourself, like the post builder, with Open Plan & Pricing.",
+        "On IDA Advanced or Ultra, ask in Ask IDA and IDA does the work. Each piece still follows Settings (the gear) → IDA → What IDA may do: Always goes ahead within its limit, Ask first shows you a card and waits, Never says no.",
+        "Settings (the gear) → IDA → What IDA may do and What IDA did show the same sentence on IDA Basic, in place of the list of what IDA did.",
+      ],
+    },
+    {
+      heading: "Troubleshooting: when IDA says the work is IDA Advanced",
+      asks: ["ida keeps saying writing and doing the work is ida advanced", "i have a pro plan but ida wont do the work", "ida says we couldnt check your ida level just now", "ida cant do work for this business yet", "i upgraded but ida still only answers"],
+      steps: [
+        "It says Writing and doing the work is IDA Advanced: your business is on IDA Basic (a Free or Standard plan). Open Account menu (top right) → Business settings → Plan & Pricing and move to a Pro plan.",
+        "You just moved to Pro and it still says so: reload the page. IDA reads your level once each time a page loads, and a new plan can take up to a minute to reach it.",
+        "It says We couldn't check your IDA level just now: IDA could not read your plan, so it did nothing. Wait a minute and ask again. Nothing was changed or charged.",
+        "Still stuck, or it says IDA can't do work for this business yet: open a support ticket (press I'm stuck in Ask IDA) and we'll look.",
+      ],
+    },
+    {
       heading: "Each morning on Home",
       open: { label: "Open Home", route: "/app/overview" },
       asks: ["ida this morning on home", "what did ida do yesterday", "morning summary from ida", "daily summary on the home page", "allow button on home", "anything worth a look", "what is waiting for me this morning", "ai usage on the home page"],
       text: [
-        "Home shows IDA, this morning: what IDA did yesterday (your business's yesterday, on its own time zone), what is waiting for your OK with an Allow button that opens its card right there, anything worth a look from your numbers, and how much of this month's AI usage is used.",
+        "Home shows IDA, this morning: this month's content plan (Open the Blog Posts plan and Open the Social Media plan open this month's plans), a Needs you line with Review your agents' drafts (it opens Ask IDA > Needs you already on From your agents, with the count), what IDA did yesterday (your business's yesterday, on its own time zone; All agents beside it opens Settings > IDA > Agents), what is waiting for your OK with an Allow button that opens its card right there, anything worth a look from your numbers, and how much of this month's AI usage is used.",
+        "Worth a look is written from your numbers with no AI unless you ask for IDA's AI lines: Settings (the gear) → IDA → What IDA may do → Every product → Write a morning summary of yesterday with AI, set to Always. Then each morning IDA writes up to two lines about yesterday's work. It is Never until you set it.",
       ],
     },
   ],

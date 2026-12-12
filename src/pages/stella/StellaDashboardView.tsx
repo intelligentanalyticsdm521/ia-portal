@@ -19,14 +19,16 @@
 // An accountant (allowedServiceKeys non-null) sees only what their own nav
 // holds: no bank setup steps, no Unit Economics, Settings → Period Close.
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
+import { StellaTabs } from "./StellaShell";
 import { AlertCircle, ArrowRight, CheckCircle2, CircleDot, Lock } from "lucide-react";
 import { STELLA_RASPBERRY, STELLA_PETAL } from "./stellaTheme";
 import { SetupChecklistCard } from "../../components/SetupChecklistCard";
 import { MoveFromQuickBooksLine } from "../../components/MoveFromQuickBooksLine";
+import { MOVE_LINE, MOVE_ROUTES } from "./accounting/moveQboWords";
 import { allStepsDone, type StellaSetupStep } from "./stellaSetupSteps";
 import {
-  needsFor, needsSummary, setupStepsFor, shortcutsFor, STELLA_WORKFLOWS_LINK, workflowsLinkFor,
+  needsFor, needsSummary, setupStepsFor, shortcutsFor, STELLA_WORKFLOWS_LINK, workflowsLinkFor, dashboardTabs, dashboardTabFrom,
   type NeedTile, type StellaShortcut,
 } from "./stellaDashboard";
 import { planBadgeLabel, planBadgeTitle } from "../../components/navVisibility";
@@ -54,11 +56,28 @@ export function StellaDashboardView({
   const steps = setupStepsFor(setupSteps, allowedServiceKeys);
   const tiles = needsFor(needs, allowedServiceKeys);
   const goTo = shortcuts ?? shortcutsFor(allowedServiceKeys);
+  // RR-s1.3 (28 Nov 2026): three tabs switch the pane (Needs you, Set up, Go to) in place of three
+  // stacked sections. ?tab= opens one directly, so a Tour stop and a link can land on its pane. Every pane
+  // stays in the page (only hidden), so nothing the page had is gone.
+  const [params, setParams] = useSearchParams();
+  const tab = dashboardTabFrom(params.get("tab"));
+  const setTab = (key: string) => { const next = new URLSearchParams(params); if (key === "needs") next.delete("tab"); else next.set("tab", key); setParams(next, { replace: true }); };
   return (
     <>
-      <StellaFinishSetup steps={steps} title="Finish setting up" moveLine={showMoveLine && !allowedServiceKeys} />
+      {showMoveLine && !allowedServiceKeys && (
+        // Codex nov r3: a direct way to the page from the Dashboard itself, not only from the Set up tab.
+        <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 6 }}>
+          <Link to={MOVE_ROUTES.stella} data-move-qbo-direct style={{ fontSize: 12, fontWeight: 600, color: STELLA_RASPBERRY }}>{MOVE_LINE.button}</Link>
+        </div>
+      )}
+      <StellaTabs tabs={dashboardTabs(tiles)} active={tab} onChange={setTab} dataTour="stella-dashboard-tabs" />
 
-      <section data-tour="stella-dashboard-needs" aria-label="What needs you" style={{ marginBottom: 16 }}>
+      <div data-pane="setup" hidden={tab !== "setup"} data-tour="stella-dashboard-setup">
+        <StellaFinishSetup steps={steps} title="Finish setting up" moveLine={showMoveLine && !allowedServiceKeys} />
+        {(!steps || steps.length === 0) && <div style={{ ...card, fontSize: 12, color: "#5A7A8A" }}>There is nothing to set up here.</div>}
+      </div>
+
+      <section data-pane="needs" hidden={tab !== "needs"} data-tour="stella-dashboard-needs" aria-label="What needs you" style={{ marginBottom: 16 }}>
         <div style={sectionHead}>
           <span style={sectionTitle}>What needs you</span>
           <span style={sectionSub}>{needsSummary(tiles)}</span>
@@ -70,7 +89,7 @@ export function StellaDashboardView({
         </div>
       </section>
 
-      <section data-tour="stella-dashboard-shortcuts" aria-label="Go to">
+      <section data-pane="goto" hidden={tab !== "goto"} data-tour="stella-dashboard-shortcuts" aria-label="Go to">
         <div style={sectionHead}>
           <span style={sectionTitle}>Go to</span>
           <span style={sectionSub}>The main parts of STELLA, one click away.</span>

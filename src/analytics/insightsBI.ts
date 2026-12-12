@@ -329,7 +329,8 @@ export function groupInsights(areas: AreaModel[], a?: BIAddress): Record<string,
   for (const area of areas) {
     const well: BIInsight[] = [];
     const focus: BIInsight[] = [];
-    if (area.score == null) for (const f of factInsights(area)) (f.kind === "well" ? well : focus).push(f);
+    // What the statements themselves say (STELLA: "Your books add up", what you are owed), scored area or not.
+    for (const f of factInsights(area)) (f.kind === "well" ? well : focus).push(f);
     for (const p of areaInsightPairs(area)) {
       const [, sk, dk] = p.id.split(":");
       const it: BIInsight = {
@@ -418,6 +419,33 @@ export function orderByNeed(areas: AreaModel[], gi: Record<string, AreaInsights>
 
 export const AVERAGED_FORMATS = new Set<string>(["percent", "position", "rating", "score"]);
 const POINT_FORMATS = new Set<string>(["percent", "score"]);
+
+/**
+ * PBP-26 (page by page 5a item 26, 29 Nov 2026): one definition per number.
+ *
+ * LEVEL_KEYS are a SIZE at the end of each month (the list, an open balance, what is running), not what
+ * the month added. Over a window their number is the size at the window's latest month, never the
+ * average of the sizes: SPARK Trends said "Total Contacts 134.3" (the mean of three month-end sizes)
+ * beside the Contacts page's 156. The size now is the Contacts page's own count (LUMEN productMetrics
+ * builds contacts_total as the running count of contacts, so its latest month is the list today).
+ */
+export const LEVEL_KEYS: ReadonlySet<string> = new Set([
+  "contacts_total", "contacts_active", "automations_active",
+  "outstanding_ar", "open_jobs", "unassigned_jobs",
+  "kw_top10", "backlinks", "security_vulns", "social_followers",
+]);
+
+/** Money amounts that are an average of something, not a month's total. */
+const AVERAGE_AMOUNTS: ReadonlySet<string> = new Set(["avg_invoice", "revenue_per_customer", "customer_ltv", "avg_quote_value"]);
+
+/**
+ * A month's total (a count of what happened, an amount earned or spent). Over more than one month the
+ * tile shows the MONTHLY AVERAGE (13 Nov 2026), and so it is named for it: "Income a month", never the
+ * plain "Income" the month's own statement uses (PBP-26: STELLA's "Income $3.3k" beside "income $4,280.47").
+ */
+export function isMonthlyFlow(key: string, format: ValueFormat | string): boolean {
+  return (format === "count" || format === "currency") && !LEVEL_KEYS.has(key) && !AVERAGE_AMOUNTS.has(key);
+}
 
 const real = (s: Array<number | null>) => s.filter((v): v is number => v != null && isFinite(v));
 const mean = (s: Array<number | null>) => { const r = real(s); return r.length ? r.reduce((x, y) => x + y, 0) / r.length : null; };
@@ -518,6 +546,8 @@ function modelMove(it: BIInsight): string {
   const size = `${Math.abs(pct) < 10 ? Math.abs(pct).toFixed(1) : Math.abs(pct).toFixed(0)}%`;
   const good = pct >= 0;
   if (kind === "anomaly") return good ? `unusually good this month (${size} past its normal range)` : `unusually weak this month (${size} outside its normal range)`;
+  // PBP-11: a move off a starting point of about nothing ("688250% of room to grow") says so in words.
+  if (good && Math.abs(pct) >= NEAR_ZERO_PCT) return "up from near zero";
   if (kind === "opportunity") return good ? `${size} of room to grow` : `${size} behind its recent average`;
   // D-PBP-S1-INSIGHTS-INTEL-UI (29 Nov): a forecast looks AHEAD, so it says so; Overview's "down 90%" looks back
   // (the last months against the months before), and an owner read the two as one number going two ways.
@@ -542,11 +572,62 @@ export interface Meaning {
  * (13 Nov 2026: "$44.5k last 12 months" read as a year's total next to
  * "$48.8k last 3 months"). The words windowSentence uses.
  */
-export function kpiValueWords(k: Pick<Kpi, "value" | "format">, a: Pick<BIAddress, "range">, intelligence = false): string {
+export function kpiValueWords(k: Pick<Kpi, "value" | "format"> & Partial<Pick<Kpi, "key" | "section">>, a: Pick<BIAddress, "range">, intelligence = false): string {
   const v = fmtValue(k.value, k.format);
-  if (intelligence) return `${v} now`;
+  // PBP-26: a model's number is the projection in 3 months (forecast) or this month's (anomaly, opportunity), never "now" for both.
+  if (intelligence) return modelKindOf(k.section ?? null) === "forecast" ? `${v} in 3 months, the model's projection` : `${v} this month`;
   if (a.range === 1) return `${v} in the latest month`;
-  return `${v}${AVERAGED_FORMATS.has(k.format) ? " on average" : " a month on average"}, ${RANGE_LABEL[a.range].toLowerCase()}`;
+  if (k.key && LEVEL_KEYS.has(k.key)) return `${v} at the end of the latest month`;
+  return `${v}${k.key ? (isMonthlyFlow(k.key, k.format) ? " a month on average" : " on average") : AVERAGED_FORMATS.has(k.format) ? " on average" : " a month on average"}, ${RANGE_LABEL[a.range].toLowerCase()}`;
+}
+
+/** Which model a section of an Intelligence area runs (its key names it; the one unnamed, ARION's content trajectory, is a forecast). */
+export function modelKindOf(section: Pick<AreaSectionModel, "key"> | null): "forecast" | "anomaly" | "opportunity" {
+  return (section && mirrorKindOf(section.key)) || "forecast";
+}
+
+/**
+ * The name a KPI tile shows (PBP-26). One name, one number: a month's total read over more than one
+ * month is named "a month" (it is the monthly average); a size, a rate and a model's tile keep their
+ * name (a model tile already says "in 3 months" or "this month", kpiOf).
+ */
+export function kpiTileName(k: Pick<Kpi, "key" | "label" | "format" | "area" | "unmeasured">, a: Pick<BIAddress, "range">): string {
+  if (k.area?.group === "intelligence" || k.unmeasured || a.range === 1 || !isMonthlyFlow(k.key, k.format)) return k.label;
+  return `${k.label} a month`;
+}
+
+/**
+ * What a monthly card's number is over a window, said on the card itself (Codex rest r2, 9 Dec 2026: "had to infer that
+ * the card's monthly value was an average"). Null when the card is a single month, a size, a forecast or not measured.
+ */
+export function kpiAverageNote(k: Pick<Kpi, "key" | "format" | "area" | "unmeasured">, a: Pick<BIAddress, "range">, month: string | null = null): string | null {
+  // One month picked (Date range 1 mo): the card is that month's own figure, and says which month (Codex rest r3).
+  if (a.range === 1) return month && !k.unmeasured && k.area?.group !== "intelligence" ? month : null;
+  if (k.area?.group === "intelligence" || k.unmeasured || !isMonthlyFlow(k.key, k.format)) return null;
+  return "Average per month";
+}
+
+/** The line beside the cards: what an averaged card is, and where one month's own numbers are. */
+export function kpiPeriodNote(a: Pick<BIAddress, "range">, month: string | null = null): string {
+  if (a.range === 1 && month) return `These cards are ${month}'s own figures, not an average. Pick 3 mo or more in Date range for the average month.`;
+  return `A card with "a month" is the average month over the ${RANGE_LABEL[a.range as RangeMonths].toLowerCase()}, not one month's total. For one month's own numbers, pick Latest month in Date range.`;
+}
+
+/** The number a card shows: one month picked gives dollars to the cent (Nov: $5,344.91, not $5.3k); a window keeps the short form. */
+export function kpiShownValue(k: Pick<Kpi, "value" | "format">, a: Pick<BIAddress, "range">): string {
+  return a.range === 1 && k.format === "currency" ? fmtValue(k.value, "money") : fmtValue(k.value, k.format);
+}
+
+/** The trend popup's name for the tile's number over the window (PBP-26: a size is the latest month's, not "a month"). */
+export function kpiWindowLabel(k: Pick<Kpi, "key" | "format">, a: Pick<BIAddress, "range">): string {
+  if (a.range === 1) return "Latest month";
+  if (LEVEL_KEYS.has(k.key)) return "End of the latest month";
+  return `${RANGE_LABEL[a.range]}, ${isMonthlyFlow(k.key, k.format) ? "a month" : "on average"}`;
+}
+
+/** The number's own name, without "in 3 months" or "this month" (for a sentence about it). */
+export function kpiBaseLabel(k: Pick<Kpi, "label" | "dp">): string {
+  return k.dp ? plainWords(k.dp.label) : k.label;
 }
 
 /** "over the last 3 months, a month on average, against ... the 3 months before" in words, for a KPI read over the window. */
@@ -554,12 +635,16 @@ export function windowSentence(k: Kpi, a: BIAddress): string | null {
   if (k.value == null) return null;
   // Rates to one decimal here, so the two numbers and the points between them add up (50% vs 48% read as 1.5 points did not).
   const f = (v: number) => (k.format === "percent" ? `${v.toFixed(1)}%` : fmtValue(v, k.format));
-  const avg = !AVERAGED_FORMATS.has(k.format);
-  const now = a.range === 1 ? `${f(k.value)} in the latest month` : `${f(k.value)}${avg ? " a month on average" : " on average"} over the last ${a.range} months`;
+  const avg = k.key ? isMonthlyFlow(k.key, k.format) : !AVERAGED_FORMATS.has(k.format);
+  // PBP-26: a size is read at the window's end, not averaged.
+  const level = a.range > 1 && LEVEL_KEYS.has(k.key);
+  const now = a.range === 1 ? `${f(k.value)} in the latest month`
+    : level ? `${f(k.value)} at the end of the latest month`
+    : `${f(k.value)}${avg ? " a month on average" : " on average"} over the last ${a.range} months`;
   if (k.prior == null) return `It is ${now}; there is not enough history yet to compare it with ${a.compare === "yoy" ? "the same months last year" : "the months before"}.`;
   const then = a.compare === "yoy"
-    ? `${f(k.prior)} in the same ${a.range === 1 ? "month" : "months"} last year`
-    : a.range === 1 ? `${f(k.prior)} the month before` : `${f(k.prior)} over the ${a.range} months before`;
+    ? level ? `${f(k.prior)} at the same point last year` : `${f(k.prior)} in the same ${a.range === 1 ? "month" : "months"} last year`
+    : a.range === 1 ? `${f(k.prior)} the month before` : level ? `${f(k.prior)} ${a.range} months before` : `${f(k.prior)} over the ${a.range} months before`;
   return `It is ${now}, against ${then}: ${kpiChange(k).words}.`;
 }
 
@@ -655,7 +740,7 @@ export function trailingGap(series: Array<number | null>): number {
  * reading Doing well and Focus give, instead of n/a everywhere (found clicking
  * the round 2 build on dev, 11 Nov 2026: the dev ARION data stops in July).
  */
-export function windowRead(series: Array<number | null>, range: RangeMonths, compare: CompareMode, end?: number): WindowRead {
+export function windowRead(series: Array<number | null>, range: RangeMonths, compare: CompareMode, end?: number, level = false): WindowRead {
   const all = series || [];
   // `end`: read the window ending at that month even where this series has no number (a report's rows all read the same months).
   const s = end != null ? all.slice(0, Math.max(0, Math.min(all.length, end))) : all.slice(0, all.length - trailingGap(all));
@@ -665,8 +750,10 @@ export function windowRead(series: Array<number | null>, range: RangeMonths, com
   if (compareFits(n, range, compare)) {
     prevSeries = compare === "prev" ? s.slice(n - 2 * range, n - range) : s.slice(n - 12 - range, n - 12);
   }
-  const cur = mean(curSeries);
-  const prev = prevSeries ? mean(prevSeries) : null;
+  // `level` (LEVEL_KEYS, PBP-26): a size reads each window's latest month, not the mean of the sizes.
+  const lastOf = (x: Array<number | null>) => { const r = real(x); return r.length ? r[r.length - 1] : null; };
+  const cur = level ? lastOf(curSeries) : mean(curSeries);
+  const prev = prevSeries ? (level ? lastOf(prevSeries) : mean(prevSeries)) : null;
   const changePct = cur != null && prev != null && prev !== 0 ? ((cur - prev) / Math.abs(prev)) * 100 : null;
   return { cur, prev, changePct, points: cur != null && prev != null ? cur - prev : null, curSeries, prevSeries };
 }
@@ -772,6 +859,24 @@ export interface Kpi {
 
 const MODEL_AGAINST: Record<string, string> = { forecast: "over the next 3 months", anomaly: "vs its normal range", opportunity: "vs its 3-month average" };
 
+/**
+ * PBP-11 (page by page 5a item 11, 28 Nov 2026): a model move this large is a number that started at
+ * about nothing ("Recurring Revenue: 688250% of room to grow"); the tile and the headline say
+ * "from near zero" in place of the percentage.
+ */
+export const NEAR_ZERO_PCT = 1000;
+
+/** A short "this month" name where "<label> this month" does not fit a tile (found clicking at 1366, 28 Nov). */
+export const MONTH_LABELS: Readonly<Record<string, string>> = Object.freeze({ revenue_collected: "Collected this month" });
+
+/** An Intelligence tile's change, short: "52%", or "from near zero". */
+export function modelDeltaShort(changePct: number | null | undefined): string {
+  if (changePct == null || !isFinite(changePct)) return "";
+  if (changePct >= NEAR_ZERO_PCT) return "from near zero";
+  const a = Math.abs(changePct);
+  return `${a < 10 ? a.toFixed(1) : a.toFixed(0)}%`;
+}
+
 /** The card's words for a blank number: an account to connect, or nothing counting it yet. */
 export function unmeasuredLabel(u: { kind?: string } | null | undefined): string {
   return u?.kind === "data" ? "Not enough data yet" : "Not connected yet";
@@ -799,9 +904,16 @@ export function kpiOf(area: AreaModel, section: AreaSectionModel | null, dp: Dat
   if (dp.unmeasured) return { ...common, value: null, prior: null, changePct: null, points: null, good: null, unmeasured: dp.unmeasured.reason, unmeasuredLabel: unmeasuredLabel(dp.unmeasured) };
   if (area.group === "intelligence") {
     const ch = dp.movementPct;
-    return { ...common, value: dp.current, prior: null, changePct: ch, points: null, good: ch == null ? null : ch >= 0 };
+    // PBP-11: an opportunity tile is THIS month against its 3-month average, so it says so; beside the
+    // forecast tile of the same number ("Revenue Collected ... in 3 months") two tiles had one name.
+    // PBP-26 (29 Nov 2026): every model tile is named for what its number is. A forecast's number is
+    // the projection 3 months out ("Leads 67.9" read as leads now, beside Overview's Leads Captured);
+    // an anomaly's is this month's own, as the opportunity's (two tiles were both "Open Rate", one
+    // this month's 0, one a projection).
+    const label = modelKindOf(section) === "forecast" ? `${common.label} in 3 months` : MONTH_LABELS[dp.key] || `${common.label} this month`;
+    return { ...common, label, value: dp.current, prior: null, changePct: ch, points: null, good: ch == null ? null : ch >= 0 };
   }
-  const w = windowRead(dp.series, a.range, a.compare);
+  const w = windowRead(dp.series, a.range, a.compare, undefined, LEVEL_KEYS.has(dp.key));
   return {
     ...common, value: w.cur, prior: w.prev, changePct: w.changePct, points: w.points,
     good: w.changePct == null ? null : dp.higherIsBetter ? w.changePct >= 0 : w.changePct <= 0,
@@ -818,16 +930,51 @@ export function kpiAgainst(k: Kpi, a: BIAddress): string {
 export function areaKpis(area: AreaModel, a: BIAddress, n = 5): Kpi[] {
   const out: Kpi[] = [];
   for (const s of area.dash.sections) {
-    const dp = s.dataPoints.find((d) => !d.unmeasured) || s.dataPoints[0];
-    if (!dp) continue;
-    out.push(kpiOf(area, area.sections.find((x) => x.key === s.key) || null, dp, a));
+    const sec = area.sections.find((x) => x.key === s.key) || null;
+    // PBP-26: no two tiles with one name. An Intelligence area runs two models on one number (this
+    // month against its normal range, and against its 3-month average): the second tile shows the
+    // section's next number instead of a second "New Leads this month".
+    const pick = s.dataPoints.filter((d) => !d.unmeasured).map((d) => kpiOf(area, sec, d, a)).find((k) => !out.some((o) => o.label === k.label));
+    const k = pick || (s.dataPoints.some((d) => !d.unmeasured) ? null : s.dataPoints[0] ? kpiOf(area, sec, s.dataPoints[0], a) : null);
+    if (!k || out.some((o) => o.label === k.label)) continue;
+    out.push(k);
     if (out.length >= n) break;
   }
-  // An unscored area (STELLA: one statement section holds income, expenses and net profit) shows its other numbers too.
-  if (area.score == null) {
+  // An area whose one section holds every number (STELLA: one statement section holds income, expenses and net
+  // profit), scored or not, shows its other numbers too; so does any unscored area.
+  if (area.score == null || area.dash.sections.length === 1) {
     for (const s of area.dash.sections) for (const dp of s.dataPoints) {
       if (out.length >= n || dp.unmeasured || out.some((k) => k.key === dp.key)) continue;
       out.push(kpiOf(area, area.sections.find((x) => x.key === s.key) || null, dp, a));
+    }
+  }
+  return out;
+}
+
+/**
+ * Level 1, Trends or Intelligence: one tile per area, its first number, up to `n`. PBP-26: no two tiles
+ * with one name; an area whose first number already has a tile shows its next one (SPARK Intelligence
+ * showed "Open Rate" twice, from Churn Prediction and from Campaign ROI).
+ */
+export function groupKpis(areas: AreaModel[], a: BIAddress, n = 5): Kpi[] {
+  const out: Kpi[] = [];
+  for (const x of areas) {
+    for (const dp of areaDataPoints(x)) {
+      const k = kpiOf(x, x.sections.find((s) => s.section?.dataPoints.some((d) => d.key === dp.key)) || null, dp, a);
+      if (out.some((o) => o.label === k.label)) continue;
+      out.push(k);
+      break;
+    }
+    if (out.length >= n) break;
+  }
+  // The areas' next numbers (Net profit after Income, Expenses) fill the band too, one month or a range (Codex rest r3 and r4,
+  // november-profit-two-ways: Trends' top cards hold Expenses and Net profit), without opening a report.
+  if (out.length < n) {
+    for (const x of areas) for (const dp of areaDataPoints(x)) {
+      if (out.length >= n) break;
+      const k = kpiOf(x, x.sections.find((s) => s.section?.dataPoints.some((d) => d.key === dp.key)) || null, dp, a);
+      if (out.some((o) => o.label === k.label || o.key === k.key)) continue;
+      out.push(k);
     }
   }
   return out;
@@ -1111,8 +1258,12 @@ export type VisualSpec =
   | { kind: "mini"; id: string; title: string; area: AreaModel }
   | { kind: "products"; id: string; title: string; items: ProductScore[] };
 
-/** ARGUS: one product's score, as Cross-Platform Performance holds it, and where that product's Insights open. */
-export interface ProductScore { product: BIProduct; label: string; score: number | null; movementPct: number | null; href: string }
+/**
+ * ARGUS: one product's Score and where that product's Insights open. `score` and `prior` are the
+ * product's Score (half Trends, half Intelligence) as Home's cards and the product's own Overview show
+ * it (PBP-26, 29 Nov 2026); `movementPct` is kept for a model built without them (the Trends roll-up).
+ */
+export interface ProductScore { product: BIProduct; label: string; score: number | null; prior?: number | null; movementPct: number | null; href: string }
 
 /** The targets the bullet charts draw (Google's PageSpeed "good" is 90 and up; content targets are the model's). */
 export const TARGETS: Readonly<Record<string, number>> = Object.freeze({
@@ -1130,7 +1281,7 @@ interface OverviewDef {
     | { kind: "columns"; title: string; keys?: string[]; names?: string[]; report?: string }
   >;
   /** Used, in order, when one of the visuals above has no data. */
-  spare: Array<{ kind: "bars"; title: string; report: string; keepOrder?: boolean } | { kind: "columns"; title: string; keys?: string[]; names?: string[]; report?: string }>;
+  spare: Array<{ kind: "bars"; title: string; report: string; keepOrder?: boolean } | { kind: "columns"; title: string; keys?: string[]; names?: string[]; report?: string } | { kind: "line"; title: string; keys: string[] }>;
 }
 
 /** The Overview of each product (the mockup's six visuals, on the real data points and reports). */
@@ -1168,18 +1319,20 @@ export const OVERVIEW: Readonly<Record<BIProduct, OverviewDef>> = Object.freeze(
     ],
     spare: [{ kind: "bars", title: "Open jobs by age", report: "oliver_backlog_age", keepOrder: true }, { kind: "bars", title: "Top customers by revenue", report: "oliver_top_customers" }],
   },
-  // STELLA (11 Nov 2026): the numbers its statements carry month by month (REPORT_DATA_POINTS), no score yet.
+  // STELLA (11 Nov 2026): the numbers its statements carry month by month. 7 Dec 2026 (Brandon: "exactly like the
+  // other insights"): the same six slots as SPARK and OLIVER, Score by area second and Biggest changes third. The
+  // Net profit chart gives its slot to Score by area: it draws when there is no score to show (new books), and
+  // Net profit keeps its card (click it for the trend) and its chart on the Profitability area.
   stella: {
     kpis: ["stella_income", "stella_expenses", "stella_net_profit_amount", "stella_cash_change", "stella_cash_operating"],
     visuals: [
       { kind: "line", title: "Income and expenses", keys: ["stella_income", "stella_expenses"] },
-      { kind: "line", title: "Net profit", keys: ["stella_net_profit_amount"] },
-      { kind: "movers" },
+      { kind: "scores" }, { kind: "movers" },
       { kind: "bars", title: "Expenses by account", report: "stella_expenses_by_account" },
       { kind: "bars", title: "Income by account", report: "stella_income_by_account" },
       { kind: "line", title: "Cash", keys: ["stella_cash_change", "stella_cash_operating"] },
     ],
-    spare: [],
+    spare: [{ kind: "line", title: "Net profit", keys: ["stella_net_profit_amount"] }],
   },
   // ARGUS (11 Nov 2026): business health across products, the Business Pulse first.
   // Round 3 (11 Nov 2026): ARGUS reads only the products' real numbers, and
@@ -1210,17 +1363,28 @@ export function overviewKpiKeys(p: BIProduct): string[] {
  * sections are the products), with the products ARGUS sees beside it that
  * have no score yet (STELLA). Each opens that product's own Insights.
  */
+/** What Score by product's numbers are (its "What is this?" line). */
+export const PRODUCT_SCORE_HELP = "Each product's score here is its Score, the same number Home shows: half its Trends score and half its Intelligence score. The Business Pulse blends the products' Scores into one.";
+
 export function productScores(m: ProductInsightsModel, a: BIAddress): ProductScore[] {
   const cross = m.trends.find((x) => x.key === "cross_platform");
   const out: ProductScore[] = [];
   const href = (p: BIProduct) => biHref({ product: p, view: "overview", range: a.range, compare: a.compare, ...(a.keep ? { keep: a.keep } : {}) });
   for (const s of cross?.dash.sections || []) {
     if (!isBIProduct(s.key)) continue;
-    out.push({ product: s.key, label: s.label, score: s.score, movementPct: s.movementPct, href: href(s.key) });
+    // PBP-26: the product's Score, the one Home shows, when the model carries it.
+    const ps = m.productScores?.[s.key as "arion" | "spark" | "oliver"];
+    if (ps) out.push({ product: s.key, label: s.label, score: ps.score, prior: ps.prior, movementPct: null, href: href(s.key) });
+    else out.push({ product: s.key, label: s.label, score: s.score, movementPct: s.movementPct, href: href(s.key) });
   }
+  // Brandon 8 Dec 2026: an ARGUS row, the ARGUS score Home shows (same number, same source: the Pulse's own ARGUS figure).
+  const ar = m.productScores?.argus;
+  if (ar && !out.some((x) => x.product === "argus")) out.push({ product: "argus", label: "ARGUS", score: ar.score, prior: ar.prior, movementPct: null, href: href("argus") });
   for (const o of m.others || []) {
     if (!isBIProduct(o.product) || out.some((x) => x.product === o.product)) continue;
-    out.push({ product: o.product, label: o.name, score: null, movementPct: null, href: href(o.product) });
+    // STELLA's score is the one Home and its own Insights show (insightsData.stellaProductScore), when the model carries it.
+    const ps = o.product === "stella" ? m.productScores?.stella : undefined;
+    out.push({ product: o.product, label: o.name, score: ps?.score ?? null, prior: ps?.prior ?? null, movementPct: null, href: href(o.product) });
   }
   return out;
 }
@@ -1257,7 +1421,8 @@ export function withReportDataPoints(m: ProductInsightsModel): ProductInsightsMo
         const r = sec?.reports.find((x) => x.id === d.report);
         const it = r?.items.find((x) => x.name === d.item);
         const series = it?.series || [];
-        if (!r || !it || real(series).length < 2) continue;
+        // A number the section already scores (stellaDashboards metrics) is not listed a second time.
+        if (!r || !it || real(series).length < 2 || s.dataPoints.some((x) => x.key === d.key)) continue;
         const cur = series[series.length - 1] ?? null;
         dps.push({
           key: d.key, label: d.label, format: "currency", visual: "line", what: d.what, series,

@@ -231,7 +231,9 @@ describe("4. the rules the screens keep", () => {
     assert.equal(DEFAULT_MODES["website.edit"], "always");
     // 17 Nov 2026 (D-ASK-IDA-POST-CATEGORY-MISROUTE): a post's categories and tags, Ask first.
     assert.equal(DEFAULT_MODES["website.post_terms"], "ask");
-    assert.equal(KIND_ORDER.length, 13);
+    // 19 Nov 2026 (D-IDA-SETTINGS-REGISTRY-DRIFT): IDA runs your social media, live since 16 Nov, Ask first.
+    assert.equal(DEFAULT_MODES["arion.social_post"], "ask");
+    assert.equal(KIND_ORDER.length, 14);
   });
   test("the words: limits, who set it, the buttons, the answered line, Undo until", () => {
     assert.equal(limitWords({ kind: "send.campaign", limit: { maxRecipients: 200 } }), "Up to 200 people");

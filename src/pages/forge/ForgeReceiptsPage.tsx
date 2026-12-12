@@ -257,7 +257,7 @@ export function ForgeReceiptsPage() {
       loadingLabel="Loading the acknowledgement queue…"
       error={error}
     >
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-3" data-tour="forge-ack-counts">
         <div className="rounded-xl border border-slate-200 bg-white px-4 py-3">
           <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">Outstanding</div>
           <div className="mt-1 text-2xl font-semibold text-slate-900">{due.length}</div>
@@ -275,9 +275,9 @@ export function ForgeReceiptsPage() {
         </div>
       </div>
 
-      <Card title="Issue acknowledgements">
+      <Card title="Issue acknowledgements" dataTour="forge-ack-issue-card">
         <div className="flex flex-wrap items-end gap-3">
-          <label className="text-xs font-medium text-slate-600">
+          <label className="text-xs font-medium text-slate-600" data-tour="forge-ack-year">
             <span className="mb-1 block">Tax year</span>
             <input
               className="w-28 rounded-lg border border-slate-200 px-2 py-1.5 text-sm text-slate-900"
@@ -285,7 +285,7 @@ export function ForgeReceiptsPage() {
               onChange={(e) => setTaxYear(e.target.value)}
             />
           </label>
-          <label className="text-xs font-medium text-slate-600">
+          <label className="text-xs font-medium text-slate-600" data-tour="forge-ack-kind">
             <span className="mb-1 block">Kind</span>
             <select
               className="rounded-lg border border-slate-200 px-2 py-1.5 text-sm text-slate-900"
@@ -296,8 +296,8 @@ export function ForgeReceiptsPage() {
               <option value="year_end">One annual statement per donor</option>
             </select>
           </label>
-          <Button onClick={() => run(true)} disabled={busy}>Preview</Button>
-          <Button variant="primary" onClick={() => run(false)} disabled={busy}>
+          <Button dataTour="forge-ack-preview" onClick={() => run(true)} disabled={busy}>Preview</Button>
+          <Button dataTour="forge-ack-issue" variant="primary" onClick={() => run(false)} disabled={busy}>
             {busy ? 'Working…' : 'Issue'}
           </Button>
         </div>
@@ -313,7 +313,7 @@ export function ForgeReceiptsPage() {
       <ForgeOutboundQueue refreshKey={refresh + queueKey} onChanged={issuedChanged} />
 
       {preview && preview.receipts.length > 0 && (
-        <Card title={`Preview: ${preview.receipts.length} acknowledgement${preview.receipts.length === 1 ? '' : 's'} would be issued`}>
+        <Card dataTour="forge-ack-preview-card" title={`Preview: ${preview.receipts.length} acknowledgement${preview.receipts.length === 1 ? '' : 's'} would be issued`}>
           <div className="space-y-3">
             {preview.receipts.slice(0, 3).map((r, i) => (
               <details key={i} className="rounded-lg border border-slate-200" open={i === 0}>
@@ -390,6 +390,7 @@ export function ForgeReceiptsPage() {
       </Card>
 
       <Card
+        dataTour="forge-ack-issued"
         title={`Issued (${issued.length})`}
         action={(
           <ForgeExportButton

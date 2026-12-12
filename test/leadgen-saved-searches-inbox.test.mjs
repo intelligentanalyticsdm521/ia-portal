@@ -272,14 +272,17 @@ const INBOX = read("src/pages/spark/SparkLeadInboxPage.tsx");
 
 test("the Lead Inbox has a Saved Searches tab BETWEEN Lead Inbox and Suppressed Domains, same tab pattern", () => {
   assert.match(INBOX, /type TabKey = "inbox" \| "saved" \| "suppressed" \| "territories" \| "billing";/);
-  assert.match(INBOX, /const TAB_ORDER: TabKey\[\] = \["inbox", "saved", "suppressed", "territories", "billing"\];/);
+  // Wave 5 (28 Nov 2026, RR-k1.2): the page's tabs are Lead Inbox and Saved Searches; the other three open from Lead settings.
+  assert.match(read("src/lib/leadInboxView.ts"), /export const PAGE_TABS: readonly LeadTabKey\[\] = Object\.freeze\(\["inbox", "saved"\]\);/);
+  assert.match(read("src/lib/leadInboxView.ts"), /export const LEAD_SETTINGS_TABS: readonly LeadTabKey\[\] = Object\.freeze\(\["suppressed", "territories", "billing"\]\);/);
   assert.match(INBOX, /saved: "Saved Searches",/);
   assert.match(INBOX, /saved: \{\s*title: "Saved Searches",/, "it has the same (?) explainer as the others");
   assert.match(INBOX, /v === "inbox" \|\| v === "saved" \|\| v === "suppressed"/, "?tab=saved opens it");
   assert.match(INBOX, /\{tab === "saved" && <SavedSearchesTab \/>\}/);
   // only a business that may run a lead search sees it — the same allow-list the search uses
-  assert.match(INBOX, /const tabs = TAB_ORDER\.filter\(\(t\) => t !== "saved" \|\| leadgen\.allowed === true\);/);
-  assert.match(INBOX, /\{tabs\.map\(\(t\) => \{/);
+  assert.match(INBOX, /const tabs = PAGE_TABS\.filter\(\(t\) => t !== "saved" \|\| leadgen\.allowed === true\);/);
+  assert.match(INBOX, /\{keys\.map\(\(t\) => \{/);
+  assert.match(INBOX, /\{tabStrip\(tabs, tab, setTab\)\}/);
 });
 
 test("the tab lists rows from GET /leadgen/profiles; a row click carries the search's id into the form", () => {

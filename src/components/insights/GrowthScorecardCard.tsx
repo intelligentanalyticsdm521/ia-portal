@@ -15,6 +15,8 @@ import { useEffect, useState } from "react";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import { BRAND, brandColor } from "../../config/brand";
 import { DELTA_COLORS } from "../../config/chartPalette";
+import { useBreakpoint } from "../../hooks/useBreakpoint";
+import { DataTable, type Column } from "../oliver/ui/DataTable";
 import { emptyLine, rowCells, scorecardKpis, scorecardShown, dollars, type CellTone, type ScorecardPayload } from "../../lib/growthScorecard";
 
 const ACCENT = brandColor("#EF6C33");
@@ -30,8 +32,11 @@ const toneStyle = (t: CellTone): React.CSSProperties =>
       : t === "none" ? { color: MUTED }
         : { color: INK };
 
+type ScRow = NonNullable<ScorecardPayload["rows"]>[number];
+
 export function GrowthScorecardCard({ compact = false }: { compact?: boolean }) {
   const { get, ready } = useSparkApi();
+  const { isPhone } = useBreakpoint();
   const [card, setCard] = useState<ScorecardPayload | null>(null);
 
   useEffect(() => {
@@ -61,7 +66,22 @@ export function GrowthScorecardCard({ compact = false }: { compact?: boolean }) 
           </div>
         ))}
       </div>
-      {card.rows.length ? (
+      {card.rows.length && isPhone ? (
+        // D-PHONE390-GROWTHSCORECARD (29 Nov 2026): the table was 640px in a 342px area. A phone gets one card per
+        // channel with all seven columns (Channel, New customers, Plan, Revenue, Spend, Cost per customer, Plan cost).
+        <div data-tour="insights-growth-table" data-growth-phone-cards>
+          <DataTable rows={card.rows} rowKey={(r) => r.channel} rowAttrs={(r) => ({ "data-growth-row": r.channel })}
+            columns={[
+              { key: "channel", header: "Channel", phone: "title", render: (r) => r.channel },
+              { key: "customers", header: "New customers", phone: "amount", render: (r) => <span className="tabular-nums">{r.customers}</span> },
+              { key: "plan", header: "Plan", phone: "line", render: (r) => { const c = rowCells(r).plan; return <span style={toneStyle(c.tone)}>{c.text}</span>; } },
+              { key: "revenue", header: "Revenue", phone: "line", render: (r) => dollars(r.revenue) },
+              { key: "spend", header: "Spend", phone: "line", render: (r) => { const c = rowCells(r).spend; return <span style={toneStyle(c.tone)}>{c.text}</span>; } },
+              { key: "cost", header: "Cost per customer", phone: "line", render: (r) => { const c = rowCells(r).cost; return <span style={toneStyle(c.tone)}>{c.text}</span>; } },
+              { key: "planCost", header: "Plan cost", phone: "line", render: (r) => { const c = rowCells(r).planCost; return <span style={toneStyle(c.tone)}>{c.text}</span>; } },
+            ] satisfies Column<ScRow>[]} />
+        </div>
+      ) : card.rows.length ? (
         <div className={`overflow-auto rounded-lg border ${compact ? "max-h-[132px]" : ""}`} style={{ borderColor: LINE }} data-tour="insights-growth-table">
           <table className="w-full min-w-[640px] border-collapse text-[12.5px]">
             <thead>

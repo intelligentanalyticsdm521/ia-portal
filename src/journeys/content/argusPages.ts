@@ -5,18 +5,24 @@
 // filler is how a walkthrough loses the reader's trust.
 import type { PageContentMap } from "../pageGuide";
 import { MANAGER_NAMES } from "../../lib/managerNames";
+// 25 Nov 2026: the Integrations stops teach the per-app pages and Reconnect straight to the sign-in only
+// when the build has them (the app-pages switch).
+import { INTEGRATIONS_APP_PAGES } from "../../config/featureFlags";
+import { HUB_HEALTH_STOP } from "./integrationsLater";
 
 export const ARGUS_PAGES: PageContentMap = {
   // The Insights row (its own section since 31 Oct 2026, SCOPE_ARGUS_NAVIGATION); on the Insights BI pages since 11 Nov 2026.
   argus_health: {
     title: "Insights: how the whole business is doing, across your products",
     body:
-      "ARGUS Insights fits on one screen, like each product's Insights. The Business Pulse first (one score for the whole business, from the products that have numbers), then the numbers that run across products: total impressions, website visits, leads, new customers and the lead to customer rate. Every one is your own: impressions and visits come from ARION, leads and customers from SPARK. A number nothing counts yet (attributed revenue, events, automation runs, connected accounts) says Not enough data yet instead of a made-up line, and a business with no numbers in any product sees what will fill the page. Click any number for its 12-month trend against the months you compare with. Doing well and Focus are the biggest moves either way, each opening What this means in plain words and, for Focus, what to do. Then six charts: Score by product (each product's score; the arrow opens that product's own Insights), Score by area, Biggest changes, Found to paid, Leads by source and Impressions by channel. Trends and Intelligence are the tabs at the top; All reports opens every ARGUS report as a full table.",
+      "ARGUS Insights fits on one screen, like each product's Insights. The Business Pulse first (one score for the whole business, from the products that have numbers), then the numbers that run across products: total impressions, website visits, leads, new customers and the lead to customer rate.",
+    more:
+      "Every one is your own: impressions and visits come from ARION, leads and customers from SPARK. A number nothing counts yet (attributed revenue, events, automation runs, connected accounts) says Not enough data yet instead of a made-up line, and a business with no numbers in any product sees what will fill the page. Click any number for its 12-month trend against the months you compare with. Doing well and Focus are the biggest moves either way, each opening What this means in plain words and, for Focus, what to do. Then six charts: Score by product (each product's score; the arrow opens that product's own Insights), Score by area, Biggest changes, Found to paid, Leads by source and Impressions by channel. Trends and Intelligence are the tabs at the top; All reports opens every ARGUS report as a full table.",
     onPage: [
       { title: "Date range and compare", body: "Pick 1, 3, 6 or 12 months and what to compare with. Every change on the page, in the numbers, in Doing well and Focus and in the charts, uses this one comparison.", targetSelector: '[data-tour="insights-slicers"]', placement: "bottom" },
       { title: "The Business Pulse and your numbers", body: "The Business Pulse is out of 100, from the score of every product that has numbers. The numbers after it come from ARION and SPARK. Click any of them for its 12-month trend.", targetSelector: '[data-tour="insights-kpis"]', placement: "bottom" },
       { title: "Doing well and Focus", body: "Across your products, what is moving the right way and what needs you, biggest first. Each opens What this means.", targetSelector: '[data-tour="insights-ida-says"]', placement: "right" },
-      { title: "Every product", body: "Score by product shows each product's score; the arrow opens that product's own Insights. A product with no score yet (STELLA) is listed under it.", targetSelector: '[data-tour="insights-first-visual"]', placement: "bottom" },
+      { title: "Every product", body: "Score by product shows each product's Score, the same number as its card on Home; the arrow opens that product's own Insights. A product with no score yet (STELLA) is listed under it.", targetSelector: '[data-tour="insights-first-visual"]', placement: "bottom" },
       { title: "All reports", body: "Every ARGUS report as a full table: search, sort, filter and export.", targetSelector: '[data-tour="insights-all-reports"]', placement: "left" },
     ],
     // Self Guided for "Insights basics" (Help): look and open only.
@@ -63,7 +69,7 @@ export const ARGUS_PAGES: PageContentMap = {
     body:
       "The modeled view, in the same one-screen shape: Revenue Journey and Platform Connectivity & Data Quality, each with its history and the next three months projected (the likely range shaded), what is heading the right way and the wrong way, and the months that were unusual. A projection is a reading of your last 12 months, not a promise.",
     onPage: [
-      { title: "Each area", body: "Its score, its main number and the next three months projected. Click one to open the area.", targetSelector: '[data-tour="insights-first-visual"]', placement: "bottom" },
+      { title: "Each area", body: "Its score, its main number and the next three months projected. Click one to open the area. The cards above it say what each number is: in 3 months is the projection, this month is the latest month.", targetSelector: '[data-tour="insights-first-visual"]', placement: "bottom" },
       { title: "What the models read", body: "What is heading the right way and the wrong way across your products, with what to do about it.", targetSelector: '[data-tour="insights-ida-says"]', placement: "right" },
     ],
   },
@@ -79,6 +85,11 @@ export const ARGUS_PAGES: PageContentMap = {
   // argus_agents (the Agents Overview) is Settings > IDA > Agents since 11 Nov 2026: ida_agents below.
 
   argus_agent_arion: {
+    // PBP-41 (28 Nov 2026): every role row of this agent showed this same paragraph as its own Tour stop (ten
+    // in a row across ARION, SPARK and OLIVER). They have no stop of their own in the Settings Tour now; the
+    // stop "Every other role works the same way" (role_arion.social, below) speaks for them. Each role's own
+    // page, its How To and its Explain this page keep these words.
+    foldInTour: true,
     body:
       `One of ARION's roles: ARION - Social, ARION - Blog, ARION - Reviews or ARION - SEO; ARION - Social Marketing (boosted posts) and ARION - SE Marketing (Google search ads) are coming, and will spend only within the budget you set. The banner card at the top says How it works (Off, Ask me first or Automatic), How it learns your business, and When it writes. Below it are the tabs Needs you, Plan, History, Playbook, Learnings and Settings. Every new role starts off, and set to Ask me first. With IDA Ultra (every Business plan has it), ARION - ${MANAGER_NAMES.arion.name} is first: its page keeps only its switch, its modes and the day and time you pick; its plan is on Digital Presence → Insights → ${MANAGER_NAMES.arion.plan}.`,
   },
@@ -141,6 +152,15 @@ export const ARGUS_PAGES: PageContentMap = {
         targetSelector: '[data-role-tab="settings"]',
         placement: "bottom",
       },
+      {
+        // PBP-41 (28 Nov 2026): the one stop for the ten role stops that followed (see argus_agent_arion).
+        title: "Every other role works the same way",
+        body: "Each agent's card on Agents lists its roles: ARION's Blog, Reviews and SEO, SPARK's Bulk Marketing, and OLIVER's Customer Outreach, Scheduling and Virtual Assistant. Each opens a page like this one: the banner card, then Needs you, Plan, History, Playbook, Learnings and Settings. Every new role starts off, set to Ask me first.",
+        // Clicked 28 Nov 2026: the whole Agents area is taller than the screen, so no ring showed; one agent's card is lit.
+        targetSelector: '[data-ida-agent="arion"], [data-tour="ida-agents"]',
+        route: "/app/services/argus_settings?view=ida&tab=agents",
+        placement: "top",
+      },
     ],
     // Self Guided for "Agents: roles, the Playbook and Needs you" (Help, 31 Oct 2026).
     // It looks and opens only: it never chooses Off / Ask me first / Automatic,
@@ -199,11 +219,21 @@ export const ARGUS_PAGES: PageContentMap = {
   },
 
   argus_agent_spark: {
+    // PBP-41 (28 Nov 2026): every role row of this agent showed this same paragraph as its own Tour stop (ten
+    // in a row across ARION, SPARK and OLIVER). They have no stop of their own in the Settings Tour now; the
+    // stop "Every other role works the same way" (role_arion.social, below) speaks for them. Each role's own
+    // page, its How To and its Explain this page keep these words.
+    foldInTour: true,
     body:
       "One of SPARK's roles. Bulk Marketing writes your email and text campaigns; a campaign it writes is a draft until you approve it. Promotions (a landing page, an email and a post for a season) is coming. Boosted posts and Google search ads are ARION's roles (ARION - Social Marketing and ARION - SE Marketing). Each role's page has the banner card (How it works, How it learns your business, When it writes) and the tabs Needs you, Plan, History, Playbook, Learnings and Settings. Learnings shows what SPARK found, like a better Send day, with Approve or Not now. On Bulk Marketing, How it learns your business has Add your process document and Answer a few questions: your words become its Playbook, and you read them before you press Save.",
   },
 
   argus_agent_oliver: {
+    // PBP-41 (28 Nov 2026): every role row of this agent showed this same paragraph as its own Tour stop (ten
+    // in a row across ARION, SPARK and OLIVER). They have no stop of their own in the Settings Tour now; the
+    // stop "Every other role works the same way" (role_arion.social, below) speaks for them. Each role's own
+    // page, its How To and its Explain this page keep these words.
+    foldInTour: true,
     body:
       "One of OLIVER's roles. Customer Outreach follows up on quotes and invoices and asks for a review once a job is done; Scheduling suggests who takes each job; the Virtual Assistant answers new inquiries. How it works shows the switches OLIVER already uses, so changing one here changes it there. The Playbook tab shows each role's steps; Learnings shows what OLIVER found, with Approve or Not now. On Customer Outreach and the Virtual Assistant, How it learns your business has Add your process document and Answer a few questions: your words become its Playbook, and you read them before you press Save.",
   },
@@ -246,19 +276,20 @@ export const ARGUS_PAGES: PageContentMap = {
   ida_settings: {
     title: "What IDA may do: every agent's actions, Always, Ask first or Never",
     body:
-      "IDA is the AI you talk to; each product is an agent she calls. Settings > IDA has five rows: What IDA may do, Agents, How IDA works for you, Usage and limits, and What IDA did. This one lists what each agent may do for IDA, each line Always, Ask first or Never.",
+      "IDA is the AI you talk to; each product is an agent she calls. Settings > IDA has a row for each part: What IDA may do, Agents, How IDA works for you, Usage and limits, and What IDA did, plus Connect your AI where it is switched on. This one lists what each agent may do for IDA, each line Always, Ask first or Never.",
     onPage: [
       {
-        title: "Five rows",
-        body: "What IDA may do, Agents, How IDA works for you, Usage and limits, and What IDA did. Each row is its own page; the agents' jobs are on the Agents page.",
+        title: "The IDA rows",
+        body: "What IDA may do, Agents, How IDA works for you, Usage and limits, and What IDA did, plus Connect your AI where it is switched on. Each row is its own page; the agents' jobs are on the Agents page.",
         targetSelector: '[data-subnav-group="settings_ida"]',
         placement: "right",
-        whenMissing: "The five rows are in the Settings menu on the left, under IDA. Press Next.",
+        whenMissing: "The rows are in the Settings menu on the left, under IDA. Press Next.",
       },
       {
         title: "One list per agent",
         body: "Every product first (answers, drafts, switching on an agent's job), then ARION, SPARK, OLIVER, STELLA, FORGE and ARGUS. Each heading says how many things IDA can do there, how many are on Always, and how many are coming. Press a heading to open it.",
-        targetSelector: '[data-tour="ida-permissions"]',
+        // PBP-32 (28 Nov 2026): it lit the whole list, taller than the screen, so no ring showed. It lights one agent's heading.
+        targetSelector: '[data-ida-product-toggle="arion"], [data-ida-product-toggle]',
         placement: "top",
       },
       {
@@ -271,7 +302,8 @@ export const ARGUS_PAGES: PageContentMap = {
       {
         title: "A limit for anything that can't be undone",
         body: "Sending invoices, proposals, payment reminders, inquiry replies and campaigns can be Always only with a limit in the Limit column: the most per invoice or proposal (in dollars), the most per day, or the most people per send. Anything bigger still asks you. Type it and press Save.",
-        targetSelector: '[data-tour="ida-permissions"]',
+        // PBP-32 (28 Nov 2026): it lit the whole list (no ring on screen). It lights the Limit column's heading.
+        targetSelector: '[data-limit-head]',
         placement: "top",
       },
       {
@@ -281,6 +313,22 @@ export const ARGUS_PAGES: PageContentMap = {
         targetSelector: '[data-rule="website.publish"]',
         placement: "bottom",
         whenMissing: "Open ARION to see the Website lines. Press Next.",
+      },
+      {
+        // 17 Nov 2026 ("Your IDA, working in a client's business", Request 1): the consultant column of IdaPermissionsView.tsx.
+        title: "When a consultant's IDA works in your business",
+        body: "The last column says what happens when your consultant uses their own IDA in your business. The owner approves: it waits for your Approve in Ask IDA, Needs you, whatever the line is set to (adding crew, inviting crew, every send). Done, with the consultant's name on it: it is done and the record says who did it. Never stays Never.",
+        targetSelector: '[data-in-client-head]',
+        placement: "bottom",
+        whenMissing: "Open any agent's list to see the last column. Press Next.",
+      },
+      {
+        // 19 Nov 2026 (D-IDA-SETTINGS-REGISTRY-DRIFT): Save your plan, Save your Social plan, Close a month's books.
+        title: "Asks you each time",
+        body: "Save your plan, Save your Social plan and Close a month's books say Asks you each time. IDA shows you a card and waits for your own press every time; they have no switch and can't be Always.",
+        targetSelector: '[data-rule-each-time]',
+        placement: "left",
+        whenMissing: "Save your plan is under Every product, Agents. Press Next.",
       },
       {
         title: "Coming lines have no switch",
@@ -322,12 +370,21 @@ export const ARGUS_PAGES: PageContentMap = {
         body: "IDA can move a post to another category or change its tags. It is Ask first by default: she shows you the post before and after and waits for Allow once. Undo puts the old ones back. Press Next on this tip.",
         placement: "bottom",
       },
+      // 19 Nov 2026 (D-IDA-SETTINGS-REGISTRY-DRIFT): Write and schedule posts is live (Ask first since 16 Nov).
       {
         targetSelector: '[data-rule="arion.social_post"]',
         advance: "next",
         waitForMs: 4000,
-        title: "Coming",
-        body: "Write and schedule posts is Coming: listed, with no switch yet. Press Next on this tip.",
+        title: "Write and schedule posts",
+        body: "IDA writes your social posts and schedules them. It is Ask first by default: approve the week, or each post. Leave it as it is for this practice. Press Next on this tip.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-rule="social.plan_save"]',
+        advance: "next",
+        waitForMs: 4000,
+        title: "Save your Social plan",
+        body: "Asks you each time: the Social plan steers every post, so IDA waits for your own press every time she saves it. There is no switch. Press Next on this tip.",
         placement: "bottom",
       },
       {
@@ -347,8 +404,12 @@ export const ARGUS_PAGES: PageContentMap = {
   // The Self Guided copies nothing and disconnects nothing.
   ida_connect: {
     title: "Connect your AI: use IDA from the AI app you already use",
+    // Clicked 28 Nov 2026: where Connect your AI is not switched on for the business its menu row is not there, and the stop said only "isn't visible".
+    whenMissing: "Connect your AI is in the Settings menu, under IDA, once it is switched on for your business.",
     body:
-      "If you already work in your own AI app, add IDA to it as a connector. Your app can then look at this business and ask IDA to do work, under the same rules as IDA. It only ever sees this one business. Anything that sends or charges follows What IDA may do: set to Ask first, it waits for your OK in Ask IDA, in a chat named for the app, and your phone is told. Your app can never allow its own request. Disconnect stops it within 15 minutes.",
+      "If you already work in your own AI app, add IDA to it as a connector. Your app can then look at this business and ask IDA to do work, under the same rules as IDA. It only ever sees this one business.",
+    more:
+      "Every plan can connect; on IDA Basic your app can look things up, and doing work through IDA is IDA Advanced. Anything IDA does for your app follows What IDA may do: set to Ask first, it waits for your OK in Ask IDA, in a chat named for the app, and your phone is told. Your app can never allow its own request. Each time your app asks IDA for something, it uses this business's IDA usage, look-ups included; if your app answers on its own without asking IDA, nothing is used. Disconnect stops it within 15 minutes.",
     onPage: [
       {
         title: "Your connector address",
@@ -372,6 +433,12 @@ export const ARGUS_PAGES: PageContentMap = {
         title: "What your AI may do",
         body: "Your app follows the same rules as IDA, on What IDA may do: sending invoices, reminders and campaigns waits for your OK unless you set Always with a limit, and refunds never happen.",
         targetSelector: '[data-tour="connect-ai-rules"]',
+        placement: "top",
+      },
+      {
+        title: "Who may connect",
+        body: "Admins and members by default: anyone in this business can connect their own AI app, and it uses this business's IDA usage. An admin can choose Only admins; that disconnects members' apps within 15 minutes.",
+        targetSelector: '[data-tour="connect-ai-policy"]',
         placement: "top",
       },
     ],
@@ -421,7 +488,8 @@ export const ARGUS_PAGES: PageContentMap = {
       {
         title: "One card per agent",
         body: "Each card has the agent's name and color, what it does, whether it is switched on, how many jobs it has and how many are on, then its jobs: each with its status and, when something waits for you, its Needs you count. FORGE works in the custom software built for your business; ARGUS runs your automations and connections.",
-        targetSelector: '[data-tour="ida-agents"]',
+        // Clicked 28 Nov 2026: the whole Agents area is taller than the screen, so no ring showed; one agent's card is lit.
+        targetSelector: '[data-ida-agent="arion"], [data-tour="ida-agents"]',
         placement: "top",
       },
     ],
@@ -481,6 +549,8 @@ export const ARGUS_PAGES: PageContentMap = {
   // Settings > IDA > How IDA works for you (12 Nov 2026: its own row; was a tab).
   ida_about: {
     title: "How IDA works for you: your plan, how she talks, what she sees",
+    // PBP-32 (28 Nov 2026): the menu stop's card sat on the card it describes (Settings > IDA stops 21 and 23).
+    keepClear: '[data-ida-about]',
     body:
       "Your IDA plan: IDA Basic on every plan (answers, guides and drafts, free) and IDA Advanced (IDA does the work and uses your AI usage). How IDA talks: in your business's voice, from your Brand kit. What IDA can see: every product you have, never bank details or passwords. Under it is the IDA Learning switch.",
     onPage: [
@@ -503,7 +573,7 @@ export const ARGUS_PAGES: PageContentMap = {
         advance: "next",
         waitForMs: 8000,
         title: "The IDA Learning switch",
-        body: "Switching it saves at once: Off means IDA never uses your business to learn and only the established AI providers write your content; On puts it back. This practice changes nothing: leave the switch as it is and press Next to finish.",
+        body: "Switching it saves at once: Off means IDA never uses your business to learn and only the established AI providers write your content; On puts it back. This practice changes nothing: leave the switch as it is and press Finish.",
         placement: "top",
       },
     ],
@@ -512,6 +582,8 @@ export const ARGUS_PAGES: PageContentMap = {
   // Settings > IDA > Usage and limits (12 Nov 2026: its own row; was a tab).
   ida_usage: {
     title: "Usage and limits: this month's AI usage",
+    // PBP-32 (28 Nov 2026): the menu stop's card sat on the card it describes (Settings > IDA stops 21 and 23).
+    keepClear: '[data-ida-usage]',
     body:
       "This month's AI usage, as a meter. IDA Basic answers are free and do not count. When this month's usage is used up, IDA stops and asks: work waits until the month starts again or you add a boost. Nothing is charged automatically.",
     onPage: [
@@ -532,26 +604,100 @@ export const ARGUS_PAGES: PageContentMap = {
     onPage: [
       {
         title: "When, what, and what allowed it",
-        body: "Each row is one piece of work. Allowed by says why IDA could do it: a line you set to Always, the default, or your yes.",
+        body: "Each row is one piece of work; press it to open what IDA tried, when, the result and the exact error, and for a failure what to do next. Allowed by says why IDA could do it: a line you set to Always, the default, or your yes. Press the Failed chip to see only the work that did not work, or type a date like Nov 6 in Search.",
         targetSelector: '[data-ida-history]',
         placement: "top",
         whenMissing: "Nothing yet: when IDA does work for you, it shows here with what allowed it. Press Next.",
       },
+      {
+        title: "Find an older one",
+        body: "Search looks in what IDA did. What happened set to Failed only shows just the work that did not work. From day and To day pick a day or a stretch. Load older under the list adds the next 50. Clear puts everything back.",
+        targetSelector: '[data-ida-history-filter]',
+        placement: "bottom",
+        whenMissing: "The search and day pickers show once IDA has done some work. Press Next.",
+      },
     ],
   },
   // ARGUS > Connections (11 Nov 2026: moved from FORGE's Integrations & Software; the keys are unchanged).
+  // 19 Nov 2026: the Integrations hub (approved MOCKUP_ARGUS_INTEGRATIONS_REDESIGN_2026-11-16, screens 1, 2,
+  // 3, 6, 8; pages/argus/IntegrationsHubPage.tsx). Tour: the stops below. Self Guided: opens the Connected
+  // tab, then Ask for an app, and leaves with Cancel (nothing is sent).
   forge_integrations: {
-    title: "Integrations: your outside apps",
+    title: "Integrations: every app your business uses",
     body:
-      "What connects to your business today: Connected Accounts (Google, Bing, Stripe and your lead sources), the webhook connections your workflows use, and Payroll. Connecting QuickBooks, an outside website and more is coming, through ARGUS.",
-    // 16 Nov 2026 (ARGUS payroll connections, approved mockup screens 1 to 3).
+      "One hub for your outside apps, with three tabs. Browse opens on Your apps (what you have connected, plus Accounting), with a chip for each category and All, and lists each app with its logo: Connected or Open for the ones working today, Not set up yet while IDA finishes an app's approval, and Coming with the quarter for the rest, each with Tell me when it's ready. Connected shows every connection your business has and its health. Requests is where you ask for an app we don't have yet.",
     onPage: [
       {
-        title: "Payroll",
-        body: "Open Payroll to bring each payroll run into STELLA: Import a report from any payroll service now (Gusto, ADP RUN, Paychex and others), or Connect Gusto once Gusto approves IDA (STELLA Standard and up). Read only: IDA never pays anyone or changes your payroll. There you also pick the accounts each run posts to and link people to your OLIVER workers.",
-        targetSelector: '[data-tour="argus-payroll-card"]',
+        title: "Browse, Connected, Requests",
+        body: "Browse is the full list. Connected is what your business has connected, with an amber Needs you count when one stopped working. Requests holds the apps you asked for and every Tell me when it's ready you pressed.",
+        targetSelector: '[data-tour="integrations-hub-tabs"]',
         placement: "bottom",
-        whenMissing: "This page has not finished opening. Payroll is the card after Webhooks.",
+        whenMissing: "This page has not finished opening. The tabs sit under the Integrations title.",
+      },
+      {
+        title: "Search and categories",
+        body: "Type an app's name or what you need, like payroll, my bank or taxes. Browse opens on Your apps: the apps your business has connected, plus Accounting. Each chip switches to its own pane (All shows every app) and shows how many apps it has. When nothing matches, the page says so and offers Ask for it.",
+        targetSelector: '[data-tour="integrations-hub-chips"]',
+        placement: "bottom",
+        whenMissing: "Open the Browse tab: search and the chips are at the top. Your apps is the first chip.",
+      },
+      {
+        title: "An app's tile",
+        body: INTEGRATIONS_APP_PAGES
+          ? "Each tile has the app's logo, what it does for you, which products use it, and its state. QuickBooks Online says Not set up yet while IDA finishes its approval with Intuit: Why? explains it and Open shows its page. Google Analytics, Search Console, Bing, Google Business Profile, Stripe and the Lead intake address each open their own page too: what IDA reads and writes, your connection, what needs you, and its settings."
+          : "Each tile has the app's logo, what it does for you, which products use it, and its state. QuickBooks Online says Not set up yet while IDA finishes its approval with Intuit: Why? explains it and Open shows its page.",
+        targetSelector: '[data-tour="integrations-hub-tile"]',
+        placement: "bottom",
+        whenMissing: "Open the Browse tab: Your apps opens with Accounting, and QuickBooks Online is the first tile.",
+      },
+      {
+        title: "Payroll",
+        body: "Gusto and Import a payroll report open your Payroll page: import your payroll service's report now (any STELLA plan), or connect Gusto once Gusto approves IDA. ADP RUN, Paychex Flex, QuickBooks Payroll, Rippling, OnPay and Square Payroll say Import now, with Tell me when it's ready. Read only: IDA never pays anyone or changes your payroll.",
+        targetSelector: '[data-tour="argus-payroll-card"]',
+        placement: "top",
+        whenMissing: "Click the Payroll chip: the payroll apps are listed together in their own pane.",
+      },
+      ...(INTEGRATIONS_APP_PAGES ? [HUB_HEALTH_STOP] : []),
+      {
+        title: "Can't find your app?",
+        body: "Press Ask for it, type the app's name and what you would use it for. We tell you when it's ready.",
+        targetSelector: '[data-tour="integrations-hub-ask"]',
+        placement: "top",
+        whenMissing: "Open the Browse tab: the Ask for it line is under the last tile of every pane.",
+      },
+    ],
+    doIt: [
+      {
+        targetSelector: '[data-hub-tab="connected"]',
+        advance: "click",
+        title: "Open Connected",
+        body: "Click Connected to see every connection your business has and its health.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="integrations-hub-strip"]',
+        advance: "next",
+        waitForMs: 1500,
+        title: "Your connections at a glance",
+        body: INTEGRATIONS_APP_PAGES
+          ? "How many are connected, how many need you, how many wait on IDA, and when IDA last checked. A connection that needs you is amber with the reason in one sentence. Reconnect opens that app's own sign-in straight away, and Use a different account under it lets you sign in as someone else. Click Next."
+          : "How many are connected, how many need you, and how many wait on IDA. A connection that needs you is amber with the reason and Reconnect. Click Next.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-hub-tab="requests"]',
+        advance: "click",
+        title: "Open Requests",
+        body: "Click Requests. This is where the apps you asked for are listed.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="integrations-hub-requests"]',
+        advance: "next",
+        waitForMs: 1500,
+        title: "Ask for an app",
+        body: "Ask for an app opens a short form: which app, and what you would use it for. You can try it now and leave with Cancel; nothing is sent until you press Send. Click Next to finish.",
+        placement: "bottom",
       },
     ],
   },
@@ -560,6 +706,19 @@ export const ARGUS_PAGES: PageContentMap = {
     title: "Webhook connections: a web address in or out",
     body:
       "Make a connection once and use it in any workflow. Incoming: another system calls the address you get here, and a workflow that starts on it runs for each call. Outgoing: a workflow calls their address with the Call a webhook step, signed so they know it is you. The secret is shown once, when the connection is made.",
+    // D-PBP-S6-WEBHOOKCONN (29 Nov 2026): the page's Tour stops and its Self Guided. The practice opens the incoming
+    // form and stops before Make the address, which makes a real address; Cancel closes it with nothing made.
+    onPage: [
+      { title: "Incoming", body: "Another system calls your address. A workflow that starts with A web address receives a call runs for each call. New incoming connection makes one.", targetSelector: '[data-connections="in"]', placement: "bottom", whenMissing: "Webhook connections come with the ARGUS Business plan." },
+      { title: "Outgoing", body: "Their web address. A workflow calls it with the step Call a webhook, signed so they know it is you. New outgoing connection adds one.", targetSelector: '[data-connections="out"]', placement: "top", whenMissing: "Webhook connections come with the ARGUS Business plan." },
+    ],
+    doIt: [
+      { targetSelector: '[data-connections-new="in"]', advance: "click", waitForMs: 8000, title: "Make an incoming connection", body: "Press New incoming connection.", placement: "left", whenMissing: "Webhook connections come with the ARGUS Business plan." },
+      { targetSelector: '[data-connections-name="in"]', advance: "next", waitForMs: 4000, title: "Name it", body: "Type a name like the system that will call it, for example Typeform sign-ups. Don't press Enter: Enter makes the address. Then press Next.", placement: "bottom" },
+      { targetSelector: '[data-connections-make="in"]', advance: "next", waitForMs: 4000, title: "Make the address is your step", body: "Make the address makes a real address and shows its secret once, to copy into the other system. This practice doesn't press it: press Next.", placement: "bottom" },
+      { targetSelector: '[data-connections-cancel="in"]', advance: "click", waitForMs: 4000, title: "Close it", body: "Press Cancel. Nothing is made.", placement: "bottom" },
+      { targetSelector: '[data-connections="out"]', advance: "next", waitForMs: 4000, title: "Outgoing works the same way", body: "New outgoing connection takes a name and their web address, then Save the address. A workflow reaches it with the Call a webhook step. Press Finish.", placement: "top" },
+    ],
   },
   // 12 Nov 2026 (Brandon): SPARK's Webhooks page moved here, beside Webhook connections, with its
   // delivery log as a second tab (pages/argus/ArgusWebhooksPage). SPARK's plan still gates it. Inbound webhooks (other systems sending leads in) joined as a third group the same day.
@@ -613,6 +772,16 @@ export const ARGUS_PAGES: PageContentMap = {
   argus_automations: {
     title: "Automations: everything that happens by itself",
     body:
-      "Every setting that makes something happen on its own, one per feature and grouped by product: review requests after a job, invoice reminders, lifecycle rules. Each row says whether it is on and links to the page where it is set.",
+      "Every setting that makes something happen on its own, one per feature and grouped by product: lead rules, payment reminders, the customer lifecycle. Each row says what it does and has Open, to the page where it is switched on or off.",
+    // D-PBP-S6-AUTOMATIONS (29 Nov 2026): the page's Tour stops and its Self Guided. Nothing is changed on this
+    // page, so the practice points at a group and a row and ends; Open on a row is the person's own choice.
+    onPage: [
+      { title: "Grouped by product", body: "Each product's settings that run on their own, under its name.", targetSelector: "[data-automations-group]", placement: "top" },
+      { title: "One row, one setting", body: "What it does, and Open, to the page where it is switched on, off or changed. A row with a lock says which plan it needs.", targetSelector: "[data-automation-knob]", placement: "bottom" },
+    ],
+    doIt: [
+      { targetSelector: "[data-automations-group]", advance: "next", waitForMs: 6000, title: "Find a product", body: "The list is grouped by product, each with its own settings that run on their own. Press Next.", placement: "top" },
+      { targetSelector: "[data-automation-knob]", advance: "next", waitForMs: 4000, title: "Open a setting", body: "Each row says what it does. Pressing a row opens the page where that setting is switched on, off or changed; nothing changes here. Press Finish, then open any row you want to change.", placement: "bottom" },
+    ],
   },
 };

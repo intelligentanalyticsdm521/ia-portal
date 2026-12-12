@@ -28,7 +28,7 @@ test("the list asks for a page of 100 with the pill and the search, and the summ
   assert.equal(q.get("page"), "3");
   assert.equal(q.get("per_page"), "100");
   assert.equal(invoiceSummaryQuery({ status: "", search: "" }), "");
-  assert.match(page, /`\/invoices\?\$\{invoiceListQuery\(\{ status: filter, search: searchSent, page \}\)\}`/);
+  assert.match(page, /`\/invoices\?\$\{invoiceListQuery\(\{ status: filter, search: searchSent, page, sort \}\)\}`/);
   assert.match(page, /`\/invoices\/summary\?\$\{invoiceSummaryQuery\(\{ status: filter, search: searchSent \}\)\}`/);
 });
 
@@ -47,7 +47,7 @@ test("the cards read the summary: 2,240 invoices, 15 late for $4,080, not the fi
   assert.match(page, /overdue: summary\.overdue,/);
   assert.match(page, /overdueCount: summary\.overdue_count,/);
   assert.match(page, /paid: summary\.paid,/);
-  assert.match(page, /data-testid="invoice-pager"/);
+  assert.match(page, /testId="invoice-pager"/); // 28 Nov 2026: drawn by the shared Pager, which sets data-testid
 });
 
 test("late is the server's answer (the one late rule), never a 'sent' status guess", () => {

@@ -39,7 +39,17 @@ export interface MailboxesAnswer {
   writes?: WritesMode;
 }
 export interface MadeAnswer { ok: true; status: MailboxStatus; mailbox: Mailbox; password?: string; password_note?: string; next_step?: string; dryRun?: boolean }
-export interface WaitingMailbox { id: number; business_id: string; business: string | null; address: string; status: MailboxStatus; step: string | null; detail: string | null; created_at: string }
+/**
+ * A row of Platform Admin > Mailboxes waiting. A business mailbox (id is a number), or since 17 Nov 2026 a
+ * cold sending domain waiting on a person (kind "cold_sender", id "cold-<n>", address = the domain).
+ */
+export interface WaitingMailbox {
+  id: number | string; business_id: string; business: string | null; address: string;
+  status: MailboxStatus | "mailbox_refused" | "stopped"; step: string | null; detail: string | null; created_at: string;
+  kind?: "cold_sender"; label?: string; last_checked_at?: string | null; stuck?: boolean; ticket_ref?: string | null;
+}
+/** What "Done, check now" answered for a cold sender row. */
+export interface ColdCheckAnswer { ok: boolean; status: string | null; step: number | null; checked_at: string; message: string }
 
 /** A refusal from arion-api, with its plain sentence and code. */
 export class MailboxError extends Error {
@@ -135,6 +145,38 @@ export function staffRetryWords(a: { status?: MailboxStatus; note?: string; next
   return "Still waiting: the step in hPanel is not done yet.";
 }
 
+/** Is this row a cold sending domain (not a business mailbox)? PURE. */
+export function isColdSender(r: Pick<WaitingMailbox, "kind">): boolean {
+  return r.kind === "cold_sender";
+}
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+function clock(d: Date): string {
+  const h = d.getHours();
+  return `${h % 12 === 0 ? 12 : h % 12}:${String(d.getMinutes()).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
+}
+
+/** The Waiting since cell: "Nov 13, 11:23 AM" and under it "4 days. Ticket #7F3A2C1B". PURE. */
+export function waitingSinceWords(r: Pick<WaitingMailbox, "created_at" | "ticket_ref">, now: Date = new Date()): { when: string; note: string } {
+  const d = r.created_at ? new Date(r.created_at) : null;
+  if (!d || Number.isNaN(d.getTime())) return { when: "", note: r.ticket_ref ? `Ticket #${r.ticket_ref}` : "" };
+  const when = `${MONTHS[d.getMonth()]} ${d.getDate()}${d.getFullYear() === now.getFullYear() ? "" : `, ${d.getFullYear()}`}, ${clock(d)}`;
+  const m = Math.max(0, Math.floor((now.getTime() - d.getTime()) / 60000));
+  const long = m >= 2880 ? `${Math.floor(m / 1440)} days` : m >= 1440 ? "1 day" : m >= 120 ? `${Math.floor(m / 60)} hours` : m >= 60 ? "1 hour" : "";
+  const note = [long, r.ticket_ref ? `Ticket #${r.ticket_ref}` : ""].filter(Boolean).join(". ");
+  return { when, note };
+}
+
+/** Under "Done, check now": "Checked 1:50 PM: no email on the domain yet." PURE. */
+export function coldCheckWords(a: ColdCheckAnswer | null | undefined, now: Date = new Date()): string {
+  if (!a) return "";
+  const d = a.checked_at ? new Date(a.checked_at) : now;
+  const at = Number.isNaN(d.getTime()) ? now : d;
+  const said = String(a.message || "").trim();
+  const tail = said ? said.charAt(0).toLowerCase() + said.slice(1) : "";
+  return `Checked ${clock(at)}${tail ? `: ${tail}` : "."}`;
+}
+
 export function useMailboxesApi() {
   const ops = useSiteOps();
   return useMemo(() => {
@@ -151,6 +193,8 @@ export function useMailboxesApi() {
       switchMail: () => call<{ ok: true; written: number }>("/arion/mailboxes/dns", { method: "POST", body: { switchMail: true } }),
       waiting: async () => (await call<{ mailboxes: WaitingMailbox[] }>("/admin/mailboxes/waiting")).mailboxes,
       staffRetry: (n: number) => call<{ ok: true; status: MailboxStatus; note?: string; next_step?: string }>(`/admin/mailboxes/${id(n)}/retry`, { method: "POST" }),
+      // A cold sender row's "Done, check now": arion-api runs its check for that one business (it never buys).
+      coldCheck: (rowId: string) => call<ColdCheckAnswer>(`/admin/mailboxes/cold/${encodeURIComponent(rowId)}/check`, { method: "POST" }),
     };
   }, [ops]);
 }

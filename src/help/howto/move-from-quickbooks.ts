@@ -7,13 +7,17 @@ import type { HelpTopic } from "./types";
 // stellaPages.ts stella_ledger_accounting) and Contacts' Import (oliverPages.ts oliver_contacts).
 // Self Guided: Accounting's, which opens the tab, reads the steps and Copy steps, and leaves before
 // Bring it all in (nothing comes over in practice).
+// 19 Nov 2026: the automatic way (approved: walks/MOCKUP_QBO_AUTO_MOVE_2026-11-19.html,
+// scopes-and-research/SCOPE_QBO_AUTO_MOVE_2026-11-19.md): Connect QuickBooks beside Upload files, read
+// from the same screen's code (WaysCard, QboConsentModal, QboReadView, QboConnectedLine) and oliver-api
+// lib/qboMoveConnection.js + lib/stellaQboRead.js. It shows only once it is switched on for the business.
 export const TOPIC: HelpTopic = {
   id: "move-from-quickbooks",
   group: "stella",
   title: "Move your books from QuickBooks Online",
   short: "Move from QuickBooks",
   answer:
-    "Move from QuickBooks brings your accounts, customers, vendors, products, open invoices, unpaid bills and balances over from QuickBooks Online in one pass, then checks that your books in IDA match QuickBooks. It lives in {path}, the first tab. You pick the day your books start in IDA, drop the reports QuickBooks gives you, check what will happen, press Bring it all in, and see whether the totals match. Every plan, Free included. A business with Invoicing & Administration and no Ledger & Reporting moves its customers, products and open invoices from Contacts, Import.",
+    "Move from QuickBooks brings your accounts, customers, vendors, products, open invoices, unpaid bills and balances over from QuickBooks Online in one pass, then checks that your books in IDA match QuickBooks. It lives in {path}, the first tab. You pick the day your books start in IDA, then either connect QuickBooks so IDA reads it for you (once Connect QuickBooks is switched on for your business) or drop the reports QuickBooks gives you; check what will happen, press Bring it all in, and see whether the totals match. Every plan, Free included. A business with Invoicing & Administration and no Ledger & Reporting moves its customers, products and open invoices from Contacts, Import.",
   learn: "To learn how to move over:",
   path: ["Ledger & Reporting", "Ledger", "Accounting"],
   open: { label: "Open Move from QuickBooks", route: "/app/services/stella_ledger_accounting?tab=move" },
@@ -36,7 +40,7 @@ export const TOPIC: HelpTopic = {
     "start reminders on carried over invoices",
   ],
   minutes: 15,
-  updated: "2026-11-18",
+  updated: "2026-11-19",
   sections: [
     {
       heading: "What it is",
@@ -100,6 +104,58 @@ export const TOPIC: HelpTopic = {
         "what if I click bring it all in twice",
         "does the order of the files matter",
         "migrate from qbo",
+      ],
+    },
+    {
+      heading: "Steps: move from QuickBooks by connecting it",
+      text: [
+        "Connect QuickBooks shows on step 1, beside Upload files, once it is switched on for your business. Until then the page takes files only (the steps above).",
+        "From Automations → Connections → Integrations → QuickBooks Online, Connect QuickBooks stays off until Intuit approves IDA's app. The same page has a Move from QuickBooks button that opens this page, so you can start with files today. The chart of accounts import under Ledger & Reporting → Ledger → Chart of Accounts → Import brings in the chart only; it points here for the rest.",
+        "Connecting is read only and just for your move: IDA reads your company name, chart of accounts, customers and vendors, products and services, invoices and bills (open on the day before your start date, and past invoices), this year's payments to 1099 contractors and your trial balance. It never changes or deletes anything in QuickBooks, never reads payroll or your bank sign-in, and never sees your QuickBooks password. QuickBooks Online only: for QuickBooks Desktop, upload files.",
+      ],
+      steps: [
+        "Open Ledger & Reporting → Ledger → Accounting and click the Move from QuickBooks tab. Set Books start on.",
+        "Under How do you want to bring it over?, click Connect QuickBooks. Read what IDA reads and never does, then click Continue to QuickBooks.",
+        "On Intuit's page, sign in to QuickBooks and pick your company. A QuickBooks admin has to approve it. You come straight back to Move from QuickBooks and reading starts (about a minute; you can leave the page and it keeps going).",
+        "When reading is done, What we read lists each part with its count and where it came from in QuickBooks. Read again re-reads everything (for example after you fix something in QuickBooks). Leave past invoices out skips the invoice history for a quicker move.",
+        "Click Check them. The check, the bank card, Bring it all in and Do the totals match? are the same as with files; the first column reads From QuickBooks. The bank statement's ending balance and any checks or deposits that had not cleared are still typed.",
+        "On step 4, QuickBooks is still connected (read only) shows with Disconnect QuickBooks. IDA disconnects by itself once Undo the move is no longer available (when the start date's month is closed).",
+      ],
+      asks: [
+        "can ida pull my quickbooks data",
+        "can ida read my quickbooks company for me",
+        "connect quickbooks instead of exporting files",
+        "how do I connect quickbooks to move my books",
+        "what does ida read from quickbooks when I connect",
+        "does connecting change anything in quickbooks",
+        "what we read from quickbooks",
+        "leave past invoices out",
+        "disconnect quickbooks after the move",
+        "can I connect quickbooks desktop",
+      ],
+    },
+    {
+      heading: "Troubleshooting: I'm having problems connecting or reading QuickBooks",
+      steps: [
+        "You didn't finish connecting, so nothing was read: you pressed Cancel on Intuit's page. Click Connect QuickBooks again, or Upload files.",
+        "QuickBooks says a company admin has to approve this: sign in as the QuickBooks admin, or ask them to connect. Or upload files.",
+        "QuickBooks needs you to sign in again before IDA can read: click Reconnect and sign in on Intuit's page again.",
+        "QuickBooks asked us to wait a minute: Intuit slowed the reading down. It carries on by itself; you don't need to do anything.",
+        "A part says Look (for example Past invoices: QuickBooks did not answer in time): click Read this one again, or Upload this file instead and drop that one QuickBooks report. Everything else that was read stays.",
+        "You changed Books start on after reading: press Read again so everything is as of the new day before.",
+        "Vendors marked for 1099 say Tax ID ends and four digits: QuickBooks shares only the last four. Type the full Tax ID on the vendor or send a W-9 request from the 1099 worksheet, or drop your Vendor Contact List file to fill them all.",
+        "Read again is not offered after Bring it all in: click Undo the move first, then read again.",
+        "Still stuck? Open a support ticket from Ask IDA: we see the connection and the read, and come back to you.",
+      ],
+      asks: [
+        "I'm having problems connecting quickbooks",
+        "I'm having problems with the quickbooks read",
+        "you didn't finish connecting so nothing was read",
+        "quickbooks says a company admin has to approve this",
+        "quickbooks needs you to sign in again",
+        "quickbooks asked us to wait a minute",
+        "past invoices quickbooks did not answer in time",
+        "tax id ends with four digits",
       ],
     },
     {
@@ -283,7 +339,7 @@ export const TOPIC: HelpTopic = {
         "switch off the quickbooks move",
       ],
       steps: [
-        "Open Ledger & Reporting → Ledger → Accounting and click the Move from QuickBooks tab. That tab is the only QuickBooks thing in your books, and it is not a connection: you export reports from QuickBooks Online as files and bring them in one time. Ledger & Reporting never signs in to QuickBooks, so in your books there is nothing to connect, disconnect, reconnect or sync.",
+        "Open Ledger & Reporting → Ledger → Accounting and click the Move from QuickBooks tab. That tab is the only QuickBooks thing in your books, and it is not a connection: you export reports from QuickBooks Online as files and bring them in one time. With files, Ledger & Reporting never signs in to QuickBooks, so in your books there is nothing to connect, disconnect, reconnect or sync. With Connect QuickBooks (when it is switched on for your business), IDA only reads your QuickBooks company for the move; see Move from QuickBooks by connecting it.",
         "To take the move back, click Undo the move on that tab and confirm. It removes what came over that nothing else uses yet (the opening balances, the carried-over invoices and bills nobody has paid in IDA, and the customers, vendors, products and accounts nothing uses) and lists what it kept and why. It is there until the start date's month is closed.",
         "To stop using it, there is nothing to switch off: once the files are in, nothing runs again, and the move never changes or closes anything in QuickBooks.",
         "The one live QuickBooks connection is on the invoicing side, for a business that keeps its accountant on QuickBooks. Open Settings (the gear) → OLIVER → Business Setup and find the Accounting: QuickBooks Online card. It sends your customers, invoices, payments and refunds to QuickBooks, one direction only: nothing in QuickBooks comes back, and estimates, your chart of accounts and your bank feed are never sent. Connecting, Sync now, Reconnect QuickBooks and Disconnect are all on that card.",

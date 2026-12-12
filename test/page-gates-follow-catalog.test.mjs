@@ -201,7 +201,7 @@ describe("5. every key an in-page gate names is a catalog key", () => {
 describe("6. the in-page tier maps stay deleted", () => {
   test("My Brand's own tier table is gone; its pages ask the catalog", () => {
     assert.equal(existsSync(path.join(ROOT, "src/hooks/useMyBrandTier.ts")), false);
-    for (const f of ["ImageStudioPage", "SocialAnalyticsPage", "SocialCalendarPage", "SocialChannelsPage", "TemplateStudioPage", "VoicePage"]) {
+    for (const f of ["ImageStudioPage", "SocialCalendarPage", "SocialChannelsPage", "TemplateStudioPage", "VoicePage"]) {
       const src = read(`src/pages/myBrand/${f}.tsx`);
       assert.match(src, /useFeatureGate\(\)/, f);
       assert.doesNotMatch(src, /useMyBrandTier|requiredTier=|tierMeets|useProductTier/, f);

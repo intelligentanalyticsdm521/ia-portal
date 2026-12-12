@@ -35,8 +35,13 @@ function anchors() {
   for (const f of files) {
     const s = read(f);
     for (const m of s.matchAll(/data-(tour|testid)="([^"]+)"/g)) out.add(`[data-${m[1]}="${m[2]}"]`);
+    // 9 Dec 2026 (pages draft/publish): a row anchor sits on the first row only, data-tour={cond ? 'x' : undefined}.
+    for (const m of s.matchAll(/data-tour=\{[^{}]*\? '([a-z0-9-]+)' : undefined\}/g)) out.add(`[data-tour="${m[1]}"]`);
     if (/data-tour=\{`ds-region-\$\{kind\}`\}/.test(s)) for (const k of ["header", "footer"]) out.add(`[data-tour="ds-region-${k}"]`);
     if (/data-tour=\{`tab-\$\{t\.id\}`\}/.test(s)) for (const k of ["colors", "text", "header-footer"]) out.add(`[data-tour="tab-${k}"]`);
+    // RR-a2.2 (28 Nov 2026): a header's More (components/HeaderMoreMenu.tsx) draws data-tour from its props.
+    for (const m of s.matchAll(/<HeaderMoreMenu tour="([^"]+)"/g)) out.add(`[data-tour="${m[1]}"]`);
+    if (/<HeaderMoreMenu /.test(s)) for (const m of s.matchAll(/tour: '([a-z0-9-]+)', onClick/g)) out.add(`[data-tour="${m[1]}"]`);
   }
   return out;
 }
@@ -101,6 +106,10 @@ describe("the words", () => {
     assert.match(h, /Ambient effects/);
     // 16 Nov 2026: the Studio search builds (B1 to B6) point Site settings at their own How To.
     assert.match(h, /Business details for search and About this business, for AI tools \(the How To Get your website found on Google and AI search\)/);
-    assert.equal(WEB.updated, "2026-11-16");
+    // 29 Nov 2026 (RR-a1.1, a1.3): the page speed section (Loads fast, Page speed details).
+    assert.match(h, /Steps: see how fast a page loads \(Loads fast, Page speed details\)/);
+    // 9 Dec 2026 (pages draft/publish, M4): status, Save draft | Publish, Publish per page.
+    assert.match(h, /Each page says its status: Live, Draft/);
+    assert.equal(WEB.updated, "2026-12-09");
   });
 });

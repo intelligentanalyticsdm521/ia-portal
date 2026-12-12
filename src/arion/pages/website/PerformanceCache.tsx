@@ -1,6 +1,9 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { useArionContext } from '../../useArionContext';
 import { useArionData } from '../../useArionData';
+import { HomePageSize } from './HomePageSize';
+import { cwvCounts } from './cwvSummary';
+import { useIsPhone } from '../../../hooks/useBreakpoint';
 import { ReportBar } from '../../../components/insights/ReportBar';
 import { useArionInsightsPayload } from '../../../hooks/useArionInsightsPayload';
 import {
@@ -31,15 +34,26 @@ export function PerformanceCache() {
   // Reports covering THIS function (Brandon 2026-08-14). Declared above
   // any early return — a hook below one runs on some renders only.
   const insightsPayload = useArionInsightsPayload();
+  const phone = useIsPhone();
 
   const { selectedSite, activeSiteId, arionApi, loading } = useArionContext();
   const [modalOpen, setModalOpen] = useState(false);
   const [modalTab, setModalTab] = useState<'history' | 'metrics' | 'crux' | 'opportunities'>('history');
   const [purgeBusy, setPurgeBusy] = useState(false);
   const [purgeNotice, setPurgeNotice] = useState<string | null>(null);
+  // "Check speed now" (Codex round 2, 7 Dec 2026): a site with no results yet can run the existing check (mobile + desktop) itself.
+  const [checkBusy, setCheckBusy] = useState(false);
+  const [checkNote, setCheckNote] = useState<string | null>(null);
+  const checkLanded = useRef(false);
 
-  const { data: pagespeed, loading: psLoading } = useArionData(
+  const { data: pagespeed, loading: psLoading, refetch: refetchPagespeed } = useArionData(
     () => activeSiteId ? arionApi.getPagespeedHistory(activeSiteId) : Promise.resolve(null),
+    [activeSiteId]
+  );
+
+  // The same real-visitor answer the panel below shows: the summary must count what that source measured.
+  const { data: cwvData } = useArionData(
+    () => activeSiteId ? arionApi.getCoreWebVitals(activeSiteId).catch(() => null) : Promise.resolve(null),
     [activeSiteId]
   );
 
@@ -140,8 +154,7 @@ export function PerformanceCache() {
     { key: 'inp', label: 'INP', full: 'Interaction to Next Paint', value: inp },
     { key: 'cls', label: 'CLS', full: 'Cumulative Layout Shift', value: cls },
   ];
-  const goodCount = metricsSummary.filter((m) => m.value != null && cwvBand(m.key, m.value) === 'Good').length;
-  const measuredCount = metricsSummary.filter((m) => m.value != null).length;
+  const { goodCount, measuredCount, totalCount, missingNote, skipInp } = cwvCounts(metricsSummary, cwvBand, cwvData);
 
   // ── State machine for storytelling band ─────────────────────────────
   // Three distinct states:
@@ -157,6 +170,8 @@ export function PerformanceCache() {
     return 'failing';
   })();
 
+  checkLanded.current = pageState !== 'pending';
+
   const storyBand = (() => {
     if (pageState === 'pending') {
       return {
@@ -168,14 +183,18 @@ export function PerformanceCache() {
     if (pageState === 'passing') {
       return {
         tone: 'ok' as const,
-        headline: `All ${measuredCount} Core Web Vitals are passing.`,
-        body: `Your site meets Google's ranking thresholds for loading speed, responsiveness, and visual stability. Keep LiteSpeed Cache configured as-is and monitor this page after each scheduled run.`,
+        headline: missingNote
+          ? `${goodCount} of ${totalCount} Core Web Vitals measured, and ${goodCount === 1 ? 'it passes' : goodCount === 2 ? 'both pass' : 'all pass'}. ${missingNote}.`
+          : `All ${measuredCount} Core Web Vitals are passing.`,
+        body: missingNote
+          ? `The ones measured meet Google's ranking thresholds. Responsiveness (INP) cannot be measured by a lab test: it shows once Google has enough real Chrome visitors. Keep LiteSpeed Cache configured as-is and monitor this page after each scheduled run.`
+          : `Your site meets Google's ranking thresholds for loading speed, responsiveness, and visual stability. Keep LiteSpeed Cache configured as-is and monitor this page after each scheduled run.`,
       };
     }
     if (pageState === 'mixed') {
       return {
         tone: 'warn' as const,
-        headline: `${goodCount} of ${measuredCount} Core Web Vitals are passing.`,
+        headline: `${goodCount} of ${measuredCount} measured Core Web Vitals are passing${missingNote ? `; ${missingNote}` : ''}.`,
         body: `One or more metrics need work. Google uses Core Web Vitals as a direct ranking signal: the weakest metric drags rankings even if the others are strong. See Full Details for Lighthouse's top optimization opportunities.`,
       };
     }
@@ -191,6 +210,26 @@ export function PerformanceCache() {
     ok: { background: '#F0FDF4', borderLeft: '4px solid #1D9E75' },
     warn: { background: '#FFFBEB', borderLeft: '4px solid #D97706' },
     err: { background: '#FEF2F2', borderLeft: '4px solid #D85A30' },
+  };
+
+  const handleCheckNow = async () => {
+    if (!activeSiteId || checkBusy) return;
+    setCheckBusy(true);
+    setCheckNote('Checking your speed. Google takes about a minute for mobile and desktop; the scores appear here when they are in.');
+    try {
+      await arionApi.runPageSpeed(activeSiteId);
+      // The server answers at once and runs the check in the background (mobile, then desktop): ask again until a result lands.
+      for (let i = 0; i < 40; i++) {
+        await new Promise((r) => setTimeout(r, 6000));
+        refetchPagespeed();
+        if (checkLanded.current) break;
+      }
+      setCheckNote(checkLanded.current ? null : 'The check is still running. Reload this page in a minute to see the scores.');
+    } catch (err: any) {
+      setCheckNote(`The speed check could not run: ${err?.message || 'unknown error'}`);
+    } finally {
+      setCheckBusy(false);
+    }
   };
 
   const handlePurgeCache = async () => {
@@ -217,10 +256,29 @@ export function PerformanceCache() {
         { id: 'pagespeed_opportunities', label: 'Speed fixes' },
       ]} />
       {/* ── Storytelling band + See Full Details button at top ──────────── */}
-      <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start', marginBottom: 16 }}>
+      {/* On a phone the status and the home page size come first: the longer explanation sits behind More detail and the button drops under the band (Codex phone r3, 9 Dec 2026). */}
+      <div style={{ display: 'flex', flexDirection: phone ? 'column' : 'row', gap: 12, alignItems: phone ? 'stretch' : 'flex-start', marginBottom: phone ? 10 : 16 }}>
         <div style={{ ...toneStyle[storyBand.tone], flex: 1, padding: '14px 18px', borderRadius: 6 }}>
           <div style={{ fontSize: 13, fontWeight: 700, color: '#0B1C24', marginBottom: 4 }}>{storyBand.headline}</div>
-          <div style={{ fontSize: 12, color: '#5A7A8A', lineHeight: 1.5 }}>{storyBand.body}</div>
+          {phone ? (
+            <details data-testid="speed-more-detail">
+              <summary style={{ fontSize: 12, color: '#0B1C24', cursor: 'pointer', minHeight: 32 }}>More detail</summary>
+              <div style={{ fontSize: 12, color: '#5A7A8A', lineHeight: 1.5 }}>{storyBand.body}</div>
+            </details>
+          ) : <div style={{ fontSize: 12, color: '#5A7A8A', lineHeight: 1.5 }}>{storyBand.body}</div>}
+          {pageState === 'pending' && (
+            <div style={{ marginTop: 10, display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+              <button
+                className="abtn abtn-sky"
+                data-testid="check-speed-now"
+                onClick={handleCheckNow}
+                disabled={checkBusy || !activeSiteId}
+              >
+                {checkBusy ? 'Checking speed...' : 'Check speed now'}
+              </button>
+              {checkNote && <span style={{ fontSize: 12, color: '#5A7A8A' }} role="status">{checkNote}</span>}
+            </div>
+          )}
         </div>
         <button
           onClick={() => setModalOpen(true)}
@@ -234,6 +292,29 @@ export function PerformanceCache() {
         </button>
       </div>
 
+      {/* How big the home page is, beside the speed results (the number the Pages list shows). */}
+      <HomePageSize siteId={activeSiteId} domain={selectedSite.primaryDomain ?? null} snapshot={latestSnapshot} />
+
+      {/* Phone (Codex r4, 9 Dec 2026): one compact summary card, then everything else behind More detail. */}
+      {phone && (
+        <div data-testid="speed-summary-card" style={{ border: '1px solid #E2E8F0', borderRadius: 8, padding: '10px 12px', marginBottom: 10, background: '#fff' }}>
+          <div style={{ fontSize: 12, fontWeight: 700, color: '#0B1C24', marginBottom: 6 }}>
+            Mobile score {mobileScore != null ? mobileScore : 'n/a'}{desktopScore != null ? ` · Desktop ${desktopScore}` : ''}
+          </div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+            {metricsSummary.map((m) => {
+              const off = m.key === 'inp' && skipInp;
+              const col = cwvColor(m.key, off ? null : m.value);
+              return (
+                <span key={m.key} data-testid={`speed-chip-${m.key}`} style={{ fontSize: 11, fontWeight: 600, padding: '3px 9px', borderRadius: 99, background: `${col}20`, color: col }}>
+                  {m.label} {off ? 'n/a' : formatMetric(m.key, m.value)}
+                </span>
+              );
+            })}
+          </div>
+        </div>
+      )}
+      <MoreDetailWrap phone={phone}>
       {/* Real visitors (Chrome field data from the stored speed tests) */}
       <RealVisitorVitals siteId={activeSiteId} />
 
@@ -254,6 +335,7 @@ export function PerformanceCache() {
         <StatCard
           label="CWV passing"
           value={measuredCount > 0 ? `${goodCount} / ${measuredCount}` : '—'}
+          delta={missingNote || undefined}
           deltaType={measuredCount === 0 ? 'neutral' : goodCount === measuredCount ? 'positive' : goodCount >= 1 ? 'neutral' : 'negative'}
         />
         <StatCard
@@ -306,21 +388,24 @@ export function PerformanceCache() {
               {metricsSummary.map((m) => (
                 <div key={m.key} style={{
                   background: '#F8FAFC', borderRadius: 8, padding: 16,
-                  borderTop: `3px solid ${cwvColor(m.key, m.value)}`,
+                  borderTop: `3px solid ${cwvColor(m.key, m.key === 'inp' && skipInp ? null : m.value)}`,
                 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
                     <div style={{ fontSize: 13, fontWeight: 700, color: '#0B1C24' }}>{m.label}</div>
                     <div style={{
                       fontSize: 10, fontWeight: 600, padding: '2px 8px', borderRadius: 99,
-                      background: `${cwvColor(m.key, m.value)}20`, color: cwvColor(m.key, m.value),
+                      background: `${cwvColor(m.key, m.key === 'inp' && skipInp ? null : m.value)}20`, color: cwvColor(m.key, m.key === 'inp' && skipInp ? null : m.value),
                     }}>
-                      {cwvBand(m.key, m.value)}
+                      {m.key === 'inp' && skipInp ? 'Not measured' : cwvBand(m.key, m.value)}
                     </div>
                   </div>
                   <div style={{ fontSize: 11, color: '#5A7A8A', marginBottom: 10 }}>{m.full}</div>
-                  <div style={{ fontSize: 28, fontWeight: 700, color: cwvColor(m.key, m.value), lineHeight: 1 }}>
-                    {formatMetric(m.key, m.value)}
+                  <div style={{ fontSize: 28, fontWeight: 700, color: cwvColor(m.key, m.key === 'inp' && skipInp ? null : m.value), lineHeight: 1 }}>
+                    {m.key === 'inp' && skipInp ? 'n/a' : formatMetric(m.key, m.value)}
                   </div>
+                  {m.key === 'inp' && skipInp && (
+                    <div style={{ fontSize: 11, color: '#94A3B8', marginTop: 4 }}>Needs real visitors: a lab test cannot measure it</div>
+                  )}
                   <div style={{ fontSize: 10, color: '#94A3B8', marginTop: 8 }}>
                     {m.key === 'lcp' && 'Good ≤ 2.5s · Poor > 4s'}
                     {m.key === 'inp' && 'Good ≤ 200ms · Poor > 500ms'}
@@ -410,6 +495,8 @@ export function PerformanceCache() {
           )}
         </Card>
       </div>
+
+      </MoreDetailWrap>
 
       {/* ── Modal: Full Details ────────────────────────────────────────── */}
       <DetailsModal
@@ -678,7 +765,7 @@ export function RealVisitorVitals({ siteId }: { siteId: string | null | undefine
   };
   const show = (key: 'lcp' | 'inp' | 'cls', label: string) => {
     const m = d.metrics?.[key];
-    const value = m?.p75 == null ? '—' : key === 'lcp' ? `${(m.p75 / 1000).toFixed(2)}s` : key === 'inp' ? `${Math.round(m.p75)}ms` : Number(m.p75).toFixed(2);
+    const value = m?.p75 == null ? '—' : key === 'lcp' ? `${(m.p75 / 1000).toFixed(2)}s` : key === 'inp' ? `${Math.round(m.p75)}ms` : Number(m.p75).toFixed(3);
     const r = m?.rating ? rating[m.rating] : null;
     return (
       <div key={key} style={{ flex: 1, minWidth: 140 }}>
@@ -704,5 +791,16 @@ export function RealVisitorVitals({ siteId }: { siteId: string | null | undefine
         {show('cls', 'Cumulative Layout Shift')}
       </div>
     </div>
+  );
+}
+
+/** On a phone everything below the summary card sits behind one More detail pane; wider screens show it all. */
+function MoreDetailWrap({ phone, children }: { phone: boolean; children: React.ReactNode }) {
+  if (!phone) return <>{children}</>;
+  return (
+    <details data-testid="speed-all-detail">
+      <summary style={{ fontSize: 13, fontWeight: 600, color: '#0B1C24', cursor: 'pointer', minHeight: 44, display: 'flex', alignItems: 'center' }}>▸ More detail: scores, trend, tips and cache</summary>
+      <div style={{ paddingTop: 8 }}>{children}</div>
+    </details>
   );
 }

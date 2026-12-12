@@ -64,7 +64,9 @@ export const SALES_ADDON_SECTION = "Sales in SPARK Pro and Business";
 const BOARD = "[data-sales-board]";
 const CARD = "[data-deal-card]";
 /** A card's button, else the card, else the board (no deal yet). */
-const onCard = (hook: string) => `${hook}, ${CARD}, ${BOARD}`;
+// Wave 5 (28 Nov 2026, RR-k3): a card's actions are its next-step button and its ... menu; a stop whose
+// action sits in the closed menu lights the ... button.
+const onCard = (hook: string) => `${hook}, [data-deal-more], ${CARD}, ${BOARD}`;
 const NO_DEAL = "No deal yet. Press New deal to make one (the Self Guided walk does it with you); then each card's buttons show here.";
 const NO_PIPELINE = "This shows once you have a pipeline with columns. Make one on CRM & Marketing > Sales > Pipelines first.";
 const NO_REPORT = "The report is still loading, or your business does not have SPARK Pro yet (the page then says what it adds). Press Next.";
@@ -119,7 +121,8 @@ export const SALES_ADDON_STEPS: JourneyStep[] = [
     explain: {
       title: "Sales: the Sales section of the menu",
       body: "Sales is the Sales section of CRM & Marketing: Deals, Pipelines and Proposals. Leads, just above it, holds the Lead Inbox, Find leads and Lead sources, and Call list and Conversations are in Outreach. A Sales page your plan does not include keeps its place with a lock and says what its plan adds. It comes with your SPARK plan. SPARK Pro: the deals board with the forecast on top, Proposals, proposals from a card, proposal tracking, your own sales booking page, Call and Follow up. SPARK Business adds the forecast by rep, Renewals and upsells, why deals are won and lost, the AI deal assistant, round robin and proposal approval. Property Maps (CRM & Marketing > Sales > Property Maps, with the county's facts, and a widget in Document Studio) comes with SPARK Pro, and smart pricing with OLIVER Pro. We start with your pipeline.",
-      targetSelector: `a[href='${PIPELINES}']`,
+      // D-TOUR768-CRM-STOP128 (29 Nov 2026): the whole Sales section of the menu, as the words say, not its Pipelines row.
+      targetSelector: '[data-subnav-group="spark_sales"]',
       placement: "right",
     },
     onPage: [
@@ -225,7 +228,7 @@ export const SALES_ADDON_STEPS: JourneyStep[] = [
         advance: "next",
         waitForMs: 2000,
         title: "Who is this deal for?",
-        body: "Type the name or email of one of your contacts, then click them in the list. Press Next once their name shows.",
+        body: "The list starts with the eight people added most recently. Click one, or type the name or email of one of your contacts to find them, then press Next once their name shows.",
         placement: "right",
         whenMissing: "Someone is already picked (Change picks someone else). If the New deal box is not open, click New deal first.",
       },
@@ -341,7 +344,7 @@ export const SALES_ADDON_STEPS: JourneyStep[] = [
     keywords: ["deal card buttons", "measure the property", "county facts", "county assessor", "property lookup", "booking link on a deal", "call from a deal", "follow up on a deal", "sales template", "summarize this deal", "draft my next email", "make a proposal from a deal", "lost reason", "smart pricing"],
     explain: {
       title: "A deal card",
-      body: "Each card is one deal: its name, the person, the value, the close date, the win chance and the owner. Click another column's name on the card to move it there. The buttons under it are the Sales tools, and which ones you see depends on your plan. On a phone they are in the card's menu (the dots).",
+      body: "Each card is two lines: the deal and its amount, then the person, close date, win chance and owner. New leads shows only deals for people in your Lead Inbox. The card's main button names the next step, picked from the proposal; Move to puts it in another column; the ... button holds the other Sales tools in four groups (Close it, Reach out, Proposal, About this deal), and which ones you see depends on your plan. Click the card itself to open the deal's window.",
       targetSelector: `${CARD}, ${BOARD}, [data-new-deal]`,
       placement: "right",
       whenMissing: NO_DEAL,
@@ -417,7 +420,7 @@ export const SALES_ADDON_STEPS: JourneyStep[] = [
         advance: "click",
         waitForMs: 3000,
         title: "Make a proposal",
-        body: "Click Make a proposal on the same card. Document Studio opens with this person picked; nothing is saved or sent until you press a button in it. (Someone from your Lead Inbox moves to your contacts, so the proposal can go to them.)",
+        body: "Click Make a proposal: on a card with no proposal yet it is the card's main button. Document Studio opens with this person picked; nothing is saved or sent until you press a button in it. (Someone from your Lead Inbox moves to your contacts, so the proposal can go to them.)",
         placement: "left",
         whenMissing: "No card yet: make a deal first.",
       },
@@ -498,7 +501,7 @@ export const SALES_ADDON_STEPS: JourneyStep[] = [
       },
       {
         title: "Preview",
-        body: "A draft has Preview on its row, the same Preview as Invoicing & Administration > Billing > Quotes & Proposals: the proposal as the customer will see it, with what is missing before it can be sent. Click the row itself to open it in Document Studio.",
+        body: "Every proposal has Preview on its row (one already sent also has Update information), the same Preview as Invoicing & Administration > Billing > Quotes & Proposals: the proposal as the customer will see it, with what is missing before it can be sent. Click the row itself to open it in Document Studio.",
         targetSelector: "[data-preview-proposal], [data-proposals-list]",
         placement: "left",
         whenMissing: "Preview shows on a draft. No draft yet: New proposal starts one.",

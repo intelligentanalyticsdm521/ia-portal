@@ -17,27 +17,35 @@
 // Anything without authored copy is reported by missingPageContent() rather
 // than quietly shipping filler.
 import { SUB_NAV_CONFIGS } from "../components/SubNav";
-import type { TourStep } from "../components/GuidedTour";
 import type { InteractiveStep } from "../components/walkthroughs/InteractiveWalkthroughRunner";
-import type { JourneyProduct, JourneyStep } from "./types";
+import type { JourneyProduct, JourneyStep, StopNeeds } from "./types";
 
 /** Hand-written teaching content for ONE nav page. */
 export interface PageContent {
   /** What this page is and why it exists. 1-2 sentences — the tour is a walk,
    *  not a manual. */
   body: string;
+  /** The rest of what there is to say, for the How To only: the Tour's card shows `body` (PBP-5, 28 Nov 2026). */
+  more?: string;
   /** Optional headline override; defaults to the nav label. */
   title?: string;
-  /** Extra stops ON this page — the specific things worth pointing at. */
-  onPage?: Array<{
-    title: string;
-    body: string;
-    targetSelector?: string;
-    placement?: TourStep["placement"];
-    waitMs?: number;
-    /** Said plainly while the target is not on the page (JourneyStep.onPage whenMissing). */
-    whenMissing?: string;
-  }>;
+  /** The screen this row opens when it is not the row's own address (a row that opens another screen with a pick made:
+   *  Insights > <X> Strategy opens Ask IDA > Strategic Business Plan with that plan picked, 7 Dec 2026), and the part
+   *  of that screen the page's stop lights (the row's own menu link is not on that screen). */
+  route?: string;
+  target?: string;
+  /** Extra stops ON this page — the specific things worth pointing at (JourneyStep.onPage: more, route, whenMissing, keepClear, needs). */
+  onPage?: JourneyStep["onPage"];
+  /** The whole page's step is only for a business that has this (JourneyStep.needs). */
+  needs?: StopNeeds;
+  /** Things the menu stop's card must not sit on (a CSS selector list): the part of the page its words describe. */
+  keepClear?: string;
+  /** Said plainly on the page's menu stop while its menu row is not there (a row shown only where a switch is on). */
+  whenMissing?: string;
+  /** No stop of its own in the group's Tour: a stop before it speaks for it (JourneyStep.foldInTour). */
+  foldInTour?: boolean;
+  /** Its practice stops a section's Self Guided (JourneyStep.practiceEndsSection). */
+  practiceEndsSection?: boolean;
   /** Hands-on sub-steps for the interactive walkthrough. */
   doIt?: InteractiveStep[];
   /**
@@ -99,20 +107,27 @@ export function buildPageSteps(
         id: `${product}.${item.id || item.key}`,
         label: item.label,
         sectionLabel,
-        route: item.route,
+        route: c.route || item.route,
         keywords: [item.label.toLowerCase()],
         explain: {
           title: c.title || item.label,
           body: c.body,
+          ...(c.more ? { more: c.more } : {}),
+          ...(c.whenMissing ? { whenMissing: c.whenMissing } : {}),
+          ...(c.keepClear ? { keepClear: c.keepClear } : {}),
           // Spotlight the nav link itself — that's what teaches people WHERE
           // this page lives, which is the thing they actually forget. A page with
           // no menu row of its own: the link that opens it, on the page it opens from.
-          targetSelector: item.openFrom ? item.openFrom.selector : `a[href='${item.route}']`,
-          placement: item.openFrom ? "bottom" : "right",
-          ...(item.openFrom ? { route: item.openFrom.route } : {}),
+          targetSelector: item.openFrom ? item.openFrom.selector : c.target || `a[href='${item.route}']`,
+          placement: item.openFrom || c.target ? "bottom" : "right",
+          ...(item.openFrom ? { route: item.openFrom.route } : c.route ? { route: c.route } : {}),
         },
         onPage: c.onPage,
         doIt: c.readOnly ? undefined : c.doIt,
+        // PBP-34: a stop in one FORGE software's group needs that group in the business's menu.
+        ...(c.needs || group.softwareKey ? { needs: { ...(c.needs || {}), ...(group.softwareKey ? { software: group.softwareKey } : {}) } } : {}),
+        ...(c.foldInTour ? { foldInTour: true } : {}),
+        ...(c.practiceEndsSection ? { practiceEndsSection: true } : {}),
       });
     }
   }

@@ -56,6 +56,10 @@ export interface ToneEnvelope {
   attributes?: string[];
   keywords?: string[];
   avoid_list?: string[];
+  /** IDA's brand check (16 Nov 2026, question 9): hashtags a post should have, emoji, the link posts end with. */
+  hashtags_per_post?: number;
+  emoji?: "none" | "few" | "any";
+  default_link?: string;
   // Anything else the backend (or a future schema migration) hands us is
   // preserved verbatim on save — see save() pass-through.
   [key: string]: unknown;
@@ -372,7 +376,7 @@ export function VoiceProfileEditorModal({ open, onClose, onChanged }: Props) {
                 setDraft={setKeywordDraft}
                 onAdd={addKeyword}
                 onRemove={removeKeyword}
-                placeholder="e.g. Acme Corp, AcmeFlow, “Built for trades”"
+                placeholder="e.g. Your business name, your product names, a tagline"
                 accent="#10b981"
               />
             </Section>
@@ -391,6 +395,75 @@ export function VoiceProfileEditorModal({ open, onClose, onChanged }: Props) {
                 onRemove={removeAvoid}
                 placeholder="e.g. cheap, basic, competitor names"
                 accent="#dc2626"
+              />
+            </Section>
+
+            {/* AI hand-off batches (approved 16 Nov 2026, question 9): three fields IDA's brand check and its
+                quick fixes read. Empty = that fix is not offered. Kept in the tone_attributes envelope. */}
+            <Section
+              title="Hashtags per post"
+              hint="How many hashtags a social post should have. The Keep hashtags fix and IDA's brand check use it. Leave empty for no rule."
+            >
+              <input
+                type="number"
+                min={0}
+                max={30}
+                value={typeof envelope.hashtags_per_post === "number" ? envelope.hashtags_per_post : ""}
+                onChange={(e) => {
+                  const v = e.target.value.trim();
+                  const n = Number(v);
+                  setEnvelope((prev) => {
+                    const next = { ...prev };
+                    if (v === "" || !Number.isInteger(n) || n < 0 || n > 30) delete next.hashtags_per_post;
+                    else next.hashtags_per_post = n;
+                    return next;
+                  });
+                }}
+                placeholder="e.g. 3"
+                aria-label="Hashtags per post"
+                className="w-28 rounded border border-slate-300 px-3 py-1.5 text-sm bg-white"
+                data-kit-hashtags
+              />
+            </Section>
+
+            <Section
+              title="Emoji"
+              hint="How many emoji your posts use. The Emoji fix and IDA's brand check use it. Not set = no rule."
+            >
+              <div className="flex flex-wrap gap-1.5" role="group" aria-label="Emoji">
+                {([["none", "None"], ["few", "A few"], ["any", "Any"]] as const).map(([k, label]) => {
+                  const on = envelope.emoji === k;
+                  return (
+                    <button
+                      key={k}
+                      type="button"
+                      aria-pressed={on}
+                      onClick={() => setEnvelope((prev) => { const next = { ...prev }; if (on) delete next.emoji; else next.emoji = k; return next; })}
+                      className={`rounded-full border px-3 py-1 text-xs font-semibold ${on ? "border-slate-900 bg-slate-900 text-white" : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"}`}
+                      data-kit-emoji={k}
+                    >
+                      {label}
+                    </button>
+                  );
+                })}
+              </div>
+            </Section>
+
+            <Section
+              title="Default link"
+              hint="The link your posts end with (booking page, website). The Add your link fix uses it. Leave empty for none."
+            >
+              <input
+                type="url"
+                value={typeof envelope.default_link === "string" ? envelope.default_link : ""}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  setEnvelope((prev) => { const next = { ...prev }; if (!v.trim()) delete next.default_link; else next.default_link = v.slice(0, 300); return next; });
+                }}
+                placeholder="e.g. https://yourbusiness.com/book"
+                aria-label="Default link"
+                className="w-full rounded border border-slate-300 px-3 py-1.5 text-sm bg-white"
+                data-kit-default-link
               />
             </Section>
           </div>

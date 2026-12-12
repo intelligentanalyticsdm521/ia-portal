@@ -139,11 +139,8 @@ test("the bubble and the full page hand the chat's kept messages to its store an
   assert.match(hook, /store\.keep\(chat\.kept\)/);
 });
 
-test("the open-chat note is untouched by this fix (main: localStorage, a reload reopens the same chat; release and review: sessionStorage, each sign-in opens a new chat)", () => {
-  // The 19 Nov sessionStorage note (50f7c165) is on release and review/1117; main (production before Friday's release)
-  // keeps the open chat in localStorage. Either way the chat, when opened again, now shows its free answers.
+test("each sign-in still opens a new chat: the open-chat note stays in sessionStorage", () => {
   const hook = read("src/hooks/useAskArgusChats.ts");
-  const visitNote = /storage: visit/.test(hook) && /forgetOpenChats\(local\)/.test(hook);
-  const localNote = /createChatSession\(\{ businessId, cache: chatCache\(storage, businessId\), storage \}\)/.test(hook);
-  assert.ok(visitNote || localNote, "useAskArgusChats keeps the open chat in sessionStorage (release) or localStorage (main)");
+  assert.match(hook, /storage: visit/);
+  assert.match(hook, /forgetOpenChats\(local\)/);
 });

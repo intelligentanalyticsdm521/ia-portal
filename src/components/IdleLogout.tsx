@@ -50,7 +50,9 @@ export function IdleLogout() {
     // interaction_in_progress and wedges the next sign-in). hardLogout() sends
     // `logoutHint`, which is what actually suppresses Entra's picker, and is
     // shared with the account-menu Sign out so both behave identically.
-    hardLogout(instance);
+    // Several sign-ins (approved mockup MOCKUP_MULTI_SIGNIN_2026-12-08, decision
+    // 5A): only the ACTIVE sign-in is signed out; the others in this browser stay.
+    hardLogout(instance, { only: 'active' });
   }, [instance]);
 
   const staySignedIn = useCallback(() => {

@@ -30,6 +30,8 @@ import {
   DbCard, DbError, DbLoading, DbButton, DbInput, DbSelect, DbField, DbTable,
   DbEmpty, DbNotice, useNotice, Pill, DbModal,
 } from "../dbmanager/DbManagerKit";
+import { localDayIso } from "../../../lib/localDay";
+import { CoaPicker } from "../CoaPicker";
 
 type Account = { coa_account_id: string; code: string; name: string; type: string };
 
@@ -60,6 +62,8 @@ type Receipt = {
   effective_date: string | null;
   ready_to_book: boolean;
   promoted_to_transaction_id: string | null;
+  /** G1 (28 Nov 2026): the booked row is matched to its bank line in the Inbox. */
+  bank_line_matched?: boolean | null;
   error_message: string | null;
   created_at: string;
 };
@@ -71,7 +75,7 @@ type ListMeta = {
   capture_mode_note: string;
 };
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => localDayIso();
 const isPdf = (r: Receipt) => /pdf/i.test(r.content_type || "") || /\.pdf$/i.test(r.file_name || "");
 
 export function StellaReceiptsPage() {
@@ -206,10 +210,7 @@ export function StellaReceiptsPage() {
                 onChange={(e) => setTax(e.target.value)} />
             </DbField>
             <DbField label="Category">
-              <DbSelect value={coaId} onChange={(e) => setCoaId(e.target.value)}>
-                <option value="">pick an expense account</option>
-                {accounts.map((a) => <option key={a.coa_account_id} value={a.coa_account_id}>{a.code} · {a.name}</option>)}
-              </DbSelect>
+              <CoaPicker accounts={accounts} value={coaId} onChange={setCoaId} preferredType="expense" placeholder="Type to find a category (fuel, supplies…)" />
             </DbField>
             <DbField label="Notes" hint="optional">
               <DbInput value={notes} maxLength={2000} placeholder="What it was for"
@@ -252,21 +253,22 @@ export function StellaReceiptsPage() {
       <DbCard title={unbooked ? `Receipts: ${unbooked} still to book` : "Receipts"}>
         {!rows ? <DbLoading /> : (
           <DbTable
+            phoneCards
             columns={[
               { key: "created_at", label: "Added", type: "datetime" },
-              { key: "vendor", label: "Vendor" },
-              { key: "effective_amount", label: "Total", type: "decimal" },
+              { key: "vendor", label: "Vendor", phone: "title" },
+              { key: "effective_amount", label: "Total", type: "decimal", phone: "amount" },
               { key: "effective_date", label: "Date", type: "date" },
               { key: "category", label: "Category" },
-              { key: "state", label: "Status" },
-              { key: "action", label: "" },
+              { key: "state", label: "Status", phone: "status" },
+              { key: "action", label: "", phone: "full" },
             ]}
             rows={rows.map((r) => ({
               ...r,
               vendor: r.effective_vendor || <span style={{ color: "#C7D0DB" }}>—</span>,
               category: r.coa_code ? `${r.coa_code} · ${r.coa_name}` : <span style={{ color: "#C7D0DB" }}>—</span>,
               state: r.promoted_to_transaction_id
-                ? <Pill tone="good">booked</Pill>
+                ? <Pill tone="good">{r.bank_line_matched ? "booked · bank line matched" : "booked"}</Pill>
                 : r.ready_to_book ? <Pill tone="brand">ready</Pill>
                 : <Pill tone="warn">needs details</Pill>,
               action: r.promoted_to_transaction_id ? null : (

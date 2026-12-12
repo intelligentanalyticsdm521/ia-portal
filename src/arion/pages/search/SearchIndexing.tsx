@@ -354,22 +354,19 @@ export function SearchIndexing() {
           <div style={{ flex: 1, minWidth: 260 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 4 }}>
               <div style={{ width: 10, height: 10, borderRadius: '50%', background: fastActive ? '#1D9E75' : '#D4A800' }} />
-              <div style={{ fontSize: 13, fontWeight: 600, color: '#0B1C24' }}>
-                {fastActive ? 'Active' : 'Coming soon'}
+              {/* PBP-29 (28 Nov 2026): "Coming soon" only where nothing works yet; with a key, Re-verify and
+                  Disable work, so the line says where it stands. */}
+              <div style={{ fontSize: 13, fontWeight: 600, color: '#0B1C24' }} data-fast-indexing-state>
+                {fastIndexingWords(hasKey, fastActive).label}
               </div>
             </div>
             <div style={{ fontSize: 11, color: '#5A7A8A', lineHeight: 1.6 }}>
-              {fastActive
-                ? 'Whenever you click Request re-indexing on a URL, it will also notify Bing, Yandex, Seznam, and Naver instantly via the IndexNow protocol.'
-                : 'Tell Bing, Yandex, Seznam, and Naver about new or changed pages instantly instead of waiting for their next crawl. This feature is finishing integration with the IA Plugin and will enable in the next plugin release.'}
+              {fastIndexingWords(hasKey, fastActive).body}
             </div>
           </div>
           <div style={{ flexShrink: 0, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            {!hasKey && !indexNowLoading && (
-              <button className="abtn" disabled title="Enabling in the next IA Plugin release" style={{ opacity: 0.6, cursor: 'not-allowed' }}>
-                Enable Fast Indexing
-              </button>
-            )}
+            {/* PBP-29: a button that cannot work yet goes behind the "Coming soon" label (Enable was a disabled
+                button with only a hover note); it comes back with the plugin release that turns it on. */}
             {hasKey && !fastActive && (
               <>
                 <button className="abtn abtn-sky" onClick={handleVerifyFastIndexing} disabled={indexNowAction === 'verify'}>
@@ -529,4 +526,14 @@ export function SearchIndexing() {
       />
     </>
   );
+}
+
+/**
+ * PBP-29 (design decisions 28 Nov 2026, plain words): what the Fast Indexing card says. "Coming soon" only
+ * while there is nothing to press (no key yet); with a key Re-verify and Disable work. PURE.
+ */
+export function fastIndexingWords(hasKey: boolean, active: boolean): { label: string; body: string } {
+  if (active) return { label: 'Active', body: 'Whenever you click Request re-indexing on a URL, it will also notify Bing, Yandex, Seznam, and Naver instantly via the IndexNow protocol.' };
+  if (hasKey) return { label: 'Not verified yet', body: 'Your Fast Indexing key is in place but has not passed its check yet. Press Re-verify to check it again, or Disable to turn Fast Indexing off.' };
+  return { label: 'Coming soon', body: 'Tell Bing, Yandex, Seznam, and Naver about new or changed pages instantly instead of waiting for their next crawl. This turns on with the next IA Plugin release.' };
 }

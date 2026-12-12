@@ -80,7 +80,7 @@ test("every row of the approved mockup is on the built screens", () => {
   assert.deepEqual(missing, []);
 });
 
-test("menus: Team is Workers, Pay estimate, Performance; STELLA has its own Payroll section with Pay estimate", () => {
+test("menus: Team is Workers, Pay estimate (redirects, D6), Performance; STELLA's Payroll section starts with Start a payroll run", () => {
   const nav = read("src/components/SubNav.tsx");
   const w = nav.indexOf('key: "oliver_workers"');
   const pe = nav.indexOf('key: "oliver_pay_estimate", label: "Pay estimate", route: "/app/services/oliver_pay_estimate"');
@@ -91,16 +91,20 @@ test("menus: Team is Workers, Pay estimate, Performance; STELLA has its own Payr
   assert.ok(nav.indexOf('label: "Payroll", icon: Wallet') > 0, "a Payroll section");
   assert.doesNotMatch(ledger, /stella_pay_estimate/, "not in Ledger");
   const payroll = nav.slice(nav.indexOf('label: "Payroll", icon: Wallet'), nav.indexOf('label: "Bills, Assets & Budgets"'));
-  assert.match(payroll, /sectionId: "stella_payroll",\s*items: \[\s*\{ key: "stella_pay_estimate", label: "Pay estimate", route: "\/app\/services\/stella_pay_estimate" \}/);
+  // Decision D6 (7 Dec 2026): the Pay estimate folded into STELLA Payroll as "Start a payroll run", the section's
+  // first row (Run payroll, shown once STELLA Payroll is added, follows it; Brandon 8 Dec 2026 Q1: Payroll setup sits
+  // between them while setup is not finished).
+  assert.match(payroll, /sectionId: "stella_payroll",\s*items: \[[\s\S]*?\{ key: "stella_pay_estimate", label: "Start a payroll run", route: "\/app\/services\/stella_pay_estimate" \},[\s\S]*?\{ key: "stella_payroll_runs", id: "stella_payroll_setup", label: "Payroll setup"[^}]*\},\s*\{ key: "stella_payroll_runs", id: "stella_run_payroll", label: "Run payroll", route: "\/app\/services\/stella_payroll_runs\?view=run", stellaPayroll: true \}/);
   // 16 Nov 2026 (feat/payroll-connections-1116): the same line also sends Payroll runs to the Payroll section.
   assert.match(nav, /if \(path\.includes\("\/stella_pay_estimate"\)[^\n]*\) return "stella_payroll";/);
   assert.match(nav, /path\.includes\("\/oliver_pay_estimate"\)[^\n]*return "oliver_team"/);
   const cat = read("src/config/serviceCatalog.ts");
   assert.match(cat, /key: 'oliver_pay_estimate', displayName: 'Pay estimate', section: 'OLIVER'/);
-  assert.match(cat, /key: 'stella_pay_estimate', displayName: 'Pay estimate', section: 'STELLA'/);
+  assert.match(cat, /key: 'stella_pay_estimate', displayName: 'Start a payroll run', section: 'STELLA'/);
   const router = read("src/pages/ServiceRouter.tsx");
-  assert.match(router, /case 'oliver_pay_estimate': oliverPage = <OliverPayEstimatePage \/>/);
-  assert.match(router, /case 'stella_pay_estimate': stellaPage = <StellaPayEstimatePage \/>/);
+  // Decision D6: OLIVER's address redirects; STELLA's renders the whole page (test/pay-estimate-folded-parity.test.mjs).
+  assert.match(router, /case 'oliver_pay_estimate': oliverPage = <PayEstimateMoved \/>/);
+  assert.match(router, /case 'stella_pay_estimate': stellaPage = <OliverPayEstimatePage home="stella" \/>/);
   const keys = JSON.parse(read("test/fixtures/feature-keys.json")).keys;
   assert.ok(keys.includes("oliver_pay_estimate") && keys.includes("stella_pay_estimate"), "both are catalog keys");
 });
@@ -140,7 +144,7 @@ test("Record who was paid starts at the estimate; a person with no rate starts b
 
 test("STELLA's view is read only: no Adjust, no Record, and Open in OLIVER", () => {
   const st = read("src/pages/stella/StellaPayEstimatePage.tsx");
-  assert.match(st, /<PeopleTable side="employee" people=\{est\.people\} actions=\{\{\}\} readOnly payHidden=\{est\.pay_hidden\} \/>/);
+  assert.match(st, /<PeopleTable side=\{side\} people=\{est\.people\} actions=\{\{\}\} readOnly payHidden=\{est\.pay_hidden\} \/>/);
   assert.doesNotMatch(st, /recordPaid|RecordPaidModal|\/pay-estimate\/hours|\/pay-estimate\/payments/);
   assert.match(st, /\/app\/services\/oliver_pay_estimate/);
   assert.match(st, /\/ledger\/pay-estimate\/bank-check/);
@@ -155,13 +159,15 @@ test("the Workers drawer's rate means from now on", () => {
 test("Gate B: Tour, Self Guided and How To for Pay estimate, and the help index", () => {
   const t = topicById("pay-estimate");
   assert.ok(t, "How To topic registered");
-  assert.deepEqual(t.path, ["Invoicing & Administration", "Team", "Pay estimate"]);
-  assert.equal(t.open.route, "/app/services/oliver_pay_estimate");
+  // Decision D6 (7 Dec 2026): the page is STELLA > Payroll > Start a payroll run now; OLIVER's row still opens it.
+  assert.deepEqual(t.path, ["Ledger & Reporting", "Payroll", "Start a payroll run"]);
+  assert.equal(t.open.route, "/app/services/stella_pay_estimate");
   const steps = new Map(ALL_JOURNEYS.flatMap((j) => j.steps).map((s) => [s.id, s]));
   for (const id of t.tour) assert.ok(steps.has(id), `tour step ${id}`);
   for (const id of t.selfGuided) assert.ok(steps.get(id)?.doIt?.length, `self guided ${id} has practice steps`);
   assert.ok(steps.get("oliver.oliver_pay_estimate").onPage.length >= 5);
-  assert.equal(steps.get("stella.stella_pay_estimate").doIt, undefined, "STELLA's stop is read only");
+  assert.ok(steps.get("stella.stella_pay_estimate").doIt?.length, "STELLA's stop is the whole page now, with its practice");
+  assert.ok(steps.get("stella.stella_pay_estimate").onPage.length >= 6);
   const idx = read("src/help/helpIndex.json");
   assert.match(idx, /oliver_pay_estimate/);
   assert.match(idx, /pay-estimate/);
@@ -232,6 +238,7 @@ test("Pay estimate: the type on the row, per-job line pay, and Adjust edits the 
   assert.match(page, /api\.put\("\/pay-estimate\/rate", \{ start: p0, worker_id: person\.worker_id, amount: rate, scope/);
   assert.match(page, /\(person\.pay_type \|\| "hourly"\) === "hourly" && \(/, "the salaried switch is for hourly pay only");
   const steps = new Map(ALL_JOURNEYS.flatMap((j) => j.steps).map((s) => [s.id, s]));
-  assert.ok(steps.get("oliver.oliver_workers").onPage.some((o) => o.title === "How each person is paid"));
+  // 28 Nov 2026 (PBP-4): the pay type is inside a person's drawer, so it is a Self Guided step (which opens the drawer), not a Tour stop.
+  assert.ok(steps.get("oliver.oliver_workers").doIt.some((o) => o.title === "How each person is paid"));
   assert.ok(topicById("pay-estimate").sections.some((x) => x.heading === "How each person is paid (pay type)"));
 });

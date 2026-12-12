@@ -28,13 +28,20 @@
 // (navVisibility stepsShown), the same list the tour runner uses.
 import { PRODUCTS } from "../components/IconRail";
 import { ALL_JOURNEYS, START_JOURNEY } from "../journeys";
-import type { Journey, JourneyProduct, JourneyStep } from "../journeys/types";
+import { journeyToTour, type Journey, type JourneyProduct, type JourneyStep } from "../journeys/types";
 import { HELP_TOPICS, type HelpTopic } from "./topics";
+import { selfLockedReason } from "../journeys/businessRules";
+import { stem, tokenize } from "../lib/helpAnswer";
 
 /** A walkthrough's two ways in: the step its Tour opens on, and its Self Guided (null: no hands-on steps). */
 export interface HelpWalk {
   tourStepId: string;
   selfStepId: string | null;
+  /**
+   * Why there is no Self Guided, when the reason is the plan: every page of it is locked (journeys/
+   * businessRules.ts). Help says this instead of "no hands-on steps yet" (28 Nov 2026).
+   */
+  selfLocked?: string;
 }
 
 export interface HelpTreeSection extends HelpWalk {
@@ -52,6 +59,12 @@ export interface HelpTreeGroup extends HelpWalk {
   /** The rail's second line ("SPARK"), for Search. */
   tagline: string;
   journey: Journey;
+  /**
+   * How many stops the Tour counts ("1/87" on its card): journeyToTour's own steps, so every step's menu
+   * stop and each of its on-page stops, without the steps a stop before them speaks for. Help shows this number, so the two places agree (PBP-13, PBP-36, 28 Nov 2026:
+   * Help said "25 stops" for a Tour that counted 87).
+   */
+  tourStops: number;
   sections: HelpTreeSection[];
 }
 
@@ -68,7 +81,9 @@ export function railGroups(): Array<{ key: JourneyProduct; label: string; taglin
 }
 
 function walkOf(steps: JourneyStep[]): HelpWalk {
-  return { tourStepId: steps[0].id, selfStepId: steps.find((s) => (s.doIt?.length ?? 0) > 0)?.id ?? null };
+  const selfStepId = steps.find((s) => (s.doIt?.length ?? 0) > 0)?.id ?? null;
+  const locked = selfStepId ? undefined : steps.find((s) => s.lockedNeeds)?.lockedNeeds;
+  return { tourStepId: steps[0].id, selfStepId, ...(locked ? { selfLocked: selfLockedReason(locked) } : {}) };
 }
 
 /** Where a How To sits: the group and section its menu path names, else where its Tour starts. */
@@ -117,15 +132,56 @@ export function buildHelpTree(journeys: Journey[] = ALL_JOURNEYS, topics: readon
       const steps = journey.steps.filter((s) => s.sectionLabel === label);
       return { label, pages: steps.map((s) => s.label), stepIds: steps.map((s) => s.id), howTos: [], ...walkOf(steps) };
     });
-    groups.push({ key: r.key, label: r.label, tagline: r.tagline, journey, sections, ...walkOf(journey.steps) });
+    groups.push({ key: r.key, label: r.label, tagline: r.tagline, journey, tourStops: journeyToTour(journey).steps.length, sections, ...walkOf(journey.steps) });
   }
-  for (const t of topics) placeHowTo(t, groups)?.howTos.push(t);
+  // PBP-34 + PBP-38 (28 Nov 2026): a How To whose whole Tour is left out for this business (a FORGE software
+  // its menu does not have, the other audience's Consulting) is not listed either; its page still opens.
+  const shown = new Set(journeys.flatMap((j) => j.steps.map((s) => s.id)));
+  const known = new Set(ALL_JOURNEYS.flatMap((j) => j.steps.map((s) => s.id)));
+  const notForThisBusiness = (t: HelpTopic) => t.tour.length > 0 && t.tour.every((id) => known.has(id) && !shown.has(id));
+  for (const t of topics) if (!notForThisBusiness(t)) placeHowTo(t, groups)?.howTos.push(t);
   return groups;
 }
 
+/** Words an owner uses for the same thing in a question and in a How To ("boost length" finds "lasts 90 days"). */
+const HOWTO_SAME_WORDS: Record<string, string[]> = {
+  length: ["long", "last", "lasts", "days", "duration"], long: ["length", "last", "lasts", "days"], duration: ["long", "last", "lasts", "days"],
+  expire: ["last", "lasts", "days", "end", "run"], expires: ["last", "lasts", "days", "end", "run"],
+};
+
+const howToWordCache = new WeakMap<HelpTopic, Set<string>>();
+/** Every word a How To says: title, short name, asks, and each section's heading, paragraphs, steps and asks. */
+function howToWords(t: HelpTopic): Set<string> {
+  let w = howToWordCache.get(t);
+  if (!w) {
+    const parts: string[] = [t.title, t.short, ...(t.asks || [])];
+    for (const s of t.sections || []) parts.push(s.heading, ...(s.text || []), ...(s.steps || []), ...(s.asks || []));
+    w = new Set(tokenize(parts.join(" . ")));
+    howToWordCache.set(t, w);
+  }
+  return w;
+}
+
+/**
+ * Does this How To say what was typed? Every meaningful word of the question (small words dropped, plurals
+ * folded) is somewhere in its text, not only in its title: "how long does a boost last" and "boost length"
+ * both find "When you reach a plan limit" (Help search, 8 Dec 2026). No server, the same word list IDA Basic uses.
+ */
+export function howToSaysIt(t: HelpTopic, query: string): boolean {
+  const q = tokenize(query);
+  if (!q.length) return false;
+  const have = howToWords(t);
+  return q.every((w) => have.has(w) || (HOWTO_SAME_WORDS[w] || []).some((x) => have.has(stem(x))));
+}
+
+/** Why a walkthrough section is in Search (Codex rest r3): where the words matched, what text, and whether it is only a passing mention. */
+export interface HelpMatchWhy { where: string; text: string; weak: boolean }
+
 export interface HelpSearchResults {
   groups: HelpTreeGroup[];
-  sections: Array<{ group: HelpTreeGroup; section: HelpTreeSection }>;
+  sections: Array<{ group: HelpTreeGroup; section: HelpTreeSection; why: HelpMatchWhy }>;
+  /** The typed words, lower case, for marking them in the results. */
+  words: string[];
 }
 
 /**
@@ -138,20 +194,25 @@ export interface HelpSearchResults {
  */
 export function searchHelpTree(query: string, tree: HelpTreeGroup[], limits = { groups: 3, sections: 6 }): HelpSearchResults {
   const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  if (!words.length) return { groups: [], sections: [] };
+  if (!words.length) return { groups: [], sections: [], words: [] };
   const all = (hay: string) => words.every((w) => hay.toLowerCase().includes(w));
   const ranked = <T,>(xs: Array<{ x: T; s: number }>, n: number) => xs.filter((r) => r.s > 0).sort((a, b) => b.s - a.s).slice(0, n).map((r) => r.x);
 
   const groups = ranked(tree.map((g) => ({ x: g, s: all(`${g.label} ${g.tagline}`) ? 1 : 0 })), limits.groups);
   const sections = ranked(
-    tree.flatMap((group) => group.sections.map((section) => ({
-      x: { group, section },
-      s: all(section.label) ? 3
-        : all(`${section.label} ${section.pages.join(" ")}`) ? 2
-        : section.howTos.some((t) => all([t.short, t.title, ...t.asks].join(" "))) ? 1
-        : 0,
-    }))),
+    tree.flatMap((group) => group.sections.map((section) => {
+      let s = 0;
+      let why: HelpMatchWhy = { where: "", text: "", weak: false };
+      const asked = section.howTos.find((t) => all([t.short, t.title, ...t.asks].join(" ")));
+      const said = section.howTos.find((t) => howToSaysIt(t, query));
+      if (all(section.label)) { s = 3; why = { where: "name", text: section.label, weak: false }; }
+      else if (all(`${section.label} ${section.pages.join(" ")}`)) { s = 2; why = { where: "pages", text: section.pages.filter((p) => words.some((w) => p.toLowerCase().includes(w))).join(", ") || section.label, weak: false }; }
+      else if (asked) { s = 1; why = { where: "a How To question", text: asked.title, weak: false }; }
+      // A How To that says it in its text only ranks below one named or asked for that way: an other match.
+      else if (said) { s = 0.5; why = { where: "the text of a How To", text: said.title, weak: true }; }
+      return { x: { group, section, why }, s };
+    })),
     limits.sections,
   );
-  return { groups, sections };
+  return { groups, sections, words };
 }

@@ -38,7 +38,7 @@ export const TOPIC: HelpTopic = {
     "why did my campaign not send",
   ],
   minutes: 3,
-  updated: "2026-11-17",
+  updated: "2026-11-29",
   sections: [
     {
       heading: "Two messages, the same on every limit",
@@ -123,7 +123,7 @@ export const TOPIC: HelpTopic = {
       ],
       steps: [
         "Go to Digital Presence → Creative Studio → Media Studio and press Upload.",
-        "Pick a file and press Upload. If storage is full, the red box shows under the file.",
+        "Pick a file and press Upload asset. If storage is full, the red box shows under the file.",
         "Delete files you no longer need, or press Move up to ARION Pro (or the next plan) and come back to press Upload again.",
       ],
     },
@@ -192,6 +192,8 @@ export const TOPIC: HelpTopic = {
         "where is the usage meter",
         "standard extra and max what are those",
         "buy a boost",
+        "how long does a boost last",
+        "does a boost run out at the end of the month",
         "move to the max usage plan",
         "does leftover usage carry over",
         "when does my usage start again",
@@ -209,9 +211,9 @@ export const TOPIC: HelpTopic = {
         "Open Account menu (top right) → Business settings → AI and agent usage.",
         "This month shows how much of the month's usage is used, your usage Plan and the day it starts again. Used this month lists how much each agent and tool used since the 1st.",
         "Plans lists the usage plans (Standard, Extra and Max), with Your plan on the one you have. Move to and the plan's name opens the payment page for a bigger one. A bigger plan replaces the one you have.",
-        "Boosts adds usage for this month only: press Buy and the boost's name. It also opens the payment page, where the price is shown before anything is charged.",
+        "Boosts: a boost adds usage for 90 days from the day you buy it, and it is used after your monthly plan runs out (Boost 20x or Boost 50x). Press Buy and the boost's name. It opens the payment page, where the price is shown before anything is charged.",
         "Agents shows each agent as Switched on, Included, On trial, Coming soon or Not switched on, with the button that switches one on for your business.",
-        "How usage works: plans renew on the 1st of each month, and usage left over does not carry over.",
+        "How usage works: Standard, Extra and Max renew on the 1st of each month, and the usage a plan gives is for that month (what is left does not carry over). A boost is the exception: it lasts 90 days from the day you buy it.",
         "When the month's usage is used up, IDA stops and asks: work waits until the month starts again or you add a boost. Nothing is charged automatically. IDA Basic answers are free and never count.",
         "The same meter is on Settings (the gear) → IDA → Usage and limits, with Open AI and agent usage.",
       ],

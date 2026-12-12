@@ -8,6 +8,7 @@ import { MediaPicker } from '../../components/MediaPicker';
 import type { SiteKit, SiteChrome, SiteChromeField, SiteOptions } from '../../../lib/arionApi';
 import { useOnPlatform } from '../../sites/useOnPlatform';
 import { useSiteEnv } from '../../sites/siteEnv';
+import { PublishLiveButton } from '../../sites/PublishLiveButton';
 import { HeadersFooters } from '../../sites/HeadersFooters';
 import { isPluginSite } from '../../arionNavMap';
 import { useBrandKit } from '../../../brand/BrandKitProvider';
@@ -267,7 +268,7 @@ export function WebsiteDesign() {
         // Same place Website Studio's Site settings > Brand kit saves: a new design version, carried by the next Publish.
         const r = await changeSiteDesign(ops, browserStore(), siteRef, (cur) => applyStudioKit(businessKit, cur ?? startingSite(businessName), colours, fonts));
         setStudioDesign(r.site);
-        setOk('Saved. Your colors and fonts show on every page after you press Publish.');
+        setOk(siteEnv === 'production' ? 'Draft saved. Your live website keeps its colors and fonts until you press Publish colors and fonts.' : 'Saved. Your staging website shows them after Publish to staging (Website > Staging).');
         return;
       }
       const res: any = await arionApi.saveSiteKit(activeSiteId, {
@@ -424,14 +425,24 @@ export function WebsiteDesign() {
     { id: 'header-footer', label: 'Headers & footers' },
   ];
 
+  // A Website Studio website: Save draft | Publish (Pages draft + Publish, approved 9 Dec 2026, choice 5).
+  const studioLive = studioSite && siteEnv === 'production' && !!sid;
   const kitSaveBar = (label: string) => (
-    <div style={{ marginTop: 12, display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-      <button type="button" className="abtn abtn-sky" style={{ minHeight: TAP }}
-        disabled={!kitDirty || busy !== null} onClick={saveKit}>
-        {busy === 'kit' ? 'Saving…' : label}
-      </button>
-      {kitDirty && <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>Nothing has been saved yet.</span>}
-    </div>
+    <>
+      <div style={{ marginTop: 12, display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+        <button type="button" className="abtn abtn-sky" style={{ minHeight: TAP }} data-testid="kit-save"
+          disabled={!kitDirty || busy !== null} onClick={saveKit}>
+          {busy === 'kit' ? 'Saving…' : studioLive ? 'Save draft' : label}
+        </button>
+        {kitDirty && <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>Nothing has been saved yet.</span>}
+      </div>
+      {studioLive && (
+        <div style={{ marginTop: 12 }}>
+          <PublishLiveButton siteId={sid} what={{ kind: 'look' }} label="Publish colors and fonts" testId="look-publish"
+            hint="Puts your saved colors and fonts on every live page. Draft pages stay off your website." />
+        </div>
+      )}
+    </>
   );
 
   const useMyBrandButton = kit?.suggested && (kit.suggested.hasBrandColour || kit.suggested.typography.length > 0) ? (
@@ -466,7 +477,7 @@ export function WebsiteDesign() {
 
       {/* ── Colors ────────────────────────────────────────────────────── */}
       {tab === 'colors' && (
-        <Card title="Your colors" subtitle={studioSite ? "Used everywhere on your website at once. Changes show on your website after you press Publish." : "Used everywhere on your website at once."} action={useMyBrandButton}>
+        <Card title="Your colors" subtitle={studioSite ? "Used everywhere on your website at once. Save draft keeps a change on your account; Publish colors and fonts puts it on your website." : "Used everywhere on your website at once."} action={useMyBrandButton}>
           {kitError ? (
             <ErrorBanner message={kitError} />
           ) : !kit ? (
@@ -510,7 +521,7 @@ export function WebsiteDesign() {
 
       {/* ── Text ──────────────────────────────────────────────────────── */}
       {tab === 'text' && (
-        <Card title="Your text styles" subtitle={studioSite ? "The fonts every page uses for headings and body text. Changes show on your website after you press Publish." : "The fonts every page uses for headings and body text."} action={useMyBrandButton}>
+        <Card title="Your text styles" subtitle={studioSite ? "The fonts every page uses for headings and body text. Save draft keeps a change on your account; Publish colors and fonts puts it on your website." : "The fonts every page uses for headings and body text."} action={useMyBrandButton}>
           {kitError ? (
             <ErrorBanner message={kitError} />
           ) : !kit ? (

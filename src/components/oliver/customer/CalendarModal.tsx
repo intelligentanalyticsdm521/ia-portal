@@ -23,6 +23,7 @@ import { useNavigate } from "react-router-dom";
 import { useOliverApi } from "../../../hooks/useOliverApi";
 import { DetailDrawer, Button } from "../ui";
 import { CustomerModal } from "./CustomerModal";
+import { JobModal } from "./JobModal";
 import { NewEntityLauncher } from "./NewEntityLauncher";
 import { JobColorGuide } from "../JobColors";
 import { jobColor, factsFromScheduleEvent } from "../../../oliver/jobStatusColors";
@@ -145,8 +146,9 @@ export function CalendarModal({
   const [pickerOpen, setPickerOpen] = useState(false);
   const [prefillStart, setPrefillStart] = useState<string | null>(null);
   const [prefillCustomerId, setPrefillCustomerId] = useState<string | null>(null);
+  const [prefillLocationId, setPrefillLocationId] = useState<string | null>(null);
   /** The same customer as LUMEN addresses them — the only way to open a COMPANY. */
-  const [prefillSubject, setPrefillSubject] = useState<{ kind: "company" | "person"; id: string } | null>(null);
+  const [prefillSubject, setPrefillSubject] = useState<{ kind: "company" | "person"; id: string; viewAs?: "homeowner" | "business" | null } | null>(null);
   const [createMode, setCreateMode] = useState<"job" | "quote" | null>(null);
 
   // Fetch window covers the visible month even when in day view, so flipping
@@ -362,8 +364,8 @@ export function CalendarModal({
       </DetailDrawer>
 
       {focusJobId && (
-        <CustomerModal
-          focusJobId={focusJobId}
+        <JobModal
+          jobId={focusJobId}
           onClose={() => setFocusJobId(null)}
           api={{ get, post, patch, del }}
         />
@@ -374,8 +376,9 @@ export function CalendarModal({
           defaultKind="job"
           api={{ get, post }}
           onCancel={() => { setPickerOpen(false); setPrefillStart(null); }}
-          onResolved={({ customerId, kind, subject }) => {
+          onResolved={({ customerId, kind, subject, locationId }) => {
             setPrefillCustomerId(customerId);
+            setPrefillLocationId(locationId ?? null);
             setPrefillSubject(subject ?? null);
             setCreateMode(kind);
             setPickerOpen(false);
@@ -388,9 +391,10 @@ export function CalendarModal({
           customerId={prefillCustomerId || undefined}
           customerKind={prefillSubject?.kind}
           customerLumenId={prefillSubject?.id}
+          viewAs={prefillSubject?.viewAs}
           initialSection={createMode === "quote" ? "quotes" : "jobs"}
           initialCreating={createMode}
-          prefillJob={createMode === "job" && prefillStart ? { scheduled_start: prefillStart } : undefined}
+          prefillJob={createMode === "job" ? (prefillStart || prefillLocationId ? { ...(prefillStart ? { scheduled_start: prefillStart } : {}), service_address_id: prefillLocationId } : undefined) : undefined}
           onClose={() => {
             setCreateMode(null);
             setPrefillCustomerId(null);

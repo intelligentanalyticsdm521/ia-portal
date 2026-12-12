@@ -12,6 +12,6 @@ import { readFileSync } from "node:fs";
 const shell = readFileSync(new URL("../src/components/AppShell.tsx", import.meta.url), "utf8").replace(/\r\n/g, "\n");
 
 test("the phone Menu closes when the address changes after the '?', as it does on a path change", () => {
-  assert.match(shell, /useEffect\(\(\) => \{ setMobileNavOpen\(false\); \}, \[location\.search\]\);/);
+  assert.match(shell, /useEffect\(\(\) => \{ (if \(!menuForTour\.current\) )?setMobileNavOpen\(false\); \}, \[location\.search\]\);/); // 29 Nov 2026: unless a Tour stop opened it (tablet menu row)
   assert.match(shell, /setMobileNavOpen\(false\);\n    setQuickAddOpen\(false\);\n    setReportsOpen\(false\);/, "the path rule is unchanged");
 });

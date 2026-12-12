@@ -99,6 +99,8 @@ const SETUP = {
   // The Query picker (approved 17 Nov 2026): Any or All only matters with two pieces in Include.
   query_match: { query_include: "category:tips,tag:lawn" },
 };
+/** What a control needs the PAGE to hold (content), not the options: an empty list, or page 2 of a list. */
+const EXTRA = { nothing_found_text: { posts: [] }, pagination_prev_label: { page: { n: 2, of: 4, base: "/blog/" } } };
 const ALT = { query_exclude: "category:tips", post_type: "newsletter", post_skin: "archive", featured_post_id: "Big job recap", category_ids: "Tips", card_padding: "8 12", card_shadow_box_shadow: "2 4 6 0 #112233", hero_cta_url: "/other/", archive_link: "/everything/", stats_count: 3, footer_cta_1_url: "555-1234", footer_cta_2_url: "a@b.co", posts_per_page: 2, filter_max_tabs: 2 };
 
 function alt(key, spec, cur) {
@@ -126,8 +128,8 @@ test("every control changes the published page (a control that changes nothing i
   for (const [key, spec] of Object.entries(POSTS_OPTIONS)) {
     if (LATER[key]) continue;
     const base = { ...rich(), ...(SETUP[key] ?? {}) };
-    const before = page(base);
-    const after = page({ ...base, [key]: alt(key, spec, base[key]) });
+    const before = page(base, EXTRA[key]);
+    const after = page({ ...base, [key]: alt(key, spec, base[key]) }, EXTRA[key]);
     if (before === after) dead.push(key);
     if (spec.responsive) {
       const t = page({ ...base, [`${key}@tablet`]: alt(key, spec, base[key]) });

@@ -138,7 +138,7 @@ export async function postsStep(ops: Pick<SiteOps, 'postsForPublish'>, siteId: s
  */
 export async function compileAndPublish(
   ops: Pick<SiteOps, 'postsForPublish' | 'publishing' | 'publish'>,
-  o: { siteId: string; env: 'production' | 'staging'; site: DesignSite; kit?: BrandKit; brandIcon?: SiteIcon | null; origin?: string | null; formAction?: string; extraPages?: (s: DesignSite) => DesignSite; label?: string },
+  o: { siteId: string; env: 'production' | 'staging'; site: DesignSite; kit?: BrandKit; brandIcon?: SiteIcon | null; origin?: string | null; formAction?: string; extraPages?: (s: DesignSite) => DesignSite; label?: string; published?: Record<string, string> },
 ): Promise<Awaited<ReturnType<SiteOps['publish']>>> {
   const siteId = o.siteId;
   // The website's posts are compiled with it (piece 5); a caller's own extra pages first.
@@ -152,19 +152,19 @@ export async function compileAndPublish(
 }
 
 /** What a publish was made of (the design, the kit, the icon, the address), kept with the release. */
-export interface PublishSnapshot { v: 1; site: DesignSite; kit: BrandKit | null; brandIcon: SiteIcon | null; origin: string | null; formAction: string | null }
+export interface PublishSnapshot { v: 1; site: DesignSite; kit: BrandKit | null; brandIcon: SiteIcon | null; origin: string | null; formAction: string | null; /** When each page, header or footer last went live (Pages draft + Publish, 9 Dec 2026). */ published?: Record<string, string> }
 
 /**
  * THE SNAPSHOT (D-NEWSLETTER-STUDIO-POST-WAITS-FOR-PUBLISH, 20 Nov 2026): a live publish keeps what it was
  * compiled from, so a scheduled post (a blog post at its date, a newsletter issue at its website time)
  * goes live on arion-api with the pages as they were LAST PUBLISHED plus the posts due, never the pages
- * the owner is still changing ("Your website only changes when you press Publish now"). None when a
+ * the owner is still changing ("Your website only changes when you press Publish"; since 9 Dec 2026 Publish is per page). None when a
  * caller adds pages of its own (they cannot be made again on the server): the server then refuses a
  * scheduled publish once the pages change, and says so.
  */
-export function publishSnapshot(o: { env: string; site: DesignSite; kit?: BrandKit; brandIcon?: SiteIcon | null; formAction?: string; extraPages?: unknown }, origin: string | null): PublishSnapshot | undefined {
+export function publishSnapshot(o: { env: string; site: DesignSite; kit?: BrandKit; brandIcon?: SiteIcon | null; formAction?: string; extraPages?: unknown; published?: Record<string, string> }, origin: string | null): PublishSnapshot | undefined {
   if (o.env !== 'production' || o.extraPages) return undefined;
-  return { v: 1, site: o.site, kit: o.kit ?? null, brandIcon: o.brandIcon ?? null, origin: origin ?? null, formAction: o.formAction ?? null };
+  return { v: 1, site: o.site, kit: o.kit ?? null, brandIcon: o.brandIcon ?? null, origin: origin ?? null, formAction: o.formAction ?? null, ...(o.published ? { published: o.published } : {}) };
 }
 
 /**

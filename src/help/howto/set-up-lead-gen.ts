@@ -11,6 +11,13 @@ import type { HelpTopic } from "./types";
 // src/components/spark/LeadJourneyWalkthrough.tsx, src/lib/coldLeadJourney.ts,
 // src/lib/callList.ts, src/pages/spark/SparkCallListPage.tsx,
 // src/pages/spark/SparkLeadInboxPage.tsx and src/components/SubNav.tsx, 1 Nov 2026.
+//
+// 17 Nov 2026: section 1 follows the new card (Brandon's approved mockup,
+// knowledge-base/walks/MOCKUP_COLD_SENDER_CARD_2026-11-17.html): the one
+// "setting up" sentence is gone; the card shows five steps, who each waits on,
+// Check again now, the support ticket and the reply confirmation emails; a
+// Leads plan starts the setup and the owner confirms the mailbox names. Words
+// checked against src/lib/sendingDomain.ts and SendingDomainCard.tsx, 17 Nov 2026.
 export const TOPIC: HelpTopic = {
   id: "set-up-lead-gen",
   group: "spark",
@@ -36,17 +43,17 @@ export const TOPIC: HelpTopic = {
     "how do I set up cold email",
     "how do I set up a sending domain for cold emails",
     "how do I set up mailboxes",
+    "why is my sending domain still setting up",
     "what is the warm up",
     "how many cold emails can I send a day",
     "what is the lead journey",
     "how do I turn on the lead journey",
     "how do I approve my cold emails",
     "how do I email new leads automatically",
-    "cold email sequence",
     "how do new leads get on my call list",
   ],
   minutes: 12,
-  updated: "2026-11-01",
+  updated: "2026-11-29",
   sections: [
     {
       heading: "What it is",
@@ -63,6 +70,7 @@ export const TOPIC: HelpTopic = {
         "One walkthrough, five parts, in the order you set them up: 1 Create your cold email sender, 2 Approve your cold emails, 3 Approve your Lead Journey, 4 Your Call list, 5 Your first lead run and how to use it.",
         "Open it any time with Walk me through Lead Gen setup, in the Set up your Lead Journey section on Settings (the gear) → SPARK → Senders, or with Tour or Self Guided here. Jump to a section, at the top of each box, takes you straight to any part.",
         "The Self Guided walk never presses a button for you. OK, set up buys your sending domain, so that one is always your step.",
+        "Leads sets this up for you. When you add a Leads package, your sending domain's setup starts by itself: the card says Your Leads plan includes this. We're setting it up for you. Two things stay yours: the names of your sending mailboxes, and one confirmation email per mailbox so replies reach you.",
       ],
     },
     {
@@ -95,13 +103,47 @@ export const TOPIC: HelpTopic = {
         "Sending lots of first emails to people who don't know you yet is cold email. If it went out from your everyday address, a few spam complaints could hurt the email you send your customers. So cold emails go out from a separate domain (a name close to your business's) with its own sending mailboxes. Replies come to your inbox. The card appears once your business has a Leads package.",
       ],
       steps: [
-        "Open Settings (the gear) → SPARK → Senders. The page is called Sender setup.",
+        "Open Settings (the gear) → SPARK → Senders. The page is called Sender setup. The line under the title says Everyday sending (how many addresses, and how many are ready) and Cold email (how many mailboxes, and whether it is ready), so cold email mailboxes are never hidden behind a zero. On a phone the list of senders is above the detail: pick one there.",
         "Find the card Sending domain for Cold Emails. If it isn't set up yet, it finds a domain for you and shows it under We'll set up.",
         "Under Your sending mailboxes (change any of them), check the names before the @. Click one and type to change it.",
         "Rather choose the name yourself? Click Pick your own sending domain, type a name and click Search. Use this one shows its monthly price and adds that charge to your plan, so press it only when you mean to.",
-        "When you are ready, click OK, set up (it shows the domain's name). That buys the domain and makes its mailboxes: real money moves, so it is your step, never the walkthrough's.",
-        "Wait while it is set up. When setup is finished the status reads Ready to send.",
+        "When you are ready, click OK, set up (it shows the domain's name). That buys the domain and makes its mailboxes: real money moves, so it is your step, never the walkthrough's. If your Leads plan started the setup for you, there is no OK, set up: check the names under Your sending mailboxes (change any of them) and press OK, use these names once. Your mailboxes are made with the names you confirm.",
+        "The card now shows five steps, each one marked done, being worked on, waiting or a problem: Sending domain registered, Email records set, Email turned on for the domain, Sending mailboxes made, and Replies forwarded to your inbox. The line beside your domain's name says which step it is on, for example Setting up: step 3 of 5. Waiting on our team, not on you.",
+        "Steps 1, 2 and 4 are automatic and checked every 10 minutes. Step 3 is done by our team by hand and usually takes 1 business day; the card says Waiting on our team and since when. You do not need to do anything while it says that.",
+        "Check again now (Try again now when a step didn't work) checks your setup right away instead of waiting for the next 10 minutes. It never buys anything. Last checked says when it was last looked at. You can press it once a minute.",
+        "If a step takes longer than it should, the card says This is taking longer than it should and shows the support ticket we opened for you, with its number. See the ticket opens it. You don't need to do anything; our team has it.",
+        "When the card reads Ready to send. One thing left for you, look in the inbox it names: there is one confirmation email for each sending mailbox. Click the link in each so replies reach you. Until then replies stay in the sending mailbox. Can't find them? Press Send them again. Confirmed so far counts the ones you have clicked.",
+        "Then it reads Ready to send, with the day it was set up and where replies go.",
         "Each new mailbox warms up: 20 cold emails on its first day, then 5 more each day, up to 50 a day. Sends left today across your mailboxes is what you can still send today.",
+      ],
+    },
+    {
+      heading: "Why is my sending domain still setting up?",
+      asks: [
+        "why is my sending domain still setting up",
+        "my cold email domain has been setting up for days",
+        "i'm having problems with my cold sending domain",
+        "it says waiting on our team on the cold email card",
+        "what does this is taking longer than it should mean",
+        "check again now on the sending domain card",
+        "try again now on the cold email card",
+        "where is the support ticket for my sending domain",
+        "see the ticket on the cold email card",
+        "step 3 of 5 email turned on for the domain",
+        "a sending mailbox couldn't be made yet",
+        "send them again confirmation emails for my sending mailboxes",
+        "confirm my sending mailbox names",
+        "setup stopped on my cold sending domain",
+        "we can't read your sending domain's status right now",
+      ],
+      text: [
+        "Look at the card on Settings (the gear) → SPARK → Senders. The line beside your domain's name says which of the five steps it is on and who it waits on.",
+        "Waiting on our team, not on you: our team turns email on for your domain by hand. It usually takes 1 business day. Past that, a support ticket opens by itself and the card shows its number.",
+        "Waiting on our team, and on you for your mailbox names: your Leads plan started the setup and the names of your sending mailboxes are still yours to confirm. Check them above the steps and press OK, use these names.",
+        "Waiting on you: either your sending mailbox names are not confirmed yet (press OK, use these names), or the confirmation emails in your inbox are not clicked yet (press Send them again if you can't find them).",
+        "Step didn't work yet. We're retrying: the system tries again every 10 minutes and tells you how many times it has tried. Try again now tries at once. If it is still not done 2 hours after it started, a support ticket opens for you.",
+        "Setup stopped: we could not finish the domain and our team will contact you. The card shows the ticket. Nothing more was charged, and the card will not offer a second domain.",
+        "We can't read your sending domain's status right now: nothing is lost and nothing was bought. Press Check again in a minute.",
       ],
     },
     {
@@ -182,10 +224,11 @@ export const TOPIC: HelpTopic = {
       ],
       steps: [
         "Open step 3, Your Call list, and press Open your Call list (or Got it). It is CRM & Marketing → Outreach → Call list.",
-        "Read Why now and the latest note, then click the phone number to call. Click the row to open the person and add a note while you talk.",
+        "The heading answers Who to call today: overdue plus due today, then the count, for example Who to call today: 7 calls (7 overdue, none due today). It always agrees with the Due filter. The list opens on Call today first (the line under the filters says so): overdue and due today first, then fit, so a Not a fit person goes last. Sort by Score, Due date or Last engagement changes that. Each call is one line (who, why, phone, due, and the outcome buttons). On a wide screen the business, tags, note and email show on the line too; on a narrower screen and on a phone, press Details on a call to open them in place: why now, business, tags, note, email, lifecycle status, where it came from and priority. The list opens on a line (how many, who is first and why); up to ten calls show whole, and with more than ten the first ten show with Show more for the rest. The filters fold behind the Filters button (it shows how many are set), the table scrolls under its own heading row, and the first calls are on screen without scrolling. Every call is one short row, so a handful fit on one screen. Each row leads with the person and the reason to call, in one line (Why now), then the latest note, then click the phone number to call. Click the row to open the person and add a note while you talk. What they told you, the lead's own message, is the first thing in an opened lead's Overview.",
         "After the call, press how it went: Called (the call is done), Left a message (it stays on your list), Call later (try again in two days), Not interested (the call is done) or Booked (their lifecycle status moves forward and the call is done). Booked and Not interested also take them out of the journey.",
         "To narrow the list, pick a Workflow, Source or saved search, Score, Lifecycle status, Due, Priority or Tag; Sort by changes the order.",
-        "On SPARK Pro, a lead checked for fit shows Strong fit, Maybe, Not a fit or Not checked beside its score, and Open the call with under the phone number gives you a line to start the call. The Fit filter shows only the leads with that fit.",
+        "On SPARK Pro, a lead checked for fit shows Strong fit, Maybe, Not a fit or Not checked beside its score, and Open the call with under the phone number gives you a line to start the call. The Fit filter shows only the leads with that fit. The score already counts the fit, so a Strong fit is never cold and a Not a fit is never hot.",
+        "On a phone the filters are folded behind one Filters button, which says how many are set, for example Filters (2): press it to open the choices and press it again to close them. The people are listed first.",
       ],
     },
     {
@@ -204,7 +247,7 @@ export const TOPIC: HelpTopic = {
       steps: [
         "Open step 4, Your first leads run. A run takes your new leads that were never emailed, as many as your cold mailboxes can send today, and starts each one on the journey: Email 1 goes to them in this run.",
         "Press Run it now, or Not now to wait for the next send day. Run it now opens once your Lead Journey is published.",
-        "Open CRM & Marketing → Leads → Lead Inbox. Each lead is scored hot, warm or cold; point at the score for the reason.",
+        "Open CRM & Marketing → Leads → Lead Inbox. Each lead is scored hot, warm or cold; point at the score for the reason. On SPARK Pro the score counts the fit: a Strong fit adds 10 points and is never scored below Warm, and Not a fit is held at cold.",
         "A row's menu (the dots) has Move to contacts, Make a deal, Add to call list and Modify lifecycle. Tick several rows for the same buttons in a bar.",
         "Flagged for review shows only the leads your journey flagged on day 28. You decide what to do with each one.",
         "New B2B Lead Run starts a new search; the Saved Searches tab keeps the ones you saved, ready to run again.",
@@ -260,10 +303,10 @@ export const TOPIC: HelpTopic = {
       steps: [
         "Cold sending domain: a separate, new domain with its own sending mailboxes, used only for the first emails your Lead Journey sends to new leads. Set it up in Settings (the gear) → SPARK → Senders, on the card Sending domain for Cold Emails. You do not add any records for it.",
         "Email Sender Domain: your own business domain, proved with 4 DNS records, so your normal emails (campaigns, newsletters, journeys) show your name in the From line. Add and verify it in Account menu (top right) → Business settings → Email Sender Domain.",
-        "Your sending addresses: the From address a campaign goes out as, with its reply address and the name people see. Add one with Add sender in Settings (the gear) → SPARK → Senders, lower on the same page as the cold email card.",
+        "Your sending addresses: the From address a campaign goes out as, with its reply address and the name people see. Add one with Add sender, at the top right of Settings (the gear) → SPARK → Senders, above the cold email card; your sending addresses are listed below it.",
         "Website domain: the address people type to reach your website. It lives in Digital Presence → Hosting → Domain & DNS.",
         "Business mailboxes: real inboxes on your own domain, like info@ your domain, that you read mail in. Make them in Digital Presence → Hosting → Mailboxes. The sending mailboxes on the cold email card are not these: they only send your cold emails, and replies come to your inbox.",
-        "Cold leads are something else again: leads nobody has touched for 90 days, cleared out in CRM & Marketing → Leads → Lead Inbox with Move cold leads.",
+        "Untouched leads are something else again: leads nobody has touched for 90 days, cleared out in CRM & Marketing → Leads → Lead Inbox with Move untouched leads.",
       ],
     },
     {
@@ -280,8 +323,10 @@ export const TOPIC: HelpTopic = {
         "3 of 25 sent today",
         "what does ready to send mean on the cold email card",
         "how do i know when the cold domain is done setting up",
-        "something went wrong we've been told",
+        "it says setup stopped on the cold email card",
         "a sending mailbox says paused",
+        "my sending mailbox is paused for bounces",
+        "why is my cold mailbox paused",
         "where do replies to my cold emails go",
         "how many cold emails a day can one mailbox send",
         "how many sending mailboxes come with my leads plan",
@@ -292,12 +337,12 @@ export const TOPIC: HelpTopic = {
       ],
       steps: [
         "Open Settings (the gear) → SPARK → Senders and find the card Sending domain for Cold Emails. Its top right corner names your Leads plan and how many sending mailboxes it comes with.",
-        "Once it is set up, the card shows your sending domain's name with its status beside it; when setup is finished it reads Ready to send. Something went wrong; we've been told means our team already has it.",
+        "Once it is set up, the card shows your sending domain's name with a line beside it. While it is being set up, that line says which of the five steps it is on and who it waits on (see Why is my sending domain still setting up?). When setup is finished it reads Ready to send. Setup stopped means our team has it and will contact you; nothing more was charged.",
         "Sends left today across your mailboxes is how many cold emails can still go out today, all your mailboxes added together.",
-        "Under it, each sending mailbox has its own row: its address, and its day, for example Day 2 of warming up: 3 of 25 sent today. A mailbox that has finished warming up reads like 8 of 50 sent today. Paused means that mailbox is not sending.",
+        "Under it, each sending mailbox has its own row: its address, and its day, for example Day 2 of warming up: 3 of 25 sent today. A mailbox that has finished warming up reads like 8 of 50 sent today. Paused means that mailbox is not sending; the line under it says why (for example, too many of its emails bounced this week) and what you can do. A mailbox paused for bounces sends nothing while paused and nothing is lost: remove the addresses that bounce from your leads, and our team turns it back on once the list is clean.",
         "The warm-up runs by itself: a new mailbox sends 20 cold emails on its first day, then 5 more each day, up to 50 a day. The card has no switch to turn it off or speed it up.",
         "A lead run starts only as many new leads as your mailboxes can still send today; the rest wait for the next send day.",
-        "Replies to a cold email come to your inbox, not to the sending mailbox.",
+        "Replies to a cold email come to your inbox, not to the sending mailbox, once you have clicked the confirmation email for that mailbox (the card says Ready to send. One thing left for you until you have).",
       ],
     },
     {
@@ -319,7 +364,7 @@ export const TOPIC: HelpTopic = {
       steps: [
         "Open Settings (the gear) → SPARK → Senders and find the card Sending domain for Cold Emails.",
         "Before it is set up you can change everything. Under Your sending mailboxes (change any of them), click a name and type the part before the @ (letters, numbers, dots, dashes and underscores). For another domain name, click Pick your own sending domain and Search.",
-        "After you press OK, set up, the card only shows the domain and its mailboxes. There is no Change, Remove or Add button on it, and Pick your own sending domain is gone: the domain cannot be swapped, and a mailbox cannot be renamed, added or deleted from the screen.",
+        "After you press OK, set up (or your Leads plan starts it for you), the card shows the domain, its five setup steps and then its mailboxes. There is no Change, Remove or Add button on it, and Pick your own sending domain is gone: the domain cannot be swapped, and a mailbox cannot be renamed, added or deleted from the screen.",
         "How many sending mailboxes you get comes with your Leads package, named at the top right of the card.",
         "To have the domain or a mailbox changed or stopped, ask IDA (the bubble at the bottom right of every page) and press Open a support ticket under its answer. Our team does it for you.",
       ],

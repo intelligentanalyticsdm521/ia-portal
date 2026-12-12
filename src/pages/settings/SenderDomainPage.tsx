@@ -506,7 +506,7 @@ export function SenderDomainPage() {
                 <input
                   value={newDisplayName}
                   onChange={(e) => setNewDisplayName(e.target.value)}
-                  placeholder="Acme Co."
+                  placeholder="Your business name"
                   className="mt-1 w-full rounded border border-gray-300 p-2 text-sm focus:border-gray-500 focus:ring-1 focus:ring-gray-500"
                 />
               </label>

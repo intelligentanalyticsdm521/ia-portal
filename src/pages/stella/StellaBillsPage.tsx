@@ -21,8 +21,12 @@ import { useStellaApi } from "../../hooks/useStellaApi";
 import { useQuickAddParam } from "../../hooks/useQuickAddParam";
 import { DataTable, EmptyState, FilterBar, type Column } from "../../components/oliver/ui";
 import { IadmModal, IadmButton } from "../../components/IadmModal";
+import { bankChipWords } from "./matchMoneyOutWords";
+import { SupplierPicker } from "./SupplierPicker";
+import { CoaPicker } from "./CoaPicker";
 import { ConfirmDialog, type ConfirmAsk } from "../../components/ConfirmDialog";
 import { StellaShell, STELLA_RASPBERRY, STELLA_PETAL, fmtMoney } from "./StellaShell";
+import { localDayIso } from "../../lib/localDay";
 
 // IadmModal's body has no padding of its own; each window pads its content (27 Nov 2026: these did not).
 const WINDOW_BODY: React.CSSProperties = { padding: "16px 20px" };
@@ -41,6 +45,7 @@ interface Bill {
   memo: string | null;
   days_overdue?: number;
   line_count?: number;
+  created_at?: string | null;
 }
 interface BillLine {
   bill_line_id?: string;
@@ -56,10 +61,12 @@ interface BillPayment {
   amount: number;
   reference: string | null;
   settlement_name?: string | null;
+  /** G1 (28 Nov 2026): the bank line this payment was matched to in the Inbox; null = the bank has not shown it yet. */
+  bank_line?: { transaction_id: string; posted_date: string; description?: string | null } | null;
 }
 interface BillDetail extends Bill { lines: BillLine[]; payments: BillPayment[] }
 interface Account { coa_account_id: string; code: string; name: string; type: string }
-interface Vendor { counterparty_id: string; display_name: string; type: string | null }
+interface Vendor { counterparty_id: string; display_name: string; type: string | null; source?: string | null }
 
 const STATUS_PILL: Record<string, { bg: string; color: string; label: string }> = {
   draft: { bg: "#F1F5F9", color: "#475569", label: "Draft" },
@@ -93,7 +100,31 @@ function shortDay(d?: string | null) {
   const [, m, day] = String(d || "").slice(0, 10).split("-").map(Number);
   return m && day ? `${m}/${day}` : "that day";
 }
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => localDayIso();
+/** When a bill was recorded, in words that tell two same-looking bills apart: "Added Dec 9, 2:14 PM". PURE. */
+/** QuickBooks-style duplicate check: an OPEN bill from the same supplier for the same amount and due date. PURE. */
+export function findDuplicateBill(bills: Array<{ bill_id: string; counterparty_id?: string; vendor_name?: string | null; total: number; due_date?: string | null; status: string }>, vendorId: string, total: number, dueDate: string): { bill_id: string; vendor_name?: string | null } | null {
+  if (!vendorId || !(total > 0) || !dueDate) return null;
+  const day = (d?: string | null) => String(d || "").slice(0, 10);
+  return bills.find((b) => String(b.counterparty_id).toLowerCase() === vendorId.toLowerCase() && Math.round(Number(b.total) * 100) === Math.round(total * 100) && day(b.due_date) === dueDate && (b.status === "open" || b.status === "partial")) || null;
+}
+export function duplicateBillWords(vendor: string, total: number, dueDate: string): string {
+  const d = new Date(`${dueDate}T12:00:00`);
+  const when = d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  return `A ${fmtMoney(total)} ${vendor} bill due ${when} is already open. Save anyway?`;
+}
+
+/** Same bill, whatever the id's letter case (the server makes it lower case, SQL Server reads it back upper case). */
+export function isJustAdded(rowId: string, added: string | null): boolean {
+  return !!added && String(rowId).toLowerCase() === String(added).toLowerCase();
+}
+
+export function billAddedWords(createdAt?: string | null): string | null {
+  if (!createdAt) return null;
+  const d = new Date(createdAt);
+  if (Number.isNaN(d.getTime())) return null;
+  return `Added ${d.toLocaleDateString("en-US", { month: "short", day: "numeric" })}, ${d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}`;
+}
 
 export function StellaBillsPage() {
   const { get, post, del, ready } = useStellaApi();
@@ -114,6 +145,8 @@ export function StellaBillsPage() {
   useQuickAddParam("bill", () => setShowCreate(true));
   const [detail, setDetail] = useState<BillDetail | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  // The bill just recorded: its row is marked "Just added" and tinted, so a list of look-alike bills shows which one is new.
+  const [justAdded, setJustAdded] = useState<string | null>(null);
 
   const reload = useCallback(async () => {
     setLoading(true);
@@ -136,6 +169,7 @@ export function StellaBillsPage() {
   }, [get]);
 
   useEffect(() => { if (ready) reload(); }, [ready, reload]);
+  useEffect(() => { if (justAdded && !loading) document.querySelector('[data-bill-just-added]')?.scrollIntoView({ block: "center" }); }, [justAdded, loading, bills]);
 
   // The API returns these totals on the same envelope as the rows, but
   // useStellaApi's `get` unwraps `data` — so they are read off the SAME rows
@@ -184,6 +218,8 @@ export function StellaBillsPage() {
         <div>
           <div style={{ fontSize: 12, fontWeight: 600, color: "#0B1C24" }}>{r.vendor_name || "—"}</div>
           {r.bill_number && <div style={{ fontSize: 10, color: "#94A3B8" }}>{r.bill_number}</div>}
+          {billAddedWords(r.created_at) && <div style={{ fontSize: 10, color: "#94A3B8" }} data-bill-added>{billAddedWords(r.created_at)}</div>}
+          {isJustAdded(r.bill_id, justAdded) && <span style={{ display: "inline-block", marginTop: 2, padding: "1px 8px", borderRadius: 99, background: "#059669", color: "#fff", fontSize: 10, fontWeight: 700 }} data-bill-just-added>Just added</span>}
         </div>
       ),
     },
@@ -276,6 +312,7 @@ export function StellaBillsPage() {
             rows={filtered}
             columns={columns}
             rowKey={(r) => r.bill_id}
+            rowClassName={(r) => (isJustAdded(r.bill_id, justAdded) ? "bg-emerald-50" : "")}
             onRowClick={(r) => openBill(r.bill_id)}
             initialSort={{ key: "due_date", direction: "asc" }}
             emptyMessage="No bills match that filter."
@@ -287,8 +324,10 @@ export function StellaBillsPage() {
         <BillForm
           accounts={expenseAccounts}
           vendors={vendors}
+          bills={bills}
+          onVendorAdded={(v) => setVendors((prev) => (prev.some((x) => x.counterparty_id === v.counterparty_id) ? prev : [...prev, v]))}
           onClose={() => setShowCreate(false)}
-          onSaved={(msg) => { setShowCreate(false); setNotice(msg); reload(); }}
+          onSaved={(msg, id) => { setShowCreate(false); setNotice(msg); setJustAdded(id || null); setFilter("all"); setSearch(""); reload(); }}
           post={post}
         />
       )}
@@ -310,12 +349,16 @@ export function StellaBillsPage() {
 /* ── The form ─────────────────────────────────────────────────────────────── */
 
 function BillForm({
-  accounts, vendors, onClose, onSaved, post,
+  accounts, vendors, bills, onVendorAdded, onClose, onSaved, post,
 }: {
   accounts: Account[];
   vendors: Vendor[];
+  /** The bills already on the page: each supplier's second line ("2 bills, last 10/28/2026"). */
+  bills: Bill[];
+  /** "+ New supplier" added one in the window on top. */
+  onVendorAdded: (v: Vendor) => void;
   onClose: () => void;
-  onSaved: (msg: string) => void;
+  onSaved: (msg: string, billId?: string) => void;
   post: <T>(path: string, body?: unknown) => Promise<T>;
 }) {
   const [vendorId, setVendorId] = useState("");
@@ -332,6 +375,18 @@ function BillForm({
   const total = lines.reduce((s, l) => s + (Number(l.amount) || 0), 0);
   const ready = !!vendorId && !!billDate && lines.some((l) => l.coa_account_id && Number(l.amount) > 0);
 
+  const [dupAsk, setDupAsk] = useState<ConfirmAsk | null>(null);
+  /** An open bill from the same supplier, same amount, same due date: ask first (the QuickBooks warning). */
+  function saveChecked() {
+    const dup = findDuplicateBill(bills, vendorId, total, dueDate);
+    if (dup) {
+      const name = vendors.find((v) => v.counterparty_id.toLowerCase() === vendorId.toLowerCase())?.display_name || dup.vendor_name || "supplier";
+      setDupAsk({ title: "This looks like a bill you already have", body: duplicateBillWords(name, total, dueDate), confirmLabel: "Save anyway", cancelLabel: "Go back", onConfirm: () => void save() });
+      return;
+    }
+    void save();
+  }
+
   async function save() {
     setSaving(true);
     setErr(null);
@@ -347,7 +402,7 @@ function BillForm({
           .map((l) => ({ coa_account_id: l.coa_account_id, description: l.description || null, amount: Number(l.amount) })),
       };
       const r = await post<{ bill_id: string; total: number; journal_entries: number }>("/ledger/bills", body);
-      onSaved(`Bill recorded for ${fmtMoney(r.total)}: it is in your books as money you owe.`);
+      onSaved(`Bill recorded for ${fmtMoney(r.total)}: it is in your books as money you owe.`, r.bill_id);
     } catch (e) {
       setErr(e instanceof Error ? e.message : "Could not record that bill.");
     } finally {
@@ -356,6 +411,7 @@ function BillForm({
   }
 
   return (
+    <>
     <IadmModal
       open
       onClose={onClose}
@@ -369,7 +425,7 @@ function BillForm({
           <div style={{ fontSize: 13, fontWeight: 700, color: "#0B1C24" }}>Total {fmtMoney(total)}</div>
           <div style={{ display: "flex", gap: 8 }}>
             <IadmButton variant="ghost" onClick={onClose}>Cancel</IadmButton>
-            <IadmButton variant="accent" product="stella" onClick={save} disabled={!ready || saving}>
+            <IadmButton variant="accent" product="stella" onClick={saveChecked} disabled={!ready || saving} data-bill-save>
               {saving ? "Saving…" : "Record the bill"}
             </IadmButton>
           </div>
@@ -380,18 +436,18 @@ function BillForm({
       {err && (
         <div style={{ padding: 10, marginBottom: 12, fontSize: 12, background: "#FEF2F2", color: "#991B1B", border: "1px solid #FECACA", borderRadius: 8 }}>{err}</div>
       )}
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 12 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 240px), 1fr))", gap: 12, marginBottom: 12 }}>
         <div>
           <label style={label}>Supplier</label>
-          <select value={vendorId} onChange={(e) => setVendorId(e.target.value)} style={input}>
-            <option value="">Choose a supplier…</option>
-            {vendors.map((v) => <option key={v.counterparty_id} value={v.counterparty_id}>{v.display_name}</option>)}
-          </select>
-          {!vendors.length && (
-            <div style={{ fontSize: 10, color: "#B4531F", marginTop: 4 }}>
-              You have no suppliers yet: add one under Vendors &amp; Customers first.
-            </div>
-          )}
+          {/* RR-s7.1 / RR-s7.2 (28 Nov 2026): the search box New invoice uses for a customer. Your suppliers
+              first, bank-feed names second, and "+ New supplier" opens the full Add vendor window on top. */}
+          <SupplierPicker
+            suppliers={vendors}
+            bills={bills}
+            value={vendorId}
+            onChange={setVendorId}
+            onCreated={(v) => onVendorAdded({ counterparty_id: v.counterparty_id, display_name: v.display_name, type: v.type, source: v.source })}
+          />
         </div>
         <div>
           <label style={label}>Their bill number (optional)</label>
@@ -410,14 +466,15 @@ function BillForm({
       <div style={{ fontSize: 11, fontWeight: 700, color: "#0B1C24", marginBottom: 6 }}>What it is for</div>
       {lines.map((l, i) => (
         <div key={i} style={{ display: "grid", gridTemplateColumns: "1.4fr 1.4fr 0.8fr auto", gap: 8, marginBottom: 8, alignItems: "center" }}>
-          <select
+          <CoaPicker
+            accounts={accounts}
             value={l.coa_account_id}
-            onChange={(e) => setLines(lines.map((x, j) => (j === i ? { ...x, coa_account_id: e.target.value } : x)))}
-            style={input}
-          >
-            <option value="">Category…</option>
-            {accounts.map((a) => <option key={a.coa_account_id} value={a.coa_account_id}>{a.code} · {a.name}</option>)}
-          </select>
+            onChange={(id) => setLines(lines.map((x, j) => (j === i ? { ...x, coa_account_id: id } : x)))}
+            preferredType="expense"
+            placeholder="Type to find a category (fuel, supplies…)"
+            dataTour={i === 0 ? "stella-bill-category" : undefined}
+            inputStyle={input}
+          />
           <input
             value={l.description}
             placeholder="Description"
@@ -470,6 +527,8 @@ function BillForm({
       </div>
       </div>
     </IadmModal>
+    <ConfirmDialog ask={dupAsk} product="stella" onClose={() => setDupAsk(null)} z={60} />
+    </>
   );
 }
 
@@ -539,8 +598,8 @@ function BillDetailModal({
   async function undoPayment(id: string) {
     setBusy(true); setErr(null);
     try {
-      await del(`/ledger/bill-payments/${id}`);
-      onChanged("Payment removed: the bill is owed again.");
+      const r = await del<{ bank_line_note?: string }>(`/ledger/bill-payments/${id}`);
+      onChanged(`Payment removed: the bill is owed again.${r?.bank_line_note ? ` ${r.bank_line_note}` : ""}`);
     } catch (e) {
       setErr(e instanceof Error ? e.message : "Could not remove that payment.");
     } finally { setBusy(false); }
@@ -602,6 +661,16 @@ function BillDetailModal({
                     {fmtDate(p.paid_on)}
                     {p.reference && <span style={{ color: "#94A3B8" }}> · {p.reference}</span>}
                     {p.settlement_name && <div style={{ fontSize: 10, color: "#94A3B8" }}>from {p.settlement_name}</div>}
+                    {(() => {
+                      const chip = bankChipWords(p.bank_line);
+                      return (
+                        <span data-tour="stella-bill-payment-bank" data-bank-seen={chip.seen ? "1" : "0"}
+                          style={{ display: "inline-block", marginTop: 4, fontSize: 10, fontWeight: 600, padding: "2px 8px", borderRadius: 99,
+                            background: chip.seen ? "#ECFDF5" : "#F1F5F9", color: chip.seen ? "#047857" : "#64748B", border: `1px solid ${chip.seen ? "#A7F3D0" : "#E2E8F0"}` }}>
+                          {chip.text}
+                        </span>
+                      );
+                    })()}
                   </td>
                   <td style={{ padding: "6px 0", fontSize: 12, textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{fmtMoney(p.amount)}</td>
                   <td style={{ padding: "6px 0", textAlign: "right" }}>

@@ -115,3 +115,66 @@ import { idaManagersFlag } from '../lib/managers';
 export const IDA_MANAGERS_ENABLED: boolean = idaManagersFlag(
   (import.meta as unknown as { env?: Record<string, unknown> }).env,
 );
+// Consulting, the CLIENT side redesign (Brandon, 17 Nov 2026: "consulting
+// client side mockup approved with your recommendations"; mockup
+// walks/MOCKUP_CONSULTING_CLIENT_2026-11-17.html, scope
+// SCOPE_CONSULTING_REDESIGN_2026-11-17.md). ON: a client's Consulting opens
+// Home, and the menu is Home / Requests / Projects / Files / Access
+// (src/pages/consulting/v2). OFF: the screens as they were (Service Requests,
+// Deliverables, Projects). Gate D (WORK_PROCESS section 9): the old screens
+// stay reachable until Brandon walks both, so the switch is OFF on a production
+// build (vite build: import.meta.env.PROD) unless VITE_CONSULTING_CLIENT_V2=on is
+// set (.env.production says off), and ON in DEV (the vite dev server) and in the
+// node test runner, which has no import.meta.env (so the tests and the help
+// index read the new screens' tutorials). The agency side is not part of this
+// switch.
+export function readSwitch(value: unknown, fallback: boolean): boolean {
+  const v = String(value ?? "").trim().toLowerCase();
+  if (["on", "true", "1", "yes"].includes(v)) return true;
+  if (["off", "false", "0", "no"].includes(v)) return false;
+  return fallback;
+}
+const viteEnv = ((import.meta as unknown as { env?: Record<string, unknown> }).env) || {};
+export const CONSULTING_CLIENT_V2: boolean = readSwitch(viteEnv.VITE_CONSULTING_CLIENT_V2, viteEnv.PROD !== true);
+
+// Integrations, the three LATER items of the approved redesign (scope
+// SCOPE_ARGUS_INTEGRATIONS_REDESIGN_2026-11-16, APPROVED 19 Nov 2026; mockup screens 2, 4, 5, 8):
+// a page per app for what Settings > Connected Accounts & Integrations holds (Google Analytics,
+// Search Console, Bing, Google Business Profile, Stripe, Lead intake), QuickBooks two-mode
+// connect with the Mode row, and health in the hub (last check, plain reasons, Reconnect straight
+// to the app's sign-in). ON: the hub's tiles and Connected rows open the new pages. OFF: everything
+// as it was (those apps open Settings > Connected Accounts; QuickBooks connects with no question).
+// Gate D (WORK_PROCESS section 9): the old Settings screen is untouched and reachable either way,
+// and the switch is OFF on a production build unless VITE_INTEGRATIONS_APP_PAGES=on is set
+// (.env.production says off), ON in DEV and in the node test runner (which has no import.meta.env).
+/** Pure: the switch from a settings bag (testable under node). */
+export function integrationsAppPagesFlag(env: Record<string, unknown> | undefined | null): boolean {
+  return readSwitch(env?.VITE_INTEGRATIONS_APP_PAGES, env?.PROD !== true);
+}
+export const INTEGRATIONS_APP_PAGES: boolean = integrationsAppPagesFlag(viteEnv);
+
+// Outside apps as workflow starts and steps (SCOPE_ARGUS_INTEGRATIONS_REDESIGN_2026-11-16 section
+// 3.5, mockup screen 7; approved 19 Nov 2026, built 25 Nov 2026). ON: ARGUS > Workflows > a workflow
+// > Add a step gains the chip row All / IDA products / Connected apps / Custom, and QuickBooks
+// Online, Gusto and Xero are listed with their starts and steps (src/lib/flowConnectedApps.ts); the
+// builder asks platform-api for them (GET /me/flows/catalog?apps=1). OFF: the picker exactly as it
+// was, and the builder neither asks for the apps nor shows any it is sent. Read the same way as
+// CONSULTING_CLIENT_V2: OFF on a production build unless VITE_WORKFLOW_CONNECTED_APPS=on is set
+// (.env.production says off), ON in DEV and in the node test runner. IDA's QuickBooks and Gusto
+// apps are not approved yet, so no business can connect either one: leave it off in production
+// until one is.
+export const WORKFLOW_CONNECTED_APPS: boolean = readSwitch(viteEnv.VITE_WORKFLOW_CONNECTED_APPS, viteEnv.PROD !== true);
+
+// THE STRATEGIC BUSINESS PLAN AS PLAN PILLS + SEVEN TABS (mockup "Strategy Plan Tabs", approved by Brandon 8 Dec 2026:
+// "Approved, build it"; built 7 Dec 2026 as pages/ida/PlanTabsPage.tsx). Gate D (WORK_PROCESS section 9): nothing is
+// retired until Brandon has walked BOTH screens. ON: Ask IDA > Strategic Business Plan opens the plan pills + seven tabs,
+// the four Insights > <X> Strategy rows open it with that plan picked, and its More menu still opens the old page. OFF:
+// the plan page and the four strategy pages exactly as they were, with their own Tours and Self Guided
+// (journeys/content/sbpPageTutorials.ts) and How To. Read the same way as CONSULTING_CLIENT_V2: OFF on a production
+// build unless VITE_SBP_TABS=on is set (.env.production says off), ON in DEV (the review host) and in the node test
+// runner, which has no import.meta.env. test/sbp-tabs-1208.test.mjs pins "off" in .env.production.
+/** Pure: the switch from a settings bag (testable under node). */
+export function sbpTabsFlag(env: Record<string, unknown> | undefined | null): boolean {
+  return readSwitch(env?.VITE_SBP_TABS, env?.PROD !== true);
+}
+export const SBP_TABS: boolean = sbpTabsFlag(viteEnv);

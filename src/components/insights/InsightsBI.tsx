@@ -30,6 +30,8 @@ import { reportEntries } from "../../analytics/insightsNav";
 import { categoryChips, categoryOf, extraCategoryOf, loadSelectedCategories, passesCategories, saveSelectedCategories, toggleCategory } from "../../analytics/reportCategories";
 import type { DetailReport } from "../../analytics/detail";
 import type { ValueFormat } from "../../analytics/scoring";
+import { noScoreNeeds } from "../../lib/noScoreWhy";
+import { basisNote, pointVerb } from "../../lib/stellaPeriod";
 import { deriveDeepReport, monthLabels, type DeepReportData } from "../../analytics/deepReport";
 import { deepConfigFor } from "../../analytics/deepConfigs";
 import { reportNotesFor } from "../../analytics/reportNotes";
@@ -39,9 +41,9 @@ import {
   activeFilters, areaAddress, areaDataPoints, areaDimensions, areaKpis, areaReportGroups, areaReportCount,
   areaVisuals, backFromArea, biHref, catalogueAddress, catalogueReport, compareFits, findBIArea, findDataPoint, findReport,
   fmtValue, groupAddress, groupInsights, groupVisuals, insightHeadline, insightKpi, insightMeaning, insightReport, insightTarget,
-  kpiAgainst, kpiChange, kpiOf, levelOf, modelSeriesLength, overviewAddress, overviewKpiKeys, overviewVisuals, panelInsights, projectionOf,
+  kpiAgainst, kpiChange, kpiOf, levelOf, modelDeltaShort, NEAR_ZERO_PCT, modelSeriesLength, overviewAddress, overviewKpiKeys, overviewVisuals, panelInsights, projectionOf,
   areaBlankLabel, recordsPage, reportAddress, reportHeadline, reportName, reportRows, reportTotal, sectionOfReport, sectionReport, sharesHomeKey, tabLinks, trailingGap, unusualMonths,
-  kpiValueWords, windowSentence,
+  kpiValueWords, windowSentence, PRODUCT_SCORE_HELP, kpiTileName, kpiAverageNote, kpiPeriodNote, kpiShownValue, kpiBaseLabel, kpiWindowLabel, groupKpis, modelKindOf,
   type ActiveFilter, type AreaInsights, type BIAddress, type BIInsight, type BIProduct, type Dimension, type Kpi,
   type ReportRow, type VisualSpec,
 } from "../../analytics/insightsBI";
@@ -50,6 +52,7 @@ import { brandColor } from "../../config/brand";
 import { IDA_NAME } from "../../lib/askIda";
 import { bandDotColor } from "./insightsParts";
 import { DeepReportView } from "./DeepReportView";
+import { DataTable, type Column } from "../oliver/ui/DataTable";
 import { useIntelligenceLock } from "./InsightsPage";
 import { BarList, Bullet, Columns, Donut, Funnel, LineChart, Measured, Movers, Spark, type BarItem, type LineSeries } from "./biCharts";
 
@@ -103,7 +106,7 @@ const pctText = (p: number | null | undefined) => (p == null || !isFinite(p) ? "
  */
 function deltaText(k: Kpi): string {
   if (k.changePct == null) return "";
-  if (k.area?.group === "intelligence") return pctText(k.changePct);
+  if (k.area?.group === "intelligence") return modelDeltaShort(k.changePct);
   return kpiChange(k).short;
 }
 
@@ -129,7 +132,13 @@ function useLayout(ref: React.RefObject<HTMLDivElement | null>, level: number): 
     };
     read();
     window.addEventListener("resize", read);
-    return () => window.removeEventListener("resize", read);
+    // D-PBP-S6-INSIGHTS-NARROW (29 Nov 2026): the page gets narrower without the window changing when the Ask IDA
+    // panel opens beside it. Read only on a window resize, it kept the computer's three-column layout in about 600px
+    // and the Score by product labels were cut to "AR...", "SP...". Watching the page's own box re-reads it.
+    const el = ref.current;
+    const ro = typeof ResizeObserver !== "undefined" && el ? new ResizeObserver(() => read()) : null;
+    if (ro && el) ro.observe(el);
+    return () => { window.removeEventListener("resize", read); ro?.disconnect(); };
   }, [ref, level]);
   return st;
 }
@@ -313,10 +322,10 @@ function TrendPopup({ k, a, P, named, note, onClose, actions }: {
   const good = k.good == null ? INK : k.good ? DELTA_COLORS.up : DELTA_COLORS.down;
   const sentence = intel ? null : windowSentence(k, a);
   const boxes: Array<[string, string, string]> = intel
-    ? [["Now", fmtValue(k.value, k.format), INK], ["The model reads", k.changePct == null ? "n/a" : `${k.changePct >= 0 ? "+" : "-"}${pctText(k.changePct)}`, good], ["Against", kpiAgainst(k, a).replace(/^vs /, ""), INK]]
-    : [[a.range === 1 ? "Latest month" : `${RANGE_LABEL[a.range]}, a month`, fmtValue(k.value, k.format), INK], [COMPARE_LABEL[a.compare], k.prior == null ? "n/a" : fmtValue(k.prior, k.format), INK], ["Change", ch.short ? `${ch.up ? "+" : ch.up === false ? "-" : ""}${ch.short}` : "n/a", good]];
+    ? [[modelKindOf(k.section) === "forecast" ? "In 3 months" : "This month", fmtValue(k.value, k.format), INK], ["The model reads", k.changePct == null ? "n/a" : k.changePct >= NEAR_ZERO_PCT ? "up from near zero" : `${k.changePct >= 0 ? "+" : "-"}${pctText(k.changePct)}`, good], ["Against", kpiAgainst(k, a).replace(/^vs /, ""), INK]]
+    : [[kpiWindowLabel(k, a), fmtValue(k.value, k.format), INK], [COMPARE_LABEL[a.compare], k.prior == null ? "n/a" : fmtValue(k.prior, k.format), INK], ["Change", ch.short ? `${ch.up ? "+" : ch.up === false ? "-" : ""}${ch.short}` : "n/a", good]];
   return (
-    <Popup label="Trend" wide onClose={onClose} title={<><span className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-slate-500">{intel ? "12 months and the next 3" : "12-month trend"}{k.area ? ` · ${k.area.label}` : ""}</span>{k.label}</>}>
+    <Popup label="Trend" wide onClose={onClose} title={<><span className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-slate-500">{intel ? "12 months and the next 3" : "12-month trend"}{k.area ? ` · ${k.area.label}` : ""}</span>{kpiTileName(k, a)}</>}>
       <div className="mb-3 grid grid-cols-3 gap-2" data-bi-trend-numbers>
         {boxes.map(([l, v, c]) => (
           <div key={l} className="min-w-0 rounded-xl border border-slate-200 p-2.5">
@@ -374,7 +383,7 @@ function Tabs({ a, m, locked }: { a: BIAddress; m: ProductInsightsModel; locked:
   const tabs = tabLinks(m, a);
   if (tabs.length < 2) return null;
   return (
-    <div role="tablist" aria-label={`${m.name} Insights`} data-tour="insights-tabs" className="flex flex-shrink-0 gap-0.5 rounded-[9px] border bg-white p-[3px]" style={{ borderColor: LINE }}>
+    <div role="tablist" aria-label={`${m.name} Insights`} data-tour="insights-tabs" className="flex max-w-full flex-shrink-0 flex-wrap gap-0.5 rounded-[9px] border bg-white p-[3px]" style={{ borderColor: LINE }}>
       {tabs.map((t) => {
         const on = cur === t.key;
         const cls = "inline-flex items-center gap-1 rounded-md px-3 py-[5px] text-[13px] font-medium";
@@ -408,24 +417,29 @@ function Seg<T extends string | number>({ label, value, options, onPick, tour }:
 
 // ── the KPI band ────────────────────────────────────────────────────────────
 
-interface Tile { k: Kpi | null; hero?: { label: string; score: number | null; prior: number | null; spark: Array<number | null> }; to?: string; onClick?: () => void; on?: boolean; dim?: boolean }
+interface Tile { k: Kpi | null; hero?: { label: string; score: number | null; prior: number | null; spark: Array<number | null>; none?: string; basis?: string }; to?: string; onClick?: () => void; on?: boolean; dim?: boolean }
 
-function KpiTile({ t, a, color, mode }: { t: Tile; a: BIAddress; color: string; mode: Mode }) {
-  const cls = `group relative grid h-[76px] min-w-0 grid-cols-[minmax(0,1fr)_auto] grid-rows-[16px_1fr_16px] gap-x-1.5 rounded-[10px] border px-3 pb-2 pt-[9px] text-left transition-shadow hover:shadow-md ${mode === "phone" ? "w-[152px] flex-shrink-0 snap-start" : ""}`;
+function KpiTile({ t, a, color, mode, tall = false, month = null }: { t: Tile; a: BIAddress; color: string; mode: Mode; tall?: boolean; month?: string | null }) {
+  // On a phone a tile's name may take two lines (SPARK builder's phone note, 29 Nov 2026: ARION Trends read
+  // "Visits (people who stayed ..." at 390); the tile grows to fit it. Wider screens keep one line.
+  const phone = mode === "phone";
+  const cls = `group relative grid ${phone ? (tall ? "min-h-[92px] grid-rows-[auto_14px_1fr_16px]" : "min-h-[76px] grid-rows-[auto_1fr_16px]") : (tall ? "h-[92px] grid-rows-[16px_14px_1fr_16px]" : "h-[76px] grid-rows-[16px_1fr_16px]")} min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-x-1.5 rounded-[10px] border px-3 pb-2 pt-[9px] text-left transition-shadow hover:shadow-md ${phone ? "w-full" : ""}`;
+  const nameCls = phone ? "col-span-2 line-clamp-2 [overflow-wrap:anywhere] text-[11.5px] leading-4" : "col-span-2 truncate text-[11.5px]";
   const style: React.CSSProperties = { borderColor: t.on ? ACCENT : LINE, boxShadow: t.on ? `inset 0 0 0 1px ${ACCENT}` : undefined, opacity: t.dim ? 0.4 : 1 };
   let body: ReactNode;
   let tip = "";
   if (t.hero) {
     const d = t.hero.score != null && t.hero.prior != null ? t.hero.score - t.hero.prior : null;
     Object.assign(style, { background: CHROME, borderColor: CHROME, color: "#fff" });
-    tip = `${t.hero.label}|${t.hero.score ?? "No score yet"} of 100${d != null ? `|${d >= 0 ? "Up" : "Down"} ${Math.abs(d)} since last month` : ""}`;
+    tip = `${t.hero.label}${t.hero.basis ? `, ${t.hero.basis}` : ""}|${t.hero.score != null ? `${t.hero.score} of 100` : `No score yet: ${t.hero.none || "needs a month of numbers"}`}${d != null ? `|${d >= 0 ? "Up" : "Down"} ${Math.abs(d)} since last month` : ""}`;
     body = (
       <>
-        <span className="col-span-2 truncate text-[11.5px] text-[#C5CCE6]">{t.hero.label}</span>
+        <span className={`${nameCls} text-[#C5CCE6]`}>{t.hero.label}{t.hero.basis && <span data-bi-hero-basis> · {t.hero.basis}</span>}</span>
+        {tall && <span className="col-span-2" aria-hidden />}
         <span className="self-center whitespace-nowrap text-[23px] font-semibold leading-7 tracking-tight">{t.hero.score ?? "n/a"}</span>
         <span className="self-center"><Spark data={t.hero.spark} color="#22C3D6" w={mode === "phone" ? 54 : 70} /></span>
         <span className="col-span-2 truncate text-[11.5px] text-[#C5CCE6]">
-          {d == null ? "First month: nothing to compare" : d === 0 ? "No change since last month" : <><b style={{ color: d > 0 ? "#5FE0B4" : "#FF9C7A" }}>{d > 0 ? "▲" : "▼"} {Math.abs(d)}</b> since last month</>}
+          {t.hero.score == null ? `No score yet. ${t.hero.none || "Needs a month of numbers"}` : d == null ? "First month: nothing to compare" : d === 0 ? "No change since last month" : <><b style={{ color: d > 0 ? "#5FE0B4" : "#FF9C7A" }}>{d > 0 ? "▲" : "▼"} {Math.abs(d)}</b> since last month</>}
         </span>
       </>
     );
@@ -433,11 +447,15 @@ function KpiTile({ t, a, color, mode }: { t: Tile; a: BIAddress; color: string; 
     const k = t.k;
     const good = k.good == null ? MUTED : k.good ? DELTA_COLORS.up : DELTA_COLORS.down;
     style.background = "#fff";
-    tip = `${k.label}|${kpiValueWords(k, a, k.area?.group === "intelligence")}${k.prior != null ? `|${fmtValue(k.prior, k.format)} ${COMPARE_LABEL[a.compare].toLowerCase()}` : ""}${k.unmeasured ? `|${plainWords(k.unmeasured)}` : ""}`;
+    // PBP-26: the tile's name says what its number is ("Income a month" over a window; "in 3 months" for a forecast).
+    const name = kpiTileName(k, a);
+    const avgNote = kpiAverageNote(k, a, month);
+    tip = `${name}|${kpiValueWords(k, a, k.area?.group === "intelligence")}${k.prior != null ? `|${fmtValue(k.prior, k.format)} ${COMPARE_LABEL[a.compare].toLowerCase()}` : ""}${k.unmeasured ? `|${plainWords(k.unmeasured)}` : ""}`;
     body = (
       <>
-        <span className="col-span-2 truncate text-[11.5px]" style={{ color: SLATE }}>{k.label}</span>
-        <span className={`self-center whitespace-nowrap font-semibold leading-7 tracking-tight text-slate-900 ${fmtValue(k.value, k.format).length > 7 ? "text-[18px]" : "text-[23px]"}`}>{k.unmeasured ? "n/a" : fmtValue(k.value, k.format)}</span>
+        <span className={nameCls} style={{ color: SLATE }}>{name}</span>
+        {tall && <span className="col-span-2 truncate text-[10.5px] leading-[14px] text-slate-400" data-bi-kpi-note data-bi-kpi-average={avgNote ? "" : undefined}>{avgNote || ""}</span>}
+        <span className={`self-center whitespace-nowrap font-semibold leading-7 tracking-tight text-slate-900 ${kpiShownValue(k, a).length > 7 ? "text-[18px]" : "text-[23px]"}`}>{k.unmeasured ? "n/a" : kpiShownValue(k, a)}</span>
         <span className="self-center"><Spark data={k.spark} color={color} w={mode === "phone" ? 54 : 70} /></span>
         <span className="col-span-2 truncate text-[11.5px] text-slate-500">
           {k.unmeasured ? (k.unmeasuredLabel || "Not connected yet") : k.changePct == null ? "No change to compare" : Math.abs(k.changePct) < 0.05 ? "No change" : <><b style={{ color: good }}>{(k.points ?? k.changePct) >= 0 ? "▲" : "▼"} {deltaText(k)}</b> {kpiAgainst(k, a)}</>}
@@ -451,11 +469,18 @@ function KpiTile({ t, a, color, mode }: { t: Tile; a: BIAddress; color: string; 
   return <button type="button" onClick={t.onClick} className={cls} style={style} data-tip={tip} data-bi-kpi={t.hero ? "score" : t.k?.key} aria-pressed={t.on} aria-haspopup="dialog">{inner}</button>;
 }
 
-function KpiBand({ tiles, a, color, mode }: { tiles: Tile[]; a: BIAddress; color: string; mode: Mode }) {
+function KpiBand({ tiles, a, color, mode, month = null }: { tiles: Tile[]; a: BIAddress; color: string; mode: Mode; month?: string | null }) {
+  // The line beside the cards says what an averaged card is (Codex rest r2, 9 Dec 2026).
+  const averaged = tiles.some((t) => t.k && kpiAverageNote(t.k, a, month));
   return (
-    <div data-tour="insights-kpis" data-bi-kpis
-      className={mode === "phone" ? "-mx-1 flex snap-x snap-mandatory gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none]" : "grid flex-shrink-0 auto-cols-[minmax(0,1fr)] grid-flow-col gap-2.5"}>
-      {tiles.map((t, i) => <KpiTile key={i} t={t} a={a} color={color} mode={mode} />)}
+    <div className="flex flex-shrink-0 flex-col gap-1">
+      <div data-tour="insights-kpis" data-bi-kpis
+        // PBP-44 (28 Nov 2026): on a phone the tiles are two to a row, all on screen; the sideways strip
+        // cut the third tile at the edge until it was scrolled.
+        className={mode === "phone" ? "grid grid-cols-2 gap-2" : "grid flex-shrink-0 auto-cols-[minmax(0,1fr)] grid-flow-col gap-2.5"}>
+        {tiles.map((t, i) => <KpiTile key={i} t={t} a={a} color={color} mode={mode} tall={averaged} month={month} />)}
+      </div>
+      {averaged && <p className="text-[11.5px] text-slate-500" data-bi-period-note>{kpiPeriodNote(a, month)}</p>}
     </div>
   );
 }
@@ -544,7 +569,7 @@ function VisualFrame({ v, mode, onWhatIs, tour }: { v: VizModel; mode: Mode; onW
   const navigate = useNavigate();
   return (
     <div data-tour={tour} data-bi-visual={v.title}
-      className={`flex min-h-0 min-w-0 flex-col rounded-[10px] border bg-white px-3 pb-2 pt-2.5 ${v.go ? "cursor-pointer hover:shadow-md" : ""} ${mode === "desk" ? "" : mode === "phone" ? "h-[250px]" : "h-[280px]"}`}
+      className={`flex min-h-0 min-w-0 flex-col rounded-[10px] border bg-white px-3 pb-2 pt-2.5 ${v.go ? "cursor-pointer hover:shadow-md" : ""} ${mode === "desk" ? "" : mode === "phone" ? "h-[272px]" : "h-[280px]"}`}
       style={{ borderColor: LINE }}
       onClick={v.go ? (e) => { if (!(e.target as Element).closest("a,button,[role=button],[role=link]")) navigate(v.go!); } : undefined}>
       <div className="flex min-h-[20px] flex-shrink-0 items-baseline gap-2">
@@ -555,7 +580,8 @@ function VisualFrame({ v, mode, onWhatIs, tour }: { v: VizModel; mode: Mode; onW
         {v.link && <Link to={v.link.href} className="flex-shrink-0 whitespace-nowrap text-[11.5px] font-medium hover:underline" style={{ color: ACCENT }} data-tip={v.link.tip}>{v.link.label}</Link>}
       </div>
       {v.legend && (
-        <div className="flex h-4 flex-shrink-0 items-center gap-3 overflow-hidden whitespace-nowrap text-[11px] text-slate-600">
+        // Phone 390 (D-PBP-S5-INSIGHTS-PHONE): the legend wraps to a second line instead of cutting its last name off.
+        <div className={`flex flex-shrink-0 items-center gap-x-3 text-[11px] text-slate-600 ${mode === "phone" ? "flex-wrap gap-y-0.5" : "h-4 overflow-hidden whitespace-nowrap"}`} data-bi-legend>
           {v.legend.map((l) => (
             <span key={l.name}><i className={`mr-1 inline-block align-middle ${l.square ? "h-2.5 w-2.5 rounded-sm" : "h-[3px] w-2.5 rounded-sm"}`}
               style={{ background: l.dash ? `repeating-linear-gradient(90deg, ${l.color} 0 4px, transparent 4px 7px)` : l.color }} />{l.name}</span>
@@ -563,7 +589,8 @@ function VisualFrame({ v, mode, onWhatIs, tour }: { v: VizModel; mode: Mode; onW
         </div>
       )}
       <Measured className="mt-1 flex-1" fallback={{ w: 340, h: 180 }}>{(w, h) => v.body(w, h)}</Measured>
-      <NoteLine note={v.note} className="mt-1 flex-shrink-0" />
+      {/* PBP-44: a phone's footer wraps to two lines instead of ending in "..." */}
+      <NoteLine note={v.note} className={`mt-1 flex-shrink-0 ${mode === "phone" ? "[&>span:last-child]:line-clamp-2 [&>span:last-child]:whitespace-normal" : ""}`} />
     </div>
   );
 }
@@ -585,8 +612,8 @@ function kpiNote(ctx: Ctx, k: Kpi | null, who = ctx.m.name): { text: string; ton
   if (!k) return { text: `${who}: not enough data yet.`, tone: "none" };
   if (k.area?.group === "intelligence") {
     const ch = k.changePct;
-    if (ch == null) return { text: `${who}: no model reading for ${k.label.toLowerCase()} yet.`, tone: "none" };
-    return { text: `${who}: ${k.label} is ${ch >= 0 ? "heading the right way" : "heading the wrong way"}, ${pctText(ch)} ${kpiAgainst(k, ctx.a)}.`, tone: ch >= 0 ? "good" : "bad" };
+    if (ch == null) return { text: `${who}: no model reading for ${kpiBaseLabel(k).toLowerCase()} yet.`, tone: "none" };
+    return { text: `${who}: ${kpiBaseLabel(k)} is ${ch >= 0 ? "heading the right way" : "heading the wrong way"}, ${ch >= NEAR_ZERO_PCT ? "up from near zero" : `${pctText(ch)} ${kpiAgainst(k, ctx.a)}`}.`, tone: ch >= 0 ? "good" : "bad" };
   }
   const note = productNote({ who, label: k.label, changePct: k.changePct, higherIsBetter: k.higherIsBetter, against: AGAINST[ctx.a.compare], format: k.format, points: k.points, from: k.prior, to: k.value });
   // The move in the same words as the card and Doing well / Focus (kpiChange), so one number reads one way everywhere.
@@ -768,10 +795,12 @@ function buildVisual(spec: VisualSpec, ctx: Ctx, answers: Record<string, string>
     case "funnel": {
       const all = [spec.area, ...m.trends];
       const steps = spec.steps.map((s) => ({ ...s, k: dpKpi(ctx, all, s.key) })).filter((s) => s.k && s.k.value != null);
-      const out = steps.map((s) => ({ name: s.label, v: s.k!.value! }));
+      // PBP-26 (28 Nov 2026 decisions): a funnel's steps are counts (visits, leads, customers), so whole numbers, as the
+      // tiles above show them (Wave 7 click: "Leads 54.7" in Found to paid beside the tile's "Leads Captured a month 55").
+      const out = steps.map((s) => ({ name: s.label, v: Math.round(s.k!.value!) }));
       if (spec.derived) {
         const base = dpKpi(ctx, all, spec.derived.from), rate = dpKpi(ctx, all, spec.derived.rate);
-        if (base?.value != null && rate?.value != null) out.splice(spec.derived.at, 0, { name: spec.derived.label, v: (base.value * rate.value) / 100 });
+        if (base?.value != null && rate?.value != null) out.splice(spec.derived.at, 0, { name: spec.derived.label, v: Math.round((base.value * rate.value) / 100) });
       }
       if (out.length < 2) return null;
       const last = steps[steps.length - 1]?.k || null;
@@ -920,7 +949,7 @@ function buildVisual(spec: VisualSpec, ctx: Ctx, answers: Record<string, string>
       const scored = spec.items.filter((x) => x.score != null);
       const items: BarItem[] = scored.map((x) => ({
         name: x.label, v: x.score!, dot: bandDotColor(x.score), color: BI_DATA_COLORS[x.product].marks[0],
-        tip: `${x.label}|${x.score} of 100${x.movementPct != null ? `|${x.movementPct >= 0 ? "Up" : "Down"} ${pctText(x.movementPct)} this month` : ""}|Open ${x.label} Insights`,
+        tip: `${x.label} Score|${x.score} of 100${x.prior != null ? `|${x.score! === x.prior ? "No change since last month" : `${x.score! > x.prior ? "Up" : "Down"} ${Math.abs(x.score! - x.prior)} since last month`}` : x.movementPct != null ? `|${x.movementPct >= 0 ? "Up" : "Down"} ${pctText(x.movementPct)} this month` : ""}|Open ${x.label} Insights`,
         onOpen: () => ctx.go(x.href), openLabel: `Open ${x.label} Insights`,
       }));
       const none = spec.items.filter((x) => x.score == null);
@@ -938,8 +967,8 @@ function buildVisual(spec: VisualSpec, ctx: Ctx, answers: Record<string, string>
             )}
           </div>
         ),
-        note: low ? scoreNote(m.name, `${low.label}, the lowest product,`, low.score, null) : { text: `${m.name}: no product has a score yet.`, tone: "none" },
-        help: { kind: "scores", lines: ["Each product's score here is the roll-up of that product's Trends areas. The Business Pulse blends the products into one score."] },
+        note: low ? scoreNote(m.name, `${low.label}, the lowest product,`, low.score, low.prior ?? null) : { text: `${m.name}: no product has a score yet.`, tone: "none" },
+        help: { kind: "scores", lines: [PRODUCT_SCORE_HELP] },
       };
     }
     case "mini": {
@@ -1003,6 +1032,8 @@ function DashboardPage({ data, a, answers, mode, width, sample, controls, overvi
   // A product with no scores yet (STELLA) has no score card; ARGUS leads with the Business Pulse.
   const scored = [...m.trends, ...m.intelligence].some((x) => x.score != null);
   const shared = sharesHomeKey(m.product as BIProduct);
+  /** An area with reports whose sections declare no metric: statements only, never scored. */
+  const statementOnlyArea = (x: AreaModel) => x.score == null && areaReportCount(x) > 0 && x.dash.sections.every((s) => s.dataPoints.length === 0);
 
   // Specs, KPIs and the panel for this page.
   let title = "", question = "";
@@ -1022,8 +1053,10 @@ function DashboardPage({ data, a, answers, mode, width, sample, controls, overvi
     const t = data.tiles.find((x) => x.key === (pulse ? "pulse" : "platform"));
     title = `${m.name} Insights`;
     question = pulse ? "How the whole business is doing, across your products" : "What matters right now";
-    crumbs = [{ label: m.name }, { label: "Insights" }, { label: "Overview" }];
-    const hero: Tile[] = scored ? [{ k: null, hero: { label: pulse ? "Business Pulse" : `${m.name} score`, score: t?.score ?? null, prior: t?.prior ?? null, spark: (data.history || []).map((h) => h.score) }, to: shared ? undefined : biHref(groupAddress(a, "trends")) }] : [];
+    // No crumbs on the Overview (D-PBP-S5-INSIGHTS-NAMES, 29 Nov 2026): "ARION > Insights > Overview" sat under the page's
+    // own breadcrumb with the same words and no link. Trends, Intelligence and an area keep theirs (they link back).
+    crumbs = [];
+    const hero: Tile[] = scored ? [{ k: null, hero: { label: pulse ? "Business Pulse" : `${m.name} score`, score: t?.score ?? null, prior: t?.prior ?? null, spark: (data.history || []).map((h) => h.score), none: noScoreNeeds(m.product), ...(m.product === "stella" ? { basis: basisNote(a.keep?.basis) } : {}) }, to: shared ? undefined : biHref(groupAddress(a, "trends")) }] : [];
     tiles = [...hero, ...overviewKpiKeys(m.product as BIProduct).map(tileFor).filter((x) => x.k)];
     specs = overviewVisuals(m, a);
     ins = panelInsights(m.trends, gi, a.sel);
@@ -1032,8 +1065,8 @@ function DashboardPage({ data, a, answers, mode, width, sample, controls, overvi
     title = groupName(g!);
     question = g === "intelligence" ? "Where things are heading, by area" : "How each area is moving, by area";
     crumbs = [{ label: `${m.name} Insights`, href: biHref(overviewAddress(a)) }, { label: groupName(g!) }];
-    tiles = [...(scored ? [{ k: null, hero: { label: `${groupName(g!)} score`, score: t?.score ?? null, prior: t?.prior ?? null, spark: [] } } as Tile] : []),
-      ...groupAreasList.map((x) => { const dp = areaDataPoints(x)[0]; return dp ? tileOf(kpiOf(x, x.sections.find((s) => s.section?.dataPoints.some((d) => d.key === dp.key)) || null, dp, a)) : null; }).filter((x): x is Tile => !!x).slice(0, 5)];
+    tiles = [...(scored ? [{ k: null, hero: { label: `${groupName(g!)} score`, score: t?.score ?? null, prior: t?.prior ?? null, spark: [], none: noScoreNeeds(m.product) } } as Tile] : []),
+      ...groupKpis(groupAreasList, a, 5).map(tileOf)];
     specs = groupVisuals(groupAreasList, a, g!);
     ins = panelInsights(groupAreasList, gi, a.sel);
   } else {
@@ -1043,7 +1076,7 @@ function DashboardPage({ data, a, answers, mode, width, sample, controls, overvi
     title = ar.label;
     question = plainWords(ar.question);
     crumbs = [{ label: `${m.name} Insights`, href: biHref(overviewAddress(a)) }, ...(shared ? [] : [{ label: groupName(ar.group), href: biHref(groupAddress(a, ar.group)) }]), { label: ar.label }];
-    tiles = [...(ar.score != null || scored ? [{ k: null, hero: { label: `${ar.label} score`, score: ar.score, prior: ar.prior, spark: [] } } as Tile] : []),
+    tiles = [...(ar.score != null || scored ? [{ k: null, hero: { label: `${ar.label} score`, score: ar.score, prior: ar.prior, spark: [], none: noScoreNeeds(m.product) } } as Tile] : []),
       ...areaKpis(ar, a, 5).map((k) => ({ ...tileOf(k), on: k.key === metric }))];
     specs = v.visuals;
     ins = panelInsights([ar], gi);
@@ -1098,9 +1131,9 @@ function DashboardPage({ data, a, answers, mode, width, sample, controls, overvi
       <div className="flex flex-shrink-0 flex-wrap items-end gap-x-3 gap-y-2">
         {backTo && <Link to={backTo} className="inline-flex h-[30px] flex-shrink-0 items-center gap-1 self-center rounded-lg border bg-white px-2.5 text-[12.5px] text-slate-700 hover:text-slate-900" style={{ borderColor: LINE }} data-bi-back><ChevronLeft className="h-3.5 w-3.5" />Back</Link>}
         <div className="min-w-0 flex-1 basis-full sm:basis-auto">
-          <Crumbs parts={crumbs} />
-          <h1 className="m-0 mt-px truncate text-[19px] font-semibold leading-6 tracking-tight text-slate-900">
-            {title}<em className="ml-2.5 text-[12.5px] font-normal not-italic text-slate-500">{question}</em>
+          {crumbs.length > 0 && <Crumbs parts={crumbs} />}
+          <h1 className="m-0 mt-px text-[19px] font-semibold leading-6 tracking-tight text-slate-900 sm:truncate">
+            {title}<em className="block text-[12.5px] font-normal not-italic text-slate-500 sm:ml-2.5 sm:inline">{question}</em>
           </h1>
         </div>
         {sample && <span className="self-center rounded-full border px-2.5 py-0.5 text-[11px]" style={{ color: INSIGHT_COLORS.focus, background: INSIGHT_COLORS.focusTint, borderColor: INSIGHT_COLORS.focusFill }} data-bi-sample>Sample data, not your numbers</span>}
@@ -1109,7 +1142,8 @@ function DashboardPage({ data, a, answers, mode, width, sample, controls, overvi
       </div>
 
       {/* Row B: slicers */}
-      <div className="flex h-[42px] flex-shrink-0 items-center gap-2 overflow-x-auto rounded-[10px] border bg-white px-2.5 [scrollbar-width:none]" style={{ borderColor: LINE }} data-tour="insights-slicers" data-bi-slicers>
+      {/* PBP-44: on a phone the slicers wrap onto as many rows as they need ("Last year" was cut at the edge). */}
+      <div className={`flex flex-shrink-0 items-center gap-2 rounded-[10px] border bg-white px-2.5 flex-wrap py-1.5 min-h-[42px]`} style={{ borderColor: LINE }} data-tour="insights-slicers" data-bi-slicers>
         {level === 2 && (
           <>
             <select aria-label="Area" value={area!.key} data-tour="insights-area-select" onChange={(e) => { const x = findBIArea(m, area!.group, e.target.value); if (x) navigate(biHref(areaAddress(a, x))); }}
@@ -1119,8 +1153,9 @@ function DashboardPage({ data, a, answers, mode, width, sample, controls, overvi
             <span className="h-[22px] w-px flex-shrink-0 bg-slate-200" />
           </>
         )}
-        {level === 1 && !scored && groupAreasList.length > 0 && (
-          // No score yet (STELLA): no Score by area or area charts to click, so the areas open from here.
+        {level === 1 && groupAreasList.length > 0 && (!scored || groupAreasList.some(statementOnlyArea)) && (
+          // An area that holds statements and no score (STELLA's Revenue Quality, The books) is not on Score by area,
+          // so the areas open from here; with no score at all (new books) this is the only way in.
           <>
             <select aria-label="Open an area" value="" data-tour="insights-area-select" data-bi-area-open onChange={(e) => { const x = findBIArea(m, "trends", e.target.value); if (x) navigate(biHref(areaAddress(a, x))); }}
               className="h-7 max-w-[180px] flex-shrink-0 rounded-[7px] border bg-white px-1.5 text-[12.5px] font-semibold" style={{ borderColor: LINE }}>
@@ -1131,6 +1166,7 @@ function DashboardPage({ data, a, answers, mode, width, sample, controls, overvi
           </>
         )}
         <Seg label="Date range" value={a.range} onPick={(r) => navigate(biHref({ ...a, range: r }), { replace: true })} options={RANGES.map((r) => ({ v: r, label: RANGE_SHORT[r] }))} tour="insights-range" />
+        {controls && <div className="flex max-w-full flex-shrink-0 items-center" data-bi-controls>{controls}</div>}
         <Seg label="Compare to" value={a.compare} onPick={(c) => navigate(biHref({ ...a, compare: c }), { replace: true })} options={cmpOpts} />
         <span className="h-[22px] w-px flex-shrink-0 bg-slate-200" />
         {chip ? (
@@ -1141,7 +1177,7 @@ function DashboardPage({ data, a, answers, mode, width, sample, controls, overvi
           </span>
         ) : (
           <span className="min-w-0 truncate whitespace-nowrap text-[11.5px] text-slate-500">
-            {!cmpFits ? `Not enough history to compare ${RANGE_LABEL[a.range].toLowerCase()} with ${COMPARE_LABEL[a.compare].toLowerCase()} yet.` : level === 2 && dims.length ? "Click a bar or slice to filter the page" : level === 1 && hasScoreChart ? "Click a bar in Score by area to filter the page" : "Click a number for its trend"}
+            {!cmpFits ? `Not enough history to compare ${RANGE_LABEL[a.range].toLowerCase()} with ${COMPARE_LABEL[a.compare].toLowerCase()} yet.` : level === 2 && dims.length ? `${pointVerb(mode === "phone")} a bar or slice to filter the page` : level === 1 && hasScoreChart ? `${pointVerb(mode === "phone")} a bar in Score by area to filter the page` : `${pointVerb(mode === "phone")} a number for its trend`}
             {latest && <b className="ml-2 font-semibold text-slate-600" data-bi-latest>Latest numbers: {latest}</b>}
           </span>
         )}
@@ -1149,10 +1185,9 @@ function DashboardPage({ data, a, answers, mode, width, sample, controls, overvi
         <span className="flex-1" />
         {changed && <Link to={biHref({ ...a, range: 3, compare: "prev", sel: undefined, fa: undefined, fb: undefined })} replace className="inline-flex h-7 flex-shrink-0 items-center rounded-lg border bg-white px-2.5 text-[12px] text-slate-700" style={{ borderColor: LINE }}>Reset</Link>}
       </div>
-      {controls && <div className="flex-shrink-0" data-bi-controls>{controls}</div>}
 
       {/* KPI band */}
-      <KpiBand tiles={tiles} a={a} color={P.line} mode={mode} />
+      <KpiBand tiles={tiles} a={a} color={P.line} mode={mode} month={a.range === 1 && shownDps[0] ? monthsBack(shownDps[0].series.length, m.monthLabels).long[shownDps[0].series.length - 1 - lag] || null : null} />
 
       {/* After the score band, on the Overview only: SPARK's Growth scorecard (16 Nov 2026, MOCKUP_GROWTH_SCORECARD_2026-11-10). Compact on a desk so the page still fits the window. */}
       {level === 1 && a.view === "overview" && overviewExtra ? overviewExtra(desk) : null}
@@ -1345,8 +1380,20 @@ function TablePage({ data, a, answers, mode, extras, controls, reportActions }: 
             </select>
           )}
           {hasSeries && <Seg label="Date range" value={a.range} onPick={(r) => navigate(biHref({ ...a, range: r }), { replace: true })} options={RANGES.map((r) => ({ v: r, label: RANGE_SHORT[r] }))} />}
+          {controls && <div className="flex max-w-full flex-shrink-0 items-center" data-bi-controls>{controls}</div>}
+          {mode === "phone" && view === "table" && (
+            // A phone has no column headers to click, so the same sort is a picker (D-PHONE390-STELLAREPORTS).
+            <select value={srt ? `${srt.k}|${srt.dir}` : ""} aria-label="Sort the rows" data-bi-table-sort
+              onChange={(e) => { const [k, d] = e.target.value.split("|"); setSort(k ? { k: k as SortKey, dir: (Number(d) === 1 ? 1 : -1) } : null); }}
+              className="h-[36px] rounded-[7px] border bg-white px-2 text-[12.5px]" style={{ borderColor: LINE }}>
+              {head.flatMap((h) => (h.num
+                ? [{ v: `${h.k}|-1`, l: `${h.label}: high to low` }, { v: `${h.k}|1`, l: `${h.label}: low to high` }]
+                : [{ v: `${h.k}|1`, l: `${h.label}: A to Z` }, { v: `${h.k}|-1`, l: `${h.label}: Z to A` }]))
+                .map((o) => <option key={o.v} value={o.v}>Sort: {o.l}</option>)}
+            </select>
+          )}
           {filters.length > 0 && <span className="rounded-full px-2.5 py-0.5 text-[11.5px]" style={{ background: ACCENT_TINT, color: ACCENT }}>Filtered to {filters.map((f) => f.value).join(" and ")}</span>}
-          <span className="ml-auto whitespace-nowrap text-[12px] text-slate-600"><b>{shown.length}</b> of {rows.length} rows{hasSeries ? " · click a column to sort" : ""}</span>
+          <span className="ml-auto whitespace-nowrap text-[12px] text-slate-600"><b>{shown.length}</b> of {rows.length} rows{hasSeries && mode !== "phone" ? " · click a column to sort" : ""}</span>
           <div role="group" aria-label="View" className="flex h-[30px] overflow-hidden rounded-[7px] border" style={{ borderColor: LINE }}>
             {(["table", "analysis"] as const).map((v) => (
               <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)} className="px-2.5 text-[12px]"
@@ -1371,6 +1418,20 @@ function TablePage({ data, a, answers, mode, extras, controls, reportActions }: 
         )}
         {view === "analysis" ? (
           <div className="min-h-0 flex-1 overflow-y-auto p-3" data-bi-analysis>{deep ? <DeepReportView deep={deep} /> : <p className="text-sm text-slate-500">This report has no further analysis.</p>}</div>
+        ) : mode === "phone" ? (
+          // D-PHONE390-STELLAREPORTS (29 Nov 2026): at 390 the report table was 1574px in a 364px box and only the
+          // first column and one number showed. A phone gets the base structure's DataTable cards: one card per row
+          // with its number, its change and every other column as a line (the months behind More), and a tap opens
+          // the row's detail as a row click does. A tablet or a computer keeps the table.
+          <div data-tour="insights-report-table" data-bi-table={report.id} data-bi-phone-cards>
+            <DataTable rows={shown} rowKey={(r) => r.name} onRowClick={(r) => openRow(r.name)}
+              rowAttrs={(r) => ({ "data-bi-row": r.name })}
+              columns={head.map((h): Column<ReportRow> => ({
+                key: h.k, header: h.k.startsWith("m:") ? mon.long[Number(h.k.slice(2))] : h.label,
+                phone: h.k === "name" ? "title" : h.k === "cur" ? "amount" : h.k === "changePct" ? "status" : "line",
+                render: (r) => { const c = cell(r, h); return h.k === "changePct" ? (c.text ? <span className="text-[13px]" style={{ color: c.color }}>Change {c.text}</span> : null) : <span style={{ color: c.color }}>{c.text}</span>; },
+              }))} emptyMessage="No rows match." />
+          </div>
         ) : (
           <div className={`min-h-0 overflow-auto ${desk ? "flex-1" : "max-h-[70vh]"}`} data-tour="insights-report-table">
             <table className="w-full border-separate border-spacing-0 text-[12.5px]" data-bi-table={report.id}>
@@ -1452,11 +1513,17 @@ function TablePage({ data, a, answers, mode, extras, controls, reportActions }: 
               : <Link key={`${e.area.group}:${e.report.id}`} to={hrefOf(e)} data-bi-list={e.report.id} className="block rounded-md px-2 py-[5px] text-[12.5px] text-slate-800 hover:bg-slate-50">{reportName(e.report)}</Link>);
           }
           if (shownExtras.length && !words.length) {
-            out.push(<h5 key="more" className="mx-1.5 mb-0.5 mt-3 text-[10.5px] font-semibold uppercase tracking-wider text-slate-500" data-tour="insights-more-reports">More reports</h5>);
-            for (const x of shownExtras) {
-              const to = x.href || biHref({ ...a, report: `more:${x.id}`, item: undefined });
-              out.push(<Link key={`x${x.id}`} to={to} className="block rounded-md px-2 py-[5px] text-[12.5px] text-slate-800 hover:bg-slate-50" style={extraOpen?.id === x.id ? { background: ACCENT_TINT, color: ACCENT, fontWeight: 600 } : undefined} data-bi-more={x.id}>{x.label}{x.href ? " ›" : ""}</Link>);
-            }
+            // D-TOUR768-LEDGER-STOP88 (29 Nov 2026): the Tour's More reports stop lights the heading AND its rows (the
+            // Accountant pack, Budget vs actual, your own reports), so the card is placed clear of them, not just of the heading.
+            out.push(
+              <div key="more" data-tour="insights-more-reports">
+                <h5 className="mx-1.5 mb-0.5 mt-3 text-[10.5px] font-semibold uppercase tracking-wider text-slate-500">More reports</h5>
+                {shownExtras.map((x) => {
+                  const to = x.href || biHref({ ...a, report: `more:${x.id}`, item: undefined });
+                  return <Link key={`x${x.id}`} to={to} className="block rounded-md px-2 py-[5px] text-[12.5px] text-slate-800 hover:bg-slate-50" style={extraOpen?.id === x.id ? { background: ACCENT_TINT, color: ACCENT, fontWeight: 600 } : undefined} data-bi-more={x.id}>{x.label}{x.href ? " ›" : ""}</Link>;
+                })}
+              </div>,
+            );
           }
           if (!shownEntries.length && !(shownExtras.length && !words.length)) out.push(<p key="none" className="mx-2 text-xs text-slate-500">No report matches.</p>);
           return out;
@@ -1471,7 +1538,7 @@ function TablePage({ data, a, answers, mode, extras, controls, reportActions }: 
         <Link to={back} className="inline-flex h-[30px] flex-shrink-0 items-center gap-1 self-center rounded-lg border bg-white px-2.5 text-[12.5px] text-slate-700" style={{ borderColor: LINE }} data-bi-back><ChevronLeft className="h-3.5 w-3.5" />Back</Link>
         <div className="min-w-0 flex-1 basis-full sm:basis-auto">
           <Crumbs parts={crumbs} />
-          <h1 className="m-0 mt-px truncate text-[19px] font-semibold leading-6 tracking-tight text-slate-900">{title}{em && <em className="ml-2.5 text-[12.5px] font-normal not-italic text-slate-500">{em}</em>}</h1>
+          <h1 className="m-0 mt-px text-[19px] font-semibold leading-6 tracking-tight text-slate-900 sm:truncate">{title}{em && <em className="block text-[12.5px] font-normal not-italic text-slate-500 sm:ml-2.5 sm:inline">{em}</em>}</h1>
         </div>
         {scoped && area ? <Link to={biHref(catalogueAddress(a, area, report || undefined))} className="inline-flex h-8 items-center rounded-lg border bg-white px-3 text-[13px] font-medium text-slate-800" style={{ borderColor: LINE }}>Show reports from every area</Link>
           : area && report ? <Link to={biHref(reportAddress(a, area, report))} className="inline-flex h-8 items-center rounded-lg border bg-white px-3 text-[13px] font-medium text-slate-800" style={{ borderColor: LINE }}>Only {area.label}</Link> : null}
@@ -1480,9 +1547,14 @@ function TablePage({ data, a, answers, mode, extras, controls, reportActions }: 
         {/* A report with its own exports (STELLA: CSV, Excel, PDF, Print from the books) does not get a second Export button. */}
         {csv && !(report && reportActions) && <button type="button" onClick={exportCsv} className="inline-flex h-8 items-center rounded-lg px-3 text-[13px] font-semibold text-white" style={{ background: ACCENT }} data-tour="insights-export" data-bi-export>Export CSV</button>}
       </div>
-      {controls && <div className="flex-shrink-0" data-bi-controls>{controls}</div>}
       <div className={desk ? "grid min-h-0 flex-1 gap-2.5" : "flex flex-col gap-2.5"} style={desk ? { gridTemplateColumns: "236px minmax(0, 1fr)" } : undefined}>
-        {list}
+        {/* Codex money-loop r3 (9 Dec 2026, see-profit): on a narrow screen the open report is the main view; the picker is one tap away, not a screen of its own above it. */}
+        {desk || !report ? list : (
+          <details className="rounded-[10px] border bg-white" style={{ borderColor: LINE }} data-bi-report-picker>
+            <summary className="cursor-pointer px-3 py-2 text-[12.5px] font-semibold text-slate-700">Change report ({reportName(report)})</summary>
+            {list}
+          </details>
+        )}
         <div className="flex min-h-0 min-w-0 flex-col rounded-[10px] border bg-white" style={{ borderColor: LINE }}>
           {body || <p className="p-4 text-sm text-slate-500">That report has nothing to show for this period yet. Pick another on the left.</p>}
         </div>

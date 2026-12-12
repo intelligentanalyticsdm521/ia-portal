@@ -16,7 +16,8 @@
  * published (the Publish bar here, or Website > Pages).
  */
 import { postCounts, isScheduledPost } from './postCounts';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { openAskArgus } from '../../lib/askArgusOpen';
 import { ChevronLeft } from 'lucide-react';
 import { IadmModal } from '../../components/IadmModal';
 import { Card, Loading, ErrorBanner } from '../components/Ui';
@@ -30,6 +31,8 @@ import { useSiteEnv } from './siteEnv';
 import { scoreSeo, GRADE_COLOR, type SeoScore } from './seoCheck';
 import { postSeoFacts } from './postSeo';
 import { useSearchParams } from 'react-router-dom';
+import { useIsPhone } from '../../hooks/useBreakpoint';
+import { HandoffHomeBar } from '../../components/myBrand/HandoffHomeBar';
 import { DesignBuilderDoor } from '../../design/ui/DesignBuilderDoor';
 import { StudioTemplatePicker } from '../../design/ui/StudioTemplatePicker';
 import { webStudioTemplates } from '../../design/studioTemplates';
@@ -42,11 +45,16 @@ import type { DesignSite, PartChoice } from '../../design/schema';
 import { builderSiteKey } from './siteEnv';
 import { closeStudio, openBlogGuide, openStudio, studioTarget } from './studioRoute';
 import { useAccountWebTemplates, useSiteDesign, useSiteRef, startingSite } from './StudioStarts';
-import { changeSiteDesign } from './siteDesignStore';
-import { ensureBlogPage } from '../../design/blogPage';
+import { changeSiteDesign, openSiteDesign } from './siteDesignStore';
+import { blogPageAddress, ensureBlogPage, oneClickBlogPage } from '../../design/blogPage';
+import { blogFacts, saveBlogPage } from './blogGuide';
+import { HeaderMoreMenu } from '../../components/HeaderMoreMenu';
+import { postViewOf, publishLabel, POSTS_VIEWS, NEED_BLOG_WORDS, type PostView } from './postsWords';
 import { useTextEntry } from '../../lib/textEntry';
 import { NewsletterPostBox } from './NewsletterPostBox';
-import { newsletterLandingOf, startingTerms, type ForPost } from './newsletterPost';
+import { sectionsWithText, standardSections } from './phonePostLayout';
+import { PostsSiteLine, PostsSitePicker } from './PostsSitePicker';
+import { bodyToHtml, defaultLandingId, newsletterLandingOf, startingTerms, type ForPost } from './newsletterPost';
 import { useNewsletterPost } from './useNewsletterPost';
 
 const KIND_WORDS: Record<LandingKind, string> = { blog: 'Blog', newsletter: 'Newsletter', portfolio: 'Portfolio' };
@@ -91,6 +99,32 @@ function SeoBadge({ seo }: { seo: SeoScore }) {
   );
 }
 
+/** A post opened to read: status, planned or publish date, landing page, address and the words. Edit and Details are separate buttons. */
+function PostReader({ post, landing, domain, onBack, onEdit, onDetails }: { post: SitePost; landing: PostLanding | null; domain: string | null; onBack: () => void; onEdit: () => void; onDetails: () => void }) {
+  const s = statusOf(post);
+  const text = (post.excerpt || '').trim() || post.bodyHtml.replace(/<[^>]+>/g, ' ').replace(/s+/g, ' ').trim();
+  const url = domain && landing && post.status === 'published' && !post.trashed && !isFuture(post.publishedAt) ? `https://${domain}/${landing.slug}/${post.slug}/` : null;
+  return (
+    <div className="wpp" data-testid="post-read-view">
+      <button type="button" style={{ ...small, marginBottom: 12 }} onClick={onBack}>← All posts</button>
+      <div className="wpp-head">
+        <h1 className="wpp-title" data-testid="post-read-title">{post.title}</h1>
+        <button type="button" className="abtn abtn-sky" style={{ minHeight: 44 }} data-testid="post-read-edit" title="Open this post in Website Studio" onClick={onEdit}>Edit</button>
+        <button type="button" style={small} data-testid="post-read-details" onClick={onDetails}>Details</button>
+      </div>
+      <dl style={{ display: 'grid', gridTemplateColumns: 'max-content 1fr', gap: '6px 16px', fontSize: 14, margin: '0 0 16px' }}>
+        <dt style={{ fontWeight: 600 }}>Status</dt><dd style={{ margin: 0, color: s.tone, fontWeight: 600 }} data-testid="post-read-status">{s.word}</dd>
+        <dt style={{ fontWeight: 600 }}>{s.word === 'Scheduled' ? 'Goes live' : s.word === 'Published' ? 'Published' : 'Date'}</dt><dd style={{ margin: 0 }} data-testid="post-read-date">{longDay(post.publishedAt) || 'Not set'}</dd>
+        <dt style={{ fontWeight: 600 }}>Landing page</dt><dd style={{ margin: 0 }}>{landing?.name ?? '--'}</dd>
+        {url && <><dt style={{ fontWeight: 600 }}>Address</dt><dd style={{ margin: 0, overflowWrap: 'anywhere' }}><a href={url} target="_blank" rel="noreferrer">View on your website</a></dd></>}
+      </dl>
+      <Card title="What the post says">
+        {text ? <p style={{ margin: 0, fontSize: 14, lineHeight: 1.55 }}>{text}</p> : <p style={{ margin: 0, fontSize: 14 }}>This post's words are built in Website Studio. Press Edit to open it there.</p>}
+      </Card>
+    </div>
+  );
+}
+
 function statusOf(p: SitePost): { word: string; tone: string } {
   if (p.trashed) return { word: 'In the trash', tone: '#64748B' };
   if (p.status === 'draft') return { word: 'Draft', tone: '#B45309' };
@@ -98,9 +132,10 @@ function statusOf(p: SitePost): { word: string; tone: string } {
   return { word: 'Published', tone: '#15803D' };
 }
 
-type View = 'all' | 'published' | 'drafts' | 'trash';
+type View = PostView;
 
 export function PostsHub({ siteId, domain }: { siteId: string; domain: string | null }) {
+  const phoneList = useIsPhone();
   const ops = useSiteOps();
   const [siteEnv] = useSiteEnv(siteId);
   const [data, setData] = useState<PostsState | null>(null);
@@ -110,6 +145,8 @@ export function PostsHub({ siteId, domain }: { siteId: string; domain: string | 
   const [landingFilter, setLandingFilter] = useState('');
   const [typed, setTyped] = useState('');
   const [editing, setEditing] = useState<SitePost | 'new' | null>(null);
+  // A title opens the post to read (Codex re-run, 7 Dec 2026); Edit (Website Studio) and Details (the words editor) are their own buttons.
+  const [reading, setReading] = useState<SitePost | null>(null);
   /* + New post: set up the post, then Start your post, then Website Studio on
      its body (Brandon, 6 Nov 2026: "posts use the same flow"). Edit on a row
      opens the post's body in Website Studio; Details keeps the words editor,
@@ -129,8 +166,11 @@ export function PostsHub({ siteId, domain }: { siteId: string; domain: string | 
   const [importOpen, setImportOpen] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
 
+  // Only the newest read counts: a slow answer for the site you left must not replace (or blank) the site you are on.
+  const readNo = useRef(0);
   const load = useCallback(async (keep: LandingChange | null = null) => {
-    try { setData(reconcileReload(await ops.postsState(siteId), keep)); setError(null); } catch (e) { setError((e as Error).message); }
+    const mine = ++readNo.current;
+    try { const s = await ops.postsState(siteId); if (mine === readNo.current) { setData(reconcileReload(s, keep)); setError(null); } } catch (e) { if (mine === readNo.current) setError((e as Error).message); }
   }, [ops, siteId]);
   /* A landing page saved or deleted: the card (N of M used, Bring posts over) follows the save's own answer
      at once; the reload after it only confirms (16 Nov 2026: the card kept "0 of 5 used" until a reload). */
@@ -145,8 +185,7 @@ export function PostsHub({ siteId, domain }: { siteId: string; domain: string | 
   }, [data]);
   const shown = useMemo(() => {
     const q = typed.trim().toLowerCase();
-    return (data?.posts ?? []).filter((p) => (view === 'trash' ? p.trashed : !p.trashed)
-      && (view !== 'published' || (p.status === 'published' && !isScheduledPost(p))) && (view !== 'drafts' || p.status === 'draft')
+    return (data?.posts ?? []).filter((p) => postViewOf(p, view)
       && (!landingFilter || String(p.landingId).toLowerCase() === landingFilter)
       && (!q || p.title.toLowerCase().includes(q)));
   }, [data, view, landingFilter, typed]);
@@ -155,13 +194,14 @@ export function PostsHub({ siteId, domain }: { siteId: string; domain: string | 
      opens + New post on the Newsletters page; no landing page yet: the "Create your blog page first" popup. */
   const [setupLanding, setSetupLanding] = useState<string | null>(null);
   useEffect(() => {
-    if (!data || params.get('newpost') !== 'newsletter') return;
+    const np = params.get('newpost');
+    if (!data || (np !== 'newsletter' && np !== 'blog')) return;
     // 17 Nov 2026 walk: the page first mounts on the site that was selected before, then on the site the link
     // names. Acting on the first mount used up the link there and the new mount showed the list, not + New post.
     const forSite = params.get('siteId');
     if (forSite && forSite.toLowerCase() !== String(siteId).toLowerCase()) return;
     const want = params.get('landing');
-    const nl = data.landings.find((l) => (want ? String(l.landingId).toLowerCase() === want.toLowerCase() : l.kind === 'newsletter'));
+    const nl = data.landings.find((l) => (want ? String(l.landingId).toLowerCase() === want.toLowerCase() : l.kind === (np === 'blog' ? 'blog' : 'newsletter')));
     const next = new URLSearchParams(params); next.delete('newpost'); next.delete('landing');
     setParams(next, { replace: true });
     if (!data.landings.length) { setNeedLanding(true); return; }
@@ -174,9 +214,61 @@ export function PostsHub({ siteId, domain }: { siteId: string; domain: string | 
       guideOn={target?.kind === 'page' ? params.get('guide') : null}
       // The guide's Back to your post: out of the Studio, straight into + New post on the blog page just made.
       onBackToPost={target?.kind === 'page' && backToPost ? () => { setParams(closeStudio(params), { replace: false }); void load().then(() => setSetup(true)); } : null}
-      onClose={() => { setParams(closeStudio(params), { replace: false }); void load(); }}
+      // RR-a2.3 (28 Nov 2026): Back returns to where you came from. From + New post's blog page guide that is
+      // your post (+ New post on the blog page, the same place Back to your post goes) once the blog page is made,
+      // or the "Your posts need a blog page" question again while it is not (clicked 29 Nov: + New post with no
+      // blog page had nowhere to put the post); from anywhere else, the Posts list.
+      onClose={() => {
+        setParams(closeStudio(params), { replace: false });
+        if (target?.kind === 'page' && backToPost) {
+          void ops.postsState(siteId).then((s) => { setData(s); if (s.landings.length) setSetup(true); else setNeedLanding(true); }, () => { void load(); });
+        } else void load();
+      }}
       onEditPart={(k, id) => setParams(openStudio(params, { kind: k, id }, target), { replace: false })} />
   );
+  /* D-PREWALK-DP-STEP-P2 (29 Nov 2026): the box promises the address the one click will really use, read from
+     the website's design when the box opens (blogPageAddress: the blog page started before, else a free address). */
+  const [blogSlug, setBlogSlug] = useState<string | null>(null);
+  useEffect(() => {
+    if (!needLanding) return;
+    let live = true;
+    setBlogSlug(null);
+    const slugs = (data?.landings ?? []).map((l) => l.slug);
+    openSiteDesign(ops, blogStore(), siteRef).then((o) => {
+      if (!live) return;
+      const site = o.state === 'account' || o.state === 'pending' ? o.site : null;
+      setBlogSlug(blogPageAddress(site ?? startingSite(businessName), slugs));
+    }, () => { if (live) setBlogSlug(null); });
+    return () => { live = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [needLanding, siteId]);
+  /**
+   * RR-a2.1 (28 Nov 2026): the first post in one click. IDA makes the blog page with its own suggestions (the
+   * guide's "Use all my suggestions", design/blogPage.ts oneClickBlogPage), saves it with your website, makes
+   * the landing page, then opens + New post on it. The guide stays as "Let me choose the look" (startBlogPage).
+   */
+  const makeBlogAndPost = async () => {
+    setBusy('oneclick'); setError(null);
+    try {
+      const slugs = (data?.landings ?? []).map((l) => l.slug);
+      let made: ReturnType<typeof oneClickBlogPage> | null = null;
+      await changeSiteDesign(ops, blogStore(), siteRef, (cur) => {
+        const base = cur ?? startingSite(businessName);
+        made = oneClickBlogPage(base, slugs, blogFacts(base, data, businessName, null));
+        return made.site;
+      });
+      const m = made as ReturnType<typeof oneClickBlogPage> | null;
+      if (!m) throw new Error('the blog page was not made');
+      const saved = await saveBlogPage(ops, siteId, data, { landingId: null, name: m.name, slug: m.slug, kind: 'blog', look: m.look, categories: [], tags: [] });
+      setNeedLanding(false);
+      setNote(`Your blog page is ready at /${saved.slug}/, with IDA's suggestions. Change its look any time: Website > Pages, open Blog, select the posts, then Set up with IDA.`);
+      await load();
+      setSetupLanding(saved.landingId);
+      setSetup(true);
+    } catch (e) {
+      setError(`Your blog page was not made: ${(e as Error).message || 'try again'}. Nothing else changed.`);
+    } finally { setBusy(null); }
+  };
   /**
    * The popup's Create your blog page (approved 12 Nov 2026): Website Studio on
    * a new blog page with the Posts widget placed and IDA's guide open on it. A
@@ -202,7 +294,8 @@ export function PostsHub({ siteId, domain }: { siteId: string; domain: string | 
     return (
       <PostSetup siteId={siteId} env={siteEnv} state={data} domain={domain} initialLanding={setupLanding}
         onCancel={() => { setSetup(false); setSetupLanding(null); }}
-        onMade={(postId, said) => { setSetup(false); setSetupLanding(null); if (said) setNote(said); void load(); editBody(postId); }} />
+        onMade={(postId, said) => { setSetup(false); setSetupLanding(null); if (said) setNote(said); void load(); editBody(postId); }}
+        onSaved={(said) => { setSetup(false); setSetupLanding(null); setNote(said); void load(); }} />
     );
   }
   if (editing) {
@@ -216,7 +309,13 @@ export function PostsHub({ siteId, domain }: { siteId: string; domain: string | 
       />
     );
   }
-  if (!data && !error) return <Loading message="Reading your posts…" />;
+  if (!data && !error) return <Loading message="Reading your posts…" onRetry={() => { void load(); }} />;
+  if (reading && data) {
+    return (
+      <PostReader post={reading} landing={data.landings.find((l) => String(l.landingId).toLowerCase() === String(reading.landingId).toLowerCase()) ?? null} domain={domain}
+        onBack={() => setReading(null)} onEdit={() => { const id = String(reading.postId); setReading(null); editBody(id); }} onDetails={() => { const p = reading; setReading(null); setEditing(p); }} />
+    );
+  }
 
   const limit = data?.landingLimit ?? null;
   const landings = data?.landings ?? [];
@@ -240,13 +339,23 @@ export function PostsHub({ siteId, domain }: { siteId: string; domain: string | 
       <SitePublishBar siteId={siteId} env={siteEnv} />
       {error && <Note tone="bad" onClose={() => setError(null)}>{error}</Note>}
       {note && <Note tone="good" onClose={() => setNote(null)}>{note}</Note>}
+      {/* AI hand-off batches (16 Nov 2026): ?batch=<id> from the Needs you card shows that batch's blog drafts here. */}
+      <HandoffHomeBar home="blog_post" onOpen={(id) => { const p = (data?.posts ?? []).find((x) => String(x.postId).toLowerCase() === id.toLowerCase()); if (p) setEditing(p); else editBody(id); }} />
 
+      {/* RR-a2.2 (28 Nov 2026): the base header: the primary right-most, "Bring posts over from WordPress" under More
+          (on every site with a landing page, as before). */}
       <div className="wpp-head">
         <h1 className="wpp-title">Posts</h1>
-        <button type="button" className="abtn abtn-sky" style={{ minHeight: 44 }} data-tour="posts-new" onClick={() => (landings.length ? setSetup(true) : setNeedLanding(true))}>+ New post</button>
         <button type="button" style={{ ...small, minHeight: 44 }} onClick={() => setTermsOpen(true)}>Categories &amp; tags</button>
-        {landings.length > 0 && <button type="button" style={{ ...small, minHeight: 44 }} data-tour="posts-import" onClick={() => setImportOpen(true)}>Bring posts over from WordPress</button>}
+        {landings.length > 0 && (
+          <HeaderMoreMenu tour="posts-more" style={{ ...small, minHeight: 44 }} items={[
+            { key: 'import', label: 'Bring posts over from WordPress', tour: 'posts-import', onClick: () => setImportOpen(true) },
+          ]} />
+        )}
+        <button type="button" className="abtn abtn-sky" style={{ minHeight: 44 }} data-tour="posts-new" onClick={() => (landings.length ? setSetup(true) : setNeedLanding(true))}>+ New post</button>
       </div>
+      {phoneList && <PostsSiteLine domain={domain} />}
+      {phoneList && <div role="note" data-testid="posts-phone-note" style={{ background: '#FEF3C7', color: '#92400E', border: '1px solid #FCD34D', borderRadius: 8, padding: '10px 12px', margin: '0 0 12px', fontSize: 13 }}>{PHONE_POST_WORDS}</div>}
 
       <Card title="Landing pages" subtitle={`Where your posts live on your website.${limit != null ? ` ${landings.length} of ${limit} used.` : ''}`} action={
         <button type="button" style={small} disabled={atLimit} title={atLimit ? (limit === 0 ? 'Landing pages come with ARION Standard and up.' : `Your plan has ${limit} landing page${limit === 1 ? '' : 's'}.`) : undefined} onClick={() => setLandingModal('new')}>New landing page</button>
@@ -278,7 +387,7 @@ export function PostsHub({ siteId, domain }: { siteId: string; domain: string | 
       <Card title="Posts">
         <div className="wpp-bar">
           <ul className="wpp-status">
-            {([['all', 'All'], ['published', 'Published'], ['drafts', 'Drafts'], ['trash', 'Trash']] as [View, string][]).filter(([v]) => v !== 'trash' || counts.trash > 0 || view === 'trash').map(([v, w], i, arr) => (
+            {POSTS_VIEWS.filter(([v]) => (v !== 'trash' || counts.trash > 0 || view === 'trash')).map(([v, w], i, arr) => (
               <li key={v}>
                 <button type="button" className={`wpp-statuslink${view === v ? ' is-on' : ''}`} aria-current={view === v ? 'true' : undefined} onClick={() => setView(v)}>
                   {w} <span className="wpp-n">({counts[v]})</span>
@@ -298,8 +407,37 @@ export function PostsHub({ siteId, domain }: { siteId: string; domain: string | 
           </div>
         </div>
         {shown.length === 0 ? (
-          <p style={{ fontSize: 14 }}>{view === 'trash' ? 'The trash is empty.' : data?.posts.length ? 'No post matches.' : 'No posts yet.'}</p>
+          <p style={{ fontSize: 14 }}>{view === 'trash' ? 'The trash is empty.' : view === 'scheduled' && !typed.trim() && !landingFilter ? 'No posts are scheduled on this website.' : data?.posts.length ? 'No post matches.' : 'No posts yet.'}</p>
         ) : (
+          phoneList ? (
+          <ul data-testid="posts-cards" style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 8 }}>
+            {shown.map((p) => {
+              const s = statusOf(p);
+              const url = liveUrl(p);
+              return (
+                <li key={p.postId} data-testid="post-row" style={{ border: '1px solid #E2E8F0', borderRadius: 10, padding: '10px 12px', background: '#fff' }}>
+                  {p.trashed ? <strong style={{ fontSize: 14 }}>{p.title}</strong> : <button type="button" data-testid="post-title" onClick={() => setReading(p)} style={{ background: 'none', border: 'none', padding: 0, color: '#0369A1', fontWeight: 600, cursor: 'pointer', textAlign: 'left', fontSize: 14 }}>{p.title}</button>}
+                  {p.source === 'wordpress' && <span style={{ ...hint, marginLeft: 6 }}>(from WordPress)</span>}
+                  <div style={{ fontSize: 12, margin: '4px 0 8px', color: '#475569' }}>
+                    <span style={{ color: s.tone, fontWeight: 600 }}>{s.word}</span>{' · '}{longDay(p.publishedAt) || '--'}
+                  </div>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                    {p.trashed
+                      ? <button type="button" style={small} disabled={busy === p.postId} onClick={() => void trash(p, false)}>Restore</button>
+                      : (
+                        <>
+                          <button type="button" style={small} data-testid="post-edit" title="Open the post's body in Website Studio" onClick={() => editBody(String(p.postId))}>Edit</button>
+                          <button type="button" style={small} data-testid="post-details" title="Title, address, date, picture, categories, tags and search words" onClick={() => setEditing(p)}>Details</button>
+                          {url && <a style={{ ...small, textDecoration: 'none' }} href={url} target="_blank" rel="noreferrer">View</a>}
+                          <button type="button" style={small} disabled={busy === p.postId} onClick={() => void trash(p, true)}>Trash</button>
+                        </>
+                      )}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+          ) : (
           <div className="wpp-scroll">
           <table className="data-table wpp-table" data-testid="posts-table">
             <thead><tr><th>Title</th><th>Landing page</th><th>Categories</th><th>Status</th><th title="Our SEO check, out of 100">SEO</th><th>Date</th><th><span className="wpp-sr">Actions</span></th></tr></thead>
@@ -311,7 +449,7 @@ export function PostsHub({ siteId, domain }: { siteId: string; domain: string | 
                 return (
                   <tr key={p.postId} data-testid="post-row">
                     <td>
-                      {p.trashed ? <strong>{p.title}</strong> : <button type="button" onClick={() => setEditing(p)} style={{ background: 'none', border: 'none', padding: 0, color: '#0369A1', fontWeight: 600, cursor: 'pointer', textAlign: 'left', fontSize: 14 }}>{p.title}</button>}
+                      {p.trashed ? <strong>{p.title}</strong> : <button type="button" data-testid="post-title" onClick={() => setReading(p)} style={{ background: 'none', border: 'none', padding: 0, color: '#0369A1', fontWeight: 600, cursor: 'pointer', textAlign: 'left', fontSize: 14 }}>{p.title}</button>}
                       {p.source === 'wordpress' && <span style={{ ...hint, marginLeft: 6 }}>(from WordPress)</span>}
                     </td>
                     <td>{landingById.get(String(p.landingId).toLowerCase())?.name ?? '--'}</td>
@@ -337,22 +475,29 @@ export function PostsHub({ siteId, domain }: { siteId: string; domain: string | 
             </tbody>
           </table>
           </div>
+          )
         )}
       </Card>
 
       {needLanding && (
-        <IadmModal open product="arion" size="confirm" title="Create your blog page first" onClose={() => setNeedLanding(false)} footer={
+        <IadmModal open product="arion" size="confirm" title={limit === 0 ? 'Create your blog page first' : NEED_BLOG_WORDS.title} onClose={() => setNeedLanding(false)} footer={
           <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', flexWrap: 'wrap', width: '100%' }} data-testid="need-landing">
             <button type="button" style={small} onClick={() => setNeedLanding(false)}>Not now</button>
             {limit === 0
               ? <a className="abtn abtn-sky" href="/app/settings/plan-pricing">See plans</a>
-              : <button type="button" className="abtn abtn-sky" data-testid="need-landing-create" disabled={busy === 'blog'} onClick={() => { void startBlogPage(); }}>{busy === 'blog' ? 'Opening Website Studio…' : 'Create your blog page'}</button>}
+              : (
+                <>
+                  {/* The 4-step guide, kept (RR-a2.1): Website Studio on the blog page with IDA's guide open. */}
+                  <button type="button" style={small} data-testid="need-landing-create" data-tour="posts-choose-look" disabled={!!busy} onClick={() => { void startBlogPage(); }}>{busy === 'blog' ? 'Opening Website Studio…' : NEED_BLOG_WORDS.choose}</button>
+                  <button type="button" className="abtn abtn-sky" data-testid="need-landing-oneclick" data-tour="posts-make-blog" disabled={!!busy} onClick={() => { void makeBlogAndPost(); }}>{busy === 'oneclick' ? 'Making your blog page…' : NEED_BLOG_WORDS.make}</button>
+                </>
+              )}
           </div>
         }>
           <p style={{ fontSize: 14, margin: 0, padding: '16px 20px', lineHeight: 1.6 }}>
             {limit === 0
               ? 'Posts live on a blog page on your website. Blog pages come with ARION Standard and up.'
-              : 'Posts live on a blog page on your website, so make that page first. Website Studio opens on it and IDA walks you through the look and the features. Then you come back to your post.'}
+              : NEED_BLOG_WORDS.body(domain, blogSlug)}
           </p>
         </IadmModal>
       )}
@@ -409,7 +554,7 @@ function LandingModal({ siteId, landing, onClose }: { siteId: string; landing: P
     }>
       <div style={{ display: 'grid', gap: 12, padding: 4 }} data-testid="landing-modal">
         {error && <Note tone="bad">{error}</Note>}
-        <label style={label}>Name<input style={field} value={name} onChange={(e) => setName(e.target.value)} placeholder="Lawn Tips" /></label>
+        <label style={label}>Name<input style={field} value={name} onChange={(e) => setName(e.target.value)} placeholder="Your post list name" /></label>
         <label style={label}>Address on your website
           <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}><span style={hint}>/</span><input style={field} value={address} onChange={(e) => { setSlugTouched(true); setSlug(e.target.value); }} /><span style={hint}>/</span></span>
         </label>
@@ -676,12 +821,12 @@ function PostEditor({ siteId, state, post, domain, onClose }: { siteId: string; 
               </label>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                 <button type="button" style={small} disabled={busy || !f.title.trim()} onClick={() => void save('draft')}>Save draft</button>
-                <button type="button" className="abtn abtn-sky" data-testid="post-publish" data-tour={nl ? 'posts-publish-newsletter' : undefined} disabled={busy || !f.title.trim() || !f.landingId} onClick={() => void save('published')}>{busy ? 'Saving…' : nl ? 'Publish with the newsletter' : f.status === 'published' && post ? 'Update' : 'Publish'}</button>
+                <button type="button" className="abtn abtn-sky" data-testid="post-publish" data-tour={nl ? 'posts-publish-newsletter' : undefined} disabled={busy || !f.title.trim() || !f.landingId} onClick={() => void save('published')}>{busy ? 'Saving…' : publishLabel({ newsletter: !!nl, editingPublished: f.status === 'published' && !!post, publishedAt: f.publishedAt })}</button>
               </div>
               {nl && <span style={hint}>Save draft: the issue stays a Draft. Publish with the newsletter: the issue is Published (in the queue) and your website is published now, so the post is live; the email goes at its time.</span>}
             </div>
           </Card>
-          {nl && <NewsletterPostBox box={box} error={boxError} onSendTest={sendTest} testing={testing === '…'} testNote={testing && testing !== '…' ? testing : null} />}
+          {nl && <NewsletterPostBox box={box} error={boxError} onSendTest={sendTest} landing={nl} testing={testing === '…'} testNote={testing && testing !== '…' ? testing : null} />}
           <Card title="Landing page">
             <label className="wpp-sr" htmlFor="post-landing">Landing page</label>
             <select id="post-landing" style={field} value={f.landingId} onChange={(e) => set('landingId', e.target.value)}>
@@ -736,6 +881,9 @@ function Offered({ kind, names, onAdd }: { kind: 'category' | 'tag'; names: stri
   );
 }
 
+/** On a phone, said before a draft is made: writing the post by hand needs a bigger screen (Codex, 8 Dec 2026). */
+export const PHONE_POST_WORDS = "On a phone: write the title and text and save a draft with the standard post layout. Finishing the layout on a computer is optional, or ask IDA.";
+
 /**
  * + New post, step 1: set up the post (approved mockup, 6 Nov 2026: "Website >
  * Posts + New post -> setup (title, address, category, tags, excerpt, share
@@ -744,13 +892,14 @@ function Offered({ kind, names, onAdd }: { kind: 'category' | 'tag'; names: stri
  * is made as a draft with its body from the template, then Website Studio
  * opens on it; Details on the list holds the date and Publish.
  */
-export function PostSetup({ siteId, env, state, domain, initialLanding = null, onCancel, onMade }: { siteId: string; env: import('./siteOpsApi').PublishEnv; state: PostsState; domain: string | null; initialLanding?: string | null; onCancel: () => void; onMade: (postId: string, said?: string | null) => void }) {
+export function PostSetup({ siteId, env, state, domain, initialLanding = null, onCancel, onMade, onSaved }: { siteId: string; env: import('./siteOpsApi').PublishEnv; state: PostsState; domain: string | null; initialLanding?: string | null; onCancel: () => void; onMade: (postId: string, said?: string | null) => void; onSaved?: (said: string) => void }) {
+  const phone = useIsPhone();
   const ops = useSiteOps();
   const { kit } = useBrandKit();
   const { site } = useSiteDesign(siteId, env);
   const rows = useAccountWebTemplates();
-  const first = (initialLanding && state.landings.find((l) => String(l.landingId).toLowerCase() === initialLanding.toLowerCase())?.landingId) || state.landings[0]?.landingId || '';
-  const [f, setF] = useState({ landingId: first, title: '', slug: '', slugTouched: false, categories: [] as string[], tags: [] as string[], excerpt: '', image: null as SitePost['image'], seoTitle: '', seoDescription: '', parts: {} as PartChoice });
+  const first = defaultLandingId(state.landings, initialLanding);
+  const [f, setF] = useState({ landingId: first, body: '', title: '', slug: '', slugTouched: false, categories: [] as string[], tags: [] as string[], excerpt: '', image: null as SitePost['image'], seoTitle: '', seoDescription: '', parts: {} as PartChoice });
   /* The Newsletters page (Newsletter from a post, 17 Nov 2026): the post is the next issue; its Category and
      Tags start with Newsletter settings' (question 5: then the post's own win). */
   const nl = newsletterLandingOf(state.landings, f.landingId);
@@ -770,6 +919,8 @@ export function PostSetup({ siteId, env, state, domain, initialLanding = null, o
   const [step, setStep] = useState<'setup' | 'template'>('setup');
   const [picking, setPicking] = useState(false);
   const [busy, setBusy] = useState(false);
+  // Phone: the standard post layout (the first post start, "Article") is on unless the person turns it off.
+  const [standardLayout, setStandardLayout] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((x) => ({ ...x, [k]: v }));
   const address = f.slugTouched ? f.slug : slugOf(f.title);
@@ -780,18 +931,28 @@ export function PostSetup({ siteId, env, state, domain, initialLanding = null, o
   const parts = site ? siteParts(site) : [];
   const templates = useMemo(() => (step === 'template' ? webStudioTemplates('post', { name: site?.name ?? '', menu: site ? siteMenuItems(site, pagePathOf) : [] }, site ?? null, rows) : []), [step, site, rows]);
 
-  const make = async (from: DesignSite | null) => {
+  const make = async (from: DesignSite | null, phoneBody?: string) => {
+    const useStandard = phoneBody != null && standardLayout;
     if (busy) return;
     setBusy(true); setError(null);
     try {
       const saved = await ops.createPost(siteId, {
-        landingId: f.landingId, title: f.title.trim(), slug: address, excerpt: f.excerpt || null, bodyHtml: '', image: f.image, status: 'draft',
+        landingId: f.landingId, title: f.title.trim(), slug: address, excerpt: f.excerpt || null, bodyHtml: phoneBody != null ? bodyToHtml(phoneBody) : '', image: f.image, status: 'draft',
         seoTitle: f.seoTitle || null, seoDescription: f.seoDescription || null, categories: f.categories, tags: f.tags,
       });
-      const base: DesignSite = site ?? startingSite('');
-      const taken = new Set<string>();
-      const sections = (from?.pages[0]?.sections ?? []).map((s) => copySection(base, s, taken));
-      await ops.savePostDesign(siteId, String(saved.postId), { sections, ...(f.parts.header || f.parts.footer ? { parts: f.parts } : {}) });
+      if (useStandard) {
+        const base: DesignSite = site ?? startingSite('');
+        const std = webStudioTemplates('post', { name: site?.name ?? '', menu: site ? siteMenuItems(site, pagePathOf) : [] }, site ?? null, [])[0];
+        const taken = new Set<string>();
+        const sections = sectionsWithText(standardSections(std?.site()), phoneBody!).map((sec) => copySection(base, sec, taken));
+        await ops.savePostDesign(siteId, String(saved.postId), { sections });
+      }
+      if (phoneBody == null) {
+        const base: DesignSite = site ?? startingSite('');
+        const taken = new Set<string>();
+        const sections = (from?.pages[0]?.sections ?? []).map((s) => copySection(base, s, taken));
+        await ops.savePostDesign(siteId, String(saved.postId), { sections, ...(f.parts.header || f.parts.footer ? { parts: f.parts } : {}) });
+      }
       // On the Newsletters page the post is the next issue from its first save (a Draft until Publish with the newsletter).
       let said: string | null = null;
       if (nl) {
@@ -800,7 +961,8 @@ export function PostSetup({ siteId, env, state, domain, initialLanding = null, o
           said = `"${saved.title}" is Issue #${out.row?.issue_number} of your newsletter, a Draft in Newsletter Studio. Write it here, then press Publish with the newsletter.`;
         } catch (e) { said = `"${saved.title}" is made. Newsletter Studio did not take its issue yet (${(e as Error).message || 'try again'}); it does at the post's next save.`; }
       }
-      onMade(String(saved.postId), said);
+      if (phoneBody != null && onSaved) onSaved(said ?? (useStandard ? `"${saved.title}" is saved as a draft with the standard post layout. Open Details to set its date, then publish your website. You can finish the layout on a computer if you want to.` : `"${saved.title}" is saved as a draft. Finish the layout on a tablet or computer, or ask IDA to change it.`));
+      else onMade(String(saved.postId), said);
     } catch (e) {
       setError(`The post was not made: ${(e as Error).message || 'try again'}.`);
       setBusy(false);
@@ -809,16 +971,17 @@ export function PostSetup({ siteId, env, state, domain, initialLanding = null, o
 
   if (step === 'template') {
     return (
-      <StudioTemplatePicker kind="post" templates={templates} kit={kit} notice={error ?? (busy ? 'Making your post…' : null)}
+      <StudioTemplatePicker kind="post" templates={templates} kit={kit} notice={error ?? (busy ? 'Making your post…' : phone ? PHONE_POST_WORDS : null)}
         onClose={() => setStep('setup')} onUse={(tpl) => { void make(tpl.site()); }} onBlank={() => { void make(null); }} />
     );
   }
   return (
     <div data-testid="post-setup">
       <button type="button" onClick={onCancel} style={{ ...small, display: 'inline-flex', alignItems: 'center', gap: 4, marginBottom: 12 }}><ChevronLeft size={14} /> All posts</button>
-      <Card title="New post" subtitle="The housekeeping first. Typing the title fills the address; change anything.">
+      <Card title="New post" subtitle={phone ? 'Start with the title; the address fills from it.' : 'The housekeeping first. Typing the title fills the address; change anything.'}>
         {error && <Note tone="bad" onClose={() => setError(null)}>{error}</Note>}
-        <div style={{ display: 'grid', gap: 12, maxWidth: 640 }}>
+        {phone && <div role="note" data-testid="post-phone-note" style={{ background: '#FEF3C7', color: '#92400E', border: '1px solid #FCD34D', borderRadius: 8, padding: '10px 12px', margin: '0 0 12px', fontSize: 13 }}>{PHONE_POST_WORDS}</div>}
+        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 12, maxWidth: 640 }}>
           {state.landings.length > 1 && (
             <label style={label}>Landing page <span style={hint}>Where the post lives on your website.</span>
               <select data-testid="post-setup-landing" style={field} value={f.landingId} onChange={(e) => set('landingId', e.target.value)}>
@@ -826,44 +989,62 @@ export function PostSetup({ siteId, env, state, domain, initialLanding = null, o
               </select>
             </label>
           )}
+          {phone && <div data-testid="post-setup-site" style={{ fontSize: 13, color: '#475569', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', minWidth: 0, gap: 6 }}>
+            <PostsSitePicker testId="post-setup-site-picker" />
+            <div>Website: <strong>{domain || 'this website'}</strong>. A post is started for the site picked above.</div>
+          </div>}
           <label style={label}>Title<input autoFocus data-testid="post-setup-title" style={field} value={f.title} placeholder="5 signs your lawn needs aerating" onChange={(e) => set('title', e.target.value)} /></label>
-          <label style={label}>Address <span style={hint}>{domain || ''}/{landing?.slug ?? '…'}/{address || '…'}/ Filled from the title.</span>
-            <input data-testid="post-setup-address" style={field} value={address} onChange={(e) => setF((x) => ({ ...x, slug: e.target.value, slugTouched: true }))} />
-          </label>
-          <label style={label}><span>Category{nl && box && <span style={hint}> Filled from Newsletter settings</span>}</span><NamesInput id="post-setup-categories" names={f.categories} setNames={(n) => set('categories', n)} known={known('category')} placeholder="Add a category, then Enter" /></label>
-          <Offered kind="category" names={known('category').filter((n) => !f.categories.includes(n))} onAdd={(n) => set('categories', [...f.categories, n])} />
-          <label style={label}><span>Tags{nl && box && <span style={hint}> Filled from Newsletter settings</span>}</span><NamesInput id="post-setup-tags" names={f.tags} setNames={(n) => set('tags', n)} known={known('tag')} placeholder="Add a tag, then Enter" /></label>
-          <Offered kind="tag" names={known('tag').filter((n) => !f.tags.includes(n))} onAdd={(n) => set('tags', [...f.tags, n])} />
-          <label style={label}>Summary (excerpt) <span style={hint}>Shows on the post's card in your lists. Empty: the first words of the post.</span>
-            <textarea data-testid="post-setup-excerpt" style={{ ...field, minHeight: 64 }} value={f.excerpt} onChange={(e) => set('excerpt', e.target.value)} />
-          </label>
-          <div style={label}>Share picture
-            <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-              {f.image?.src && <img src={f.image.src} alt="" style={{ width: 72, height: 40, objectFit: 'cover', borderRadius: 4 }} />}
-              <button type="button" style={small} data-testid="post-setup-image" onClick={() => setPicking(true)}>{f.image?.src ? 'Change picture' : 'Pick from Media Library'}</button>
-              {f.image?.src && <button type="button" style={small} onClick={() => set('image', null)}>Remove</button>}
-            </div>
-            <span style={hint}>The post's picture, and what shows when it is shared on Facebook or in a text.</span>
-          </div>
-          <label style={label}><span>Search title <span data-testid="post-setup-title-count" style={{ ...hint, color: t.over ? '#B26A00' : undefined }}>{t.text}</span></span>
-            <input data-testid="post-setup-seo-title" style={field} value={f.seoTitle} placeholder={f.title || 'Empty: the title'} onChange={(e) => set('seoTitle', e.target.value)} />
-          </label>
-          <label style={label}><span>Search description <span data-testid="post-setup-description-count" style={{ ...hint, color: d.over ? '#B26A00' : undefined }}>{d.text}</span></span>
-            <textarea data-testid="post-setup-seo-description" style={{ ...field, minHeight: 60 }} value={f.seoDescription} onChange={(e) => set('seoDescription', e.target.value)} />
-          </label>
-          {(['header', 'footer'] as PartKind[]).map((kind) => (
-            <label key={kind} style={label}>{kind === 'header' ? 'Header' : 'Footer'}
-              <select data-testid={`post-setup-${kind}`} style={field} value={f.parts[kind] ?? ''} onChange={(e) => { const v = e.target.value; setF((x) => { const pc = { ...x.parts }; if (v) pc[kind] = v; else delete pc[kind]; return { ...x, parts: pc }; }); }}>
-                <option value="">Whatever fits this post (the rules in Brand &amp; Layout)</option>
-                {parts.filter((x) => x.kind === kind).map((x) => <option key={x.id} value={x.id}>{x.name} (this post only)</option>)}
-                <option value="none">No {kind}</option>
-              </select>
-            </label>
-          ))}
-          {nl && <NewsletterPostBox box={box} error={boxError} onSendTest={null} />}
-          <div style={{ display: 'flex', gap: 8, justifyContent: 'space-between' }}>
+          {phone && <label style={{ ...label, display: 'flex', alignItems: 'center', gap: 8 }} data-testid="post-standard-layout"><input type="checkbox" checked={standardLayout} onChange={(e) => setStandardLayout(e.target.checked)} style={{ width: 20, height: 20 }} /><span>Use the standard post layout <span style={hint}>The Article layout, with your text in it. Finishing the layout on a computer is optional.</span></span></label>}
+          {phone && <label style={label}>Text <span style={hint}>A few lines are enough.</span>
+            <textarea data-testid="post-setup-body" style={{ ...field, minHeight: 96 }} value={f.body} onChange={(e) => set('body', e.target.value)} />
+          </label>}
+          {/* On a phone only the draft-setup fields show (title, website, Ask IDA to draft): the rest is for a tablet or computer (Codex phone regrade, 9 Dec 2026). */}
+          {!phone && (
+            <>
+              <label style={label}>Address <span style={hint}>{domain || ''}/{landing?.slug ?? '…'}/{address || '…'}/ Filled from the title.</span>
+                <input data-testid="post-setup-address" style={field} value={address} onChange={(e) => setF((x) => ({ ...x, slug: e.target.value, slugTouched: true }))} />
+              </label>
+              <label style={label}><span>Category{nl && box && <span style={hint}> Filled from Newsletter settings</span>}</span><NamesInput id="post-setup-categories" names={f.categories} setNames={(n) => set('categories', n)} known={known('category')} placeholder="Add a category, then Enter" /></label>
+              <Offered kind="category" names={known('category').filter((n) => !f.categories.includes(n))} onAdd={(n) => set('categories', [...f.categories, n])} />
+              <label style={label}><span>Tags{nl && box && <span style={hint}> Filled from Newsletter settings</span>}</span><NamesInput id="post-setup-tags" names={f.tags} setNames={(n) => set('tags', n)} known={known('tag')} placeholder="Add a tag, then Enter" /></label>
+              <Offered kind="tag" names={known('tag').filter((n) => !f.tags.includes(n))} onAdd={(n) => set('tags', [...f.tags, n])} />
+              <label style={label}>Summary (excerpt) <span style={hint}>Shows on the post's card in your lists. Empty: the first words of the post.</span>
+                <textarea data-testid="post-setup-excerpt" style={{ ...field, minHeight: 64 }} value={f.excerpt} onChange={(e) => set('excerpt', e.target.value)} />
+              </label>
+              <div style={label}>Share picture
+                <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                  {f.image?.src && <img src={f.image.src} alt="" style={{ width: 72, height: 40, objectFit: 'cover', borderRadius: 4 }} />}
+                  <button type="button" style={small} data-testid="post-setup-image" onClick={() => setPicking(true)}>{f.image?.src ? 'Change picture' : 'Pick from Media Library'}</button>
+                  {f.image?.src && <button type="button" style={small} onClick={() => set('image', null)}>Remove</button>}
+                </div>
+                <span style={hint}>The post's picture, and what shows when it is shared on Facebook or in a text.</span>
+              </div>
+              <label style={label}><span>Search title <span data-testid="post-setup-title-count" style={{ ...hint, color: t.over ? '#B26A00' : undefined }}>{t.text}</span></span>
+                <input data-testid="post-setup-seo-title" style={field} value={f.seoTitle} placeholder={f.title || 'Empty: the title'} onChange={(e) => set('seoTitle', e.target.value)} />
+              </label>
+              <label style={label}><span>Search description <span data-testid="post-setup-description-count" style={{ ...hint, color: d.over ? '#B26A00' : undefined }}>{d.text}</span></span>
+                <textarea data-testid="post-setup-seo-description" style={{ ...field, minHeight: 60 }} value={f.seoDescription} onChange={(e) => set('seoDescription', e.target.value)} />
+              </label>
+              {(['header', 'footer'] as PartKind[]).map((kind) => (
+                <label key={kind} style={label}>{kind === 'header' ? 'Header' : 'Footer'}
+                  <select data-testid={`post-setup-${kind}`} style={field} value={f.parts[kind] ?? ''} onChange={(e) => { const v = e.target.value; setF((x) => { const pc = { ...x.parts }; if (v) pc[kind] = v; else delete pc[kind]; return { ...x, parts: pc }; }); }}>
+                    <option value="">Whatever fits this post (the rules in Brand &amp; Layout)</option>
+                    {parts.filter((x) => x.kind === kind).map((x) => <option key={x.id} value={x.id}>{x.name} (this post only)</option>)}
+                    <option value="none">No {kind}</option>
+                  </select>
+                </label>
+              ))}
+            </>
+          )}
+          {nl && state.landings.some((l) => l.kind === 'blog') && <div data-testid="post-setup-blog-hint" style={{ fontSize: 13, color: '#475569' }}>This post is on your Newsletters page. To make it a blog post instead, pick your Blog page under Landing page above.</div>}
+          {nl && <NewsletterPostBox box={box} error={boxError} onSendTest={null} landing={nl} />}
+          {/* Phone (Codex phone r5, 9 Dec 2026): Cancel, Ask IDA and Save draft stay in view at the bottom while the form scrolls. */}
+          <div data-post-setup-footer={phone ? 'sticky' : undefined} style={{ display: 'flex', gap: 8, justifyContent: 'space-between', flexWrap: 'wrap', ...(phone ? { position: 'sticky', bottom: 0, zIndex: 5, background: '#fff', borderTop: '1px solid #E2E8F0', padding: '10px 0', margin: '0 -4px' } : {}) }}>
             <button type="button" style={small} onClick={onCancel}>Cancel</button>
-            <button type="button" className="abtn abtn-sky" data-testid="post-setup-next" disabled={!f.title.trim() || !f.landingId} onClick={() => setStep('template')}>Next: choose a template</button>
+            {phone && <button type="button" style={small} data-testid="post-setup-ask-ida" onClick={() => openAskArgus({ newChat: true, ...(f.title.trim() ? { message: `Write a blog post called "${f.title.trim()}"` } : {}) })}>Or ask IDA to draft it</button>}
+            {phone
+              ? <button type="button" className="abtn abtn-sky" data-testid="post-setup-save-draft" disabled={!f.title.trim() || !f.landingId || busy} onClick={() => { void make(null, f.body); }}>{busy ? 'Saving…' : 'Save draft'}</button>
+              : <button type="button" className="abtn abtn-sky" data-testid="post-setup-next" disabled={!f.title.trim() || !f.landingId} onClick={() => setStep('template')}>Next: choose a template</button>}
           </div>
         </div>
       </Card>

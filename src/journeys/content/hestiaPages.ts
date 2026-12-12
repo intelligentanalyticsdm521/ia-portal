@@ -42,13 +42,15 @@ export const hestiaKey = (path: string) => `forge_hestia_${path || "overview"}`;
 const listStops = (plural: string, singular: string) => [
   {
     title: `New ${singular}`,
-    body: `Adds a ${singular.toLowerCase()}. The form opens on top of this page; Create saves it, Cancel closes it with nothing saved. Import and Bulk add sit beside it for many at once.`,
+    body: `Adds ${/^[aeiou]/i.test(singular) ? "an" : "a"} ${singular.toLowerCase()}. The form opens on top of this page; Create saves it, Cancel closes it with nothing saved. More, beside it, holds Export CSV, Import and Bulk add (for many at once).`,
+    // PBP-57 (28 Nov 2026 decisions, Wave 7): the three grey buttons moved into the header's More menu.
+    keepClear: T("forge-list-more"),
     targetSelector: T("forge-list-new"),
     placement: "bottom" as const,
   },
   {
     title: "Search",
-    body: `Type any part of a name to narrow the list of ${plural.toLowerCase()}. The boxes beside it filter by status and type.`,
+    body: `Type any part of a name to narrow the list of ${plural.toLowerCase()}. The boxes beside it narrow the list.`,
     targetSelector: T("forge-list-search"),
     placement: "bottom" as const,
   },
@@ -78,10 +80,12 @@ export const HESTIA_PICKER_STEP: JourneyStep = {
   explain: {
     title: "HESTIA: your non-profit software",
     body:
-      "The box at the top of the menu says which software you are in: HESTIA, Non-Profit. Below it the menu reads Home, Programs, Fundraising, Grants, Contacts and Settings. If your organization has more than one piece of software, click the box to switch. Integrations sits under the line at the bottom.",
+      "The box at the top of the menu says which software you are in: HESTIA, Non-Profit. Below it the menu reads Home, Programs, Fundraising, Grants, Contacts and Settings. If your organization has more than one piece of software, click the box to switch.",
     targetSelector: T("forge-software-picker"),
     placement: "right",
   },
+  // PBP-34: the picker box is in the menu only for an organization that has HESTIA.
+  needs: { software: "forge_hestia" },
 };
 
 /* --------------------------------------------------------------- the pages */
@@ -117,6 +121,9 @@ export const HESTIA_PAGES: PageContentMap = withPlanWords({
         body:
           "With board review on, this tile counts the assistance awards set to Pending Approval that are not on a review yet. Click it to open Programs > Board review.",
         targetSelector: T("forge-tile-board"),
+        // PBP-53 (28 Nov 2026): Board review comes with HESTIA Pro (hestiaPlanLadder.json switch_board_review).
+        needs: { hestia: "switch_board_review" },
+        whenMissing: "The tile shows once Board review is switched on in Settings > Customize.",
         placement: "bottom",
       },
     ],
@@ -262,7 +269,7 @@ export const HESTIA_PAGES: PageContentMap = withPlanWords({
       {
         title: "Waiting for the board",
         body:
-          "Open an award that is Pending Approval and its Overview says Waiting for the board, with a link to Programs > Board review, where the board sees it.",
+          "Open any award. One that is Pending Approval says Waiting for the board on its Overview, with a link to Programs > Board review, where the board sees it.",
         targetSelector: T("forge-row-open"),
         placement: "left",
       },
@@ -473,7 +480,21 @@ export const HESTIA_PAGES: PageContentMap = withPlanWords({
   [hestiaKey("acknowledgements")]: {
     title: "Acknowledgements: thank-you letters and receipts",
     body:
-      "Fundraising > Acknowledgements lists the gifts still to be thanked and sends the letters, with the wording from Settings > Organization Setup > Receipt wording.",
+      "Fundraising > Acknowledgements lists the gifts still to be thanked and issues the written acknowledgements donors use as their tax receipt, one per gift or one annual statement per donor, with the wording from Settings > Organization Setup > Receipt wording.",
+    onPage: [
+      { title: "What is still owed a thank-you", body: "Outstanding counts the gifts with no acknowledgement yet; Required by law, the single gifts of $250 or more; Quid pro quo, the gifts over $75 where the donor received something.", targetSelector: T("forge-ack-counts"), placement: "bottom" },
+      { title: "Issue acknowledgements", body: "Type the Tax year, pick One per gift or One annual statement per donor, and press Preview to read the exact wording. Issue gives each one its receipt number.", targetSelector: T("forge-ack-issue-card"), placement: "bottom" },
+      { title: "Issued", body: "Every acknowledgement issued, with its number. View reads it, PDF downloads it for the donor. With emailing on, one for a donor with an email address waits under Waiting to send until someone presses Send.", targetSelector: T("forge-ack-issued"), placement: "top" },
+    ],
+    /* The practice never presses Issue: an issued acknowledgement takes a real receipt number and cannot be taken
+       back (20 Nov 2026, D-HESTIA-IDA-MERGE-AND-TAX-RECEIPT). */
+    doIt: [
+      { targetSelector: T("forge-ack-year"), title: "Tax year", body: "Type the tax year, for example this year. Click Next.", placement: "bottom", advance: "next" },
+      { targetSelector: T("forge-ack-kind"), title: "Kind", body: "Pick One per gift, or One annual statement per donor. Click Next.", placement: "bottom", advance: "next" },
+      { targetSelector: T("forge-ack-preview"), title: "Preview", body: "Click Preview. It shows the exact wording below and issues nothing. It may instead say what to fill in first (the legal name and EIN, under Settings > Organization Setup > Legal identity) or Nothing outstanding for that year.", placement: "bottom" },
+      { targetSelector: T("forge-ack-issue"), title: "Issue is the real step", body: "Read the preview below (or the line at the top saying what to fill in first). Issue gives each acknowledgement its receipt number and cannot be taken back, so this practice never presses it. Click Next.", placement: "bottom", advance: "next" },
+      { targetSelector: T("forge-ack-issued"), title: "Issued", body: "Issued acknowledgements land here: View reads one, PDF downloads it for the donor. Click Next to finish.", placement: "top", advance: "next" },
+    ],
   },
 
   // Grants
@@ -540,6 +561,24 @@ export const HESTIA_PAGES: PageContentMap = withPlanWords({
         targetSelector: T("forge-role-chips"),
         placement: "bottom" as const,
       },
+      {
+        title: "The same person twice: Merge…",
+        body: "Open one of the two records and press Merge…. Pick the other record, choose which one you keep, and Preview the merge lists everything that moves before anything changes. Merge these records archives the other one and moves its gifts, pledges, roles and notes to the one you kept.",
+        targetSelector: T("forge-row-open"),
+        placement: "left" as const,
+      },
+    ],
+    /* The practice stops on the preview: it never presses Merge these records, and Cancel closes with nothing
+       changed (20 Nov 2026, D-HESTIA-IDA-MERGE-AND-TAX-RECEIPT). */
+    doIt: [
+      { targetSelector: T("forge-row-open"), title: "Open a person", body: "Click Open on any person.", placement: "left" },
+      { targetSelector: T("forge-record-merge"), title: "Merge…", body: "Click Merge… at the top of the record.", placement: "bottom", waitForMs: 6000 },
+      { targetSelector: T("forge-merge-other"), title: "The other record", body: "Type part of the other person's name and pick them. Then click Next.", placement: "bottom", waitForMs: 6000, advance: "next" },
+      { targetSelector: T("forge-merge-keep"), title: "Which record do you keep?", body: "Choose the record you are looking at, or the other one. Click Next.", placement: "top", advance: "next" },
+      { targetSelector: T("forge-merge-preview"), title: "Preview the merge", body: "Click Preview the merge. It writes nothing.", placement: "top" },
+      { targetSelector: T("forge-merge-check"), title: "Check the merge", body: "This lists every gift, pledge, role, record and note that moves, what stays and why, and the blanks filled in. For a real merge you would press Merge these records. Click Next.", placement: "bottom", waitForMs: 8000, advance: "next" },
+      { targetSelector: T("forge-merge-back"), title: "Back", body: "For this practice, click Back.", placement: "top" },
+      { targetSelector: T("forge-merge-cancel"), title: "Cancel", body: "Click Cancel. Nothing was merged.", placement: "top" },
     ],
   },
   [hestiaKey("volunteers")]: {
@@ -669,7 +708,7 @@ export const HESTIA_PAGES: PageContentMap = withPlanWords({
       { title: "Choose your plan", body: "Standard, Pro and Premium with the price a month. Your plan is marked Current plan. Opened from a locked page, the plan that has it is chosen and marked, for example Has Fundraising.", targetSelector: T("forge-plans-tiers"), placement: "bottom" },
       { title: "What the plan includes", body: "What the chosen plan adds over the one below it. See full feature comparison lists every feature against the three plans.", targetSelector: T("forge-plans-included"), placement: "top" },
       { title: "Your plan", body: "Monthly or Annual (10% less), what you pay now, the new plan and the new total, with your discount if your organization has one. Moving up starts now and you pay only the difference this month; moving down happens on your renewal date and lists what locks then. Nothing is ever deleted.", targetSelector: T("forge-plans-your-plan"), placement: "left" },
-      { title: "Extra staff users", body: "A monthly price each, on any HESTIA plan; the page shows it. Set how many and press Add: you see the price before anything is charged.", targetSelector: T("forge-plans-extra-staff"), placement: "top", whenMissing: "Extra staff users show once your organization has HESTIA." },
+      { title: "Extra staff users", body: "A monthly price each, on any HESTIA plan; the page shows it. When they can be bought in the app, set how many with + and press Add: you see the price before anything is charged. While it says Not for sale in the app yet there is no counter: contact us and we add them for you.", targetSelector: T("forge-plans-extra-staff"), placement: "top", whenMissing: "Extra staff users show once your organization has HESTIA." },
     ],
     doIt: [
       { targetSelector: T("forge-plans-picker"), title: "Pick the software", body: "These buttons pick the custom software whose plans you see. HESTIA is picked. Click Next.", placement: "bottom", advance: "next" },
@@ -709,10 +748,10 @@ export const HESTIA_KEYWORDS: Record<string, string[]> = {
   [hestiaKey("pledges")]: ["pledge", "paid so far", "still owed", "gifts toward it", "add a gift to a pledge"],
   [hestiaKey("recurring")]: ["recurring gift", "monthly gift", "failed gift"],
   [hestiaKey("funds")]: ["funds", "restricted fund", "split a gift"],
-  [hestiaKey("acknowledgements")]: ["acknowledgement", "thank you letter", "donation receipt"],
+  [hestiaKey("acknowledgements")]: ["acknowledgement", "thank you letter", "donation receipt", "tax receipt", "giving statement"],
   [hestiaKey("funders")]: ["funder", "foundation", "grantor"],
   [hestiaKey("applications")]: ["funding application", "grant application", "apply for a grant"],
-  [hestiaKey("people")]: ["donor", "people", "board member"],
+  [hestiaKey("people")]: ["donor", "people", "board member", "merge duplicate people"],
   [hestiaKey("volunteers")]: ["volunteer hours", "add hours", "several days", "log volunteer hours"],
   [hestiaKey("providers")]: ["provider", "vendor"],
   [hestiaKey("setup")]: ["organization setup", "legal name", "ein", "taking donations", "charity rate", "our fee"],

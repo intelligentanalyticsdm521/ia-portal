@@ -94,10 +94,12 @@ export function agentFromServiceKey(serviceKey: string | null | undefined): Agen
  * agent's first role (lib/agentNav.ts agentPageRedirect). The old tab names
  * map onto the role page's tabs (Today -> Needs you, What I know -> Settings).
  */
-export function agentRoute(key: AgentKey, tab?: AgentTab | null, roleKey?: string | null): string {
+export function agentRoute(key: AgentKey, tab?: AgentTab | null, roleKey?: string | null, itemId?: string | null): string {
   const base = `/app/services/${AGENT_SERVICE_KEY[key]}`;
   const q = new URLSearchParams();
   if (roleKey) q.set("role", roleKeyOf(roleKey));
+  // One item: the role's Needs you opens on that draft alone (ArgusAgentPage ?item=), with Show everything waiting.
+  if (itemId && (!tab || tab === "needs-you")) q.set("item", itemId);
   const roleTab = tab === "know" ? "settings" : tab === "today" ? null : tab;
   if (roleTab && roleTab !== "needs-you") q.set("tab", roleTab);
   else if (roleTab === "needs-you" && !roleKey) q.set("tab", roleTab);
@@ -884,9 +886,39 @@ export function briefCitedLine(c: BriefCited | null | undefined): { words: strin
     return { words: "Written without your business details. Fill them in on Your business.", link: true };
   }
   const saved = dayMonth(c.saved_at);
-  const used = (c.used || []).map((f) => briefPhrase(f));
+  const used = collapseRepeats((c.used || []).map((f) => briefPhrase(f)));
   const head = `Written from your business details (version ${c.version}${saved ? `, saved ${saved}` : ""})`;
   return { words: used.length ? `${head}: ${used.join(", ")}.` : `${head}.`, link: false };
+}
+
+/**
+ * A line said once: the same words twice go to one, and a phrase another one already says ("what you sell, in a sentence" beside
+ * "what you sell") goes too (agent output r4, 9 Dec 2026, Codex r10: the source line repeated "what you sell"). PURE.
+ */
+export function collapseRepeats(list: readonly string[]): string[] {
+  const seen: string[] = [];
+  for (const raw of list) {
+    const w = String(raw || "").trim();
+    if (!w || seen.includes(w)) continue;
+    seen.push(w);
+  }
+  const head = (w: string) => w.split(",")[0].trim();
+  return seen.filter((w) => !(w.includes(",") && seen.some((o) => o !== w && o === head(w))));
+}
+
+/**
+ * What "version 21" means, in plain words: the number of times the business details had been saved when the draft was written,
+ * and whether they have been saved since (agent output r4: "version 21 business details" alone read as a code). null when the
+ * draft names no version. PURE.
+ */
+export function briefVersionWords(c: BriefCited | null | undefined, currentVersion: number | null | undefined): string | null {
+  if (!c || typeof c.version !== "number" || c.version <= 0) return null;
+  const times = (n: number) => (n === 1 ? "once" : `${n} times`);
+  const since = typeof currentVersion === "number" && currentVersion > c.version ? currentVersion - c.version : 0;
+  const head = `Version ${c.version} means your business details had been saved ${times(c.version)} when this was written`;
+  return since > 0
+    ? `${head}. You have saved them ${times(since)} since (now version ${currentVersion}), so check the offers and services below against today's.`
+    : `${head}, and nothing has changed since.`;
 }
 
 /** Everything an agent's live roles read, once each, with whether it is saved. */
@@ -1041,14 +1073,57 @@ export function fromJobLine(row: Pick<AgentActivityRow, "employee_key" | "job_ke
   return what ? `from ${who} · ${what}` : `from ${who}`;
 }
 
+/**
+ * ONE instruction per flag (Codex 9 Dec 2026 r2: a hold said "remove the named institution" and "add proof" together).
+ * A hold stored before the change still ends with the old advice (general advice that names no institution): it is said
+ * as the one line every claim without a source gets now. PURE.
+ */
+export function oneInstruction(words: string): string {
+  return words.replace(/\s*Write it as general advice that names no institution and makes no claim about what the business did\.?/g, " Remove the claim, or name your source.");
+}
+
 /** Why it waited: the server's sentence, else the older hold note, else the plain default. */
 export function heldWordsOf(row: Pick<AgentActivityRow, "held_words" | "hold_note">): string {
-  return (row.held_words || "").trim() || (row.hold_note || "").trim() || "It's waiting for you to look.";
+  return oneInstruction((row.held_words || "").trim() || (row.hold_note || "").trim() || "It's waiting for you to look.");
 }
 
 export function skipPrompt(reason: "optional" | "required" | undefined): string {
   return reason === "required" ? "Why? (needed)" : "Why? (optional: it helps your agents learn)";
 }
+
+/**
+ * Is this waiting item HELD: stopped by a check it failed, so the owner reads what was found and fixes it? The product says so
+ * (`held`); a server before that field still marks a draft a rule escalated with `edits_required` on its button. One answer
+ * for the Held chip, its count, the row's state and the card (agent output r4, 9 Dec 2026: "Held 0" beside a draft that said it
+ * failed its own quality check). PURE.
+ */
+export function isHeldRow(row: { held?: boolean | null; decide?: Decide }): boolean {
+  if (typeof row.held === "boolean" && row.held) return true;
+  return !!row.decide?.approve?.edits_required;
+}
+
+/**
+ * What the approve button says on a draft HELD by its own quality check (agent output r5, 9 Dec 2026, Codex r11: "275 words,
+ * fails the 300-word check" beside a plain, enabled Approve). Approving it as it is stays possible (short may suit), so the button
+ * says what you are doing, in the "anyway" words IDA uses for overrides: "Approve anyway (275 of 300 words)". A hold that needs
+ * changed words (edits_required: an invented fact, an offer that is not allowed) keeps its own label and stays off until the words
+ * change. A draft that is not held keeps its label. PURE.
+ */
+export function approveLabelFor(
+  row: { held?: boolean | null; held_words?: string | null; hold_note?: string | null; decide?: Decide },
+  approve: { label: string; edits_required?: true } | undefined,
+): string {
+  const label = approve?.label || "Approve";
+  if (!approve || approve.edits_required || !isHeldRow(row)) return label;
+  if (/anyway/i.test(label)) return label;
+  const m = /\bIt is (\d+) words?, and a post under (\d+)/i.exec(String(row.held_words || row.hold_note || ""));
+  const count = m ? ` (${m[1]} of ${m[2]} words)` : "";
+  const base = /^approve\b/i.test(label) ? label.replace(/^approve\b/i, "Approve anyway") : `${label} anyway`;
+  return `${base}${count}`;
+}
+
+/** What saving an edit does on a held draft, said beside Edit everywhere a held draft shows it. */
+export const HELD_EDIT_WORDS = "Saving checks it again, and the hold clears when nothing trips.";
 
 /** Approve is pressable: an "edits required" item only once a word has changed. */
 export function approveAllowed(approve: Pick<DecideApprove, "edits_required"> | undefined, changed: boolean): boolean {

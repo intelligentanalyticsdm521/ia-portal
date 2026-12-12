@@ -197,7 +197,7 @@ const RAW_SERVICE_CATALOG: PortalService[] = [
   { key: 'stella_ledger_mileage_materials', displayName: 'Mileage & Materials', section: 'STELLA', route: '/app/services/stella_ledger_mileage_materials', description: 'Job-cost capture: business miles at the IRS deduction rate, and job materials that feed per-job margin.' },
   { key: 'stella_ledger_receipts', displayName: 'Receipts', section: 'STELLA', route: '/app/services/stella_ledger_receipts', description: 'Snap or upload a receipt, type the vendor, date, amount and tax, and book it: the file stays attached to the transaction.' },
   { key: 'stella_ledger_accounting', displayName: 'Accounting', section: 'STELLA', route: '/app/services/stella_ledger_accounting', description: 'Journal entries, bank reconciliation with CSV statement import, and a record of who changed what.' },
-  { key: 'stella_pay_estimate', displayName: 'Pay estimate', section: 'STELLA', route: '/app/services/stella_pay_estimate', description: 'Your OLIVER team pay estimate, read only, and whether what you recorded as paid adds up with the bank lines.' },
+  { key: 'stella_pay_estimate', displayName: 'Start a payroll run', section: 'STELLA', route: '/app/services/stella_pay_estimate', description: 'What each person earned this pay period from their hours on your jobs and their rate; start payroll from it, and check what you recorded as paid against the bank lines. Was OLIVER > Team > Pay estimate.' },
   // 16 Nov 2026 (ARGUS payroll connections, approved): STELLA > Payroll > Payroll runs.
   { key: 'stella_payroll_runs', displayName: 'Payroll runs', section: 'STELLA', route: '/app/services/stella_payroll_runs', description: 'Each payroll run from your payroll service, posted to your books as one entry, with the bank debits matched to it so wages count once.' },
   // STELLA Accounting tabs (22 Oct 2026, moved from the Database Manager). Not
@@ -223,8 +223,8 @@ const RAW_SERVICE_CATALOG: PortalService[] = [
   // STELLA IA Insights (2026-07-30) — reports + insights follow the platform
   // IA Insights pattern. Trends/Intelligence build AFTER the Aug-6 insights
   // redesign lands, following THAT structure (founder direction).
-  { key: 'stella_ia_insights_trends', displayName: 'Trends', section: 'STELLA', route: '/app/services/stella_ia_insights_trends', description: 'Income vs expenses, spend trajectory, and margin trends over time. Follows the platform insights redesign.' },
-  { key: 'stella_ia_insights_intelligence', displayName: 'Intelligence', section: 'STELLA', route: '/app/services/stella_ia_insights_intelligence', description: 'IL-generated financial insights: anomalies, cost variance, and cash-flow signals. Follows the platform insights redesign.' },
+  { key: 'stella_ia_insights_trends', displayName: 'Trends', section: 'STELLA', route: '/app/services/stella_ia_insights_trends', description: 'Your STELLA score and how income, expenses, net profit and cash are moving, by area, with every statement as a full table.' },
+  { key: 'stella_ia_insights_intelligence', displayName: 'Intelligence', section: 'STELLA', route: '/app/services/stella_ia_insights_intelligence', description: 'Where profit and cash are heading over the next three months, the months that were unusual, and where the room is: modeled from your last 12 months.' },
   { key: 'stella_ia_insights_books_plan', displayName: MANAGER_NAMES.stella.plan, section: 'STELLA', route: '/app/services/stella_ia_insights_books_plan', description: `Your ${MANAGER_NAMES.stella.name}, part of IDA Ultra: what each kind of job really earns per hour of work, and a plan you approve step by step.` },
   // DATABASE MANAGER — retired 22 Oct 2026 (Brandon: customers never add or
   // change platform data except through the products' own screens); its keys
@@ -258,8 +258,9 @@ const RAW_SERVICE_CATALOG: PortalService[] = [
   { key: 'oliver_jobs_archive', displayName: 'Jobs Archive', section: 'OLIVER', route: '/app/services/oliver_jobs_archive', description: 'Closed jobs (paid + canceled) with date-range filter. Surfaces older records than the rolling 7-day window on the Job Board.' },
   { key: 'oliver_schedule', displayName: 'Schedule', section: 'OLIVER', route: '/app/services/oliver_schedule', description: 'Calendar view of scheduled jobs and assignments.' },
   { key: 'oliver_dispatch', displayName: 'Dispatch', section: 'OLIVER', route: '/app/services/oliver_dispatch', description: 'Worker assignment, offer/accept dispatch flow.' },
+  { key: 'oliver_coverage', displayName: 'Coverage', section: 'OLIVER', route: '/app/services/oliver_coverage', description: 'Staffing: sites, posts and people needed per shift, call-offs filled in one tap, live hours and overtime before you assign.' },
   { key: 'oliver_workers', displayName: 'Team', section: 'OLIVER', route: '/app/services/oliver_workers', description: 'Manage team members and contractors.' },
-  { key: 'oliver_pay_estimate', displayName: 'Pay estimate', section: 'OLIVER', route: '/app/services/oliver_pay_estimate', description: 'What each person earned this pay period, from their hours on your jobs and their rate. An estimate: IDA pays no one.' },
+  { key: 'oliver_pay_estimate', displayName: 'Pay estimate', section: 'OLIVER', route: '/app/services/oliver_pay_estimate', description: 'Moved to STELLA > Payroll > Start a payroll run: what each person earned this pay period, from their hours on your jobs and their rate.' },
   { key: 'oliver_crew_performance', displayName: 'Team Performance', section: 'OLIVER', route: '/app/services/oliver_crew_performance', description: 'Per-member job completion stats and assignment counts.' },
   { key: 'oliver_contacts', displayName: 'Contacts', section: 'OLIVER', route: '/app/services/oliver_contacts', description: 'Customer contact list from SPARK CRM cache.' },
   // Contacts > Import (no menu row of its own). Without this row the router answered "Service not found"
@@ -323,6 +324,7 @@ const RAW_SERVICE_CATALOG: PortalService[] = [
   { key: 'oliver_payouts', displayName: 'Stripe Payouts', section: 'OLIVER', route: '/app/services/oliver_payouts', description: 'Stripe Connect payout dashboard: account status, balance, schedule, recent transfers (Pro).' },
   { key: 'oliver_reminders', displayName: 'Reminders', section: 'OLIVER', route: '/app/services/oliver_reminders', description: 'Overdue invoice tracker. See which automated reminders have fired and send manual nudges.' },
   { key: 'oliver_onboarding', displayName: 'Get Started', section: 'OLIVER', route: '/app/services/oliver_onboarding', description: 'Guided 5-step setup wizard for new businesses.' },
+  { key: 'oliver_app_versions', displayName: 'Your apps', section: 'OLIVER', route: '/app/services/oliver_app_versions', description: 'What your crew app (On-site, Staffing; Front Desk next) and your customers\' app are for, the words they use, and what is on them.' },
   { key: 'oliver_settings', displayName: 'Business Setup', section: 'OLIVER', route: '/app/services/oliver_settings', description: 'Deprecated: profile moved to Organization Settings, templates to Template Library, connections to Connected Accounts.' },
   { key: 'oliver_templates', displayName: 'Document Design', section: 'OLIVER', route: '/app/services/oliver_templates', description: 'How your invoices, quotes and proposals look. Lives in Business Setup with the invoice template.' },
   { key: 'oliver_team_access', displayName: 'Team Access', section: 'OLIVER', route: '/app/services/oliver_team_access', description: 'Assign Admin or Accountant roles to OLIVER users. Accountants get a read-only Billing/Reports view.' },

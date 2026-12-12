@@ -20,6 +20,7 @@
 // Tour button calling onStart(g, g, "explain") (the group's first step, not the
 // section's) turned GUARD 4 red; restored, green.
 // And forgeJourney.ts accent back to "#5A7A8A" turned the brand colors test red; restored, green.
+import { INTEGRATIONS_APP_PAGES, WORKFLOW_CONNECTED_APPS } from "../src/config/featureFlags.ts";
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
@@ -30,7 +31,7 @@ import { ALL_JOURNEYS, journeyToTour, journeyToInteractive } from "../src/journe
 import { LEADGEN_SECTIONS, LEADGEN_STEPS } from "../src/journeys/leadgenSetupJourney.ts";
 import { HELP_TOPICS } from "../src/help/topics.ts";
 import { buildHelpTree, railGroups, searchHelpTree, GEAR_LABEL } from "../src/help/helpTree.ts";
-import { docPage, docRoute, docRouteForTopic, findDoc, groupDoc, menuPathForRoute, sectionDoc, sectionSlug, plainText, plainTitle } from "../src/help/helpDocs.ts";
+import { docPage, docRoute, docRouteForTopic, findDoc, fullWords, groupDoc, menuPathForRoute, sectionDoc, sectionSlug, plainText, plainTitle } from "../src/help/helpDocs.ts";
 import { tourSections } from "../src/lib/tourTarget.ts";
 import { isValidElement } from "react";
 import { Link } from "react-router-dom";
@@ -82,7 +83,8 @@ function docProblems(tree, make = sectionDoc) {
       for (const p of doc.pages) {
         const step = want.find((x) => x.id === p.stepId);
         if (!step) continue;
-        if (p.about !== plainText(step.explain.body)) bad.push(`${p.stepId}: the guide does not say the Tour's words`);
+        // 28 Nov 2026 (PBP-5): a Tour stop is two or three sentences (explain.body); the guide says those AND the rest (explain.more).
+        if (p.about !== plainText(fullWords(step.explain))) bad.push(`${p.stepId}: the guide does not say the Tour's words`);
         if ((step.onPage || []).length + (p.path ? 1 : 0) !== p.steps.length) bad.push(`${p.stepId}: a Tour stop is missing from the steps`);
         if ((step.doIt || []).length !== p.doIt.length) bad.push(`${p.stepId}: a Self Guided step is missing`);
       }
@@ -146,11 +148,12 @@ describe("2. Lead Gen and Agents live in their walkthroughs", () => {
     // 18 Nov 2026: the Strategic Business Plan (approved 17 Nov 2026), Ask IDA's own stop and How To.
     // 20 Nov 2026: the strategy consultant flow (approved 20 Nov 2026), the interview in the chat: askida.strategy.
     // 22 Nov 2026 (D-TESTS-RED-ON-MAIN-1122): the plan walkthrough step is named "Work on your plan with IDA" since the plan page was broken down (243cf3a1); the list and its order are otherwise unchanged.
-    assert.deepEqual(ida.sections[0].pages, ["The Ask IDA bubble", "The bigger panel", "The full chat page", "Needs you", "How IDA did this", "Strategic Business Plan", "Work on your plan with IDA", "Projects"]);
-    assert.deepEqual(ida.sections.flatMap((s) => s.howTos.map((t) => t.id)), ["ask-ida", "strategic-business-plan", "ask-argus-do-it", "ida-website-changes"]);
+    assert.deepEqual(ida.sections[0].pages, ["The Ask IDA bubble", "The bigger panel", "The full chat page", "Needs you", "Documents", "How IDA did this", "Strategic Business Plan", "Work on your plan with IDA", "Projects"]);
+    assert.deepEqual(ida.sections.flatMap((s) => s.howTos.map((t) => t.id)), ["ask-ida", "strategic-business-plan", "ask-argus-do-it", "ida-website-changes", "ida-in-client-business", "approve-consultant-work"]);
     const argus = TREE.find((g) => g.label === "Automations");
     // 11 Nov 2026: the chat and Ask IDA to do it moved to Ask IDA's group.
-    assert.deepEqual(argus.sections.map((s) => s.label), ["Workflows", "Connections", "Insights"]);
+    // 26 Nov 2026 (Gate B): the Integrations sections are in the tree only when their screens are on (the app-pages and connected-apps switches; on under the test runner).
+    assert.deepEqual(argus.sections.map((s) => s.label), ["Workflows", "Connections", "Insights", ...(INTEGRATIONS_APP_PAGES ? ["Integrations: a page per app"] : []), ...(WORKFLOW_CONNECTED_APPS ? ["Integrations: apps inside a workflow"] : [])]);
     const settings = TREE.find((g) => g.label === "Settings");
     const agents = settings.sections.find((s) => s.label === "IDA");
     for (const p of ["What IDA may do", "Agents", "How IDA works for you", "Usage and limits", "What IDA did", "ARION - Social"]) assert.ok(agents.pages.includes(p), p);
@@ -200,7 +203,10 @@ describe("3. How To: every walkthrough and section has its own page, in the walk
     assert.deepEqual(placed.map(([id]) => id).sort(), HELP_TOPICS.map((t) => t.id).sort(), "each once");
     for (const [id, group] of placed) {
       const t = HELP_TOPICS.find((x) => x.id === id);
-      if (RAIL.includes(t.path[0])) assert.equal(group, t.path[0], id);
+      // A topic that names a walkthrough's own section sits there (help/helpTree.ts placeHowTo):
+      // a client's Consulting How Tos (17 Nov 2026) sit in Settings > Your consulting, with their Tour.
+      if (t.section) assert.ok(TREE.some((g) => g.label === group && g.sections.some((s) => s.label === t.section && s.howTos.some((h) => h.id === id))), id);
+      else if (RAIL.includes(t.path[0])) assert.equal(group, t.path[0], id);
     }
     const where = (id) => TREE.flatMap((g) => g.sections.filter((s) => s.howTos.some((t) => t.id === id)).map((s) => `${g.label} > ${s.label}`))[0];
     assert.equal(where("set-up-lead-gen"), "CRM & Marketing > Create your cold email sender");
@@ -268,7 +274,7 @@ describe("4. the dropdown, the Help page, Search and Ask ARGUS read the same tre
     assert.equal(cold[0], "CRM & Marketing > Create your cold email sender");
     assert.ok(cold.includes("CRM & Marketing > Approve your cold emails"));
     assert.equal(searchHelpTree("website", TREE).sections[0].section.label, "Website");
-    assert.deepEqual(searchHelpTree("", TREE), { groups: [], sections: [] });
+    assert.deepEqual(searchHelpTree("", TREE), { groups: [], sections: [], words: [] });
   });
   test("Search lists each with Tour | Self Guided | Read it", () => {
     const src = read("src/components/GlobalSearch.tsx");

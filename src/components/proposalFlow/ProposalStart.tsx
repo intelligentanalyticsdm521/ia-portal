@@ -7,6 +7,10 @@
  *   3 Locations  which of the customer's locations it covers
  *
  * then Fill the proposal, and the review screen opens on the filled draft.
+ * Slice 2: when the template counts a measured area and a ticked location has
+ * no saved map, Fill first asks "Run 4 maps?" and opens each map for review
+ * (MapsStep); + New customer opens the shared Add contact drawer with the name
+ * typed in the search already in Business name.
  * Document Studio is opened from here by two choices only: "No customer yet:
  * make or edit a template" and "Start blank".
  *
@@ -24,10 +28,13 @@ import { openProposalDocument } from "../../builder/proposalDoc";
 import {
   hydrateClauses, proposalLibrary, savedIdOf, savedTemplateEntries, templateByKey, isSavedBlock, type ClauseRow,
 } from "../../builder/templates";
+import { AddCustomerDrawer } from "../customers/AddCustomerDrawer";
+import { MapsStep } from "./MapsStep";
+import { locationsToReview, locationsWithoutMap, mapPill, templateNeedsMaps } from "../../lib/proposalFlow/mapsModel";
 import type { TemplateEntry } from "../../builder/templateLibraryModel";
 import {
   customerBadge, customerFromRow, customerSubline, defaultTicked, fillRequest, fillingLine, fillsFrom,
-  locationAddress, nextStep, pickFromEntry, stepChips, stepsFor, toggleLocation,
+  locationAddress, newCustomerSeed, nextStep, pickFromEntry, stepChips, stepsFor, toggleLocation, severalShortcut, SEVERAL_LABEL,
   type StartCustomer, type StartLocation, type StartStep, type TemplatePick,
 } from "../../lib/proposalFlow/startModel";
 
@@ -93,6 +100,14 @@ export function ProposalStart({ api, customerId = null, onClose, onFilled, onStu
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [adding, setAdding] = useState(false);
+  /** Slice 1's inline New customer form, kept for the Gate D side-by-side walk. */
+  const [addingOld, setAddingOld] = useState(false);
+  /** Slice 2: the ticked locations with no saved map, asked about before the fill; and those whose map was never reviewed. */
+  const [maps, setMaps] = useState<{ pick: TemplatePick; ids: string[]; missing: StartLocation[]; toReview: StartLocation[] } | null>(null);
+  /** Does the picked template count a measured area (Paved lot, Walks)? */
+  const [pickNeedsMaps, setPickNeedsMaps] = useState(false);
+  /** Q16: "Proposal for several locations" was pressed in the template picker. */
+  const [several, setSeveral] = useState(false);
 
   /* ── Step 1: the customer list (searched on the server, most recent first) ── */
   useEffect(() => {
@@ -185,8 +200,21 @@ export function ProposalStart({ api, customerId = null, onClose, onFilled, onStu
   const steps = stepsFor(customer, locations.length);
   const chips = stepChips(steps, step, { customer: customer?.name, template: pick?.name });
 
+  /**
+   * Fill, or first ask about the maps the template needs and the locations do not have, and review the
+   * saved maps that were run but never reviewed (closing Review the maps does not make them reviewed:
+   * N-MAPS-REVIEW-SKIPPED-AFTER-CLOSE, found clicking 19 Nov 2026).
+   */
+  function startFill(p: TemplatePick, ids: string[], needsMaps: boolean) {
+    const missing = needsMaps ? locationsWithoutMap(locations, ids) : [];
+    const toReview = needsMaps ? locationsToReview(locations, ids) : [];
+    if (missing.length || toReview.length) { setError(""); setMaps({ pick: p, ids, missing, toReview }); return; }
+    void fill(p, ids);
+  }
+
   async function fill(p: TemplatePick, ids: string[]) {
     if (!customer) return;
+    setMaps(null);
     setError(""); setBusy(fillingLine(customer, p.name, ids.length));
     try {
       const r = data(await api.post<any>("/proposal-flow/fill", fillRequest(customer.contact_id, p, ids)));
@@ -202,6 +230,9 @@ export function ProposalStart({ api, customerId = null, onClose, onFilled, onStu
     if (!entry || !customer) return;
     if (entry.blank) { onStudio({ customerId: customer.contact_id }); return; }
     const savedId = savedIdOf(entryId);
+    // The several-locations shortcut measures and reviews the maps of every ticked location, whatever the template counts.
+    const needs = several || templateNeedsMaps(savedId ? templates.find((x) => x.id === savedId)?.document : templateByKey(entryId)?.build());
+    setPickNeedsMaps(needs);
     const p = pickFromEntry(entryId, entry.title, () => {
       const t = templateByKey(entryId);
       return t ? hydrateClauses(t.build(), clauses) : (savedId ? openSaved(templates.find((x) => x.id === savedId) || {}) : emptyDocument());
@@ -210,7 +241,7 @@ export function ProposalStart({ api, customerId = null, onClose, onFilled, onStu
     const next = nextStep(steps, "template");
     if (next === "locations") { setStep("locations"); return; }
     // An individual, or a business with one location: nothing to tick.
-    void fill(p, defaultTicked(locations).slice(0, 1));
+    startFill(p, defaultTicked(locations).slice(0, 1), needs);
   }
 
   const box = (children: React.ReactNode, footer?: React.ReactNode) => (
@@ -226,6 +257,22 @@ export function ProposalStart({ api, customerId = null, onClose, onFilled, onStu
 
   if (busy) {
     return box(<div role="status" data-flow-filling style={{ padding: "26px 0", textAlign: "center", color: C.muted }}>{busy}</div>);
+  }
+
+  /* ── Run the maps? and Review the maps (Slice 2, mockup screens 5 and 6) ── */
+  if (maps && customer) {
+    return (
+      <MapsStep
+        api={{ get: api.get, post: api.post, patch: api.patch, put: api.put || (api.patch as any) }}
+        customerId={customer.contact_id}
+        customerName={customer.name}
+        missing={maps.missing}
+        toReview={maps.toReview}
+        onFill={() => void fill(maps.pick, maps.ids)}
+        onBack={() => setMaps(null)}
+        onClose={onClose}
+      />
+    );
   }
 
   /* ── 1 Customer ──────────────────────────────────────────────────────── */
@@ -252,12 +299,27 @@ export function ProposalStart({ api, customerId = null, onClose, onFilled, onStu
           {listLoaded && !list.length && !listErr && <div style={{ color: C.muted, fontSize: 13 }}>{search.trim() ? "No customer matches that." : "No customers yet. Add the first one below."}</div>}
           {listErr && <div role="alert" style={{ color: "#991B1B", fontSize: 13 }}>{listErr}</div>}
         </div>
-        {adding && (
-          <NewCustomerInline api={api} onCancel={() => setAdding(false)}
-            onCreated={(id) => { setAdding(false); void chooseCustomer(customerFromRow({ contact_id: id })); }} />
+        {/* THE shared add drawer (scope SCOPE_ADD_CONTACT_SHARED_2026-11-17: "this is that drawer").
+            "Create customer and continue" comes back with the customer chosen, on to 2 Template.
+            Slice 1's inline form is kept (Gate D) behind "Compare with the old form". */}
+        <AddCustomerDrawer
+          open={adding}
+          door="proposal-start"
+          // The name typed in the search is the new customer's Business name (found clicking the merge, 19 Nov 2026).
+          seed={newCustomerSeed(search)}
+          onClose={() => setAdding(false)}
+          onOpenOld={() => { setAdding(false); setAddingOld(true); }}
+          onCreated={(added) => {
+            setAdding(false);
+            if (added.legacy_oliver_uuid) void chooseCustomer(customerFromRow({ contact_id: added.legacy_oliver_uuid }));
+          }}
+        />
+        {addingOld && (
+          <NewCustomerInline api={api} onCancel={() => setAddingOld(false)}
+            onCreated={(id) => { setAddingOld(false); void chooseCustomer(customerFromRow({ contact_id: id })); }} />
         )}
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
-          {!adding && <button type="button" data-tour="proposal-start-new-customer" data-flow-new-customer style={btn} onClick={() => setAdding(true)}>+ New customer</button>}
+          {!addingOld && <button type="button" data-tour="proposal-start-new-customer" data-flow-new-customer style={btn} onClick={() => setAdding(true)}>+ New customer</button>}
           <span style={{ flex: 1 }} />
           <button type="button" data-tour="proposal-start-no-customer" data-flow-no-customer style={linkBtn} onClick={() => onStudio({})}>No customer yet: make or edit a template</button>
         </div>
@@ -274,7 +336,7 @@ export function ProposalStart({ api, customerId = null, onClose, onFilled, onStu
         product="oliver"
         eyebrow="OLIVER · QUOTES & PROPOSALS"
         title="Pick the template"
-        subtitle={customer ? `For ${customer.name}. Every card is drawn in your own brand kit.` : "Every card is drawn in your own brand kit."}
+        subtitle={`${customer ? `For ${customer.name}. ` : ""}A proposal is how a quote reaches your customer, so a template here is your quote. Pick Simple quote for a plain one. Every card is drawn in your own brand kit.`}
         entries={entries}
         onPick={chooseTemplate}
         sources={sources}
@@ -287,6 +349,17 @@ export function ProposalStart({ api, customerId = null, onClose, onFilled, onStu
           <div data-proposal-start="template">
             <StepChips chips={chips} />
             {error && <div role="alert" data-flow-error style={{ color: "#991B1B", background: "#FEE2E2", borderRadius: 6, padding: "8px 10px", fontSize: 13, marginBottom: 8 }}>{error}</div>}
+            {customer && (
+              <div data-flow-several style={{ marginBottom: 8 }}>
+                <button type="button" data-tour="proposal-start-several" data-testid="proposal-several" aria-pressed={several}
+                  style={{ ...linkBtn, fontWeight: several ? 700 : 600 }}
+                  onClick={() => {
+                    const r = severalShortcut(steps.includes("locations") ? locations.length : 1);
+                    setSeveral(r.ok); setError(r.ok ? "" : r.words);
+                  }}>{SEVERAL_LABEL}</button>
+                {several && <span data-testid="proposal-several-note" style={{ marginLeft: 8, fontSize: 12.5, color: C.muted }}>{severalShortcut(steps.includes("locations") ? locations.length : 1).words}</span>}
+              </div>
+            )}
             {!kit.logo_url && !identity.logoUrl && (
               <div data-flow-no-brand style={{ fontSize: 12.5, color: C.warn, background: C.warnBg, borderRadius: 6, padding: "6px 10px", marginBottom: 8 }}>
                 Add your logo and colors so every template wears them: Settings &gt; Brand identity.
@@ -321,7 +394,7 @@ export function ProposalStart({ api, customerId = null, onClose, onFilled, onStu
                   <td style={{ borderBottom: "1px solid #E2E8F0", padding: "6px 7px" }}>{l.name}</td>
                   <td style={{ borderBottom: "1px solid #E2E8F0", padding: "6px 7px" }}>{locationAddress(l)}</td>
                   <td style={{ borderBottom: "1px solid #E2E8F0", padding: "6px 7px" }}>
-                    <span data-flow-map={l.map?.has_map ? "saved" : "none"} style={pill(l.map?.has_map ? "ok" : "warn")}>{l.map?.label || "No map yet"}</span>
+                    {(() => { const m = mapPill(l.map); return <span data-flow-map={m.state} style={pill(m.tone)}>{m.label}</span>; })()}
                   </td>
                 </tr>
               );
@@ -329,7 +402,7 @@ export function ProposalStart({ api, customerId = null, onClose, onFilled, onStu
           </tbody>
         </table>
       </div>
-      <div style={{ color: C.muted, fontSize: 12, marginTop: 6 }}>A location with a saved map loads it. No run is used. One with no map yet can be measured, or its sizes typed, on the next screen.</div>
+      <div style={{ color: C.muted, fontSize: 12, marginTop: 6 }}>A location with a saved map loads it. No run is used. One with no map yet can be measured, or its sizes typed, on the next screen. A map that was run but not reviewed yet opens for review first.</div>
     </>,
     <>
       <span style={{ marginRight: "auto", fontSize: 12.5, color: C.muted }}>{ticked.length} of {locations.length} ticked</span>
@@ -337,7 +410,7 @@ export function ProposalStart({ api, customerId = null, onClose, onFilled, onStu
       <button type="button" style={{ ...btnPri, opacity: ticked.length ? 1 : 0.5, cursor: ticked.length ? "pointer" : "not-allowed" }}
         data-tour="proposal-start-fill" data-flow-fill disabled={!ticked.length || !pick}
         title={ticked.length ? "Make the proposal: one block for each ticked location" : "Tick at least one location first"}
-        onClick={() => pick && void fill(pick, ticked)}>Fill the proposal</button>
+        onClick={() => pick && startFill(pick, ticked, pickNeedsMaps)}>Fill the proposal</button>
     </>,
   );
 }

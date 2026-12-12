@@ -72,7 +72,8 @@ describe("1. Social Studio is Social Hub on every screen", () => {
   test("the page, the catalog, the phone stop, the help index and the help path say Social Hub", () => {
     assert.match(read("src/pages/myBrand/SocialCalendarPage.tsx"), /const pageTitle = "Social Hub";/);
     assert.equal(SERVICE_CATALOG.find((s) => s.key === "my_brand_calendar").displayName, "Social Hub");
-    assert.equal(PHONE_STOP_PAGES.my_brand_calendar.title, "Social Hub");
+    // PBP-27 (28 Nov 2026): Social Hub opens on a phone, so it is no longer a phone stop page.
+    assert.equal(PHONE_STOP_PAGES.my_brand_calendar, undefined);
     const index = JSON.parse(read("src/help/helpIndex.json"));
     const page = index.entries.find((e) => e.id === "my_brand_calendar");
     assert.equal(page.name, "Social Hub");
@@ -96,14 +97,14 @@ describe("2. the menu: Social Hub inside Creative Studio (Brandon 11 Nov: nothin
     assert.ok(readRouterKeys().includes("my_brand_calendar"));
     assert.equal(MOVED_ARION_KEYS.my_brand_calendar, undefined);
     // The addresses that already pointed at it still do.
-    assert.equal(MOVED_ARION_KEYS.my_brand_social_content, "my_brand_calendar");
+    assert.equal(MOVED_ARION_KEYS.my_brand_social_content, "my_brand_calendar?tab=posts", "Social Content lands on Posts and results (RR-a5.2)");
     assert.equal(MOVED_ARION_KEYS.arion_business_posts, "my_brand_calendar?posts=google");
   });
 
-  test("Creative Studio holds Social Hub, Canvas Studio and Media Studio, and opens on Canvas Studio", () => {
+  test("Creative Studio holds Social Hub, Canvas Studio and Media Studio, and opens on its first row, Social Hub (PBP-55)", () => {
     const cs = section("Creative Studio");
     assert.deepEqual(rows(cs).map((i) => i.label), ["Social Hub", "Canvas Studio", "Media Studio"]);
-    assert.equal(cs.landingRoute, "/app/services/my_brand_templates");
+    assert.equal(cs.landingRoute, "/app/services/my_brand_calendar");
     assert.equal(ARION.groups.filter((g) => g.items.some((i) => i.key === "my_brand_calendar")).length, 1, "one row for Social Hub");
   });
 });

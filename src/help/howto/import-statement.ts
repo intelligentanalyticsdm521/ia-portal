@@ -27,7 +27,7 @@ export const TOPIC: HelpTopic = {
     "stella free bank",
   ],
   minutes: 4,
-  updated: "2026-11-13",
+  updated: "2026-11-28",
   sections: [
     {
       heading: "What it is",
@@ -74,6 +74,10 @@ export const TOPIC: HelpTopic = {
     {
       heading: "Reconcile against a statement",
       asks: [
+        "import a bank statement to reconcile",
+        "upload my bank statement to reconcile",
+        "import a statement so I can reconcile the month",
+        "bring a statement into a reconciliation",
         "what the bank says list how do I fill it",
         "choose a csv on reconciliation",
         "import a bank statement csv card",
@@ -83,10 +87,10 @@ export const TOPIC: HelpTopic = {
         "which bank lines are not in my books yet",
         "rows money in money out would import preview",
       ],
-      open: { label: "Open Bank Reconciliation", route: "/app/services/stella_ledger_accounting?tab=reconcile" },
+      open: { label: "Open Month end: Reconcile", route: "/app/services/stella_ledger_accounting?view=month_end&step=reconcile" },
       steps: [
-        "Open Ledger & Reporting → Ledger → Accounting → Bank Reconciliation.",
-        "Under Import a bank statement (CSV), leave Layout on Detect automatically and click Choose a CSV (it reads Choose a CSV or OFX/QFX/QBO file when those layouts are offered) and pick the file.",
+        "Open Ledger & Reporting → Month end → Reconcile, then click Start one (or open a reconciliation in the list).",
+        "Inside the reconciliation, under Import a bank statement (CSV), leave Layout on Detect automatically and click Choose a CSV (it reads Choose a CSV or OFX/QFX/QBO file when those layouts are offered) and pick the file.",
         "Check the preview (Rows, Money in, Money out, Would import). If money in and money out are the wrong way round, pick a different Layout.",
         "Click Import (it names how many lines). What the bank says then lists each bank line, and marks the ones not in your books yet.",
       ],
@@ -97,7 +101,7 @@ export const TOPIC: HelpTopic = {
       text: [
         "A connected bank only sends about three months of history, so import older statements to catch up a year, oldest month first.",
         "The PDF statement can only be read by Import a statement on the Inbox; the Bank Reconciliation card takes a CSV.",
-        "Lines in a month you already closed are skipped; reopen the month under Settings (the gear) → STELLA → Period Close first if you need them.",
+        "Lines in a month you already closed are skipped; reopen the month under Ledger & Reporting → Month end → Close the month first if you need them.",
       ],
     },
     // 17 Nov 2026 (the bank written from the code). Words read from pages/stella/ImportStatementModal.tsx,
@@ -122,7 +126,7 @@ export const TOPIC: HelpTopic = {
       steps: [
         "Open Ledger & Reporting → Ledger → Inbox, click + Record, then Import a statement, and choose the file again to see the preview.",
         "Every line in this file is already in your books: the file was imported before, so there is nothing to add. Importing the same file twice never doubles anything.",
-        "Every line falls in a closed month: reopen the month on Settings (the gear) → STELLA → Period Close, then import again.",
+        "Every line falls in a closed month: reopen the month on Ledger & Reporting → Month end → Close the month, then import again.",
         "No line could be read, or Money in and Money out are the wrong way round: change Layout from Auto to the one that fits your bank and look at the preview again. Pick another file starts over.",
         "The preview counts Lines, Would import, Already there, In a closed month and Could not read. Nothing is written until you press Import.",
         "A scanned PDF that will not read: download the statement from your bank as CSV or OFX/QFX instead and import that.",

@@ -551,9 +551,9 @@ describe("9. the pages draw the mockup's rows and Brandon's five changes", () =>
       const idx = order.map((x) => html.indexOf(x));
       for (let i = 0; i < idx.length; i++) assert.ok(idx[i] >= 0, `${order[i]} missing`);
       for (let i = 1; i < idx.length; i++) assert.ok(idx[i - 1] < idx[i], `${order[i - 1]} is not before ${order[i]}`);
-      const scored = p !== "stella";
-      assert.equal(count(html, /data-bi-kpi="/g), scored ? 6 : 5, "the KPI band: the score (STELLA: none yet) and five numbers");
-      if (scored) assert.match(html, /data-bi-kpi="score"/);
+      // 7 Dec 2026 (Brandon: STELLA Insights "should be exactly like the other insights"): every product is scored.
+      assert.equal(count(html, /data-bi-kpi="/g), 6, "the KPI band: the score and five numbers, on every product");
+      assert.match(html, /data-bi-kpi="score"/);
       const ins = panelInsights(model.trends, groupInsights(model.trends, a));
       assert.equal(count(html, /data-bi-insight="well"/g), ins.well.length);
       assert.equal(count(html, /data-bi-insight="(focus|major)"/g), ins.focus.length);
@@ -649,9 +649,14 @@ describe("9. the pages draw the mockup's rows and Brandon's five changes", () =>
     assert.ok(used.size >= 8, `only ${used.size} Insights hooks in the journeys`);
     for (const h of used) assert.ok(src.includes(`data-tour="${h}"`) || src.includes(`"${h}"`), `the journeys point at ${h}, which the page does not draw`);
   });
-  test("phone: the KPI band swipes, the visuals stack and the page may scroll; desktop never scrolls", () => {
+  // PBP-44 (28 Nov 2026): the band no longer swipes on a phone (the third tile was cut at the edge);
+  // the tiles sit two to a row, the slicers wrap and a visual's footer wraps to two lines.
+  test("phone: the KPI band is two to a row, the visuals stack and the page may scroll; desktop never scrolls", () => {
     const src = read("src/components/insights/InsightsBI.tsx");
-    assert.match(src, /snap-x snap-mandatory gap-2 overflow-x-auto/);
+    assert.doesNotMatch(src, /snap-x snap-mandatory gap-2 overflow-x-auto/);
+    assert.match(src, /className=\{mode === "phone" \? "grid grid-cols-2 gap-2" : /);
+    assert.match(src, /rounded-\[10px\] border bg-white px-2\.5 flex-wrap py-1\.5 min-h-\[42px\]/);
+    assert.match(src, /mode === "phone" \? "\[&>span:last-child\]:line-clamp-2 \[&>span:last-child\]:whitespace-normal"/);
     assert.match(src, /mode === "phone" \? 1/);
     assert.match(src, /mode === "desk" && height \? \{ height, overflow: "hidden" \}/);
   });
@@ -908,17 +913,18 @@ describe("14. STELLA and ARGUS on the BI pages (2.8, 2.9)", () => {
     assert.match(ar, /argusData\(/);
     assert.doesNotMatch(src, /<InsightsView\b/);
   });
-  test("STELLA: its statements' numbers, Raspberry, no score card, month and basis kept, its statements' facts as Doing well and Focus", () => {
+  test("STELLA: its statements' numbers, Raspberry, its score card like the others (7 Dec 2026), month and basis kept, its statements' facts as Doing well and Focus", () => {
     const m = DATA.stella.model;
     assert.deepEqual(overviewKpiKeys("stella").filter((k) => findDataPoint(m.trends, k)), overviewKpiKeys("stella"));
     const a = at("stella", "home", "?month=2026-10&basis=accrual");
     assert.deepEqual(a.keep, { month: "2026-10", basis: "accrual" });
     const html = draw("stella", a);
-    assert.doesNotMatch(html, /data-bi-kpi="score"/);
+    assert.match(html, /data-bi-kpi="score"/);
+    assert.match(html, /STELLA score/);
     assert.match(html, /data-insights-product="stella"/);
     const ins = panelInsights(m.trends, groupInsights(m.trends, a));
     assert.ok(ins.well.length >= 1 && ins.focus.length >= 1, "the facts fill both columns");
-    assert.ok([...ins.well, ...ins.focus].filter((i) => i.report).every((i) => i.kind !== "major"), "a statement's warning is Focus, never Major (no score yet)");
+    assert.ok([...ins.well, ...ins.focus].filter((i) => i.report).every((i) => i.kind !== "major"), "a statement's warning is Focus, never Major (Major is the engine's scored drop)");
     assert.match(html, /You are owed \$12,307\.93/);
     // An area is the same key with ?area= (STELLA's Overview and Trends are one key).
     assert.ok(sharesHomeKey("stella"));
@@ -940,7 +946,8 @@ describe("14. STELLA and ARGUS on the BI pages (2.8, 2.9)", () => {
     assert.match(html, /Business Pulse/);
     assert.match(html, /data-bi-visual="Score by product"/);
     const ps = productScores(m, a);
-    assert.deepEqual(ps.map((x) => x.product), ["arion", "spark", "oliver", "stella"]);
+    // 8 Dec 2026 (Brandon, Q2): an ARGUS row, the ARGUS score Home shows, sits after the three products.
+    assert.deepEqual(ps.map((x) => x.product), ["arion", "spark", "oliver", "argus", "stella"]);
     for (const x of ps) {
       assert.equal(parseBIHref(x.href).product, x.product);
       assert.match(x.href, new RegExp(`siteId=${SITE}`));
@@ -984,9 +991,11 @@ describe("15. the site picker names a site, never its id (559358DB-...)", () => 
     assert.deepEqual(siteLabels([sites[0]]), ["Untitled site"]);
   });
   test("every site picker uses it (no picker falls back to the id)", () => {
-    for (const f of ["src/arion/components/ArionPageHeader.tsx", "src/pages/arion/ArionServiceLayout.tsx", "src/pages/arion/ArionPluginProvisioningPage.tsx"]) {
+    // RR-a4.1 (28 Nov 2026): ArionServiceLayout's second "Active site" picker went (the site bar's is the one picker).
+    assert.doesNotMatch(read("src/pages/arion/ArionServiceLayout.tsx"), /<select/, "no second picker on Dashboard, My Business, Website Analytics");
+    for (const f of ["src/arion/components/ArionPageHeader.tsx", "src/pages/arion/ArionPluginProvisioningPage.tsx"]) {
       const src = read(f);
-      assert.match(src, /siteLabels\(/, f);
+      assert.match(src, /siteLabels\(|pickerOptions\(/, f); // pickerOptions (arion/siteLabel.ts) is siteLabels plus the newest first and the search
       assert.doesNotMatch(src, /primaryDomain \|\| s(ite)?\.siteId/, f);
     }
   });

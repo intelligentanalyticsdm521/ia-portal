@@ -8,6 +8,10 @@
 import { type ReactNode } from "react";
 import { isTierGateError, type TierGateError } from "../hooks/useOliverApi";
 import { OliverUpgradeGate } from "./OliverUpgradeGate";
+// BASE-8 (28 Nov 2026): the one loading and the one error state, shared with
+// STELLA and SPARK ("Still loading…" + Reload after 8 seconds; the red box with
+// what failed and "Reload page").
+import { PageLoading, PageError } from "./oliver/ui/PageState";
 
 interface OliverPageWrapperProps {
   title: string;
@@ -40,13 +44,9 @@ export function OliverPageWrapper({ title, subtitle, error, loading, children }:
   }
 
   if (error && !loading) {
-    const message = error instanceof Error ? error.message : String(error);
     return (
       <div className="arion-page">
-        <div className="card">
-          <div className="card-ttl" style={{ color: "#dc2626" }}>Failed to load</div>
-          <div className="card-sub">{message}</div>
-        </div>
+        <PageError error={error} />
       </div>
     );
   }
@@ -54,7 +54,7 @@ export function OliverPageWrapper({ title, subtitle, error, loading, children }:
   if (loading) {
     return (
       <div className="arion-page">
-        <div className="card" style={{ padding: 24, color: "#5A7A8A" }}>Loading…</div>
+        <PageLoading />
       </div>
     );
   }

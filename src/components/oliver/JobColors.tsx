@@ -3,6 +3,7 @@
 // The guide sits at the bottom of every job calendar (Brandon, W-OB-05: "in the
 // calendar we can put a guide at the bottom"): the four colours in his words,
 // then one quiet line for the states that are not asking for anything.
+import { jobStatusWord } from "../../lib/oliver/phoneRows";
 import { JOB_COLOR_GUIDE, JOB_COLOR_OTHERS, jobColor, type JobColorFacts } from "../../oliver/jobStatusColors";
 
 export function JobColorGuide({ className = "" }: { className?: string }) {
@@ -45,7 +46,7 @@ export function JobColorGuide({ className = "" }: { className?: string }) {
 }
 
 /** A job's status pill, coloured by the one map. The text stays the status. */
-export function JobStatusPill({ status, facts }: { status: string; facts: JobColorFacts }) {
+export function JobStatusPill({ status, facts, undated }: { status: string; facts: JobColorFacts; undated?: boolean }) {
   const c = jobColor({ ...facts, status });
   return (
     <span
@@ -53,7 +54,7 @@ export function JobStatusPill({ status, facts }: { status: string; facts: JobCol
       style={{ background: c.soft, color: c.softText }}
       title={`${c.label}: ${c.meaning}`}
     >
-      {String(status || "").replace(/_/g, " ")}
+      {jobStatusWord(status, !undated)}
     </span>
   );
 }

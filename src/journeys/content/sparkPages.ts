@@ -7,9 +7,18 @@
 import type { PageContentMap } from "../pageGuide";
 import { BRAND } from "../../config/brand";
 import { MANAGER_NAMES } from "../../lib/managerNames";
+import { strategyRowContent } from "./planTabsContent";
+// 26 Nov 2026 (Gate B): the new widgets are taught only where the build offers them.
+import { STUDIO_OFFERED_WIDGETS } from "../../design/offeredSwitch";
 
 /** Said by the new Referrals page's stops while its switch is off (16 Nov 2026, PLAN_IDA_WORK 6.4). */
 const REFERRALS_NOT_ON = "This part of Referrals shows once the new Referrals page is turned on for your business.";
+
+
+/** A workflow row on Journeys, the Lead Journey first (D-TOUR768-CRM-STOP49/51..55, 29 Nov 2026). */
+const FLOW_ROW = "[data-flow-lead], [data-flow-row], [data-flows-new]";
+/** Said by a stop about a card inside the workflow builder while the builder is not open. */
+const IN_BUILDER = "This card is in the workflow builder, which is not open now. After the Tour, click a workflow's row to open it in the builder.";
 
 export const SPARK_PAGES: PageContentMap = {
   // ── Dashboard ───────────────────────────────────────────────────────────
@@ -57,10 +66,31 @@ export const SPARK_PAGES: PageContentMap = {
         targetSelector: 'button[data-tour="contact-import"]',
         placement: "bottom",
       },
+      // D-PBP-S4-CONTACTS-DOC (29 Nov 2026): the three header buttons the tour never named.
+      {
+        title: "Export, Tags and Bulk add",
+        body:
+          "Export downloads the rows on screen as a spreadsheet; search or pick a pill first to get only those. Tags opens every tag: make, rename, merge or delete one. Bulk add opens a grid to type many people at once, then Save all; for hundreds, use Import.",
+        targetSelector: 'button[data-tour="contact-export"], button[data-tour="contact-tags"], button[data-tour="contact-bulk-add"]',
+        placement: "bottom",
+      },
+      // The shared Add drawer (approved 17 Nov 2026): the same form OLIVER > Customers opens.
+      {
+        title: "New contact: a person or a business",
+        body:
+          "New contact opens one drawer, the same one OLIVER uses. Who is this?: Individual (a person, one address) or Business (a company with its main contact, office phone, Billing email and one or several locations, each with its own contact when someone else runs it). Several emails and phones, each labeled; the first is Main. The For SPARK box sets the Lifecycle status, Tags, lists and Marketing emails. Before saving it checks your records and asks; it never joins two people because they share a phone.",
+        targetSelector: 'button[data-tour="new-contact"]',
+        placement: "bottom",
+      },
       {
         title: "A person's window: calls and lifecycle status",
         body:
           "Click a person to open their window. Under Call list, Add to call list puts them on your calls for today; if they are already on it you see the call and the five outcome buttons. Their lifecycle status, tags and notes are there too, so the whole picture is one click away.",
+        // D-TOUR768-CRM-STOP8 (29 Nov 2026): lights a PERSON's name (the list shows companies first), the thing the words say
+        // to click; the name itself, so a table scrolled sideways comes back to it.
+        targetSelector: '[data-contact-name="person"], [data-contact-name], [data-card-row]',
+        placement: "bottom",
+        whenMissing: "No people here yet. Once you add one, click their row to open their window.",
       },
       // 16 Nov 2026 (PLAN_IDA_WORK 6.4, MOCKUP_SPARK_REFERRALS section 2): a customer's referral link, behind the switch.
       {
@@ -99,7 +129,15 @@ export const SPARK_PAGES: PageContentMap = {
         targetSelector: 'button[data-tour="save-contact"]',
         advance: "click",
         title: "Save the record",
-        body: "Click Save contact. Your contact is stored immediately and appears in the list behind this panel.",
+        body: "Click Save contact. Your contact is stored immediately; the drawer says Saved. and what was made.",
+        placement: "top",
+      },
+      {
+        targetSelector: 'button[data-tour="add-done"]',
+        advance: "click",
+        waitForMs: 2500,
+        title: "Done",
+        body: "Click Done. Your new contact is in the list behind it.",
         placement: "top",
       },
       {
@@ -164,19 +202,43 @@ export const SPARK_PAGES: PageContentMap = {
       {
         title: "New company",
         body:
-          "Companies are made for you from your contacts' email domains. New company adds one by hand: Name, Domain, Industry and Website, then Create company. Contacts with an email at that domain link to it by themselves.",
+          "Companies are made for you from your contacts' email domains. New company opens the add drawer on Business: the Business name, its Main contact (or leave it as not known yet), office phone and Billing email, billing address, one or several locations with a contact at each, and under More about this business the Website, Industry and Email domain. Contacts with an email at that domain link to it by themselves.",
+        targetSelector: 'button[data-tour="new-company"]',
+        placement: "bottom",
+      },
+      {
+        title: "These look like businesses",
+        body:
+          "These look like businesses lists people records that are really companies: a first name that is the company, \"Stripe Customer\", \"New Inquiry\", a company typed with no company record. Each row says what will happen. Tick the right ones and press Make these businesses; the record keeps its id, so nothing linked to it moves, and Undo puts it back.",
+        targetSelector: 'button[data-tour="companies-looks-like-business"]',
+        placement: "bottom",
       },
       {
         title: "A company's page",
         body:
           "Click a company to open its page: Edit and Delete at the top, its numbers, roles (Add person makes a new contact there on the spot), locations, notes, activity, and Everyone at this company. Delete lists the people first and offers Delete the company and its people, or Company only; everything comes back from the trash for 30 days.",
+        // D-TOUR768-CRM-STOP13 (29 Nov 2026): lights a company's name, the thing the words say to click.
+        targetSelector: ".spark-table-row > td:first-child, [data-card-row]",
+        placement: "bottom",
+        whenMissing: "No companies here yet. Once you add one, click its row to open its page.",
       },
     ],
   },
   spark_lists: {
     title: "Lists vs Segments vs Tags: settled",
     body:
-      "A LIST is a folder you fill by hand and it only changes when you change it. A SEGMENT is a rule that updates itself forever. A TAG is a sticky note on one person. Rule of thumb: tag the facts, segment the behavior, list the one-offs.",
+      "A LIST is a folder you fill by hand and it only changes when you change it. A SEGMENT is a rule that updates itself forever. A TAG is a sticky note on one person. Rule of thumb: tag the facts, segment the behavior, list the one-offs. Send on a list's row writes a campaign to exactly that list.",
+    // D-PBP-S4-LISTS-DOC (29 Nov 2026): the row's Send button, which the tour never named.
+    onPage: [
+      {
+        title: "Send on a list's row",
+        body:
+          "Send opens the campaign composer with this list as the recipients: write it, then Save draft, Schedule or Send now. Nothing goes out until you press one of those. An empty list's Send is greyed out and says Add contacts first.",
+        targetSelector: '[data-tour="list-row-send"]',
+        placement: "left",
+        whenMissing: "No lists yet. Press New list, add people to it, and each list's row gets a Send button.",
+      },
+    ],
   },
   spark_segments: {
     body:
@@ -193,15 +255,26 @@ export const SPARK_PAGES: PageContentMap = {
 
   // ── Outreach ────────────────────────────────────────────────────────────
   spark_campaigns: {
+    // The campaign practice is a whole job (start, save, reopen, delete): a section's Self Guided ends here, it does
+    // not run on into Newsletter Studio (Codex 8 Dec 2026).
+    practiceEndsSection: true,
     title: "Campaigns: one message to a group",
     body:
       "Pick who, write it, send or schedule. Because you organized first, you're mailing a segment that makes sense rather than blasting everyone. Start smaller than feels right: a good email to 200 engaged people beats a generic one to 2,000.",
     onPage: [
       {
-        title: "Email and SMS, then + New campaign",
+        // 28 Nov 2026 (base structure): the header is the one every list page has.
+        title: "+ New campaign, top right",
         body:
-          "The Email and SMS tabs split your campaigns by channel. + New campaign starts one: Email Basic (a quick text email), Email Studio (a designed, branded email) or SMS. Templates opens your saved layouts.",
+          "+ New campaign starts one: Email Basic (a quick text email), Email Studio (a designed, branded email) or SMS. Templates, the button beside it, opens your saved email layouts.",
         targetSelector: '[data-tour="new-campaign"]',
+        placement: "bottom",
+      },
+      {
+        title: "Email or SMS, the status pills and search",
+        body:
+          "Email and SMS split your campaigns by channel. The list opens on Sent when anything has gone out. All, Draft, Ready and Archived show how many each has; click one to see only those. The search box finds a campaign by its name or subject. Click Name, Status or Last sent at the top of the list to sort it; past 25 campaigns the list goes onto pages with Previous and Next.",
+        targetSelector: '[data-tour="campaign-status-pills"], [data-tour="new-campaign"]',
         placement: "bottom",
       },
       {
@@ -243,16 +316,19 @@ export const SPARK_PAGES: PageContentMap = {
         title: "Write with AI",
         body:
           "In the composer, Write with AI sits beside the subject, the body and a text message. Say in a sentence what you want and it writes the email (subject and preview line too), suggests five subject lines from the email you wrote, or rewrites yours shorter, warmer or more persuasive; Put mine back undoes it. Email Studio has it beside the subject and each text block. It uses your AI and agent usage; read the draft before you send it.",
-        targetSelector: '[data-tour="new-campaign"]',
+        // D-TOUR768-CRM-STOP24 (29 Nov 2026): Write with AI when the campaign window is open, else the button that opens it, saying so.
+        targetSelector: '[data-ai-write], [data-tour="new-campaign"]',
         placement: "bottom",
+        whenMissing: "Write with AI is inside the campaign window, which is not open now. + New campaign opens it, and so does a campaign's row.",
       },
     ],
     doIt: [
       {
         targetSelector: 'button[data-tour="new-campaign"]',
         advance: "click",
+        nextClicks: true,
         title: "Start a campaign",
-        body: "Click New campaign. Nothing sends until you explicitly tell it to: we're stopping at draft.",
+        body: "Click New campaign (Next clicks it for you). Nothing sends until you explicitly tell it to: we're stopping at draft.",
         placement: "bottom",
       },
       {
@@ -260,7 +336,10 @@ export const SPARK_PAGES: PageContentMap = {
         // render until a channel is chosen — so this step is load-bearing, not
         // decorative. Skipping it stalled the whole exercise.
         targetSelector: 'button[data-tour="campaign-channel-email"]',
+        // N-HELP-RING-SETTLE / PBP-15 (28 Nov 2026): the card sat on the other two channels the words name.
+        keepClear: '[data-tour="campaign-channel-studio"], [data-tour="campaign-channel-sms"]',
         advance: "click",
+        nextClicks: true,
         waitForMs: 2500,
         title: "Email Basic, Email Studio or text message?",
         body: "Pick Email Basic. The choice changes what you write next: Email Basic is a quick text email with a subject line, Email Studio (Pro) designs a branded email, SMS is one short message. You can't switch between email and text later, so this is the one decision to make deliberately.",
@@ -300,9 +379,12 @@ export const SPARK_PAGES: PageContentMap = {
         // resolves whatever the user named it and can never point at another
         // campaign. If the save failed there's no marked row and the runner
         // stops instead of guessing.
-        targetSelector: 'tr[data-tour="campaign-open"]',
+        // tr or, on a phone, the row's card (28 Nov 2026: the list is the shared table).
+        // 8 s: reading every page of campaigns after the save can take longer than
+        // 2.5 s, and the step said it could not find the new row while it was on its way.
+        targetSelector: '[data-tour="campaign-open"]',
         advance: "click",
-        waitForMs: 2500,
+        waitForMs: 8000,
         title: "There it is: open it back up",
         body: "Your new draft is highlighted in the list. Click it to go back in: everything stays editable right up until you send.",
         placement: "bottom",
@@ -310,6 +392,7 @@ export const SPARK_PAGES: PageContentMap = {
       {
         targetSelector: 'button[data-tour="campaign-delete"]',
         advance: "click",
+        nextClicks: true,
         waitForMs: 2000,
         title: "And tidy it away",
         body: "Delete draft sits bottom-left, away from Send now on purpose. It only ever appears on drafts: once a campaign has gone out you can't delete it, because its results are part of your reporting.",
@@ -318,9 +401,10 @@ export const SPARK_PAGES: PageContentMap = {
       {
         targetSelector: 'button[data-tour="campaign-delete-confirm"]',
         advance: "click",
-        waitForMs: 1500,
+        waitForMs: 5000,
+        whenMissing: "The Just checking window opens when you click Delete draft in the step before, and it is not open now. Press Back, click Delete draft, then come forward again.",
         title: "Confirm, and we're done",
-        body: "Click Delete draft. That's the full loop: created, saved, reopened and removed, with nothing left behind and nothing ever sent.",
+        body: "A Just checking window asks first. Click Delete draft (Keep it goes back). That's the full loop: created, saved, reopened and removed, with nothing left behind and nothing ever sent.",
         placement: "top",
       },
     ],
@@ -380,6 +464,14 @@ export const SPARK_PAGES: PageContentMap = {
         targetSelector: '[data-tour="newsletter-new-issue"]',
         placement: "bottom",
       },
+      ...(STUDIO_OFFERED_WIDGETS ? [{
+        title: "More widgets in Newsletter Studio",
+        body: "The widget list has Product cards (what you sell, with Add from my shop), Custom field (one detail, such as Contact: first name with words before and a fallback, filled in for each person who gets the email), Posts, Book now, Icon, Icon box, Price table, Price list and Raw HTML. Click a tile to add it; a Book now with no booking address stays out of the sent email.",
+        // D-TOUR768-CRM-STOP33 (29 Nov 2026): the widget list when Newsletter Studio is open, else + New issue, saying where the list is.
+        targetSelector: '[data-tour="ds-widgets"], [data-tour="newsletter-new-issue"]',
+        placement: "bottom" as const,
+        whenMissing: "The widget list is inside Newsletter Studio, which is not open now. + New issue opens it, and so does an issue in the list; the widgets are on its left.",
+      }] : []),
     ],
     doIt: [
       {
@@ -434,7 +526,7 @@ export const SPARK_PAGES: PageContentMap = {
         advance: "next",
         waitForMs: 3000,
         title: "Pick a template or start blank",
-        body: "Newsletter Studio opens on the same start screen every studio has: Start from an empty issue (this card), or pick a template and press Load: Monthly newsletter, the ready-made issues, your saved templates, or a past issue as a copy (Your templates). It opens in the Design Studio: widgets on the left, the issue in the middle, its settings on the right. Save draft keeps it a draft; Publish puts it in the schedule's queue. + Website post starts from a post on your website instead. To leave now, press Cancel: nothing was made.",
+        body: "Newsletter Studio opens on the same start screen every studio has: Start from an empty issue (this card), or pick a template and press Load: Monthly newsletter, the ready-made issues, your saved templates, or a past issue as a copy (Your templates). It opens in the Design Studio: widgets on the left, the issue in the middle, its settings on the right. Save draft keeps it a draft; Publish puts it in the schedule's queue. + Website post starts from a post on your website instead. To leave now, press Cancel: nothing was made." + (STUDIO_OFFERED_WIDGETS ? " Once an issue is open, Search widgets finds Custom field, Product cards, Posts, Book now, Icon, Icon box, Price table and Raw HTML; this practice does not open one." : ""),
         placement: "bottom",
       },
     ],
@@ -479,6 +571,14 @@ export const SPARK_PAGES: PageContentMap = {
         targetSelector: '[data-tour="landing-new-page"]',
         placement: "bottom",
       },
+      ...(STUDIO_OFFERED_WIDGETS ? [{
+        title: "More widgets in Landing Page Studio",
+        body: "The widget list has Off-canvas, Posts carousel, Product cards, Product line items, Custom field and Login, and a Carousel's slides can hold widgets. Posts shows your posts on the page. From the older page builder: Book now, OLIVER invoice, Pay button, Text path, Table of contents, Facebook page and embed, Hotspot and Price list. Click a tile to add it; a widget with nothing in it yet stays off the published page.",
+        // D-TOUR768-CRM-STOP44 (29 Nov 2026): the widget list when Landing Page Studio is open, else a page's row or + New page.
+        targetSelector: '[data-tour="ds-widgets"], [data-tour="landing-page-row"], [data-tour="landing-new-page"]',
+        placement: "bottom" as const,
+        whenMissing: "The widget list is inside Landing Page Studio, which is not open now. A page in the list opens it, and so does + New page; the widgets are on its left.",
+      }] : []),
     ],
     doIt: [
       {
@@ -493,7 +593,7 @@ export const SPARK_PAGES: PageContentMap = {
         advance: "next",
         waitForMs: 6000,
         title: "Pick a template or start blank",
-        body: "After Create it and start building, Landing Page Studio opens here: click a template and press Load, or press Start from an empty page. In the studio, Save draft keeps it and Publish puts it live (it asks first). Press Next to finish.",
+        body: "After Create it and start building, Landing Page Studio opens here: click a template and press Load, or press Start from an empty page. In the studio, Save draft keeps it and Publish puts it live (it asks first). Press Next to finish." + (STUDIO_OFFERED_WIDGETS ? " In the studio, Search widgets finds Off-canvas, Posts, Product cards, Custom field and Login; this practice does not open it." : ""),
         placement: "top",
         whenMissing: "Type an address and a name, click Create it and start building, then press Next.",
       },
@@ -507,7 +607,7 @@ export const SPARK_PAGES: PageContentMap = {
   // ── Workflow & Automations ──────────────────────────────────────────────
   spark_tasks: {
     body:
-      "Follow-ups assigned to a person with a due date, so \"someone should call them back\" becomes someone's job. The gap between a good CRM and a shelf-ware one is usually here.",
+      "A task is a short set of steps you save once and reuse. Make one here, then pick it in a Call task step. The gap between a good CRM and a shelf-ware one is usually here.",
   },
   spark_journey_builder: {
     body:
@@ -525,8 +625,10 @@ export const SPARK_PAGES: PageContentMap = {
         title: "The workflow for new leads",
         body:
           "The lead workflow emails your new leads and fills your Call list. Start from a template lists it with the others (today it is called New leads, weekly outreach): on its schedule it sends new leads your first email, waits, checks who opened or clicked, tags them and puts the interested ones on your Call list, then sends the next email to anyone not called or booked. Press Use this and it is made paused, so nothing goes out until you switch it on.",
-        targetSelector: "[data-flows-templates], [data-flows-new]",
+        // D-TOUR768-CRM-STOP49 (29 Nov 2026): the Lead Journey row when there is one (the words name it), else Start from a template.
+        targetSelector: "[data-flow-lead], [data-flows-templates], [data-flows-new]",
         placement: "bottom",
+        whenMissing: "No lead workflow here yet. Lead Gen setup makes one (Settings, the gear, SPARK, Senders), or Start from a template lists New leads, weekly outreach.",
       },
       {
         title: "Each row: Active or Paused",
@@ -539,28 +641,42 @@ export const SPARK_PAGES: PageContentMap = {
         title: "Trigger: what starts it",
         body:
           "The Trigger card says in words when it runs, for example When this runs: every Tuesday at 9:00 AM, or every Tuesday, Wednesday and Thursday. Click it to change it, or pick a different trigger under Triggers on the left: On a schedule (the days and time, who enters, how many people each run), something that happens (a tag is added, a form comes in, a booking is confirmed), or people you add yourself.",
-        targetSelector: "[data-flow-trigger]",
+        // D-TOUR768-CRM-STOP51..55 (29 Nov 2026): a builder card when the builder is open, else a workflow row, saying where it is.
+        targetSelector: `[data-flow-trigger], ${FLOW_ROW}`,
         placement: "right",
+        whenMissing: IN_BUILDER,
       },
       {
         title: "Send a campaign: pick the email",
         body:
           "A Send a campaign step sends an email campaign to each person. Click the step and pick which campaign it sends; a new step has none picked yet, and Check lists it as missing. Write the emails first under Outreach, Campaigns.",
+        targetSelector: `[data-step-key="spark.send_campaign"], ${FLOW_ROW}`,
+        placement: "bottom",
+        whenMissing: IN_BUILDER,
       },
       {
         title: "Condition: If yes, If no",
         body:
           "A Condition asks a question and sends people one way or the other. After an email, read The last email sent: Opened or clicked, and set Decide after 2 days so people have time to open it. A blank way goes to the End.",
+        targetSelector: `[data-step-key="global.condition"], ${FLOW_ROW}`,
+        placement: "bottom",
+        whenMissing: IN_BUILDER,
       },
       {
         title: "Wait, and the one End",
         body:
           "Wait holds each person for days, hours or minutes, or until a weekday and time. Every path finishes at the one End card; exit tags such as replied or booked take a person straight out.",
+        targetSelector: `[data-step-key="global.wait"], [data-step-key="global.end"], ${FLOW_ROW}`,
+        placement: "bottom",
+        whenMissing: IN_BUILDER,
       },
       {
         title: "Ask me first, Check and Switch on",
         body:
           "Click an empty part of the canvas for the workflow's settings: its Name, whether someone can go through it more than once, and Ask me before each day's emails go out (the day's sends wait in History until you approve them). Check lists anything missing; Save keeps your changes; Switch on saves, checks and starts; Pause stops it; History shows each person step by step.",
+        targetSelector: `[data-flow-settings], ${FLOW_ROW}`,
+        placement: "bottom",
+        whenMissing: IN_BUILDER,
       },
     ],
     doIt: [
@@ -616,7 +732,7 @@ export const SPARK_PAGES: PageContentMap = {
   },
   spark_audience_sync: {
     body:
-      "Pushes segments out to ad platforms so you're advertising to the right people. Useful once your segments are trustworthy; before that it just spends money faster.",
+      "Makes a hashed file of a group of your contacts that you upload to Google Ads or Meta yourself. Useful once your segments are trustworthy; before that it just spends money faster.",
   },
 
   // ── Leads (Lead Inbox, Find leads, Lead sources) and Sales (Deals,
@@ -624,40 +740,86 @@ export const SPARK_PAGES: PageContentMap = {
   spark_lead_inbox: {
     title: "Lead Inbox: every new lead, before it becomes a contact",
     body:
-      "New leads in one queue: website forms, chats, texts, calls, and the businesses a lead search found. Each one is scored hot, warm or cold with a sentence saying why, and on SPARK Pro each business lead also says whether it is a fit: Strong fit, Maybe, Not a fit or Not checked. Work it daily: how fast you answer is the strongest sign of whether you win the job.",
+      "People and businesses who might buy from you, in one queue: website forms, chats, texts, calls, and the businesses a lead search found. Each one is scored hot, warm or cold with a sentence saying why, and on SPARK Pro each business lead also says whether it is a fit: Strong fit, Maybe, Not a fit or Not checked. The score counts the fit, so a low score is never a Strong fit. Work it daily: how fast you answer is the strongest sign of whether you win the job.",
+    // Wave 5 (design decisions 28 Nov 2026, RR-k1): Hot / Warm / Cold and search on the page, the rest
+    // behind Filters; one line with Details in place of three banners; Suppressed Domains, Territories
+    // and Billing behind Lead settings; the lead's window has the standard footer. Words checked against
+    // src/pages/spark/SparkLeadInboxPage.tsx and src/lib/leadInboxView.ts, 29 Nov 2026.
     onPage: [
+      {
+        title: "One line about your inbox",
+        body:
+          "How many leads you have out of your room, how many are new since your last visit, and what the last lead run delivered. Details opens the whole story: the room left with Move untouched leads, the monthly re-score, and the last run's skipped businesses.",
+        targetSelector: "[data-tour='lead-summary'], [data-tour='lead-tab-inbox']",
+        placement: "bottom",
+      },
+      {
+        title: "Hot, Warm, Cold, and Filters",
+        body:
+          "The first pill, Waiting on your reply, shows who has not had your answer, with how many; the inbox opens on it when anyone waits. The others show hot, warm, cold and Website inquiries. Search finds a business, domain or email. Filters opens the rest. Export downloads the leads you see as a spreadsheet.",
+        targetSelector: "[data-tour='lead-band-pills'], [data-tour='lead-filters'], [data-tour='lead-tab-inbox']",
+        placement: "bottom",
+      },
       {
         title: "Act on a row, or on many",
         body:
-          "Open a row for the lead's own window: notes, tags, the chat, and Add to call list. Tick several rows and the bar above the list offers Move to contacts, Modify lifecycle and Add to call list for all of them at once.",
-        targetSelector: "[data-lead-bulk-bar], .spark-page",
+          "Open a row for the lead's own window: notes, tags, the chat, and Add to call list; its foot has Move to contacts, Modify lifecycle, and Block email domain and Dismiss on the left. Tick several rows and the bar above the list offers Move to contacts, Modify lifecycle and Add to call list for all of them at once.",
+        targetSelector: "[data-bulk-bar], [data-tour='lead-row-menu'], [data-tour='lead-tab-inbox']",
         placement: "bottom",
       },
       {
         title: "New B2B Lead Run finds new businesses",
         body:
           "Pick the kinds of business, the cities and how far out, and the run finds businesses with the people and emails at each one. Leads come out of your monthly allowance; a run that asks for more than you have left is stopped before it starts, and nothing is ever charged automatically.",
-        targetSelector: "a[href='/app/spark/leadgen/b2b_new']",
+        targetSelector: "[data-tour='lead-new-run']",
+        placement: "bottom",
+      },
+      // D-PBP-S4-LEADINBOX-DOC (29 Nov 2026): the header's Conversations button and Lead Use Terms link.
+      {
+        title: "Conversations and Lead Use Terms",
+        body:
+          "Conversations opens CRM & Marketing → Outreach → Conversations: texts, chats and calls from people who have not become a lead yet, like someone who only texted hi. Lead Use Terms opens on our website: how leads are found, what you may do with them, and the rules for contacting them.",
+        targetSelector: "[data-tour='lead-conversations'], [data-tour='lead-use-terms']",
+        placement: "bottom",
+      },
+      {
+        title: "Lead settings",
+        body:
+          "Lead settings opens Suppressed Domains (businesses and addresses you never want as leads), Territories (who owns which area) and Billing (what each lead search cost, with its invoice).",
+        targetSelector: "[data-tour='lead-settings']",
         placement: "bottom",
       },
       {
         title: "Saved Searches run again with one click",
         body:
           "The Saved Searches tab keeps the searches you saved. Click one to open it filled in, change anything, and run it, or press Run again. Each run has its own page showing its progress; when the search is complete it brings you back here to the new rows.",
+        // D-TOUR768-CRM-STOP64 (29 Nov 2026): the Saved Searches tab, on screen at every width.
+        targetSelector: '[data-tour="lead-tab-saved"]',
+        placement: "bottom",
+        whenMissing: "Saved Searches shows once your business can run lead searches.",
       },
       // 18 Nov 2026: the lead fit check (approved mockup screens 1 and 2).
       {
         title: "Is it a fit? The Fit column and chips",
         body:
-          "On SPARK Pro the Fit column sits right after Score: Strong fit (green), Maybe (amber), Not a fit (gray) or Not checked. Point at a pill for the reasons. The Fit chips (All, Strong fit, Maybe, Not a fit, Not checked) show only those leads, with how many of each, and clicking the Fit heading puts Strong fit first. A free check runs on every new business lead with a website; homeowner leads get no verdict.",
+          "On SPARK Pro the Fit column sits right after Score: Strong fit (green), Maybe (amber), Not a fit (gray) or Not checked. Point at a pill for the reasons. The Fit chips under Filters (All, Strong fit, Maybe, Not a fit, Not checked) show only those leads, with how many of each, and clicking the Fit heading puts Strong fit first. A free check runs on every new business lead with a website; homeowner leads get no verdict. The score counts the fit: a Strong fit adds 10 points and is never scored below Warm, Maybe and Not checked change nothing, and Not a fit is held at cold. Point at a score to see what the fit did to it.",
         targetSelector: "[data-lead-fit-chips], [data-tour='lead-tab-inbox']",
         placement: "bottom",
+      },
+      // 19 Nov 2026 (SPEC_LEAD_SCORE_INCLUDES_FIT_2026-11-17, Gate B): the score's four parts and what the fit did.
+      {
+        title: "The score and its four parts",
+        body:
+          "Point at a score. It reads the cap first when there is one, then the score, what the fit did to it (Fit: Strong fit. That adds 10 points.), then its four parts: Match (does the business match your search; a Strong fit's 10 points land here), Reachability (can you reach the right person), Place (is it in your area) and Freshness (how recent the facts are). Hot is 80 and up, Warm 55 to 79, Cold under 55.",
+        targetSelector: "[data-tour='lead-score']",
+        placement: "right",
+        whenMissing: "No scores yet: your Lead Inbox has no business leads. Once a lead run delivers some, point at a lead's score.",
       },
       {
         title: "Check fit reads a little more of their website",
         body:
           "Check fit reads up to 3 more pages of the business's own website (About, Team, Careers) and answers your strong fit questions, each with the sentence or link it came from. Use it from a row's menu, or tick rows and press Check fit in the bar: it says the cost first (about half a cent a lead), at no charge to you. Open a lead to see Is it a fit? on its Overview: the verdict, Why, What their website shows, and a line to open the call with, with Copy.",
-        targetSelector: "[data-lead-bulk-bar], [data-tour='lead-row-menu']",
+        targetSelector: "[data-bulk-bar], [data-tour='lead-row-menu']",
         placement: "bottom",
       },
     ],
@@ -666,15 +828,29 @@ export const SPARK_PAGES: PageContentMap = {
         targetSelector: '[data-tour="lead-tab-inbox"]',
         advance: "next",
         title: "The Lead Inbox tab",
-        body: "Every new lead is a row here, scored hot, warm or cold with the reason. A row's menu has Move to contacts, Make a deal, Add to call list and Modify lifecycle. Tick several rows and the same buttons appear in a bar above the list.",
+        body: "Every new lead is a row here, scored hot, warm or cold with the reason. A row's menu has Move to contacts, Make a deal, Add to call list and Modify lifecycle. Tick several rows and a bar above the list offers Move to contacts, Modify lifecycle and Add to call list.",
         placement: "bottom",
       },
       {
-        targetSelector: '[data-lead-fit-chips], [data-tour="lead-tab-inbox"]',
+        targetSelector: '[data-tour="lead-filters"]',
+        advance: "click",
+        title: "Open Filters",
+        body: "Click Filters. Verified, Source, Lifecycle status, Fit and Flagged for review open under it; nothing changes until you pick one.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-lead-fit-chips], [data-tour="lead-filters-panel"], [data-tour="lead-tab-inbox"]',
         advance: "next",
         title: "Is it a fit?",
-        body: "On SPARK Pro, the Fit column after Score says Strong fit, Maybe, Not a fit or Not checked; point at a pill for the reasons. Click a Fit chip (Strong fit, say) to see only those leads, then All to see everyone. To read more of a business's website, open a row's menu and press Check fit, or tick rows and press Check fit in the bar (it says the cost first, at no charge to you). For practice, just look.",
+        body: "On SPARK Pro, the Fit column after Score says Strong fit, Maybe, Not a fit or Not checked; point at a pill for the reasons. Click a Fit chip (Strong fit, say) to see only those leads, then All to see everyone. To read more of a business's website, open a row's menu and press Check fit, or tick rows and press Check fit in the bar (it says the cost first, at no charge to you). The score counts the fit: a Strong fit adds 10 points and is never scored below Warm, and Not a fit is held at cold; point at a score to read it. For practice, just look.",
         placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="lead-score"], [data-tour="lead-tab-inbox"]',
+        advance: "next",
+        title: "Read a score",
+        body: "Point at a lead's score. The hover says what the fit did to it, then its four parts: Match (does it match your search), Reachability, Place and Freshness. Open the lead for the same four as tiles under Score. For practice, just look.",
+        placement: "right",
       },
       {
         targetSelector: '[data-tour="lead-tab-saved"]',
@@ -699,7 +875,22 @@ export const SPARK_PAGES: PageContentMap = {
         placement: "bottom",
       },
       {
-        targetSelector: "a[href='/app/spark/leadgen/b2b_new']",
+        targetSelector: '[data-tour="lead-settings"]',
+        advance: "click",
+        title: "Open Lead settings",
+        body: "Click Lead settings. Suppressed Domains, Territories and Billing open in one window.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="lead-settings-title"], [data-tour="lead-settings"]',
+        advance: "next",
+        waitForMs: 2000,
+        title: "Suppressed Domains, Territories and Billing",
+        body: "Each is a tab in this window, with its (?) for what it does. For practice, change nothing: close the window with Close, then press Next.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: '[data-tour="lead-new-run"]',
         advance: "next",
         waitForMs: 2000,
         title: "New B2B Lead Run starts a new search",
@@ -717,36 +908,42 @@ export const SPARK_PAGES: PageContentMap = {
         title: "The five outcome buttons",
         body:
           "Called and Not interested finish the call. Left a message keeps it on your list. Call later tries again in two days. Booked finishes it and moves their lifecycle status forward. Every button adds a tag of the same name, so the workflow that asked for the call knows what happened.",
-        targetSelector: "[data-call-outcome], [data-call-list]",
+        // D-TOUR768-CRM-STOP35 (29 Nov 2026): all five buttons, not the first one.
+        targetSelector: "[data-call-outcomes], [data-call-list]",
         placement: "left",
       },
       {
         title: "Filters and Sort by",
         body:
-          "Narrow the list by workflow, saved search, score, lifecycle status, due day, priority or tag, and sort by Score, Due date or Last engagement. The filters stay in the page address, so a bookmark opens the same view.",
-        targetSelector: "[data-call-filters]",
+          "Narrow the list by workflow, saved search, score, lifecycle status, due day, priority or tag, and sort by Score, Due date or Last engagement. On a phone they sit behind one Filters button that says how many are set. They stay in the page address, so a bookmark opens the same view.",
+        // D-PHONE390-CALLLIST tour (29 Nov 2026): on a phone the filters are folded; the Filters button is lit (the folded panel is not drawn).
+        targetSelector: "[data-call-filters-button], [data-call-filters]",
         placement: "bottom",
       },
       {
         title: "Click a person to open their window",
         body:
-          "A row opens the person's own window, a contact's or a lead's, so you can add a note or a tag while you are on the phone.",
+          "A row opens the person's own window, a contact's or a lead's, so you can add a note or a tag while you are on the phone. The line under the page title counts the calls by due status, for example 7 calls overdue, none due today.",
+        // D-TOUR768-CRM-STOP37 (29 Nov 2026): lights a call's row.
+        targetSelector: '[data-call-task], [data-tour="call-list-empty"]',
+        placement: "bottom",
+        whenMissing: "No calls to make yet, so there is no row to click. A row shows here once someone is on your Call list.",
       },
       // 18 Nov 2026: the lead fit check (approved mockup screen 4).
       {
         title: "Fit and the line to open the call with",
         body:
-          "A lead checked for fit shows Strong fit, Maybe, Not a fit or Not checked beside its score; point at it for the reasons. Under the phone number, Open the call with gives you one line built from what their own website says. The Fit filter shows only the leads with that fit.",
+          "A lead checked for fit shows Strong fit, Maybe, Not a fit or Not checked beside its score; point at it for the reasons. Under the phone number, Open the call with gives you one line built from what their own website says. The Fit filter shows only the leads with that fit. The score already counts the fit, so a Strong fit is never cold and a Not a fit is never hot.",
         targetSelector: "[data-call-opener], [data-call-fit], [data-call-list]",
         placement: "left",
       },
     ],
     doIt: [
       {
-        targetSelector: "[data-call-filters]",
+        targetSelector: "[data-call-filters-button], [data-call-filters]",
         advance: "next",
         title: "Narrow the list",
-        body: "Pick a value in any filter: Workflow, Source or saved search, Score, Score at least, Lifecycle status, Due, Priority, Tag or Fit (Fit shows once a lead on the list has been checked). Clear filters puts it back. Try one, then press Next.",
+        body: "On a phone, press Filters to open them. Pick a value in any filter: Workflow, Source or saved search, Score, Lifecycle status, Due, Priority, Tag or Fit (Fit shows once a lead has been checked). Clear filters puts it back. Try one, then press Next.",
         placement: "bottom",
       },
       {
@@ -774,7 +971,7 @@ export const SPARK_PAGES: PageContentMap = {
       {
         title: "New search and Search profiles",
         body:
-          "New search is the lead search itself, with the live preview on the right. Search profiles keeps the searches you set up to run again. A search uses the leads you have and is never charged.",
+          "New search is the lead search itself, with the live preview on the right. To run a search again, open Lead Inbox, Saved Searches and click Run again. Search profiles keeps the profiles you set up. A search uses the leads you have and is never charged.",
         targetSelector: "[data-find-leads-tab], [data-leads-plan-card], [data-find-leads-refused], .spark-page",
         placement: "bottom",
       },
@@ -795,6 +992,14 @@ export const SPARK_PAGES: PageContentMap = {
     body:
       "Your website chat is the first card: a bubble on your website, dressed in your own name and colors, that answers with your own products and services (and, on SPARK Pro, your visitors' typed questions from your own answers and pages) and hands visitors your button. Below it, the places that already collect inquiries for you: a Google Ads lead form today, more platforms as they open up. Every chat and every lead lands in your Lead Inbox.",
     onPage: [
+      // D-PHONE390-LEADSOURCES tour (29 Nov 2026): on a phone the three parts are behind one row of buttons.
+      {
+        title: "Three parts: Website chat, Texts & calls, Platforms",
+        body:
+          "This page has three parts: your Website chat, Texts & calls (your phone line), and Platforms you connect, such as a Google Ads lead form. On a phone they are three buttons at the top and you see one part at a time; on a bigger screen all three are on the page.",
+        targetSelector: "[data-lead-sources-panes], .spark-page",
+        placement: "bottom",
+      },
       {
         title: "Look: your white label",
         body:
@@ -839,6 +1044,13 @@ export const SPARK_PAGES: PageContentMap = {
       },
     ],
     doIt: [
+      {
+        targetSelector: "[data-lead-sources-panes], .spark-page",
+        advance: "next",
+        title: "Pick a part",
+        body: "On a phone, tap a button to switch parts: Website chat, Texts & calls or Platforms you connect. Leave Website chat selected for the next steps. On a bigger screen all three parts are already on the page. Press Next.",
+        placement: "bottom",
+      },
       {
         targetSelector: '[data-tour="chat-look"]',
         advance: "next",
@@ -895,27 +1107,45 @@ export const SPARK_PAGES: PageContentMap = {
     body:
       "The steps a deal moves through from interested to paid, as columns on your Sales pipeline. Keep it to four or five steps you'd actually recognize; long pipelines get abandoned halfway through. New pipeline adds another; most businesses only need one.",
   },
+  // Wave 5 (design decisions 28 Nov 2026, RR-k2, k3, k4): the line of three buttons over the board, the
+  // card's next step, Move to and ... menu, the deal's window, the New deal pickers, one stage at a time
+  // on a phone. Words checked against src/pages/spark/SparkDealsPage.tsx, src/lib/dealCard.ts and
+  // src/components/spark/sales/DealCardActions.tsx and DealWindow.tsx, 29 Nov 2026.
   spark_deals: {
     title: "Deals: your Sales pipeline",
     body:
-      "Each sale you are working on, one deal per person, with its value, close date and win chance, on the Sales pipeline board. This is how marketing stops being a cost center and starts answering \"which of this made money\".",
+      "Each sale you are working on, one deal per person, with its value, close date and win chance, on the Sales pipeline board. Each card has one next step; click a card to open the deal. This is how marketing stops being a cost center and starts answering \"which of this made money\".",
     onPage: [
       {
         title: "New deal",
         body:
-          "New deal asks who it is for (someone from your Lead Inbox or your contacts, so nothing is typed twice), then the Deal name, Value, Close date, Win chance, Owner and the column it starts in. Make the deal puts it on the board.",
+          "New deal asks who it is for: someone from your Lead Inbox or your contacts, each with their email or phone, town and the day they were added, so two people with one name are easy to tell apart. Then the Deal, Value, Close date, Win chance, Owner (your team, set to you) and the Starting stage.",
         targetSelector: "[data-new-deal]",
         placement: "bottom",
       },
       {
-        title: "Each card moves across the board",
+        title: "Each card has one next step",
         body:
-          "A card shows the value, the close date and the win chance. Its buttons move it to another column, mark it Won or Lost, or make a proposal; signing the proposal makes them a Customer and the deal Won.",
-        targetSelector: "[data-deal-card], [data-new-deal]",
+          "The card's main button names the next step, picked from the proposal: Make a proposal, Follow up when it is sent or has gone quiet, Call when they opened it. Move to changes its column, and the ... button holds everything else in four groups: Close it, Reach out, Proposal and About this deal.",
+        targetSelector: "[data-deal-actions], [data-deal-card], [data-new-deal]",
         placement: "right",
       },
       {
-        title: "The forecast on top",
+        title: "Click a card to open the deal",
+        body:
+          "The deal's window shows who it is for, the value, close date, win chance, owner and stage first. Its foot works like every record window: Lost on the left, the next step on the right, Won and Move to beside it, and the rest under More.",
+        targetSelector: "[data-deal-card], [data-sales-board]",
+        placement: "right",
+      },
+      {
+        title: "Forecast, renewals and approvals",
+        body:
+          "The line of buttons over the board opens one panel at a time: the forecast, with its numbers on the button; the renewals and upsells due; and, when you approve proposals, the ones waiting for you. Press a button again to close its panel.",
+        targetSelector: "[data-deals-panel-buttons], [data-sales-board]",
+        placement: "bottom",
+      },
+      {
+        title: "The forecast",
         body:
           "Open value, Expected this month, Expected next 90 days (each open deal's value times its win chance) and Win rate, with won and expected value by close month. Full report opens the whole forecast, which you can look at by dates, pipeline, rep, stage and lead source.",
         targetSelector: "[data-forecast], [data-sales-board]",
@@ -925,21 +1155,24 @@ export const SPARK_PAGES: PageContentMap = {
         title: "Each card follows its proposal",
         body:
           "Sent, Opened, Viewed again (with how many views and when) or Gone quiet: no view or reply in 5 days, or the days you set in Sales settings.",
-        targetSelector: "[data-quote-chip], [data-sales-board]",
+        // D-TOUR768-CRM-STOP84 (29 Nov 2026): a card, never the whole board, and the note says why.
+        targetSelector: "[data-quote-chip], [data-deal-card], [data-sales-board]",
         placement: "bottom",
+        whenMissing: "No deal has a proposal out yet, so no card shows this line. It shows on a deal's card (the first card is lit) once you send a proposal from it.",
       },
       {
         title: "Quiet deals tell their owner",
         body:
           "\"Quiet N days\" means nothing has happened on the deal in that long: no note, email, move on the board or proposal view. Its owner is told once, and again only after something happens and it goes quiet again.",
-        targetSelector: "[data-quiet-chip], [data-sales-board]",
+        targetSelector: "[data-quiet-chip], [data-deal-card], [data-sales-board]",
         placement: "bottom",
+        whenMissing: "No deal has gone quiet, so no card shows Quiet N days. It shows on a deal's card (the first card is lit) when one does.",
       },
       {
         title: "Booking link moves the deal",
         body:
-          "Send your sales booking page from the card (it is picked to start with). Choose the pipeline step the deal moves to when it is sent and when they book; the deal's history shows both.",
-        targetSelector: "[data-booking-link], [data-sales-board]",
+          "In a card's ... menu, Reach out, Booking link sends your sales booking page (it is picked to start with). Choose the pipeline step the deal moves to when it is sent and when they book; the deal's history shows both.",
+        targetSelector: "[data-booking-link], [data-deal-more], [data-sales-board]",
         placement: "left",
       },
       {
@@ -952,15 +1185,15 @@ export const SPARK_PAGES: PageContentMap = {
       {
         title: "Call and Follow up",
         body:
-          "SPARK Pro. Call opens the person's number on your phone or computer, then asks how it went; the call, the next step and your notes go on the deal. Follow up starts one of the Sales templates for this person: emails as the deal's owner that stop by themselves when they reply, book, sign or the deal closes. It shows in Journeys, where you can pause it.",
-        targetSelector: "[data-deal-call], [data-deal-follow-up], [data-sales-board]",
+          "SPARK Pro, in a card's ... menu under Reach out (or the card's next step). Call opens the person's number on your phone or computer, then asks how it went; the call, the next step and your notes go on the deal. Follow up starts one of the Sales templates for this person: emails as the deal's owner that stop by themselves when they reply, book, sign or the deal closes.",
+        targetSelector: "[data-deal-call], [data-deal-follow-up], [data-deal-more], [data-sales-board]",
         placement: "left",
       },
       {
         title: "Measure: Property Maps",
         body:
-          "SPARK Pro. Measure opens Property Maps > Map a property, already set to this deal and its person: type the address, keep or draw the parking lot, sidewalks, lawn or roof, price each shape and press Save. The map is listed on CRM & Marketing > Sales > Property Maps, and a proposal made from the card can add its lines with Use these. Without SPARK Pro the button says Measure: comes with SPARK Pro.",
-        targetSelector: "[data-measure-deal], [data-sales-board]",
+          "SPARK Pro, in a card's ... menu under Proposal. Measure opens Property Maps > Map a property, already set to this deal and its person; a proposal made from the card can add its lines with Use these. Without SPARK Pro it says Measure: comes with SPARK Pro.",
+        targetSelector: "[data-measure-deal], [data-deal-more], [data-sales-board]",
         placement: "left",
       },
       {
@@ -980,9 +1213,18 @@ export const SPARK_PAGES: PageContentMap = {
       {
         title: "AI deal assistant and History",
         body:
-          "SPARK Business. Summarize this deal gives a short summary with the next step, and Draft my next email writes your next email for you to copy and send yourself; both read the deal's history, notes, emails and proposal, and use your AI usage. History shows everything that happened on the deal, with each win or loss reason.",
-        targetSelector: "[data-deal-summarize], [data-deal-history-open], [data-sales-board]",
+          "SPARK Business, in a card's ... menu under About this deal. Summarize this deal gives a short summary with the next step, and Draft my next email writes your next email for you to copy and send yourself; both use your AI usage. History shows everything that happened on the deal, with each win or loss reason.",
+        targetSelector: "[data-deal-summarize], [data-deal-history-open], [data-deal-more], [data-sales-board]",
         placement: "left",
+      },
+      {
+        title: "On a phone, one stage at a time",
+        body:
+          "On a phone the board shows one stage: tap a stage's tab to see its deals. Each card keeps its next step, Move to and the ... menu.",
+        // D-TOUR768-CRM-STOP93 (29 Nov 2026): the tabs are on a phone only; wider, a stage column, and the note says so.
+        targetSelector: "[data-deals-stage-tabs], [data-stage], [data-sales-board]",
+        placement: "bottom",
+        whenMissing: "Stage tabs show only on a phone (a screen narrower than 768). On this screen every stage is its own column of the board; the first column is lit.",
       },
     ],
     doIt: [
@@ -998,14 +1240,56 @@ export const SPARK_PAGES: PageContentMap = {
         advance: "next",
         waitForMs: 2000,
         title: "Who is this deal for?",
-        body: "Type a name or email to find someone from your Lead Inbox or your contacts, and click them. Then press Next.",
+        body: "The box is ready to type in, and the list starts with the eight people added most recently. Type a name or email to find anyone from your Lead Inbox or your contacts. The line under each name (email or phone, town, the day added) tells two people with one name apart. Click one, then press Next.",
+        placement: "right",
+        // D-DEALS-SG-NAMES-COVERED (29 Nov 2026): the card sat on the list of people it asks you to click.
+        keepClear: "[data-person-results]",
+      },
+      {
+        targetSelector: '[data-tour="deal-owner"], [data-create-deal]',
+        advance: "next",
+        title: "Owner is your team",
+        body: "Owner starts as you; pick someone else from your team, or Nobody yet to let round robin choose. Then press Next.",
+        placement: "top",
+      },
+      {
+        // D-DEALS-SG-STEP4-AFTER-CANCEL (29 Nov 2026): pressing Cancel, as the words ask, left the step showing with no
+        // target until Next. Cancel (or Make the deal) now moves the walk on.
+        targetSelector: "[data-deal-cancel], [data-create-deal]",
+        advance: "click",
+        title: "The rest, then Make the deal",
+        body: "Give it a Deal (its name), a Value and a Close date; Win chance is optional. Make the deal puts it on the board. For practice, press Cancel: nothing is made and the walk goes on.",
+        placement: "top",
+      },
+      {
+        targetSelector: "[data-forecast-button], [data-deals-panel-buttons]",
+        advance: "click",
+        title: "Open the forecast",
+        body: "Click the button with your open value on it. The forecast opens under the line of buttons; press it again to close it.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: "[data-forecast], [data-deals-panel-buttons]",
+        advance: "next",
+        waitForMs: 2000,
+        title: "The forecast",
+        body: "Open value, Expected this month, Expected next 90 days and Win rate, and the chart by close month. Full report opens the whole forecast. Press Next.",
+        placement: "bottom",
+      },
+      {
+        targetSelector: "[data-deal-card], [data-sales-board]",
+        advance: "click",
+        title: "Open a deal",
+        body: "Click a deal card (not its buttons). Its window opens. No card? Make a deal first.",
         placement: "right",
       },
       {
-        targetSelector: "[data-create-deal]",
+        // D-DEALS-SG-STEP8-RING-ONE-BUTTON (29 Nov 2026): the words name the whole foot of the window; the ring lit one button.
+        targetSelector: '[role="dialog"] [data-record-footer], [data-tour="deal-window-next"], [data-tour="deal-window-title"]',
         advance: "next",
-        title: "The rest, then Make the deal",
-        body: "Give it a Deal name, a Value and a Close date; Win chance and Owner are optional. Make the deal puts it on the board. For practice, press Cancel and nothing is made.",
+        waitForMs: 2000,
+        title: "What you can do with this deal",
+        body: "The foot of the window: Lost on the left, the next step on the right, Won and Move to beside it, and More for Call, Follow up, Measure, History and the rest. For practice, press nothing; close the window with the X, then press Next.",
         placement: "top",
       },
       {
@@ -1132,6 +1416,7 @@ export const SPARK_PAGES: PageContentMap = {
         title: "Attach to",
         body: "Pick a Contact or customer, a Deal and a Proposal if this map is for them. All optional: the map is saved either way and shows on each one you pick. Press Next.",
         placement: "left",
+        whenMissing: "Attach to shows once a property is found and picked (Step 1).",
       },
       {
         targetSelector: "[data-county-facts], [data-shape-list]",
@@ -1181,11 +1466,11 @@ export const SPARK_PAGES: PageContentMap = {
   // ── Customer Success ────────────────────────────────────────────────────
   spark_nps: {
     body:
-      "One question, would you recommend us, scored over time. It finds unhappy customers before they leave a public review, and happy ones before you forget to ask for one.",
+      "One question, would you recommend us, scored over time. It finds unhappy customers before they leave a public review, and happy ones before you forget to ask for one. The NPS Score runs from -100 to 100: above 0 is good, above 50 is excellent, and below 0 means more customers would warn others off than recommend you.",
   },
   spark_nps_schedules: {
     body:
-      "When the survey goes out: after a job, quarterly, on a date. After a completed job is the highest-response moment, while the experience is still fresh.",
+      "When the survey goes out: once on a date, or every week, month or quarter. After a completed job is the highest-response moment, while the experience is still fresh.",
   },
   spark_reviews: {
     body:
@@ -1193,7 +1478,7 @@ export const SPARK_PAGES: PageContentMap = {
   },
   spark_referrals: {
     body:
-      "Turns happy customers into introductions with a trackable program. Referred customers close faster and churn less than any paid channel: this is just asking, systematically. With the new Referrals page on (16 Nov 2026), it has three tabs. Referrals: Referred this year, Became customers and Thank-yous to give, then every referral with the friend, who referred them and where it stands (Mark qualified, Decline, Mark rewarded with what you gave). Partners: the accountants, suppliers and others who send you work, each with their own link. Programs: the program's name, the form the link opens, the thank-you for your customer, the welcome for the friend, and when a referral counts. A customer's own link is in their contact window.",
+      "Turns happy customers into introductions with a trackable program: this is just asking, systematically. With the new Referrals page on (16 Nov 2026), it has three tabs. Referrals: Referred this year, Became customers and Thank-yous to give, then every referral with the friend, who referred them and where it stands (Mark qualified, Decline, Mark rewarded with what you gave). Partners: the accountants, suppliers and others who send you work, each with their own link. Programs: the program's name, the form the link opens, the thank-you for your customer, the welcome for the friend, and when a referral counts. A customer's own link is in their contact window.",
     // 16 Nov 2026 (PLAN_IDA_WORK 6.4, MOCKUP_SPARK_REFERRALS_2026-11-10): the new page's stops, behind its switch.
     onPage: [
       { title: "New program", body: "Sets up a referral program: its name, the form your customers' links open, the thank-you for your customer, a welcome for the friend, and when a referral counts.", targetSelector: "[data-tour=\"referrals-new-program\"]", placement: "bottom", whenMissing: REFERRALS_NOT_ON },
@@ -1224,7 +1509,9 @@ export const SPARK_PAGES: PageContentMap = {
   spark_ia_insights_health: {
     title: "Insights Overview: what matters right now",
     body:
-      "Insights is the last group of the SPARK menu: Overview, Trends and Intelligence, also the tabs at the top of the page. The Overview fits on one screen: the date range and what to compare it with, a row of your key numbers (each with a small 12-month line and its change), the Doing well and Focus section (three to five of each, the most important part of the page), and six charts: Leads coming in, Score by area, Biggest changes, New leads by source, Lead to customer and Emails sent by type. When the Growth scorecard is on for your business, it sits after your key numbers: last month's new customers by channel, what they paid, the ad spend we can see and the cost per new customer, with IDA's one recommendation. Every item in Doing well and Focus opens What this means: what the number is, what the change means and, for a Focus item, what to do (Try a small change, Revisit your strategy). Every chart has What is this? and a one-line note on whether you are doing well or badly. Click a bar in Score by area to filter the page; the arrow opens that area.",
+      "Insights is the last group of the SPARK menu: Overview, Trends and Intelligence, also the tabs at the top of the page. The Overview fits on one screen: the date range and what to compare it with, your key numbers, the Doing well and Focus section, and six charts.",
+    more:
+      "Each key number has a small 12-month line and its change. Doing well and Focus holds three to five of each and is the most important part of the page. The six charts are Leads coming in, Score by area, Biggest changes, New leads by source, Lead to customer and Emails sent by type. When the Growth scorecard is on for your business, it sits after your key numbers: last month's new customers by channel, what they paid, the ad spend we can see and the cost per new customer, with IDA's one recommendation. Every item in Doing well and Focus opens What this means: what the number is, what the change means and, for a Focus item, what to do (Try a small change, Revisit your strategy). Every chart has What is this? and a one-line note on whether you are doing well or badly. Click a bar in Score by area to filter the page; the arrow opens that area.",
     onPage: [
       { title: "The tabs", body: "Overview, Trends and Intelligence: the same three as the menu. All reports opens every report as a full table.", targetSelector: "[data-tour=\"insights-tabs\"]", placement: "bottom" },
       { title: "Date range and compare", body: "Pick 1, 3, 6 or 12 months, and compare with the previous period or the same period last year. Every number, chart and Doing well or Focus item on the page uses this one comparison. A compare your history cannot hold yet is grayed out.", targetSelector: "[data-tour=\"insights-slicers\"]", placement: "bottom" },
@@ -1290,7 +1577,7 @@ export const SPARK_PAGES: PageContentMap = {
   spark_ia_insights_trends: {
     title: "Trends: how each area is moving",
     body:
-      "Trends fits on one screen: your Trend score and each area's main number, the Doing well and Focus section for every Trends area, and a small chart for each area (Contact Health, Lead Pipeline, Campaign Performance, Deliverability, and Automation & Retention) with its score and its last 12 months. Click an area's chart to open it. An area opens on one screen too: its numbers (click one for its 12-month trend, then Show it on the main chart), its own Doing well and Focus (See the trend opens the number behind each), and six charts, then its reports by section. Click a bar or a slice to filter the page to that item; Full table opens a report, Leads by Source for example, where you can search, sort, filter and export every row.",
+      "Trends fits on one screen: your Trends score and each area's main number, the Doing well and Focus section for every Trends area, and a small chart for each area (Contact Health, Lead Pipeline, Campaign Performance, Deliverability, and Automation & Retention) with its score and its last 12 months. Click an area's chart to open it. An area opens on one screen too: its numbers (click one for its 12-month trend, then Show it on the main chart), its own Doing well and Focus (See the trend opens the number behind each), and six charts, then its reports by section. Click a bar or a slice to filter the page to that item; Full table opens a report, Leads by Source for example, where you can search, sort, filter and export every row.",
     onPage: [
       { title: "Each area", body: "One small chart per area: its score, its main number over 12 months, and how many things are going well or need you. Click one to open the area.", targetSelector: "[data-tour=\"insights-first-visual\"]", placement: "bottom" },
       { title: "Doing well and Focus", body: "Across every Trends area, the biggest moves either way. Each opens What this means.", targetSelector: "[data-tour=\"insights-ida-says\"]", placement: "right" },
@@ -1302,28 +1589,13 @@ export const SPARK_PAGES: PageContentMap = {
     body:
       "The modeled view, in the same one-screen shape as Trends: the Intelligence score, the Doing well and Focus section from what the models read, and a small chart per area (Churn Prediction, Campaign ROI, Pipeline & Customer Value, and List Growth Forecast) with its history and the next three months projected, the likely range shaded. An area shows its forecast, the months that were unusual and its reports as full tables. A projection is a reading of your last 12 months, not a promise.",
     onPage: [
-      { title: "Each area", body: "Its score, its main number and the next three months projected. Click one to open the area.", targetSelector: "[data-tour=\"insights-first-visual\"]", placement: "bottom" },
+      { title: "Each area", body: "Its score, its main number and the next three months projected. Click one to open the area. The cards above it say what each number is: in 3 months is the projection, this month is the latest month.", targetSelector: "[data-tour=\"insights-first-visual\"]", placement: "bottom" },
       { title: "What the models read", body: "What is heading the right way, and what is heading the wrong way, with what to do about it.", targetSelector: "[data-tour=\"insights-ida-says\"]", placement: "right" },
     ],
   },
   // IDA as your manager (16 Nov 2026, MOCKUP_IDA_MANAGER_BY_PLAN_2026-11-16, built as drawn). IDA Ultra since 17 Nov 2026; names from src/lib/managerNames.ts; behind VITE_IDA_MANAGERS.
-  spark_ia_insights_growth_plan: {
-    title: `${MANAGER_NAMES.spark.plan}: is the strategy working, and what comes next?`,
-    body:
-      `Your ${MANAGER_NAMES.spark.plan} in one place, by quarter. Four buttons across the top: Report, Strategy, Adjustments and Needs you; Report opens first and is the same run as your Strategic Business Plan. Year and Quarter show last quarter, this quarter or next quarter. Strategy shows the goal math (each number says Your data, You said or Playbook), the channel mix and budget, and the 90-day calendar with each line's job; a draft (titled by its quarter: Next quarter's plan, or This quarter's plan for a first plan) has Approve the plan, Change something and Not now, which leaves the draft waiting, then Call scripts and Closing. Report holds the run's findings, then the Growth scorecard against the plan by now. Talk it through with IDA opens the plan chat: IDA asks what a marketing manager would ask, one question at a time (your goal, best customers, what sells, seasons, budget and time, what has worked, how much more work you can take on), and writes the strategy from your answers. Without IDA Ultra (a Business plan, or the IDA Ultra upgrade), IDA does the jobs you switch on and this page says it comes with IDA Ultra.`,
-    onPage: [
-      { title: "Four buttons", body: "Report opens first: the run's findings and how the quarter is going. Strategy is the strategy for the quarter; Adjustments is each change proposed, here or from your Strategic Business Plan, with Approve, Change something or Decline; Needs you is this week's card.", targetSelector: "[data-tour=\"manager-plan-tabs\"]", placement: "bottom", whenMissing: "This page shows once IDA as your manager is switched on for your business." },
-      { title: "The Report", body: "Each finding has one verdict, On track, Keep an eye on or Needs attention, the same one your Strategic Business Plan shows, with IDA's note under it when looking downstream changed it. A number going up or down is a fact; the verdict says whether it is good for the business. Report opens on a summary: the headline numbers, then On track and Needs attention, or keep an eye on, the top five each by money at stake. A row opens the full report at that finding; Open the full report holds every finding, the Growth scorecard, each line against its target, the monthly reviews and what IDA could not read. Back to the summary returns. The line at the top says Same run as your Strategic Business Plan with the day, Open the plan and Run again.", targetSelector: '[data-tour="manager-report"], [data-tour="manager-report-full"]', placement: "top", whenMissing: "The Report shows once the page is switched on." },
-      { title: "Open the full report", body: "Everything else is one press away: every finding as a full card with IDA's note, and this strategy's own results. The line beside the button says what is inside. Back to the summary, top left, returns; so does your browser's Back.", targetSelector: '[data-tour="manager-report-open-full"], [data-tour="manager-report-full"]', placement: "top", whenMissing: "The button shows under the two columns once the page is switched on. Press Next." },
-      { title: "Year and Quarter", body: "Pick last quarter, this quarter or next quarter. Quarters after next are not offered yet.", targetSelector: "[data-tour=\"manager-plan-slicers\"]", placement: "bottom", whenMissing: "The Year and Quarter show once the page is switched on." },
-      { title: "This week", body: "On Needs you: what happened against the plan, this week's lines with what each needs from you, and Approve the week. Needs you is always this week.", targetSelector: "[data-tour=\"manager-needs-you-week\"]", placement: "top", whenMissing: "Open Needs you to see this week's card." },
-    ],
-    doIt: [
-      { targetSelector: '[data-plan-tab="strategy"]', advance: "click", title: "Open Strategy", body: "Click Strategy: the strategy for the quarter. Nothing changes when you look.", placement: "bottom" },
-      { targetSelector: '[data-plan-tab="report"]', advance: "click", title: "Back to the Report", body: "Click Report: the run's findings, each with its one verdict, then how the quarter is going against the strategy.", placement: "bottom" },
-      { targetSelector: '[data-plan-tab="needs-you"]', advance: "click", title: "Open Needs you", body: "Click Needs you: this week's card. Approve the week, or each line's Approve, Change something or Skip, is your own step; this walk does not press them.", placement: "bottom" },
-    ],
-  },
+  // 7 Dec 2026: this row opens the one plan screen with its plan picked (journeys/content/planTabsContent.ts).
+  spark_ia_insights_growth_plan: strategyRowContent("spark"),
   spark_ia_insights_reports: {
     title: "Every SPARK report, as a full table",
     body:
@@ -1486,7 +1758,7 @@ export const SPARK_PAGES: PageContentMap = {
       {
         title: "After it is set up: the warm-up",
         body:
-          "The card then shows the domain and where it is (for example Ready to send), Sends left today across your mailboxes, and each mailbox's day. A new mailbox warms up: it sends 20 cold emails on its first day, then 5 more each day, up to 50 a day. A line like Day 2 of warming up: 3 of 25 sent today is that ramp. Your Lead Journey's sends spread across the mailboxes.",
+          "While it is being set up the card shows five steps, each marked done, being worked on, waiting or a problem, and says who a waiting step waits on: our team, or you. Check again now checks it right away and never buys anything; a step that takes too long shows the support ticket we opened for you. When it reads Ready to send it shows Sends left today across your mailboxes and each mailbox's day. A new mailbox warms up: it sends 20 cold emails on its first day, then 5 more each day, up to 50 a day. A line like Day 2 of warming up: 3 of 25 sent today is that ramp. A paused mailbox says Paused, why (for example, too many bounces) and what you can do. Your Lead Journey's sends spread across the mailboxes.",
         targetSelector: '[data-tour="sending-domain-ready"], [data-tour="sending-domain-card"]',
         placement: "bottom",
       },
@@ -1533,7 +1805,7 @@ export const SPARK_PAGES: PageContentMap = {
         targetSelector: '[data-tour="sending-domain-card"]',
         advance: "next",
         title: "What happens after",
-        body: "Once it is set up, the card shows the domain's status, Sends left today, and each mailbox's warm-up: 20 on the first day, 5 more each day, up to 50 a day.",
+        body: "While it is set up, the card shows five steps and who each one waits on; Check again now is safe to press, it never buys anything. Once it reads Ready to send, it shows Sends left today and each mailbox's warm-up: 20 on the first day, 5 more each day, up to 50 a day.",
         placement: "bottom",
       },
       {
@@ -1553,7 +1825,7 @@ export const SPARK_PAGES: PageContentMap = {
   spark_custom_fields: {
     title: "Custom Fields: the things we didn't think of",
     body:
-      "Every business tracks something the standard contact record doesn't have: policy renewal date, gate code, dog's name. Define it once here and it becomes a real field on every contact: filterable, segmentable, and usable as a merge tag in a campaign.",
+      "Every business tracks something the standard contact record doesn't have: policy renewal date, gate code, dog's name. Define it once here and tick where it shows: the customer card, or Merge field to use it as a tag in emails and documents.",
   },
   spark_customer_lifecycle: {
     title: "Customer lifecycle: Lead, Prospect, Customer",
@@ -1569,7 +1841,7 @@ export const SPARK_PAGES: PageContentMap = {
       {
         title: "The rules that move people for you",
         body:
-          "A booking makes someone a Customer, a reply makes them a Prospect, and so on. Switch off any rule you'd rather do by hand; to change one person, open them and use Modify lifecycle.",
+          "A website form or a confirmed booking makes someone a Prospect, and an accepted quote or a started job makes them a Customer. Switch off any rule you'd rather do by hand; to change one person, open them and use Lifecycle.",
         targetSelector: "[data-lifecycle-rules]",
         placement: "top",
       },
@@ -1599,7 +1871,7 @@ export const SPARK_PAGES: PageContentMap = {
   },
   spark_service_category: {
     body:
-      "Groups what you sell into categories, so reporting and campaign targeting can talk about 'plowing' or 'design work' rather than listing every individual service.",
+      "Pick the industry your business is in. It decides which industry benchmarks your Insights compare you with.",
   },
   spark_api_keys: {
     title: "API Keys: letting other software talk to yours",

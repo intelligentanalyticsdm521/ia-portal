@@ -39,6 +39,13 @@ export const FONT_CHOICES: readonly FontChoice[] = [
   web("Oswald", false, [200, 300, 400, 500, 600, 700]), web("Bebas Neue", false, [400]),
   web("Playfair Display", true, [400, 500, 600, 700, 800, 900]), web("Merriweather", true, [300, 400, 700, 900]), web("Lora", true, [400, 500, 600, 700]),
   web("PT Serif", true, [400, 700]), web("Libre Baskerville", true, [400, 700]),
+  // The website sign-up's Brand step fonts (Brandon approved MOCKUP_BRAND_STEP_2026-12-08, decision 1): the 12 new ones
+  // join Design Studio and Website Studio too. Web only: their files are not bundled for pictures and PDFs
+  // (render/kitFonts.ts), so an export falls back to the kit's stack as it does for any unbundled family.
+  web("Quicksand", false, [300, 400, 500, 600, 700]), web("Archivo Black", false, [400]), web("Anton", false, [400]),
+  web("Fredoka", false, [300, 400, 500, 600, 700]), web("Baloo 2", false, [400, 500, 600, 700, 800]), web("Bungee", false, [400]),
+  web("Lilita One", false, [400]), web("Chewy", false, [400]), web("Caveat", false, [400, 500, 600, 700]),
+  web("Kalam", false, [300, 400, 700]), web("Patrick Hand", false, [400]), web("Permanent Marker", false, [400]),
 ];
 
 const BY_VALUE = new Map(FONT_CHOICES.map((f) => [f.value, f]));

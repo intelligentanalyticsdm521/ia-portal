@@ -12,6 +12,8 @@
 import type { HelpGroup, HelpTopic } from "./howto/types";
 import { TOPIC as findYourWayAround } from "./howto/find-your-way-around";
 import { TOPIC as businessProfileBrandKit } from "./howto/business-profile-brand-kit";
+// 19 Nov 2026 (N-IDA-BASIC-NO-BUSINESS-HOURS-HOWTO): business hours, set once on Business Profile; a booking page's own hours; the website's.
+import { TOPIC as businessHours } from "./howto/business-hours";
 import { TOPIC as teamRolesAgency } from "./howto/team-roles-agency";
 // 16 Nov 2026: HESTIA for Nonprofits bought on the pricing page (feat/hestia-selfserve-1116).
 import { TOPIC as hestiaPlans } from "./howto/hestia-plans";
@@ -28,6 +30,7 @@ import { TOPIC as planLimits } from "./howto/plan-limits";
 import { TOPIC as businessGroup } from "./howto/business-group";
 // 17 Nov 2026: Your businesses, each opening at its own address (MOCKUP_FOUNDER_BUSINESS_PICKER_2026-11-17).
 import { TOPIC as switchBusinesses } from "./howto/switch-businesses";
+import { TOPIC as severalSignIns } from "./howto/several-sign-ins";
 import { TOPIC as groupBill } from "./howto/group-bill";
 // 11 Nov 2026: business groups, phase 2 (mockup tab 3): shared customers, lists from the other business, the logged copy.
 import { TOPIC as groupContacts } from "./howto/group-contacts";
@@ -60,8 +63,19 @@ import { TOPIC as invoicesGettingPaid } from "./howto/invoices-getting-paid";
 import { TOPIC as bookingCustomerPortal } from "./howto/booking-customer-portal";
 // 16 Nov 2026: Pay estimate, OLIVER > Team (approved mockup MOCKUP_PAY_ESTIMATE_2026-11-16).
 import { TOPIC as payEstimate } from "./howto/pay-estimate";
+// 19 Nov 2026: OLIVER app versions phase 1 (approved mockup MOCKUP_OLIVER_APP_VERSIONS_2026-11-19): Your apps and Coverage.
+import { TOPIC as oliverAppVersions } from "./howto/oliver-app-versions";
+import { TOPIC as staffingCoverage } from "./howto/staffing-coverage";
+// 19 Nov 2026: OLIVER app versions phase 2, the Front Desk version (the counter tablet and its setup).
+import { TOPIC as frontDesk } from "./howto/front-desk";
 // 16 Nov 2026: Payroll runs, STELLA > Payroll (ARGUS payroll connections, approved mockup MOCKUP_ARGUS_PAYROLL_CONNECTIONS_2026-11-16).
 import { TOPIC as payrollRuns } from "./howto/payroll-runs";
+import { TOPIC as stellaPayroll } from "./howto/stella-payroll";
+import { TOPIC as crewPay } from "./howto/crew-pay";
+import { TOPIC as payrollReview } from "./howto/payroll-review";
+// 7 Dec 2026: STELLA Payroll paid time off (D13, mockup MOCKUP_STELLA_PAYROLL_PTO_2026-12-08, D17).
+import { TOPIC as payrollTimeOff } from "./howto/payroll-time-off";
+import { TOPIC as timeOffRequests } from "./howto/time-off-requests";
 import { TOPIC as stellaBasics } from "./howto/stella-basics";
 import { TOPIC as bankInbox } from "./howto/bank-inbox";
 import { TOPIC as importStatement } from "./howto/import-statement";
@@ -109,14 +123,23 @@ import { TOPIC as askArgusDoIt } from "./howto/ask-argus-do-it";
 import { TOPIC as idaWebsiteChanges } from "./howto/ida-website-changes";
 // 18 Nov 2026: the Strategic Business Plan, Ask IDA > Strategic Business Plan (MOCKUP_STRATEGIC_BUSINESS_PLAN_2026-11-17, approved).
 import { TOPIC as strategicBusinessPlan } from "./howto/strategic-business-plan";
+// 17 Nov 2026: "Your IDA, working in a client's business", Request 1 (MOCKUP_IDA_IN_CLIENT_BUSINESS_2026-11-17, approved):
+// the agency's side and the client owner's side.
+import { TOPIC as idaInClientBusiness } from "./howto/ida-in-client-business";
+import { TOPIC as approveConsultantWork } from "./howto/approve-consultant-work";
 import { TOPIC as argusPermissions } from "./howto/argus-permissions";
 // 16 Nov 2026: Connect your AI (walks/MOCKUP_CONNECT_YOUR_AI_2026-11-10.html).
 import { TOPIC as connectYourAi } from "./howto/connect-your-ai";
+import { TOPIC as integrationsHub } from "./howto/integrations-hub";
 // 16 Nov 2026: IDA runs your social media (walks/MOCKUP_IDA_RUNS_YOUR_SOCIALS_2026-11-16.html).
 import { TOPIC as planYourSocialMedia } from "./howto/plan-your-social-media";
+import { TOPIC as draftsFromYourAiApps } from "./howto/drafts-from-your-ai-apps";
 // 16 Nov 2026 (Brandon, changed decision): IDA Learning, ONE switch, on by default with an opt-out. It took in
 // How IDA learns (13 Nov opt-out) and Help improve IDA (16 Nov opt-in); their old ids open it (MERGED_TOPICS).
 import { TOPIC as idaLearning } from "./howto/ida-learning";
+// 17 Nov 2026: a client's Consulting, the seven topics of the approved client mockup (on with CONSULTING_CLIENT_V2).
+import { CONSULTING_CLIENT_TOPICS } from "./howto/consulting-client";
+import { CONSULTING_CLIENT_V2 } from "../config/featureFlags";
 import { TOPIC as insightsBasics } from "./howto/insights-basics";
 import { TOPIC as readingInsights } from "./howto/reading-insights";
 // 16 Nov 2026 (PLAN_IDA_WORK 6.2): SPARK > Insights > Overview > Growth scorecard, behind its switch.
@@ -136,15 +159,16 @@ export type { HelpGroup, HelpTopic, HowToSection } from "./howto/types";
 
 /** The scope's topics, in Help page order (the basics overview first in each group). */
 export const HELP_TOPICS: readonly HelpTopic[] = Object.freeze([
-  findYourWayAround, businessProfileBrandKit, teamRolesAgency, agencyPlatform, hestiaPlans, whatReachesYourPhone, installTheApp, chooseYourPlans, planLimits, buyAddOns, businessGroup, switchBusinesses, groupBill,
-  askIda, askArgusDoIt, idaWebsiteChanges, strategicBusinessPlan,
+  findYourWayAround, businessProfileBrandKit, businessHours, teamRolesAgency, agencyPlatform, hestiaPlans, whatReachesYourPhone, installTheApp, chooseYourPlans, planLimits, buyAddOns, businessGroup, switchBusinesses, severalSignIns, groupBill,
+  ...(CONSULTING_CLIENT_V2 ? CONSULTING_CLIENT_TOPICS : []),
+  askIda, askArgusDoIt, idaWebsiteChanges, strategicBusinessPlan, idaInClientBusiness, approveConsultantWork,
   sparkBasics, contactsCompanies, groupContacts, setUpLeadGen, firstLeadRun, websiteChat, emailCampaign, emailSendingLimits, newsletterStudio, landingPageStudio, pipelineDeals, salesAddon, propertyMaps, growthScorecard, referrals, manageGrowth,
-  oliverBasics, quotesProposals, jobsScheduling, invoicesGettingPaid, bookingCustomerPortal, payEstimate, manageOffice,
-  stellaBasics, moveFromQuickBooks, bankInbox, importStatement, payrollRuns, reportsCloseMonth, customReports, profitPlan,
-  arionBasics, aiWebsiteBuild, addAWebsite, freeWebsite, businessMailboxes, siteMigration, designStudioWebPage, websiteSearchData, websiteMegaMenu, websiteComments, websiteExcludeMyVisits, creativeStudioPosts, planYourSocialMedia, mediaStudioLogo, blogPage, seoBasics, googleBusinessProfile, manageDigitalPresence,
+  oliverBasics, quotesProposals, jobsScheduling, invoicesGettingPaid, bookingCustomerPortal, oliverAppVersions, staffingCoverage, frontDesk, payEstimate, timeOffRequests, manageOffice,
+  stellaBasics, moveFromQuickBooks, bankInbox, importStatement, payrollRuns, stellaPayroll, payrollTimeOff, payrollReview, crewPay, reportsCloseMonth, customReports, profitPlan,
+  arionBasics, aiWebsiteBuild, addAWebsite, freeWebsite, businessMailboxes, siteMigration, designStudioWebPage, websiteSearchData, websiteMegaMenu, websiteComments, websiteExcludeMyVisits, creativeStudioPosts, planYourSocialMedia, draftsFromYourAiApps, mediaStudioLogo, blogPage, seoBasics, googleBusinessProfile, manageDigitalPresence,
   headersFooters,
   ...HESTIA_HOWTO,
-  argusBasics, argusPermissions, connectYourAi, idaLearning, idaVoice, agentsPlaybookNeedsYou,
+  argusBasics, argusPermissions, connectYourAi, integrationsHub, idaLearning, idaVoice, agentsPlaybookNeedsYou,
   insightsBasics, readingInsights,
 ]);
 

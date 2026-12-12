@@ -92,12 +92,12 @@ test("Business clock: AppShell's time-zone read asks the timezone view, not the 
   assert.match(api, /'\/me\/business-profile\?view=timezone'/);
 });
 
-test("Dashboard figures: the four calls run side by side, each with its own failure handling", () => {
+test("Dashboard figures: the five calls run side by side, each with its own failure handling", () => {
   const src = read("pages/command/CommandDashboard.tsx");
   const load = src.slice(src.indexOf("const load = useCallback(async () => {"), src.indexOf("useEffect(() => { load(); }, [load]);"));
   assert.match(load, /await Promise\.all\(jobs\);/);
-  assert.equal((load.match(/jobs\.push\(\(async \(\) => \{/g) || []).length, 4);
-  for (const p of ["/dashboard/today", "/dashboard/stats", "/api/v1/nps/summary?days=30", "/api/v1/insights/growth-velocity?days=30"]) {
+  assert.equal((load.match(/jobs\.push\(\(async \(\) => \{/g) || []).length, 5);
+  for (const p of ["/dashboard/today", "/dashboard/stats", "/overview/billing", "/api/v1/nps/summary?days=30", "/api/v1/insights/growth-velocity?days=30"]) {
     assert.ok(load.includes(`"${p}"`), p);
   }
   assert.match(load, /setOliverFailed\(true\)/);

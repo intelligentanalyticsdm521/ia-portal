@@ -1,5 +1,6 @@
+import { menuOpensOn } from "../lib/menuOpensOn";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { LEADGEN_LOCKED_KEYS } from '../config/featureFlags';
+import { CONSULTING_CLIENT_V2, LEADGEN_LOCKED_KEYS } from '../config/featureFlags';
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import { HelpCircle, Menu, X } from "lucide-react";
 import { useBreakpoint } from "../hooks/useBreakpoint";
@@ -26,12 +27,15 @@ import { EmergencyActAsBanner } from "./EmergencyActAsBanner";
 import { EmergencyActAsToast } from "./EmergencyActAsToast";
 import { ViewAsTenantBanner } from "./ViewAsTenantBanner";
 import { ConsultantModeBanner } from "./consulting/ConsultantModeBanner";
+import { CLIENT_MENU_V1, clientConsultingLanding } from "../lib/consultingClient";
+import { clientMenuRows, useClientNav } from "./consulting/v2/clientConsultingNav";
 // Onboarding V3 Phase 3 — slim "next thing to do" strip for first-time
 // users. Self-hides once dismissed (session-scoped) or once there are no
 // pending tasks. Co-exists with all existing setup banners.
 import { WalkthroughPanel } from "./walkthroughs/WalkthroughPanel";
 import { PageHelpButton } from "./PageHelpButton";
 import { openHelpMenu, PHONE_HELP_ROW } from "./walkthroughs/helpMenuBus";
+import { opensFoldedMenu, TOUR_STOP_EVENT, TOUR_TARGET_EVENT, type TourTargetDetail } from "../lib/tourTarget";
 import { AutomaticWarningProvider } from "./ida/AutomaticWarning";
 import { IdaLearningNotice } from "./ida/IdaLearningNotice";
 import { agencyOrNeutral, useAgencyName } from "../lib/agencyName";
@@ -209,9 +213,10 @@ function defaultRouteFor(key: ProductKey, isFounder: boolean, allowedServiceKeys
   // of its menu); Clients is one click below it. Clients of an agency still
   // land on their own projects page.
   if (key === "consulting") {
+    // A client: Home with the redesign switched on (C1, approved 17 Nov 2026), else their projects.
     return isFounder
       ? "/app/services/consulting_overview"
-      : "/app/consulting/projects";
+      : clientConsultingLanding(CONSULTING_CLIENT_V2);
   }
   return railRouteFor(key, SUB_NAV_CONFIGS[key], allowedServiceKeys) ?? "/app/overview";
 }
@@ -253,10 +258,35 @@ export function AppShell() {
   // ALSO closes the drawer on a real route change — but the IconRail mobile
   // handler below skips navigation when a target product has a SubNav, so
   // tapping IconRail doesn't trigger this. Only leaf navigation does.
+  // D-TOUR-TABLET-MENU-ROW-NO-RING (29 Nov 2026): a Tour stop on a menu row opens the menu beside the icon rail
+  // (portrait tablet), and the stop after it that is not a menu row folds it away. While a stop holds it open,
+  // the page change the stop made does not close it.
+  const menuForTour = useRef(false);
+  const navModeRef = useRef(navMode);
+  navModeRef.current = navMode;
+  useEffect(() => {
+    function onTarget(e: Event) {
+      const sel = (e as CustomEvent<TourTargetDetail>).detail?.selector;
+      if (!opensFoldedMenu(sel, navModeRef.current)) return;
+      menuForTour.current = true;
+      setMobileNavOpen(true);
+      e.preventDefault(); // the tour measures once the menu has drawn
+    }
+    function onStop(e: Event) {
+      const sel = (e as CustomEvent<{ selector: string | null }>).detail?.selector ?? null;
+      if (opensFoldedMenu(sel, navModeRef.current)) return;
+      if (!menuForTour.current) return;
+      menuForTour.current = false;
+      setMobileNavOpen(false);
+    }
+    window.addEventListener(TOUR_TARGET_EVENT, onTarget);
+    window.addEventListener(TOUR_STOP_EVENT, onStop);
+    return () => { window.removeEventListener(TOUR_TARGET_EVENT, onTarget); window.removeEventListener(TOUR_STOP_EVENT, onStop); };
+  }, []);
   useEffect(() => {
     const p = deriveProduct(location.pathname);
     setActiveProduct(p);
-    setMobileNavOpen(false);
+    if (!menuForTour.current) setMobileNavOpen(false);
     setQuickAddOpen(false);
     setReportsOpen(false);
     if (TAB_PRODUCTS.has(p)) {
@@ -353,20 +383,23 @@ export function AppShell() {
     activeProduct !== "overview" ? SUB_NAV_CONFIGS[activeProduct] : null;
   // The agency serving this business, named from data (lib/agencyName.ts).
   const agencyName = useAgencyName();
+  // 17 Nov 2026 (approved client mockup): with CONSULTING_CLIENT_V2 on, the menu is
+  // Home / Requests / Projects / Files / Access, locked rows leave it, and Home,
+  // Requests and Projects carry their numbers (components/consulting/v2/clientConsultingNav).
+  const clientNav = useClientNav();
+  const consultingTagline = CONSULTING_CLIENT_V2 && !effectiveIsFounder ? "Your agency" : undefined;
   const clientConsultingSubNav = useMemo<SubNavConfig>(() => ({
     productName: "Consulting",
     tagline: `Your work with ${agencyOrNeutral(agencyName)}`,
     groups: [
       {
         label: "Consulting",
-        items: [
-          { key: "client_consulting_requests", label: "Service Requests", route: "/app/consulting/requests" },
-          { key: "client_consulting_deliverables", label: "Deliverables", route: "/app/consulting/deliverables" },
-          { key: "client_consulting_projects", label: "Projects", route: "/app/consulting/projects" },
-        ],
+        items: CONSULTING_CLIENT_V2
+          ? clientMenuRows(clientNav).map((r) => ({ key: r.key, label: r.label, route: r.route, ...(r.count ? { count: r.count } : {}), ...(r.key === "client_consulting_projects" ? { activeRoutes: ["/app/consulting/projects/"] } : {}) }))
+          : CLIENT_MENU_V1.map((r) => ({ key: r.key, label: r.label, route: r.route })),
       },
     ],
-  }), [agencyName]);
+  }), [agencyName, clientNav]);
   const subNavConfig = useMemo(() => {
     // D-PBP-S6-CONSULT-PHONE (29 Nov 2026): the client's Consulting menu is shown only while Consulting is the
     // picked product. Before, a Consulting page kept it whatever was picked, so the phone Menu stayed on Consulting
@@ -403,14 +436,29 @@ export function AppShell() {
   // opened from the menu began wherever the last one was left (Plan & Pricing, scrolled down). A different
   // page (a different path; a tab or filter in the address does not count) starts at the top.
   useEffect(() => { if (mainRef.current) mainRef.current.scrollTop = 0; }, [location.pathname]);
+  // D-CODEX-PAGE-DOWN-DOES-NOTHING (7 Dec 2026): <main> scrolls, not the window, so Page Down, Space and the
+  // arrow keys did nothing on a page just opened until something in it was clicked. A new page hands the
+  // keyboard to <main> when nothing else holds it (a box a page focuses on its own keeps it).
+  useEffect(() => {
+    const t = window.setTimeout(() => {
+      const el = mainRef.current;
+      if (!el) return;
+      const active = document.activeElement;
+      const free = !active || active === document.body || active === document.documentElement
+        || (!el.contains(active) && !!active.closest("header, nav, aside, [data-app-chrome]"));
+      if (free) el.focus({ preventScroll: true });
+    }, 0);
+    return () => window.clearTimeout(t);
+  }, [location.pathname]);
   // A menu row whose address differs only after the "?" is a page change too (Month end > Reconcile vs
   // Close the month, Settings > IDA's rows): the phone Menu closes on it as on any other row
   // (D-PHONE-MENU-STAYS-OPEN-SAME-PATH, found at 390 on 29 Nov 2026: the sheet stayed over the page).
-  useEffect(() => { setMobileNavOpen(false); }, [location.search]);
+  useEffect(() => { if (!menuForTour.current) setMobileNavOpen(false); }, [location.search]);
   const isPhoneNav = navMode === "sheet";
   const isIconNav = navMode === "icons";
   // Closing the menu without choosing puts the rail back on the page you are on.
   const closeNav = useCallback(() => {
+    menuForTour.current = false;
     setMobileNavOpen(false);
     setActiveProduct(deriveProduct(location.pathname));
   }, [location.pathname]);
@@ -540,9 +588,19 @@ export function AppShell() {
                 </span>
               </button>
               <div className="flex min-h-0 flex-1">
-                <IconRail activeProduct={activeProduct} onSelect={handleProductSelect} />
+                <IconRail activeProduct={activeProduct} onSelect={handleProductSelect} consultingTagline={consultingTagline} />
                 {subNavConfig ? (
-                  <div data-subnav-host="sheet" className="flex min-w-0 flex-1">
+                  <div
+                    data-subnav-host="sheet"
+                    className="flex min-w-0 flex-1"
+                    // A row that opens the page you are already on changes neither path nor query, so the effects
+                    // above never close the sheet and it sat over the page (Codex, 8 Dec 2026): any page link
+                    // pressed in the sheet closes it.
+                    onClick={(e) => {
+                      const a = (e.target as HTMLElement).closest?.("a[href]") as HTMLAnchorElement | null;
+                      if (a && a.target !== "_blank" && !menuForTour.current) closeNav();
+                    }}
+                  >
                     <SubNav config={subNavConfig} inMenu />
                   </div>
                 ) : (
@@ -555,7 +613,7 @@ export function AppShell() {
           )
         ) : (
           <div data-app-chrome className={isIconNav ? "relative z-50 flex" : "relative flex"}>
-            <IconRail activeProduct={activeProduct} onSelect={handleProductSelect} compact={isIconNav} />
+            <IconRail activeProduct={activeProduct} onSelect={handleProductSelect} compact={isIconNav} consultingTagline={consultingTagline} />
             {subNavConfig && (!isIconNav || mobileNavOpen) && (
               <div
                 data-subnav-host={isIconNav ? "overlay" : undefined}
@@ -583,7 +641,8 @@ export function AppShell() {
         <PullToRefresh scrollRef={mainRef} enabled={navMode !== "full"} />
         <main
           ref={mainRef}
-          className="iadm-main min-w-0 flex-1 overflow-y-auto overflow-x-hidden bg-[#F2F6F9]"
+          tabIndex={-1}
+          className="iadm-main min-w-0 flex-1 overflow-y-auto overflow-x-hidden bg-[#F2F6F9] outline-none"
           // Ask IDA's bubble sits bottom right (approved mockup: "in a corner the page keeps clear, so it never covers a
           // list or a button"). D-ASK-IDA-FAB-OVER-ACTIONS (10 Dec 2026): while the bubble is on the screen the page's
           // scroller ENDS above it (styles/index.css .iadm-main, --iadm-ask-band), so no button, sticky bar or row of a
@@ -625,7 +684,11 @@ export function AppShell() {
             onReports={() => { setMobileNavOpen(false); setQuickAddOpen(false); setReportsOpen(true); }}
             onQuickAdd={() => { setMobileNavOpen(false); setReportsOpen(false); setQuickAddOpen(true); }}
             onAsk={() => { setMobileNavOpen(false); setReportsOpen(false); setQuickAddOpen(false); openAskArgus(); }}
-            onMenu={() => (mobileNavOpen ? closeNav() : setMobileNavOpen(true))}
+            onMenu={() => {
+              if (mobileNavOpen) { closeNav(); return; }
+              setActiveProduct((cur) => menuOpensOn<ProductKey>(cur, lastProduct, (k) => !!SUB_NAV_CONFIGS[k]));
+              setMobileNavOpen(true);
+            }}
             menuOpen={mobileNavOpen}
           />
           <QuickAddSheet open={quickAddOpen} onClose={() => setQuickAddOpen(false)} currentProduct={tabProduct ?? ""} />

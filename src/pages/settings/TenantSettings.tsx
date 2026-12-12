@@ -8,15 +8,15 @@ import { connectGoogle, getGoogleProperties, selectGoogleProperties, listArionSi
 import { apiErrorMessage } from '../../lib/apiErrorMessage';
 import { useOliverApi } from '../../hooks/useOliverApi';
 import { PlatformTeamAccess } from './PlatformTeamAccess';
-import { LogoPicker } from '../../components/oliver/LogoPicker';
 import { PhoneInput } from '../../components/PhoneInput';
 // F-106 — Plan & Pricing hub (SubscriptionBillingTab)
 import { ProductPlanStatus } from '../../components/ProductPlanStatus';
-import { FORGE_PLANS_ROUTE, forgePlansHref } from '../forge/forgePlansCatalog';
+import { FORGE_PLANS_ROUTE, forgePlansHref, EXTRA_STAFF_MONTHLY } from '../forge/forgePlansCatalog';
 import { useForgePlanState } from '../forge/ForgePlanLock';
 import { planLabel as hestiaPlanLabel } from '../forge/forgePlan';
 import { SparkPlanCardDetails } from '../../components/billing/SparkPlanCardDetails';
 import { StellaPlanCardDetails } from '../../components/billing/StellaPlanCardDetails';
+import { StellaPayrollSubtotalNote } from '../../components/stella/StellaPayrollAddon';
 import { ArgusPlanCardDetails } from '../../components/billing/ArgusPlanCardDetails';
 import { STELLA_CARD_DESC } from '../../lib/stellaPlans';
 import { argusCardLevel } from '../../lib/argusPlans';
@@ -80,7 +80,7 @@ function lsSetBool(key: string, v: boolean) {
 /*  Shared UI                                                          */
 /* ------------------------------------------------------------------ */
 
-function Toast({ message, onDone }: { message: string; onDone: () => void }) {
+export function Toast({ message, onDone }: { message: string; onDone: () => void }) {
   useEffect(() => {
     const t = setTimeout(onDone, 2500);
     return () => clearTimeout(t);
@@ -221,7 +221,7 @@ function BusinessHoursEditor({
         {DAY_ORDER.map(({ key, label }) => {
           const d = hours[key];
           return (
-            <li key={key} className="flex flex-wrap items-center gap-3 px-3 py-2">
+            <li key={key} className="flex flex-wrap items-center gap-3 px-3 py-2" data-tour={key === 'mon' ? 'business-hours-day' : undefined}>
               <span className="w-24 text-sm text-gray-700">{label}</span>
               <input
                 type="time"
@@ -240,7 +240,7 @@ function BusinessHoursEditor({
                 className="rounded border border-gray-300 px-2 py-1 text-sm disabled:bg-gray-50 disabled:text-gray-400"
                 aria-label={`${label} closing time`}
               />
-              <label className="ml-auto inline-flex cursor-pointer items-center gap-1.5 text-xs text-gray-600">
+              <label className="ml-auto inline-flex cursor-pointer items-center gap-1.5 text-xs text-gray-600" data-tour={key === 'sun' ? 'business-hours-closed' : undefined}>
                 <input
                   type="checkbox"
                   checked={d.closed}
@@ -314,10 +314,8 @@ export function OrganizationTab() {
         city: draft.city ?? '',
         stateProvince: draft.stateProvince ?? '',
         postalCode: draft.postalCode ?? '',
-        logoUrl: draft.logoUrl ?? '',
-        brandColor: draft.brandColor ?? '',
-        brandColorSecondary: draft.brandColorSecondary ?? '',
-        brandColorAccent: draft.brandColorAccent ?? '',
+        // Logo and brand colors are not sent: Brand Identity is their one writer (D-PBP-S5-BIZPROFILE-DUP), and a
+        // Business Profile save must never put back the colors it loaded over a newer Brand Identity change.
         billingEmail: draft.billingEmail ?? '',
         supportEmail: draft.supportEmail ?? '',
         // Only send businessHours when the user has actually edited them
@@ -354,14 +352,14 @@ export function OrganizationTab() {
           <label className="block text-sm font-medium text-gray-700">
             Business name <span className="text-red-500">*</span>
           </label>
-          <input type="text" value={draft.tenantFullName || ''} onChange={(e) => set({ tenantFullName: e.target.value })} className={cls} placeholder="Acme Corp" />
+          <input type="text" value={draft.tenantFullName || ''} onChange={(e) => set({ tenantFullName: e.target.value })} className={cls} placeholder="Your business name" />
           <p className="mt-1 text-xs text-gray-500">Your full legal/registered name. Used on invoices, Stripe, and contracts.</p>
         </div>
         <div>
           <label className="block text-sm font-medium text-gray-700">
             Preferred business name <span className="text-gray-400">(optional)</span>
           </label>
-          <input type="text" value={draft.preferredBusinessName || ''} onChange={(e) => set({ preferredBusinessName: e.target.value })} className={cls} placeholder="e.g. Acme" />
+          <input type="text" value={draft.preferredBusinessName || ''} onChange={(e) => set({ preferredBusinessName: e.target.value })} className={cls} placeholder="The short name customers know you by" />
           <p className="mt-1 text-xs text-gray-500">Shorter brand name shown on booking pages, customer portal, and emails. Defaults to your full business name.</p>
         </div>
         <div>
@@ -403,7 +401,8 @@ export function OrganizationTab() {
         <p className="mt-1 text-xs text-gray-500">Printed on invoices, quotes and the 1099 payer block.</p>
       </div>
 
-      <div>
+      {/* The Tour and Self Guided of the How To "Set your business hours" (help/howto/business-hours.ts) point here. */}
+      <div data-tour="business-hours">
         <label className="block text-sm font-medium text-gray-700">Business hours</label>
         <p className="mt-0.5 text-xs text-gray-500">
           Shown on booking pages, customer portal, invoices, and email signatures. Toggle a day
@@ -415,31 +414,29 @@ export function OrganizationTab() {
         />
       </div>
 
-      <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1.5">Logo</label>
-        <LogoPicker value={draft.logoUrl ?? null} onChange={(u) => set({ logoUrl: u })} api={{ get, post }} website={draft.website} />
-      </div>
-
-      <div>
-        <label className="block text-sm font-medium text-gray-700">Brand Colors</label>
-        <p className="mt-0.5 text-xs text-gray-500">Used across invoices, quotes, portals, and other products. Primary &amp; secondary always apply; accent is optional (portal highlights).</p>
-        <div className="mt-2 space-y-2">
-          {([
-            ['Primary', 'brandColor', '#1A3A4A', false],
-            ['Secondary', 'brandColorSecondary', '#FEC82C', false],
-            ['Accent', 'brandColorAccent', '#1A7DB5', true],
-          ] as [string, 'brandColor' | 'brandColorSecondary' | 'brandColorAccent', string, boolean][]).map(([label, key, fb, opt]) => (
-            <div key={key} className="flex items-center gap-3">
-              <span className="w-24 text-sm text-gray-700">{label}{opt && <span className="text-gray-400"> (opt)</span>}</span>
-              <input type="color" value={draft[key] || fb} onChange={(e) => set({ [key]: e.target.value } as Partial<OrgProfile>)} className="h-9 w-12 cursor-pointer rounded border border-gray-300" />
-              <input type="text" value={draft[key] || ''} onChange={(e) => set({ [key]: e.target.value } as Partial<OrgProfile>)} className="w-40 rounded-md border border-gray-300 px-3 py-2 text-sm font-mono" placeholder={fb} />
-            </div>
-          ))}
+      {/* ONE home for the logo and the brand colors (D-PBP-S5-BIZPROFILE-DUP, 29 Nov 2026; memory one home per
+          feature): Brand Identity is the brand kit's one writer (BrandIdentityPage, also Settings > ARION > Brand kit).
+          This page shows them and links there, the way Your business shows what it borrows (YourBusinessPage Borrowed). */}
+      <div className="rounded-md border border-gray-200 bg-gray-50 p-3" data-testid="business-profile-brand-borrowed" data-tour="business-profile-brand">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-xs font-semibold text-gray-700">Logo and brand colors</span>
+          <Link to="/app/settings/brand-identity" className="inline-flex items-center gap-1 text-[11px] font-medium text-gray-600 underline hover:text-gray-900">
+            Edit on Brand Identity
+          </Link>
+        </div>
+        <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-gray-700">
+          {draft.logoUrl
+            ? <img src={draft.logoUrl} alt="Your logo" className="h-10 w-auto max-w-[120px] rounded border border-gray-200 bg-white object-contain p-1" />
+            : <span>No logo yet.</span>}
+          {(['brandColor', 'brandColorSecondary', 'brandColorAccent'] as const).map((key) => draft[key]
+            ? <span key={key} title={draft[key] || ''} className="inline-block h-6 w-6 rounded border border-gray-300" style={{ background: draft[key] || undefined }} />
+            : null)}
+          <span className="basis-full">Your logo and colors are kept in Brand Identity and used on invoices, quotes, portals, emails and your website.</span>
         </div>
       </div>
 
       <div>
-        <button type="button" onClick={handleSave} disabled={saving || !changed}
+        <button type="button" onClick={handleSave} disabled={saving || !changed} data-tour="business-profile-save"
           className="rounded-md bg-black px-4 py-2 text-sm font-medium text-white hover:bg-gray-800 disabled:opacity-50">
           {saving ? 'Saving…' : 'Save business profile'}
         </button>
@@ -735,6 +732,7 @@ export function SubscriptionBillingTab() {
                   return (
                     <div className="mt-2 text-xs text-gray-600" data-plan-status="forge_hestia">
                       HESTIA {hestia.tier ? `${hestia.tier[0].toUpperCase()}${hestia.tier.slice(1)}` : ""} is on your plan{renews ? `. Renews ${renews}` : ""}.
+                      <span className="mt-1 block" data-forge-card-extra-staff>Extra HESTIA staff users are ${EXTRA_STAFF_MONTHLY} a month each (volunteers are free). Manage plan shows how to add them.</span>
                     </div>
                   );
                 }
@@ -742,6 +740,7 @@ export function SubscriptionBillingTab() {
                   return (
                     <div className="mt-2 text-xs text-gray-600" data-plan-status="forge_hestia">
                       {forgeHestiaPlan ? `${hestiaPlanLabel(forgeHestiaPlan)} is on your plan.` : "HESTIA is on your plan."}
+                      <span className="mt-1 block" data-forge-card-extra-staff>Extra HESTIA staff users are ${EXTRA_STAFF_MONTHLY} a month each (volunteers are free). Manage plan shows how to add them.</span>
                     </div>
                   );
                 }
@@ -858,6 +857,7 @@ export function SubscriptionBillingTab() {
             <div className="mt-1 text-[11px] text-gray-500">
               Upgrades are prorated and annual discounts are applied on your invoice, so your next invoice may differ slightly from this estimate.
             </div>
+            <StellaPayrollSubtotalNote />
           </div>
           {canBill && <div className="flex flex-col items-end gap-1">
             <button
@@ -934,7 +934,7 @@ interface GooglePropertyModalProps {
   onRefreshProperties?: () => Promise<void> | void;
 }
 
-function GooglePropertyModal({ ga4Properties, gscSites, currentGa4PropertyId, loading, onSelect, onClose, tenantId, siteId, apiBaseUrl, getToken, onRefreshProperties }: GooglePropertyModalProps) {
+export function GooglePropertyModal({ ga4Properties, gscSites, currentGa4PropertyId, loading, onSelect, onClose, tenantId, siteId, apiBaseUrl, getToken, onRefreshProperties }: GooglePropertyModalProps) {
   const [selectedGa4, setSelectedGa4] = useState(currentGa4PropertyId || '');
   const [selectedGsc, setSelectedGsc] = useState('');
   const [provisioning, setProvisioning] = useState(false);
@@ -1079,7 +1079,11 @@ function GooglePropertyModal({ ga4Properties, gscSites, currentGa4PropertyId, lo
   );
 }
 
-export function ConnectedAccountsTab() {
+// 25 Nov 2026 (Gate D, scope SCOPE_ARGUS_INTEGRATIONS_REDESIGN_2026-11-16 section 4 table B): the Google
+// and Bing logic of this tab, word for word, as a hook. The tab below and the per-app pages under ARGUS >
+// Connections > Integrations (pages/argus/integrationAppPages.tsx) both call it, so there is one copy of
+// every API call, toast and confirm. The tab's screen is unchanged.
+export function useConnectedAccounts() {
   const { activeTenantId } = useAppState();
   const { getToken } = useAccessToken();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -1340,6 +1344,28 @@ export function ConnectedAccountsTab() {
 
   const bingConnected = !!bingStatus?.connected;
 
+  return {
+    activeTenantId, getToken, apiBaseUrl, toast, setToast, gaConnecting, gaConnected, siteId,
+    showPropertyModal, setShowPropertyModal, propertyModalLoading, ga4Properties, gscSites,
+    currentGa4PropertyId, currentGa4PropertyName, currentGa4MatchesDomain, currentGscSiteUrl, currentGscMatchesDomain, siteDomain,
+    openPropertySelector, handleGoogleConnect, handlePropertySelect,
+    bingStatus, bingAutoConnecting, bingAutoResult, bingAdvancedOpen, setBingAdvancedOpen,
+    bingKeyInput, setBingKeyInput, bingVerifying, bingResult,
+    handleBingAutoConnect, handleBingVerify, handleBingDisconnect, bingConnected,
+  };
+}
+
+export function ConnectedAccountsTab() {
+  const {
+    activeTenantId, getToken, apiBaseUrl, toast, setToast, gaConnecting, gaConnected, siteId,
+    showPropertyModal, setShowPropertyModal, propertyModalLoading, ga4Properties, gscSites,
+    currentGa4PropertyId, currentGa4PropertyName, currentGa4MatchesDomain, currentGscSiteUrl, currentGscMatchesDomain, siteDomain,
+    openPropertySelector, handleGoogleConnect, handlePropertySelect,
+    bingStatus, bingAutoConnecting, bingAutoResult, bingAdvancedOpen, setBingAdvancedOpen,
+    bingKeyInput, setBingKeyInput, bingVerifying, bingResult,
+    handleBingAutoConnect, handleBingVerify, handleBingDisconnect, bingConnected,
+  } = useConnectedAccounts();
+
   // GSC and GBP share the same Google OAuth token as Google Analytics, so their
   // connection state follows gaConnected and their Connect/Reconnect buttons trigger
   // the same Google OAuth flow (which now requests the expanded `webmasters` write scope).
@@ -1533,7 +1559,9 @@ export function ConnectedAccountsTab() {
                 >
                   {gaConnecting ? 'Connecting...' : int.connected ? 'Reconnect' : 'Connect'}
                 </button>
-              ) : (
+              ) : int.comingSoon ? null : (
+                // PBP-29 (28 Nov 2026): a Connect that only said "Coming soon" goes behind the label; the card
+                // keeps its "Coming soon" line until the connection is built.
                 <button
                   type="button"
                   onClick={() => setToast('Coming soon')}
@@ -1601,7 +1629,7 @@ export function ConnectedAccountsTab() {
 // This card keeps a per-site exclusion list: the plugin's gtag bootstrap asks
 // /visitor-flags per browser and disables GA4 for listed networks. "Exclude
 // my current network" needs zero copy-paste — the server sees the caller's IP.
-function InternalTrafficCard({ siteId }: { siteId: string | null }) {
+export function InternalTrafficCard({ siteId }: { siteId: string | null }) {
   const { activeTenantId } = useAppState();
   const { getToken } = useAccessToken();
   const apiBaseUrl = import.meta.env.VITE_ARION_API_BASE_URL as string;
@@ -1727,7 +1755,7 @@ function InternalTrafficCard({ siteId }: { siteId: string | null }) {
   );
 }
 
-function GbpIntegrationCard({ siteId, gaConnected, gaConnecting, onConnectGoogle }: {
+export function GbpIntegrationCard({ siteId, gaConnected, gaConnecting, onConnectGoogle }: {
   siteId: string | null;
   gaConnected: boolean;
   gaConnecting: boolean;
@@ -1984,7 +2012,8 @@ function GbpIntegrationCardFull({ siteId, gaConnected, gaConnecting, onConnectGo
 /*  OLIVER connections — Stripe Connect + Lead Intake                   */
 /* ------------------------------------------------------------------ */
 
-function OliverStripeConnectCard() {
+/** The Stripe card's logic (25 Nov 2026, Gate D): shared with Integrations > Stripe, one copy of the calls. */
+export function useOliverStripeConnect() {
   const { get, post, ready } = useOliverApi();
   const [st, setSt] = useState<{ connected: boolean; type?: string; stripeAccountId?: string; chargesEnabled?: boolean; payoutsEnabled?: boolean; readyToCharge?: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -2008,6 +2037,12 @@ function OliverStripeConnectCard() {
 
   const connected = !!st?.connected;
   const ready2 = !!st?.readyToCharge;
+
+  return { st, busy, err, connect, connected, ready2 };
+}
+
+function OliverStripeConnectCard() {
+  const { st, busy, err, connect, connected, ready2 } = useOliverStripeConnect();
 
   return (
     <div className="rounded-lg border bg-white p-4">
@@ -2034,10 +2069,11 @@ function OliverStripeConnectCard() {
   );
 }
 
-interface LeadIntake { intake_key: string; post_url: string; header_name: string }
+export interface LeadIntake { intake_key: string; post_url: string; header_name: string }
 
-function OliverLeadIntakeCard() {
-  const { get, post, ready } = useOliverApi();
+/** The Lead intake card's logic (25 Nov 2026, Gate D): shared with Integrations > Lead intake address. */
+export function useOliverLeadIntake() {
+  const { get, post } = useOliverApi();
   const [data, setData] = useState<LeadIntake | null>(null);
   const [shown, setShown] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -2056,6 +2092,12 @@ function OliverLeadIntakeCard() {
     catch { /* ignore */ }
     finally { setBusy(false); }
   }
+
+  return { data, shown, busy, load, rotate };
+}
+
+function OliverLeadIntakeCard() {
+  const { data, shown, busy, load, rotate } = useOliverLeadIntake();
 
   return (
     <div className="rounded-lg border bg-white p-4">
@@ -2186,6 +2228,8 @@ export function DataPrivacyTab() {
         <div className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{errMsg}</div>
       )}
 
+      {/* data-tour marks (D-PBP-S6-NO-SELFGUIDED, 29 Nov 2026): the Data & Privacy Tour and Self Guided. */}
+      <div data-tour="privacy-export">
       {loading ? (
         <p className="text-sm text-gray-500">Checking your export status…</p>
       ) : open && latest ? (
@@ -2221,9 +2265,10 @@ export function DataPrivacyTab() {
           )}
         </div>
       )}
+      </div>
 
       {/* Data retention */}
-      <div className="border-t pt-4">
+      <div className="border-t pt-4" data-tour="privacy-retention">
         <SectionLabel title="Data retention policy" />
         <div className="mt-2 rounded-lg border bg-gray-50 p-4 text-sm text-gray-600">
           <p>
@@ -2231,7 +2276,7 @@ export function DataPrivacyTab() {
             After the retention period, all personally identifiable information is permanently deleted.
             Aggregated, anonymized analytics data may be retained for product improvement purposes.
           </p>
-          <p className="mt-2">
+          <p className="mt-2" data-tour="privacy-contact">
             {/* Was hardcoded to privacy@intelligentanalyticsdm.com — the wrong
                 address to show a client served by any other agency. */}
             For questions about data retention or to request early deletion, contact{' '}
@@ -2262,7 +2307,8 @@ export function TenantSettings() {
     <div className="mx-auto max-w-4xl space-y-6 p-6">
       {/* Page header */}
       <section className="rounded-lg border bg-white p-5">
-        <h1 className="text-2xl font-semibold">Organization Settings</h1>
+        {/* D-PBP-S6-ASKIDA-ALLSETTINGS (29 Nov 2026): named as the link on All settings that opens it, and as Ask IDA names it. */}
+        <h1 className="text-2xl font-semibold">Full settings</h1>
         <p className="mt-1 text-sm text-gray-500">Manage your organization, team, integrations, and compliance.</p>
       </section>
 

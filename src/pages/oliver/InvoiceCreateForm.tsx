@@ -7,6 +7,8 @@ import { CustomerLocationPicker, type CustomerLocationSelection } from "../../co
 import { fmtDueDay } from "../../lib/oliver/paymentTerms";
 import { useOliverApi } from "../../hooks/useOliverApi";
 import { Button } from "../../components/oliver/ui";
+import { jobLinesToInvoiceLines, untouchedLines, type JobLineRow } from "../../lib/oliver/jobInvoiceLines";
+import { isStripeNotConnected } from "../../lib/stripeNotConnected";
 
 interface JobListItem {
   id: string;
@@ -125,12 +127,6 @@ export function InvoiceCreateForm({ onCreated, onCancel, initialJobId, initialCo
   // The due date an invoice sent today gets, from the server's one rule (payment terms), so this
   // preview says what the saved draft says (D-CODEX-INVOICE-PREVIEW-DUE-MISMATCH, 7 Dec 2026).
   const [dueIfSent, setDueIfSent] = useState<{ due_date: string; label: string } | null>(null);
-  useEffect(() => {
-    if (!ready) return;
-    get<{ dueIfSentToday?: { due_date: string; label: string } | null }>("/settings/invoice-template")
-      .then((t) => setDueIfSent(t?.dueIfSentToday || null))
-      .catch(() => setDueIfSent(null));
-  }, [get, ready]);
   const [coupons, setCoupons] = useState<CouponLite[]>([]);
   const [taxMode, setTaxMode] = useState<"percent" | "amount">("percent");
   const [taxRate, setTaxRate] = useState<string>("");          // % e.g. "6"
@@ -159,6 +155,26 @@ export function InvoiceCreateForm({ onCreated, onCancel, initialJobId, initialCo
       }
     })();
   }, [get, ready]);
+
+  useEffect(() => {
+    if (!ready) return;
+    get<{ dueIfSentToday?: { due_date: string; label: string } | null }>("/settings/invoice-template")
+      .then((t) => setDueIfSent(t?.dueIfSentToday || null))
+      .catch(() => setDueIfSent(null));
+  }, [get, ready]);
+
+  // D-INVOICE-FROM-JOB-BLANK-LINES: an invoice from a job starts from the job's
+  // own lines (lib/oliver/jobInvoiceLines.ts), until the owner types a line.
+  useEffect(() => {
+    if (!ready || mode !== "job" || !selectedJobId) return;
+    let live = true;
+    (async () => {
+      const rows = await get<JobLineRow[] | { data?: JobLineRow[] }>(`/jobs/${selectedJobId}/line-items`).catch(() => [] as JobLineRow[]);
+      const lines = jobLinesToInvoiceLines(rows);
+      if (live && lines.length) setItems((prev) => (untouchedLines(prev) ? lines : prev));
+    })();
+    return () => { live = false; };
+  }, [get, ready, mode, selectedJobId]);
 
   // Stripe-style math: discount applies to subtotal, tax applies AFTER the
   // discount (matches Stripe invoicing).
@@ -263,8 +279,10 @@ export function InvoiceCreateForm({ onCreated, onCancel, initialJobId, initialCo
       onCreated();
     } catch (e) {
       const msg = (e as Error).message || "";
-      if (msg.includes("stripe_not_connected") || msg.includes("412")) {
-        setError("Your Stripe account isn't connected yet. Go to Organization Settings → Connected Accounts → Stripe to finish setup.");
+      if (isStripeNotConnected(e)) {
+        setError(e.message);
+      } else if (msg.includes("stripe_not_connected") || msg.includes("412")) {
+        setError("Your Stripe account isn't connected yet. Go to Account menu (top right) → All settings → Connected Accounts & Integrations → Stripe to finish setup.");
       } else {
         setError(`Create failed: ${msg}`);
       }
@@ -298,6 +316,7 @@ export function InvoiceCreateForm({ onCreated, onCancel, initialJobId, initialCo
           <div style={{ gridColumn: "1 / -1" }} data-tour="invoice-customer">
             <CustomerLocationPicker
               value={picked}
+              createDoor="oliver-customer-search"
               onChange={(next) => {
                 setPicked(next);
                 // The invoice is still written against the OLIVER contact; the
@@ -342,7 +361,7 @@ export function InvoiceCreateForm({ onCreated, onCancel, initialJobId, initialCo
 
       {offerings.length > 0 && (
         <Field label="Add from your service catalog (optional)">
-          <select onChange={(e) => { if (e.target.value) { addPriceLine(e.target.value); e.target.value = ""; } }} style={selectStyle} defaultValue="">
+          <select data-tour="oliver-line-catalog" onChange={(e) => { if (e.target.value) { addPriceLine(e.target.value); e.target.value = ""; } }} style={selectStyle} defaultValue="">
             <option value="">Add offering as line item</option>
             {offerings.map((o) => {
               const ps = o.prices ?? [];

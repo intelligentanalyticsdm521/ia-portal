@@ -35,7 +35,7 @@ export const TOPIC: HelpTopic = {
     "link payroll people to my workers",
   ],
   minutes: 7,
-  updated: "2026-11-16",
+  updated: "2026-12-07",
   sections: [
     {
       heading: "What it is, and what it is not",
@@ -152,7 +152,7 @@ export const TOPIC: HelpTopic = {
         "When the payroll service takes the money, its bank lines arrive in Ledger & Reporting → Ledger → Inbox.",
         "Click the line. When it equals a run's net pay or taxes debit, it reads This looks like your payroll paid (the pay date), with the amounts.",
         "Click Match to payroll. The line clears Payroll Liabilities and is not counted as wages a second time. Not this hides the suggestion; Undo match puts a matched line back.",
-        "On the run (click it on Payroll runs), Paid from the bank shows each matched line and what is still owed. For a deduction you pay yourself, click Record the payment, enter the date and amount, and Save.",
+        "On the run (click it on Payroll runs), Paid from the bank shows each matched line and what is still owed. For a deduction you pay yourself, click Record the deductions payment (it names the deduction, for example Record the 401(k) payment), enter Paid on and Amount, and click Save.",
       ],
     },
     {
@@ -191,9 +191,9 @@ export const TOPIC: HelpTopic = {
         "what do i do after payday",
       ],
       steps: [
-        "Open Ledger & Reporting → Payroll → Payroll runs. This page reads the payrolls your payroll service already ran and puts them in your books. IDA does not run payroll: it never pays anyone, holds back taxes, files anything or changes anything in your payroll service.",
+        "Open Ledger & Reporting → Payroll → Payroll runs. With STELLA Payroll added, the top row of the page is the open payroll (or your next payday) with Open it or Start a payroll run, so you do not go through Run payroll. This page reads the payrolls your payroll service already ran and puts them in your books. IDA does not run payroll: it never pays anyone, holds back taxes, files anything or changes anything in your payroll service.",
         "Keep paying your team the way you do today (Gusto, ADP, Paychex, a check). Then bring each run in with Import a report, or connect Gusto once it is available.",
-        "To see roughly what each person is owed before you pay them, open Ledger & Reporting → Payroll → Pay estimate. It is an estimate from the hours on your jobs, not payroll.",
+        "To see roughly what each person is owed before you pay them, open Ledger & Reporting → Payroll → Start a payroll run. It is an estimate from the hours on your jobs until STELLA Payroll is on.",
       ],
     },
     {
@@ -216,11 +216,22 @@ export const TOPIC: HelpTopic = {
       ],
       steps: [
         "Open Ledger & Reporting → Payroll → Payroll runs.",
-        "The tiles at the top include Still owed (2300), which is what Payroll Liabilities still holds, and Waiting for you, with Review for the first run that needs you.",
+        "The tiles at the top include Still owed (2300), which is what Payroll Liabilities still holds, and Waiting for you, which shows how many runs need you.",
         "The tabs are All, Posted, Ready to post and Bank not matched. Each row shows the Pay date, Pay period, People, Gross pay, Employer taxes and Total cost, and where it stands under Books and Bank.",
         "Click a run to open it. In your books shows the entry it posted, Paid from the bank shows each bank line matched to it and what is still owed or not matched yet, and People on this run lists each person's Hours, Gross, Taxes withheld, Deductions and Net pay.",
         "Bank not matched means the payroll service's debit has not been matched to the run yet: match it from Ledger & Reporting → Ledger → Inbox with Match to payroll.",
-        "Payroll connection at the top opens the Payroll card on Automations → Connections → Integrations.",
+        "Payroll connection at the top opens the Payroll page.",
+      ],
+    },
+    {
+      // STELLA Payroll plans (approved 7 Dec 2026, part 7): extra checks and final pay are listed on Payroll runs.
+      heading: "Extra checks and final pay on Payroll runs",
+      asks: ["extra check on payroll runs", "final pay on payroll runs", "print pay stubs", "where is the extra check i recorded", "print an extra check again", "is my paper check in the books", "post a paper paycheck to the books"],
+      steps: [
+        "With STELLA Payroll, open Ledger & Reporting → Payroll → Payroll runs. Extra checks and final pay shows each one recorded on Run payroll (Extra check) or from a person's Last day worked (Final pay).",
+        "Each row says who, why, the hours or amount, how it was paid, what the person got and where it stands.",
+        "Press the print button on its row to open that check's pay stubs page in a new tab.",
+        "A paper check is in your books as soon as it is recorded: its row says In your books, and Books and bank opens it as a payroll run (the entry: wages, payroll taxes, Payroll Liabilities; and its bank lines). In the runs table it reads Extra check or Final pay where a payroll's pay period would be. When the check is cashed, match its bank line there like any run's.",
       ],
     },
     {

@@ -15,12 +15,12 @@ import { readFileSync } from "node:fs";
 const page = readFileSync(new URL("../src/pages/spark/SparkCampaignsPage.tsx", import.meta.url), "utf8");
 
 test("the shell is never given loading, so the chart and banner start their calls at once", () => {
-  assert.match(page, /<SparkPageShell title="Campaigns"[^>]*loading=\{false\}/);
-  assert.doesNotMatch(page, /<SparkPageShell title="Campaigns"[^>]*loading=\{loading\}/);
+  assert.match(page, /<SparkPageShell[^>]*title="Campaigns"[^>]*loading=\{false\}/);
+  assert.doesNotMatch(page, /<SparkPageShell[^>]*title="Campaigns"[^>]*loading=\{loading\}/);
 });
 
 test("the list shows its own Loading row while it reads", () => {
-  assert.match(page, /loading && campaigns\.length === 0/);
+  assert.match(page, /!loadedOnce && !error/);
   assert.match(page, /Loading campaigns/);
 });
 
