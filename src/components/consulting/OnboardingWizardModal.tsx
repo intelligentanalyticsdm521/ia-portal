@@ -37,7 +37,7 @@ import { useOliverApi } from "../../hooks/useOliverApi";
 import { useIsFounder } from "../../hooks/useIsFounder";
 import { setupCalls } from "../command/setupCalls";
 import { useAccessToken } from "../../auth/useAccessToken";
-import { connectGoogle as arionConnectGoogle, createSeoProject as arionCreateSeoProject, markAppleClaimed as arionMarkAppleClaimed, getTrackedKeywords as arionGetTrackedKeywords, addTrackedKeywords as arionAddTrackedKeywords, removeTrackedKeywords as arionRemoveTrackedKeywords, researchKeyword as arionResearchKeyword, type SeoTrackedKeyword, type SeoKeywordResearchResponse, type SeoKeywordResearchRow } from "../../lib/arionApi";
+import { connectGoogle as arionConnectGoogle, createSeoProject as arionCreateSeoProject, markAppleClaimed as arionMarkAppleClaimed, getTrackedKeywords as arionGetTrackedKeywords, addTrackedKeywords as arionAddTrackedKeywords, removeTrackedKeywords as arionRemoveTrackedKeywords, researchKeyword as arionResearchKeyword, listHostingerExistingDomains as arionListHostingerExistingDomains, type HostingerExistingDomain, type SeoTrackedKeyword, type SeoKeywordResearchResponse, type SeoKeywordResearchRow } from "../../lib/arionApi";
 import { InfoTip } from "../InfoTip";
 import { LogoPicker } from "../oliver/LogoPicker";
 import { PhoneInput } from "../PhoneInput";
@@ -54,7 +54,7 @@ import {
   coerceBrandIntake,
   type BrandIntake,
 } from "../../types/brandIntake";
-import { fetchArionSeoAddons, fetchHostingerExistingDomains, type ArionSeoAddonEntry, type HostingerExistingDomain } from "../../lib/onboardingApi";
+import { fetchArionSeoAddons, type ArionSeoAddonEntry } from "../../lib/onboardingApi";
 import { SparkBodyEditor } from "../spark/SparkBodyEditor";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import { BRAND, IA_CONSULTING_BOOKING_URL } from "../../config/brand";
@@ -1507,11 +1507,13 @@ function ArionSection({ v, setV, tenantId, profile, arionRunner, integ, setInteg
     if (v.domain_choice !== "hostinger_existing") return;
     if (hostingerDomains !== null || hostingerLoading) return;
     setHostingerLoading(true);
-    fetchHostingerExistingDomains()
+    // Founder-only on arion-api (12 Dec 2026): send the founder's own sign-in.
+    getArionToken()
+      .then((token) => arionListHostingerExistingDomains({ baseUrl: ARION_API_BASE_URL, bearerToken: token.accessToken, tenantId }))
       .then((list) => { setHostingerDomains(list); setHostingerErr(null); })
       .catch((e) => { setHostingerDomains([]); setHostingerErr(String(e?.message || e)); })
       .finally(() => setHostingerLoading(false));
-  }, [v.domain_choice, hostingerDomains, hostingerLoading]);
+  }, [v.domain_choice, hostingerDomains, hostingerLoading, getArionToken, tenantId]);
 
   // 2026-06-23 — runner state lives in the parent's useArionRunner hook now,
   // so persist("continue") on Save & Continue can launch it. We just read
