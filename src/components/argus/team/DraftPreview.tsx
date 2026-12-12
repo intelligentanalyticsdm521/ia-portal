@@ -20,7 +20,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { BookOpen, ExternalLink, Globe2, Heart, MessageCircle, Moon, Repeat2, Send, Share2, Sun, ThumbsUp, Bookmark } from "lucide-react";
 import {
-  CHANNEL_NAME, PREVIEW_DEVICES, articleDocument, blogBodyHtml, captionFor, cutCaption, deviceScale, emailDocument,
+  CHANNEL_NAME, PREVIEW_DEVICES, articleDocument, blogReadHtml, captionFor, cutCaption, deviceScale, emailDocument,
   hashtagCount, mockupChannels, pictureRatio, plainCaption, previewAnswer, type CarouselSlide, type DraftKind, type DraftView, type PreviewAnswer, type PreviewDevice,
 } from "../../../lib/draftPreview";
 import { inboxPreview } from "../../../design/email/inboxPreview";
@@ -85,7 +85,7 @@ function BlogPreview({ view, loadPreview, refreshKey }: { view: DraftView; loadP
   const [reading, setReading] = useState(false);
   const asked = useRef(false);
   const width = PREVIEW_DEVICES.find((d) => d.key === device)!.width;
-  const local = useMemo(() => articleDocument({ title: view.title, html: blogBodyHtml(view), imageUrl: view.imageUrl }), [view]);
+  const local = useMemo(() => articleDocument({ title: view.title, html: blogReadHtml(view), imageUrl: view.imageUrl }), [view]);
 
   const ask = async () => {
     if (!loadPreview || !view.previewPath) return;

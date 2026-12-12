@@ -16,7 +16,7 @@ import { Check, ExternalLink } from "lucide-react";
 import type { PlanItem } from "../../../lib/agentKnowledge";
 import { homeOf, previewKindOf, reelScreens, shapeOf, viewForDraft, type WaitingLike } from "../../../lib/chatPreview";
 import { PANE_WORDS, changeStarter, type ChatDoc } from "../../../lib/chatDocuments";
-import { articleDocument, blogBodyHtml } from "../../../lib/draftPreview";
+import { articleDocument, blogReadHtml } from "../../../lib/draftPreview";
 import type { WeekDraft } from "../../../lib/socialHub";
 import { DraftPreview, type MockupBrand } from "../team/DraftPreview";
 
@@ -41,7 +41,7 @@ export function DraftReader({ doc, item, waiting, week, brand, busy, onApprove, 
   const home = homeOf(item);
   const [mode, setMode] = useState<"read" | "sizes">("read");
   const article = useMemo(
-    () => (shape === "blog" ? articleDocument({ title: view.title || item.topic, html: blogBodyHtml(view), imageUrl: view.imageUrl }) : ""),
+    () => (shape === "blog" ? articleDocument({ title: view.title || item.topic, html: blogReadHtml(view), imageUrl: view.imageUrl }) : ""),
     [shape, view.title, view.bodyHtml, view.body, view.imageUrl, item.topic], // eslint-disable-line react-hooks/exhaustive-deps
   );
   const sw = (on: boolean) => `rounded-md px-2 py-0.5 text-[11px] font-medium ${on ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-800"}`;

@@ -294,6 +294,20 @@ export function blogBodyHtml(view: Pick<DraftView, "bodyHtml" | "body">): string
   return dropEmptyBlocks(view.bodyHtml || markdownToHtml(view.body));
 }
 
+/**
+ * The blog body to READ in a preview (never to edit or save: the editor keeps blogBodyHtml). A markdown draft that opens
+ * with its own "# " line wrote its own headline, which markdownToHtml draws as <h2> like the site's sections; here it is
+ * the article's <h1>, so articleDocument does not draw the row's title (a plan item's topic) above it as a second
+ * headline (D-IDA-BLOG-PREVIEW-TITLE-TWICE, production re-click 12 Dec 2026: "How a short weekly look ..." over the
+ * draft's own "Weekly Invoice Checks, Steady Cash"). PURE.
+ */
+export function blogReadHtml(view: Pick<DraftView, "bodyHtml" | "body">): string {
+  const html = blogBodyHtml(view);
+  // A heading line: up to three spaces of indent (four is code), after any blank lines (Codex 12 Dec 2026).
+  if (view.bodyHtml || !/^(?:[ \t]*\r?\n)*[ ]{0,3}#[ \t]+\S/.test(String(view.body ?? ""))) return html;
+  return html.replace(/^<h2>([\s\S]*?)<\/h2>/, "<h1>$1</h1>");
+}
+
 // ── Email ───────────────────────────────────────────────────────────────────
 
 /** An email body as a whole document, so the inbox views can treat it as one (a fragment gets a plain shell). */
