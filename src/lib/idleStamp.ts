@@ -10,12 +10,24 @@
  * was enough. Opening the app is activity: a stamp older than the idle window
  * is replaced by now. A fresh stamp (another open tab is in use) is kept, so
  * the cross-tab countdown still works.
+ *
+ * D-IDLE-LOGOUT-OPEN-NOT-ACTIVITY (UAT, 12 Dec 2026): a stamp YOUNGER than the
+ * window was still kept, so opening the app 80 minutes after the last activity
+ * signed the person out 10 minutes later with no warning they had earned (the
+ * UAT pane was signed out at 13:18Z this way: stamp from ~11:48Z, app opened
+ * 13:08Z, read without moving the mouse). Opening the app now always counts:
+ * the stamp becomes now, unless another tab already wrote a later one. Another
+ * tab in use writes "now" on every move, so the cross-tab countdown is unchanged.
  */
 export const IDLE_WINDOW_MS = 90 * 60 * 1000;
+const FUTURE_SLACK_MS = 5 * 60 * 1000;
 
 export function seedStampOnOpen(stored: string | null | undefined, now: number, idleMs: number = IDLE_WINDOW_MS): number {
+  void idleMs;
   const v = Number(stored || "0");
-  if (!Number.isFinite(v) || v <= 0) return now;
-  if (now - v >= idleMs) return now;
-  return v;
+  // Opening the app is activity, whatever the stamp says (D-IDLE-LOGOUT-OPEN-NOT-ACTIVITY, 12 Dec 2026).
+  // Only a stamp a little ahead of now (another tab wrote it a moment later) is kept, so this open does not
+  // move the shared clock back; one far in the future is broken (it would switch the idle sign-out off) and is replaced.
+  if (Number.isFinite(v) && v > now && v - now <= FUTURE_SLACK_MS) return v;
+  return now;
 }
