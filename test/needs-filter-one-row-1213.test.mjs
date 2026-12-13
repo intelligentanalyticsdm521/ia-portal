@@ -31,6 +31,7 @@ test("Codex built-screen grade 13 Dec: counts say 'so far' while chat cards are 
   assert.equal(needsShowingWords({ ...NO_SEL, type: "ask" }, 0, 0, 40, true, "Try again"), "0 matches for Asks from chats in the items read so far · 40 waiting in all. Try again to check for more matches.", "r8: the words name the action on offer");
   assert.equal(needsShowingWords({ ...NO_SEL, type: "ask" }, 0, 0, 40, true, "reading"), "0 matches for Asks from chats in the items read so far · 40 waiting in all. Checking for more matches...", "r9: while reading, no action prompt");
   assert.equal(needsShowingWords({ ...NO_SEL, type: "ask" }, 0, 0, 40, true, "none"), "0 matches for Asks from chats in the items read so far · 40 waiting in all.", "r18: no prompt while a read runs");
+  assert.equal(needsShowingWords({ ...NO_SEL, product: "spark" }, 0, 0, 40, false, "none"), "0 matches for SPARK · 40 waiting in all.", "r19: no filter advice while a read runs");
   // r10: a source that could not be read makes every count "in what could be read"
   assert.equal(needsShowingWords(NO_SEL, 10, 8, 10, false, "Show more", true), "Showing 8 of 10 waiting in what could be read.");
   assert.equal(needsShowingWords({ ...NO_SEL, product: "spark" }, 0, 0, 10, false, "Show more", true), "0 matches for SPARK in what could be read · 10 waiting in what could be read. Change or remove a filter.");
@@ -67,9 +68,13 @@ test("Codex built-screen grade 13 Dec: counts say 'so far' while chat cards are 
   assert.match(UI, /\{reading \|\| pageReading \? "Loading\.\.\." :/);
   // r17: paging words, a failed batch and the Read again words belong to the list revision they describe; the status line
   // and each waiting control follow one shared read state
-  assert.match(UI, /const againSaid = again && again\.rev >= state\.rev \? again\.words : "";/);
+  assert.match(UI, /const againSaid = again && again\.rev >= state\.rev && \!pageReading \? again\.words : "";/);
+  // r19: no "change a filter" advice while a read runs; old result words hide while either read runs; a blocked Try again
+  // keeps its name; Product is always shown
+  assert.match(UI, /\$\{action === "none" \? "" : " Change or remove a filter\."\}/);
+  assert.match(UI, /\$\{moreFailed \? "Try again" : "Show more"\} \(Read again is running\)/);
+  assert.doesNotMatch(UI, /\{products\.length > 0 && \(/);
   assert.match(UI, /const pagingCurrent = paging\.rev >= state\.rev;/);
-  assert.match(UI, /rereading \? "Show more \(Read again is running\)"/);
   assert.match(UI, /pageReading \? "Read again \(Show more is running\)"/);
   // r18: a destination that went away falls back to the status line; a failed batch carries its revision and a later list
   // drops it inside the press; while a read runs no prompt shows and the running read is said once after every branch

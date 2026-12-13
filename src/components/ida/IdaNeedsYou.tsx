@@ -375,7 +375,8 @@ function NeedsFilterBar({ sel, facets, items, unreadChats, pick, fieldRefs, inco
             </select>
           </label>
         )}
-        {products.length > 0 && (
+        {/* Product is always there (the approved design: only From comes and goes); with no named products it holds All products. */}
+        {(
           <label className={FIELD}>
             Product
             <select ref={ref("product")} className={SELECT} value={sel.product} onChange={(e) => pick({ product: e.target.value as NeedsSel["product"] })} data-ida-needs-product={sel.product}>
@@ -419,7 +420,7 @@ export function needsShowingWords(sel: NeedsSel, matches: number, visible: numbe
   const next = action === "none" ? "" : action === "reading" ? " Checking for more matches..." : action === "Try again" ? " Try again to check for more matches." : " Show more checks for more matches.";
   if (!picked.length) return incomplete ? `Showing ${visible} of ${total} waiting in what could be read.` : `Showing ${visible} of all ${total} waiting.`;
   if (matches === 0 && partial) return `${held}0 matches for ${picked.join(" + ")} in the items read so far · ${all}.${next}`;
-  if (matches === 0) return `${held}0 matches for ${picked.join(" + ")}${incomplete ? " in what could be read" : ""} · ${all}. Change or remove a filter.`;
+  if (matches === 0) return `${held}0 matches for ${picked.join(" + ")}${incomplete ? " in what could be read" : ""} · ${all}.${action === "none" ? "" : " Change or remove a filter."}`;
   return `${held}Showing ${visible} of ${matches} matches${partial ? " so far" : ""}${incomplete ? " in what could be read" : ""} (${picked.join(", ")}) · ${all}.`;
 }
 
@@ -543,7 +544,7 @@ export function NeedsPageView({ needs, onOpenChat, onBack, baseParams = NEEDS_BA
   // Either read running, whatever the picks are now (both buttons say busy while either runs).
   const [pageReading, setPageReading] = useState(false);
   const [again, setAgain] = useState<{ words: string; rev: number } | null>(null);
-  const againSaid = again && again.rev >= state.rev ? again.words : "";
+  const againSaid = again && again.rev >= state.rev && !pageReading ? again.words : "";
   // A press may move focus only if the control pressed holds focus (a pointer press that did not focus it moves nothing).
   const takeFocusToken = (from: Element, kind: FocusReq["kind"]): object | null => {
     if (typeof document === "undefined" || document.activeElement !== from) { focusOwner.current = null; return null; }
@@ -706,7 +707,7 @@ export function NeedsPageView({ needs, onOpenChat, onBack, baseParams = NEEDS_BA
   // answer, a Read again) supersedes them for good, since the revision only goes up (Codex built-screen grade r17).
   const pagingCurrent = paging.rev >= state.rev; // (a press can name its read's revision a moment before the list commits it)
   const moreFailed = paging.failed && canReadMore && pagingCurrent;
-  const moreSaid = pagingCurrent && !(paging.failed && !canReadMore) ? paging.said : "";
+  const moreSaid = pagingCurrent && !(paging.failed && !canReadMore) && !pageReading && !rereading ? paging.said : "";
   // One read state for every control: what is running, and the words for a control that has to wait for it.
   const busyWords = pageReading || reading ? "Checking for more..." : rereading ? "Reading every source again..." : "";
   return (
@@ -762,7 +763,7 @@ export function NeedsPageView({ needs, onOpenChat, onBack, baseParams = NEEDS_BA
         {moreSaid && <p ref={moreLine} tabIndex={-1} className="rounded text-xs text-slate-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500" role="status" data-ida-needs-more-said>{moreSaid}</p>}
         {(reading || pageReading || left > 0 || canReadMore) && (
           <button ref={moreBtn} type="button" aria-disabled={reading || pageReading || rereading} onClick={(e) => { void more(e.currentTarget); }} className={`${BTN} min-h-[44px] self-start sm:min-h-0`} style={{ color: IDA_ACCENT, borderColor: IDA_ACCENT }} data-ida-needs-more>
-            {reading || pageReading ? "Loading..." : rereading ? "Show more (Read again is running)" : moreFailed ? "Try again" : left > 0 && !canReadMore ? `Show more (${left} left)` : "Show more"}
+            {reading || pageReading ? "Loading..." : rereading ? `${moreFailed ? "Try again" : "Show more"} (Read again is running)` : moreFailed ? "Try again" : left > 0 && !canReadMore ? `Show more (${left} left)` : "Show more"}
           </button>
         )}
       </div>
