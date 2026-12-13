@@ -20,7 +20,9 @@ import {
 } from "../../lib/homeBriefing";
 import { homeTabHref } from "../../lib/homeTabs";
 import { PRODUCT_NAMES, type RoutedProduct } from "../../lib/idaRouting";
-import { AGENT_KEYS, AGENTS_OVERVIEW_ROUTE, agentRoute, type AgentKey } from "../../lib/team";
+import { AGENT_FEATURE_KEY, AGENT_KEYS, AGENTS_OVERVIEW_ROUTE, agentRoute, agentStanding, needsPlanWords, notBoughtWords, type AgentKey } from "../../lib/team";
+import { useProductAccess } from "../../hooks/useProductAccess";
+import { featuresOf } from "../../lib/entitlements";
 import type { UnifiedEvent } from "../UnifiedCalendarGrid";
 import { needsCountLabel, needsCountText } from "../ida/IdaNeedsYou";
 
@@ -99,9 +101,18 @@ export function OverviewBriefing() {
 
   const { items, counts, failures, loading, loaded } = needs.state;
   const jobLines = team.jobs ? managerLines(team.jobs) : [];
+  // A manager switched on whose plan does not let it run says so here, as on its own page (UAT click 13 Dec 2026: Fox &
+  // Finch's SPARK read "Working" on Home while its page said "it needs SPARK Pro to run. Its roles wait until then.").
+  const { payload } = useProductAccess("/app/overview");
+  const features = featuresOf(payload);
+  const planHeld = (a: AgentKey): string | null => {
+    const s = payload?.agents?.[a] || features?.[AGENT_FEATURE_KEY[a]] || null;
+    const st = agentStanding(a, null, [], s);
+    return st === "needs_plan" ? needsPlanWords(a, s?.needs) : st === "not_bought" ? notBoughtWords(a, s?.needs, null) : null;
+  };
   // Team briefing rows (Codex grade r2): the briefing's managers when it was read, each with its week; the roles list
   // adds the row's status line. With only one of the two read, the rows still show from that one.
-  const managers: { agent: AgentKey; status: ManagerStatus; line: string; week: string | null }[] = week
+  const managers: { agent: AgentKey; status: ManagerStatus; line: string; week: string | null }[] = (week
     ? week.managers
       .filter((bm): bm is typeof bm & { agent: AgentKey } => (AGENT_KEYS as readonly string[]).includes(bm.agent))
       .map((bm) => {
@@ -109,7 +120,11 @@ export function OverviewBriefing() {
         const own = briefingTeamStatus(bm);
         return { agent: bm.agent, status: fromJobs?.status ?? own.status, line: fromJobs?.line ?? own.line, week: managerWeekLine(bm, week) };
       })
-    : jobLines.map((j) => ({ agent: j.agent, status: j.status, line: j.line, week: null }));
+    : jobLines.map((j) => ({ agent: j.agent, status: j.status, line: j.line, week: null }))
+  ).map((m) => {
+    const held = m.status === "Off" ? null : planHeld(m.agent);
+    return held ? { ...m, status: "Check" as ManagerStatus, line: held } : m;
+  });
   const teamRead = week !== null || team.jobs !== null;
   const doing = team.jobs ? standingWork(team.jobs) : [];
   const today = calendar.events ? todayEvents(calendar.events, now, TODAY_MAX) : null;
@@ -238,6 +253,7 @@ export function OverviewBriefing() {
               <div key={job.job_key} className="rounded-lg border border-gray-100 p-3">
                 <p className="text-sm font-semibold">{job.display_name}</p>
                 <p className="mt-1 text-xs text-gray-600"><Pill product={agent} />{schedule}{next ? ` · Next ${next}` : ""}</p>
+                {planHeld(agent) && <p className="mt-1 text-xs text-amber-800" data-home-doing-held={agent}>{planHeld(agent)}</p>}
                 <Link className={`${LINK} mt-3 inline-block`} to={scheduledHref}>Open in Work</Link>
               </div>
             ))}

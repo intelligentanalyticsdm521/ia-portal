@@ -93,6 +93,10 @@ test("GUARD the screens read the real routes and never show a placeholder or sam
   assert.doesNotMatch(FILES, / disabled=\{at/);
   // r4: one live region for the page range; a partial file read says "of N read"; contract types enforced.
   assert.equal((FILES.match(/aria-live="polite"/g) || []).length, 1);
+  // UAT click 13 Dec: a manager its plan holds says so on Team briefing and under its standing work, never "Working".
+  assert.match(OVERVIEW, /held \? \{ \.\.\.m, status: "Check" as ManagerStatus, line: held \} : m/);
+  assert.match(OVERVIEW, /st === "needs_plan" \? needsPlanWords\(a, s\?\.needs\)/);
+  assert.match(OVERVIEW, /data-home-doing-held=\{agent\}/);
   // r8: a payment under a dollar never reads as $0.
   assert.equal(W.moneyWords(0.4), "$0.40");
   assert.equal(W.moneyWords(0), "$0");
