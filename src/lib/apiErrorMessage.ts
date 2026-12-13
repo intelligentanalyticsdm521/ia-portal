@@ -68,6 +68,9 @@ export function apiBodySentence(body: unknown): string | null {
  * Falls back through details -> message -> error -> the raw string, so it never
  * returns nothing and never hides a failure it could not parse.
  */
+const TIMED_OUT = /^Request to [\w-]+ timed out after \d+ms$/;
+export const TIMED_OUT_WORDS = "This took too long to answer. Reload the page to read it again.";
+
 export function apiErrorMessage(e: unknown): string {
   // Not everything thrown here is an Error. lib/oliverApi throws a PLAIN
   // OBJECT for tier gates ({ type: "tier_gate", message }), and String() on
@@ -79,6 +82,9 @@ export function apiErrorMessage(e: unknown): string {
   }
   const raw = e instanceof Error ? e.message : typeof e === "string" ? e : "";
   if (!raw) return "Something went wrong. Try again, and tell us what you were doing if it keeps happening.";
+  // A request the client gave up on (lib/*Api "Request to platform-api timed out after 20000ms") is not a sentence for
+  // a person (UAT click 13 Dec 2026: Home's IDA recommends and Team briefing showed it word for word).
+  if (TIMED_OUT.test(raw)) return TIMED_OUT_WORDS;
   const m = raw.match(API_PREFIX);
   if (!m) return raw;
   try {

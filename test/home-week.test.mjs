@@ -176,3 +176,11 @@ test("Codex live grade 13 Dec: a recommendation into Needs your OK names the AI-
   const O = readFileSync(new URL("../src/components/home/OverviewBriefing.tsx", import.meta.url), "utf8");
   assert.match(O, /first && loaded \? recommendationHandoffNote\(first\.route, items\.filter\(\(i\) => i\.action\.kind === "batch"\)\.length\)/);
 });
+
+test("UAT click 13 Dec: a client timeout reads as words, never 'Request to platform-api timed out after 20000ms'", async () => {
+  const { apiErrorMessage, TIMED_OUT_WORDS } = await import("../src/lib/apiErrorMessage.ts");
+  for (const svc of ["platform-api", "arion-api"]) {
+    assert.equal(apiErrorMessage(Object.assign(new Error(`Request to ${svc} timed out after 20000ms`), { status: 0 })), TIMED_OUT_WORDS);
+  }
+  assert.equal(apiErrorMessage(new Error("Some other sentence.")), "Some other sentence.");
+});
