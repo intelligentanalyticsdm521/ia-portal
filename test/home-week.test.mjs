@@ -229,13 +229,14 @@ test("Codex live grade r5: a repeat money read clears the last totals first", ()
   assert.match(S, /setToday\(null\);\s*setBilling\(null\);\s*setReads\(\{ today: "reading", billing: "reading" \}\);/);
 });
 
-test("UAT click 13 Dec: a read still pending after the deadline says it could not be read", async () => {
-  const { withDeadline, GLANCE_READ_DEADLINE_MS } = await import("../src/pages/command/CommandDashboard.tsx");
+test("UAT click 13 Dec + Codex r6: At a glance reads get 25 s, superseded reads never write, late answers fill in", async () => {
+  const { GLANCE_READ_DEADLINE_MS } = await import("../src/pages/command/CommandDashboard.tsx");
   assert.equal(GLANCE_READ_DEADLINE_MS, 25000);
-  await assert.rejects(withDeadline(new Promise(() => {}), 20), /deadline/);
-  assert.equal(await withDeadline(Promise.resolve(7), 50), 7);
   const S = readFileSync(new URL("../src/pages/command/CommandDashboard.tsx", import.meta.url), "utf8");
-  assert.match(S, /withDeadline\(oliver\.get<OliverDashboardToday>\("\/dashboard\/today"\)\)/);
-  assert.match(S, /withDeadline\(oliver\.get<OliverBillingFacts>\("\/overview\/billing"\)\)/);
+  assert.doesNotMatch(S, /withDeadline|Promise\.race/);
+  assert.match(S, /\(t\) => \{ if \(live\) \{ setToday\(t\); setReads\(\(r\) => \(\{ \.\.\.r, today: "done" \}\)\); \} \}/);
+  assert.match(S, /\(b\) => \{ if \(live\) \{ setBilling\(b\); setReads\(\(r\) => \(\{ \.\.\.r, billing: "done" \}\)\); \} \}/);
+  assert.match(S, /today: r\.today === "reading" \? "failed" : r\.today/);
+  assert.match(S, /return \(\) => \{ live = false; clearTimeout\(timer\); \};/);
   assert.match(S, /const f = new Set<string>\(late \? pending : \[\]\);/);
 });

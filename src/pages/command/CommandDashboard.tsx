@@ -217,12 +217,6 @@ export type MoneyRead = "reading" | "done" | "failed";
 /** How long At a glance waits on a read before saying it could not be read (UAT click 13 Dec 2026: with OLIVER's UAT
  *  server hung, the money and OLIVER/Pulse/ARGUS chips showed "…" for minutes; these clients have no timeout). */
 export const GLANCE_READ_DEADLINE_MS = 25_000;
-/** The promise, or a rejection once the deadline passes. PURE apart from the timer. */
-export function withDeadline<T>(p: Promise<T>, ms: number = GLANCE_READ_DEADLINE_MS): Promise<T> {
-  let t: ReturnType<typeof setTimeout> | undefined;
-  const late = new Promise<never>((_, reject) => { t = setTimeout(() => reject(new Error("deadline")), ms); });
-  return Promise.race([p, late]).finally(() => clearTimeout(t));
-}
 /** Said under the money numbers when a read failed (Codex live grade r4, 13 Dec 2026): never a silent "-". PURE. */
 export function moneyUnreadWords(reads: { today: MoneyRead; billing: MoneyRead }): string | null {
   const lost = [reads.billing === "failed" && "Owed and To send", reads.today === "failed" && "Late and Requests"].filter(Boolean) as string[];
@@ -382,8 +376,19 @@ export function HomeAtAGlance() {
     setToday(null);
     setBilling(null);
     setReads({ today: "reading", billing: "reading" });
-    void withDeadline(oliver.get<OliverDashboardToday>("/dashboard/today")).then((t) => { setToday(t); setReads((r) => ({ ...r, today: "done" })); }, () => setReads((r) => ({ ...r, today: "failed" })));
-    void withDeadline(oliver.get<OliverBillingFacts>("/overview/billing")).then((b) => { setBilling(b); setReads((r) => ({ ...r, billing: "done" })); }, () => setReads((r) => ({ ...r, billing: "failed" })));
+    // Only this read's answers count (a superseded read never writes), and past the deadline a read still pending says
+    // it could not be read, while a late answer still fills in (Codex live grade r6).
+    let live = true;
+    const timer = setTimeout(() => {
+      if (live) setReads((r) => ({ today: r.today === "reading" ? "failed" : r.today, billing: r.billing === "reading" ? "failed" : r.billing }));
+    }, GLANCE_READ_DEADLINE_MS);
+    void oliver.get<OliverDashboardToday>("/dashboard/today").then(
+      (t) => { if (live) { setToday(t); setReads((r) => ({ ...r, today: "done" })); } },
+      () => { if (live) setReads((r) => ({ ...r, today: "failed" })); });
+    void oliver.get<OliverBillingFacts>("/overview/billing").then(
+      (b) => { if (live) { setBilling(b); setReads((r) => ({ ...r, billing: "done" })); } },
+      () => { if (live) setReads((r) => ({ ...r, billing: "failed" })); });
+    return () => { live = false; clearTimeout(timer); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hasOliver, oliver.ready]);
   const hasStella = enabledServices.has("stella_dashboard") || enabledServices.has("stella_ledger");
