@@ -40,11 +40,11 @@ test("120 pending asks: the badge and the All chip read 120 at once, though one 
 test("Show more adds the next page in place until the oldest is listed; the badge never moves; no repeats", async () => {
   const store = createNeedsStore(); const s = server();
   await store.load(s.readers, 0);
-  await store.loadMore(s.readers);
+  assert.equal(await store.loadMore(s.readers), "read", "13 Dec: each read says what it did (read / end / failed)");
   assert.equal(store.get().items.length, 100);
   assert.equal(store.get().counts.all, 120);
   assert.equal(store.get().more, true);
-  await store.loadMore(s.readers);
+  assert.equal(await store.loadMore(s.readers), "end");
   const st = store.get();
   assert.equal(st.items.length, 120);
   assert.equal(st.items.at(-1).title, "Ask 0", "the oldest is reached");
@@ -52,7 +52,7 @@ test("Show more adds the next page in place until the oldest is listed; the badg
   assert.equal(st.counts.all, 120);
   assert.equal(filterItems(st.items, NO_SEL).length, st.counts.all, "once everything is listed the badge is the list");
   assert.equal(new Set(st.items.map((i) => i.key)).size, 120);
-  await store.loadMore(s.readers);
+  assert.equal(await store.loadMore(s.readers), "end");
   assert.equal(s.calls.length, 3, "no read past the end");
 });
 
@@ -69,8 +69,8 @@ test("the Portal reads the page's total and cursor; the screen has a Show more b
   assert.match(DO_PATHS.waitingPage("2026-12-09T10:00:00.1234567"), /waiting\?before=2026-12-09T10%3A00%3A00\.1234567$/);
   const ui = fs.readFileSync(new URL("../src/components/ida/IdaNeedsYou.tsx", import.meta.url), "utf8");
   // 13 Dec 2026: the list shows 8 first; Show more adds 20 from what is read, then asks the store for the next page.
-  assert.match(ui, /const more = \(\) => \{[\s\S]{0,400}needs\.showMore\(\)/);
-  assert.match(ui, /onClick=\{more\}[^>]*data-ida-needs-more/);
+  assert.match(ui, /const more = async \(\) => \{[\s\S]{0,900}needs\.showMore\(\)/);
+  assert.match(ui, /onClick=\{\(\) => \{ void more\(\); \}\}[\s\S]{0,200}data-ida-needs-more/);
   const hook = fs.readFileSync(new URL("../src/hooks/useIdaNeedsYou.ts", import.meta.url), "utf8");
   assert.match(hook, /waitingMore:[\s\S]{0,120}doApi\.waitingPage\(cursor\)/);
 });

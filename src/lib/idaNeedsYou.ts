@@ -436,10 +436,13 @@ export interface NeedsStore {
   /** Reads every source (once at a time); `ifOlderThanMs` skips a read newer than that. */
   load: (r: NeedsReaders, ifOlderThanMs?: number) => Promise<void>;
   /** Show more: reads the next page of chat cards and adds it to the list in place (the total, and so the badge, does not change). */
-  loadMore: (r: NeedsReaders) => Promise<void>;
+  loadMore: (r: NeedsReaders) => Promise<NeedsPageResult>;
   /** Runs one answer: busy while it goes, its words kept on the row, then the list read again. */
   act: (r: NeedsReaders, key: string, run: () => Promise<{ ok: boolean; words: string }>) => Promise<void>;
 }
+
+/** What one Show more read did: read a page (more follow), read the last page or had none, failed, or another read was running. */
+export type NeedsPageResult = "read" | "end" | "failed" | "busy";
 
 export function createNeedsStore(): NeedsStore {
   let state: NeedsState = { ...EMPTY_NEEDS };
@@ -501,7 +504,8 @@ export function createNeedsStore(): NeedsStore {
       return reading;
     },
     loadMore: async (r) => {
-      if (!cursor || state.loadingMore || !r.waitingMore) return;
+      if (!cursor || !r.waitingMore) return "end";
+      if (state.loadingMore) return "busy";
       set({ loadingMore: true });
       try {
         const page = await r.waitingMore(cursor);
@@ -511,8 +515,10 @@ export function createNeedsStore(): NeedsStore {
         cursor = page.next;
         const { items, counts } = compose();
         set({ items, counts, more: !!cursor, loadingMore: false });
+        return cursor ? "read" : "end";
       } catch {
         set({ loadingMore: false, failures: [...state.failures.filter((f) => f !== NEEDS_FAILED.chats), NEEDS_FAILED.chats] });
+        return "failed";
       }
     },
     act: async (r, key, run) => {

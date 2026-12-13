@@ -29,13 +29,18 @@ test("Codex built-screen grade 13 Dec: counts say 'so far' while chat cards are 
   assert.equal(needsShowingWords({ ...NO_SEL, type: "ask" }, 3, 3, 40, true), "Showing 3 of 3 matches so far (Asks from chats) · 40 waiting in all.");
   assert.equal(needsShowingWords({ ...NO_SEL, product: "spark" }, 0, 0, 40, true), "0 matches for SPARK in the items read so far · 40 waiting in all. Show more checks for more matches.");
   assert.match(UI, /const q = new URLSearchParams\(params\);\s*for \(const k of \["from", "held", "product", "type"\]\) q\.delete\(k\);/);
-  assert.match(UI, /if \(left < MORE_STEP && canReadMore\) \{/);
+  assert.match(UI, /if \(!\(left < MORE_STEP && canReadMore\)\) return;/);
   // round 2: Show more keeps reading pages until 20 more match, the queue ends or a read fails; counts are the items read;
   // From shows only real sources; a pick keeps every other address word.
   // round 3: reading more only when unread chats could match; the limit is what shows + 20; a new failure stops it and says so.
   assert.match(UI, /const canReadMore = state\.more && unreadCouldMatchSel\(sel\);/);
-  assert.match(UI, /setLimit\(visible\.length \+ MORE_STEP\);/);
-  assert.match(UI, /const failed = state\.failures\.length > w\.failures;/);
+  assert.match(UI, /setLimit\(target\);/);
+  // round 4: each read says read / end / failed; a failure turns the button into Try again and focuses it; nothing new
+  // focuses the line that says so; phone dropdowns are 44px themselves.
+  assert.match(UI, /outcome = await needs\.showMore\(\);/);
+  assert.match(UI, /moreFailed \? "Try again"/);
+  assert.match(UI, /requestAnimationFrame\(\(\) => moreLine\.current\?\.focus\(\)\)/);
+  assert.match(UI, /const SELECT = "min-h-\[44px\]/);
   assert.match(UI, /No more matches: every item has been read\./);
   assert.match(UI, /facetsOf\(state\.items, sel, 0\)/);
   assert.match(UI, /\.filter\(\(k\) => sources\.has\(k\)\);/);

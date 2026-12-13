@@ -12,7 +12,7 @@
 //           the drafts and Not now (no approve-all)
 // Nothing here sends anything itself: each button calls the hook's answer, which goes through the route
 // the item's own page uses.
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useId, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { productColor, TONE, textOnColor } from "../../config/productTheme";
 import { BACK_TO_CHAT, NEEDS_EMPTY, NEEDS_FULL_LIST, NEEDS_HEAD, NEEDS_INTRO, NEEDS_INTRO_HOME_TEAM, NEEDS_LABEL } from "../../lib/askIda";
@@ -22,7 +22,7 @@ import { HELD_EDIT_WORDS } from "../../lib/team";
 import { oneLineOf } from "../argus/team/NeedsYouList";
 import { NEEDS_YOU_ROUTE } from "../../lib/chatWorkflows";
 import { IDA_AGENTS_ROUTE } from "../../lib/idaSettings";
-import { NEEDS_FILTERS, NEEDS_TYPES, NO_SEL, passes, typeOfItem, answeredGone, type NeedsFrom, facetsOf, filterItems, selFromParams, selToParams, type NeedsItem, type NeedsSel } from "../../lib/idaNeedsYou";
+import { NEEDS_FILTERS, NEEDS_TYPES, NO_SEL, passes, typeOfItem, answeredGone, type NeedsPageResult, type NeedsFrom, facetsOf, filterItems, selFromParams, selToParams, type NeedsItem, type NeedsSel } from "../../lib/idaNeedsYou";
 import type { IdaNeeds } from "../../hooks/useIdaNeedsYou";
 import { PermissionCard } from "../argus/do/ArgusDoParts";
 import { IDA_ACCENT, IDA_DARK } from "./IdaParts";
@@ -314,7 +314,7 @@ function NeedsCard({ item, needs, onOpenChat }: { item: NeedsItem; needs: IdaNee
 // one status line says what is showing, Clear filters resets. The picks stay in the address as before.
 const FROM_WORDS: Record<"all" | NeedsFrom, string> = { all: "Everywhere", chat: "Your chats", agent: "Your agents", workflow: "Workflows" };
 const FIELD = "flex min-h-[44px] items-center justify-between gap-1.5 rounded-lg border border-slate-300 bg-white pl-2.5 pr-1 text-xs font-semibold text-slate-600 sm:min-h-[40px] sm:justify-start";
-const SELECT = "min-h-[42px] min-w-0 flex-1 cursor-pointer border-0 bg-transparent px-1 text-sm font-bold text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 sm:min-h-[38px] sm:max-w-[200px] sm:flex-none";
+const SELECT = "min-h-[44px] min-w-0 flex-1 cursor-pointer border-0 bg-transparent px-1 text-sm font-bold text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 sm:min-h-[38px] sm:max-w-[200px] sm:flex-none";
 const TOGGLE = "min-h-[44px] rounded-lg border px-3 text-sm font-bold focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 sm:min-h-[40px]";
 
 type Picked = Array<{ key: "from" | "product" | "type" | "held"; label: string }>;
@@ -448,7 +448,9 @@ export function NeedsPageView({ needs, onOpenChat, onBack, baseParams = NEEDS_BA
     if (!q.toString()) for (const [k, v] of Object.entries(baseParams)) q.set(k, v);
     for (const [k, v] of Object.entries(selToParams(next))) q.set(k, v);
     firstNew.current = null;
-    want.current = null;
+    pickRun.current += 1;
+    setReading(false);
+    setMoreFailed(false);
     setMoreSaid("");
     setLimit(FIRST_SHOWN);
     setParams(q, { replace: true });
@@ -478,29 +480,49 @@ export function NeedsPageView({ needs, onOpenChat, onBack, baseParams = NEEDS_BA
   // Show more adds 20 matches: it reads page after page until 20 more match, the queue ends, or a read fails (Codex r2).
   // Reading more chat cards only helps when they could match the picks (Codex built-screen grade r3).
   const canReadMore = state.more && unreadCouldMatchSel(sel);
-  const want = useRef<{ target: number; before: number; failures: number } | null>(null);
+  // Show more (Codex built-screen grade r4): one press reads page after page, each read saying read / end / failed, until
+  // 20 more match, the queue ends or a read fails. Focus stays on the button while it reads; then it goes to the first
+  // new card, to the button (now Try again) after a failure, or to the line saying nothing more matched.
+  const shownNow = useRef(0);
+  shownNow.current = shown.length;
+  const pickRun = useRef(0);
+  const moreBtn = useRef<HTMLButtonElement | null>(null);
+  const moreLine = useRef<HTMLParagraphElement | null>(null);
+  const [reading, setReading] = useState(false);
   const [moreSaid, setMoreSaid] = useState("");
-  const more = () => {
-    firstNew.current = visible.length;
+  const [moreFailed, setMoreFailed] = useState(false);
+  const settleRender = () => new Promise((r) => setTimeout(r, 0));
+  const more = async () => {
+    if (reading) return;
+    const run = pickRun.current;
+    const start = visible.length;
+    const before = shown.length;
+    const target = start + MORE_STEP;
     setMoreSaid("");
-    setLimit(visible.length + MORE_STEP);
-    if (left < MORE_STEP && canReadMore) {
-      want.current = { target: visible.length + MORE_STEP, before: shown.length, failures: state.failures.length };
-      needs.showMore();
+    setMoreFailed(false);
+    firstNew.current = start;
+    setLimit(target);
+    if (!(left < MORE_STEP && canReadMore)) return;
+    setReading(true);
+    let outcome: NeedsPageResult = "read";
+    while (shownNow.current < target) {
+      outcome = await needs.showMore();
+      await (outcome === "busy" ? new Promise((r) => setTimeout(r, 150)) : settleRender());
+      if (run !== pickRun.current) return; // the picks changed while reading: this press is over
+      if (outcome !== "read" && outcome !== "busy") break;
+    }
+    setReading(false);
+    if (outcome === "failed") {
+      firstNew.current = null;
+      setMoreFailed(true);
+      setMoreSaid("Could not read more. Press Try again.");
+      requestAnimationFrame(() => moreBtn.current?.focus());
+    } else if (shownNow.current === before) {
+      firstNew.current = null;
+      setMoreSaid(narrowed ? "No more matches: every item has been read." : "Every item has been read.");
+      requestAnimationFrame(() => moreLine.current?.focus());
     }
   };
-  useEffect(() => {
-    const w = want.current;
-    if (w === null || state.loadingMore) return;
-    const failed = state.failures.length > w.failures;
-    if (shown.length >= w.target || !canReadMore || failed) {
-      want.current = null;
-      if (failed) setMoreSaid("Could not read more. Press Show more to try again.");
-      else if (shown.length === w.before) setMoreSaid(narrowed ? "No more matches: every item has been read." : "Every item has been read.");
-      return;
-    }
-    needs.showMore();
-  }, [shown.length, canReadMore, state.loadingMore, state.failures.length, needs, narrowed]);
   return (
     <div className="flex min-h-0 flex-1 flex-col" data-ida-needs="page">
       {head && (
@@ -547,10 +569,10 @@ export function NeedsPageView({ needs, onOpenChat, onBack, baseParams = NEEDS_BA
             <NeedsCard item={it} needs={needs} onOpenChat={onOpenChat} />
           </div>
         ))}
-        {moreSaid && <p className="text-xs text-slate-600" role="status" data-ida-needs-more-said>{moreSaid}</p>}
-        {(left > 0 || canReadMore) && (
-          <button type="button" disabled={state.loadingMore} onClick={more} className={`${BTN} min-h-[44px] self-start sm:min-h-0`} style={{ color: IDA_ACCENT, borderColor: IDA_ACCENT }} data-ida-needs-more>
-            {state.loadingMore ? "Loading..." : left > 0 && !canReadMore ? `Show more (${left} left)` : "Show more"}
+        {moreSaid && <p ref={moreLine} tabIndex={-1} className="text-xs text-slate-600 focus:outline-none" role="status" data-ida-needs-more-said>{moreSaid}</p>}
+        {(reading || left > 0 || canReadMore) && (
+          <button ref={moreBtn} type="button" aria-disabled={reading} onClick={() => { void more(); }} className={`${BTN} min-h-[44px] self-start sm:min-h-0`} style={{ color: IDA_ACCENT, borderColor: IDA_ACCENT }} data-ida-needs-more>
+            {reading ? "Loading..." : moreFailed ? "Try again" : left > 0 && !canReadMore ? `Show more (${left} left)` : "Show more"}
           </button>
         )}
       </div>

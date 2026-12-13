@@ -25,7 +25,7 @@ import { WAITING_PATHS, mergeNeedsYou, sourceResult, statusOfError, type NeedsSo
 import type { AgentActivityPayload, AgentActivityRow } from "../components/agents/types";
 import { answeredWords, type Part, type PermissionChoice, type WaitingCard, type WaitingPage } from "../lib/argusDo";
 import { OWNER_ANSWER_EVENT, storeForConversation } from "../lib/argusDoStore";
-import { needsStoreFor, type ChatLike, type NeedsItem, type NeedsReaders, type NeedsState, type WeekNeeds } from "../lib/idaNeedsYou";
+import { needsStoreFor, type ChatLike, type NeedsItem, type NeedsPageResult, type NeedsReaders, type NeedsState, type WeekNeeds } from "../lib/idaNeedsYou";
 import { useAgentKnowledge } from "./useAgentKnowledge";
 import { useProductAccess } from "./useProductAccess";
 import { approvable } from "../lib/socialHub";
@@ -62,7 +62,7 @@ export interface IdaNeeds {
   /** A website chat step held for the owner: Send it now / Don't send. */
   decideHeld: (item: NeedsItem, d: "approve" | "skip") => void;
   /** Show more: the next page of chats' cards, added to the list in place. */
-  showMore: () => void;
+  showMore: () => Promise<NeedsPageResult>;
   /** A hand-off batch: Not now (it comes back tomorrow; the drafts stay in their places). */
   batchNotNow: (item: NeedsItem) => void;
 }
@@ -158,7 +158,7 @@ export function useIdaNeedsYou(businessId: string | null, chats: () => readonly 
     void store.load(readers, Number.POSITIVE_INFINITY);
   }, [ready, store, readers]);
 
-  const showMore = useCallback(() => { if (ready) void store.loadMore(readers); }, [ready, store, readers]);
+  const showMore = useCallback((): Promise<NeedsPageResult> => (ready ? store.loadMore(readers) : Promise.resolve("end")), [ready, store, readers]);
   const refresh = useCallback((maxAgeMs: number = NEEDS_FRESH_MS) => { if (ready) void store.load(readers, maxAgeMs); }, [ready, store, readers]);
 
   // An owner's answer reached a consultant's chat on this page: the list reads again, so the answered item leaves it.
