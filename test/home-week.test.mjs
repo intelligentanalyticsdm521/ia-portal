@@ -41,7 +41,7 @@ test("files: the mockup's line (Updated day month · size), its project tag, and
   assert.equal(W.fileKindBadge("MARKDOWN"), "MD");
   assert.equal(W.fileKindBadge("PDF"), "PDF");
   assert.equal(W.fileKindBadge("SPREADSHEET"), "SPRE");
-  assert.equal(W.fileDetail({ uploaded_at: "2026-12-02T15:00:00Z", size_bytes: 1258291 }), "Uploaded 2 Dec · 1.2 MB");
+  assert.equal(W.fileDetail({ uploaded_at: "2026-12-02T15:00:00Z", size_bytes: 1258291 }), "Updated 2 Dec · 1.2 MB");
   assert.equal(W.fileDetail({ uploaded_at: null, size_bytes: null }), "");
   assert.equal(W.fileTag({ projects: [{ id: "p", name: "Pricing", archived: false }], sources: ["project"] }), "Pricing");
   assert.equal(W.fileTag({ projects: [{ id: "a", name: "A", archived: false }, { id: "b", name: "B", archived: false }], sources: ["project"] }), "2 projects");
@@ -101,6 +101,12 @@ test("GUARD the screens read the real routes and never show a placeholder or sam
   assert.equal(W.isBriefing({ ...brief, recommendations: [{ id: "x", title: "t", why: "w", route: "/r", product: "ida", partial: null }] }, B), false);
   assert.equal(W.isBriefing(brief, B), true);
   assert.equal(W.isBriefing({ ...brief, managers: [manager({ week: {} })] }, B), false, "a manager's week without its numbers is refused");
+  // r5: counts are whole and not negative; a paid amount is finite.
+  assert.equal(W.isBriefing({ ...brief, managers: [manager({ week: week({ drafts: -1 }) })] }, B), false);
+  assert.equal(W.isBriefing({ ...brief, managers: [manager({ week: week({ sent: 1.5 }) })] }, B), false);
+  assert.equal(W.isBriefing({ ...brief, managers: [manager({ roles_on: 5 })] }, B), false);
+  assert.equal(W.isBriefing({ ...brief, money: { ...money, paid: { count: 1, amount: Infinity } } }, B), false);
+  assert.equal(W.isBriefing({ ...brief, leads: { ...leads, new_leads: { count: -2, previous: 0, by_channel: [] } } }, B), false);
   assert.equal(W.isBriefing({ ...brief, recommendations: [{ id: "x", title: "t", route: "/r", product: "ida" }] }, B), false, "a recommendation without its why is refused");
   assert.equal(W.isBriefing({ ...brief, recommendations: [{ id: "x", title: "t", why: "w", route: "/r", product: "ida", partial: "yes" }] }, B), false);
   // SPARK leads / OLIVER payments that could not be read are named on the row.

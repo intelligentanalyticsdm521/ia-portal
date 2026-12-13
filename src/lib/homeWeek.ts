@@ -162,15 +162,15 @@ export function sizeWords(bytes: number | null): string {
 
 const DAY = new Intl.DateTimeFormat("en-US", { day: "numeric", month: "short" });
 
-/** "Uploaded 2 Dec · 1.2 MB" (the mockup's line under each file). A file is only ever added or removed, never edited in
- *  place (platform-api has no update route for project or manager files), so its upload time is its last change. */
+/** "Updated 2 Dec · 1.2 MB" (the approved mockup's words). A file is only ever added or removed, never edited in place
+ *  (platform-api has no update route for project or manager files), so its upload time is its last update. */
 export function fileDetail(f: Pick<LibraryFile, "uploaded_at" | "size_bytes">): string {
   const parts: string[] = [];
   if (f.uploaded_at) {
     const d = new Date(f.uploaded_at);
     if (!Number.isNaN(d.getTime())) {
       const [{ value: month }, , { value: day }] = DAY.formatToParts(d);
-      parts.push(`Uploaded ${day} ${month}`);
+      parts.push(`Updated ${day} ${month}`);
     }
   }
   const size = sizeWords(f.size_bytes);
@@ -212,12 +212,16 @@ const isNotice = (u: unknown) => isObj(u) && typeof u.source === "string" && typ
 const boolOrNull = (v: unknown) => v === null || typeof v === "boolean";
 /** Absent, or a boolean (never null). */
 const optBool = (v: unknown) => v === undefined || typeof v === "boolean";
-const countOrNull = (v: unknown) => v === null || (typeof v === "number" && Number.isFinite(v) && v >= 0);
+const countOrNull = (v: unknown) => v === null || (typeof v === "number" && Number.isInteger(v) && v >= 0);
 const isStorage = (v: unknown) => v === null || v === undefined || (isObj(v)
   && typeof v.used_words === "string" && typeof v.limit_words === "string"
   && typeof v.percent === "number" && Number.isFinite(v.percent) && v.percent >= 0
   && (v.state === "ok" || v.state === "near" || v.state === "full") && (v.warning === null || typeof v.warning === "string"));
-const isWeek = (w: unknown) => isObj(w) && ["drafts", "approved", "sent"].every((k) => numOrNull(w[k]));
+/** A whole count, 0 or more (Codex grade r5: a negative or fractional count is refused, never shown as activity). */
+const isCount = (v: unknown) => typeof v === "number" && Number.isInteger(v) && v >= 0;
+const countOrUnread = (v: unknown) => v === null || isCount(v);
+const isAmount = (v: unknown) => typeof v === "number" && Number.isFinite(v);
+const isWeek = (w: unknown) => isObj(w) && ["drafts", "approved", "sent"].every((k) => countOrUnread(w[k]));
 
 /** Every field the Overview reads is there and of its type, for the business asked about (Codex grade r1, r2). */
 export function isBriefing(b: unknown, businessId: string): b is Briefing {
@@ -226,13 +230,13 @@ export function isBriefing(b: unknown, businessId: string): b is Briefing {
   if (!Array.isArray(b.recommendations) || !Array.isArray(b.managers) || !Array.isArray(b.unread) || !b.unread.every(isNotice)) return false;
   if (!isObj(b.money) || !isObj(b.leads) || !boolOrNull(b.money.on_plan) || !boolOrNull(b.leads.on_plan)) return false;
   const paid = b.money.paid;
-  if (!(paid === null || paid === undefined || (isObj(paid) && typeof paid.amount === "number"))) return false;
+  if (!(paid === null || paid === undefined || (isObj(paid) && isAmount(paid.amount) && isCount(paid.count)))) return false;
   const leads = b.leads.new_leads;
-  if (!(leads === null || leads === undefined || (isObj(leads) && numOrNull(leads.count)))) return false;
+  if (!(leads === null || leads === undefined || (isObj(leads) && countOrUnread(leads.count)))) return false;
   return b.managers.every((m) => isObj(m) && typeof m.agent === "string" && isWeek(m.week)
-      && typeof m.roles_on === "number" && typeof m.roles_total === "number" && strOrNull(m.problem))
+      && isCount(m.roles_on) && isCount(m.roles_total) && (m.roles_on as number) <= (m.roles_total as number) && strOrNull(m.problem))
     && b.recommendations.every((r) => isObj(r) && typeof r.id === "string" && typeof r.title === "string"
-      && typeof r.why === "string" && typeof r.route === "string" && typeof r.product === "string" && optBool(r.partial));
+      && typeof r.why === "string" && typeof r.route === "string" && typeof r.product === "string" && optBool(r.partial) && (r.count === null || r.count === undefined || isCount(r.count)));
 }
 
 /** Every field Files reads is there and of its type, for the business asked about. */
