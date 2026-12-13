@@ -25,6 +25,15 @@ test("the status line says what is showing, with the held reason and the zero ca
   assert.equal(needsShowingWords({ ...NO_SEL, held: true, product: "arion", type: "blog" }, 0, 0, 48), "Held: a check flagged these drafts for edits before approval. 0 matches for ARION + Blog posts + Held only · 48 waiting in all. Change or remove a filter.");
 });
 
+test("Codex built-screen grade 13 Dec: counts say 'so far' while chat cards are unread; a pick keeps the address's other words; Show more reads the next page when fewer than 20 are read", () => {
+  assert.equal(needsShowingWords({ ...NO_SEL, type: "ask" }, 3, 3, 40, true), "Showing 3 of 3 matches so far (Asks from chats) · 40 waiting in all.");
+  assert.equal(needsShowingWords({ ...NO_SEL, product: "spark" }, 0, 0, 40, true), "0 matches for SPARK in the items read so far · 40 waiting in all. Show more reads the rest.");
+  assert.match(UI, /const q = new URLSearchParams\(params\);\s*for \(const k of \["from", "held", "product", "type"\]\) q\.delete\(k\);/);
+  assert.match(UI, /if \(left < MORE_STEP && state\.more\) needs\.showMore\(\);/);
+  assert.match(UI, /const allProducts = items\.filter\(\(i\) => passes\(i, sel, "product"\)\)\.length;/);
+  assert.match(UI, /aria-controls=\{fxId\}/);
+});
+
 test("8 first, then Show more adds 20 before it asks the server for the next page", () => {
   assert.equal(FIRST_SHOWN, 8);
   assert.match(UI, /const MORE_STEP = 20;/);
@@ -32,9 +41,9 @@ test("8 first, then Show more adds 20 before it asks the server for the next pag
 });
 
 test("phone: the dropdowns sit behind one Filters button that says how many are picked", () => {
-  assert.match(UI, /aria-expanded=\{open\}[^>]*aria-controls="ida-needs-fx"/);
+  assert.match(UI, /aria-expanded=\{open\}[^>]*aria-controls=\{fxId\}/);
   assert.match(UI, /`Filters \(\$\{nPicked\}\)`/);
-  assert.match(UI, /id="ida-needs-fx" className=\{`\$\{open \? "col-span-2 grid gap-2" : "hidden"\} sm:contents`\}/);
+  assert.match(UI, /id=\{fxId\} className=\{`\$\{open \? "col-span-2 grid gap-2" : "hidden"\} sm:contents`\}/);
 });
 
 test("Home > Work: no second header inside the list; Manage agents is a link on the chip row", () => {
