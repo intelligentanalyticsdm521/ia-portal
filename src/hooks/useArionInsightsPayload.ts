@@ -49,7 +49,13 @@ export function useArionInsightsRead(): { payload: MetricsPayload | null; done: 
         if (!site || cancelled) return;
         const p = await getInsightsMetrics({ ...auth, siteId: site.siteId, months: 13 });
         if (!cancelled && p && (p as any).metrics) setPayload(p as MetricsPayload);
-      } catch { if (!cancelled) setFailed(true); /* composite falls back to the client generator */ }
+      } catch (err) {
+        // 403/404: ARION is not on this business's plan or has no site, which is an answer, not a failed read
+        // (UAT click 13 Dec 2026: Fox & Finch's /arion/sites is 403 and its chip briefly said "Could not be read").
+        const status = (err as { status?: number } | null)?.status;
+        if (!cancelled && status !== 403 && status !== 404) setFailed(true);
+        /* composite falls back to the client generator */
+      }
       finally { if (!cancelled) setDone(true); }
     })();
     return () => { cancelled = true; };

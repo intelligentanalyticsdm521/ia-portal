@@ -194,5 +194,5 @@ test("Codex live grade r2: a failed score read says 'Could not be read', never '
   assert.equal(chips.find((c) => c.key === "spark").failed, undefined);
   assert.equal(SCORE_UNREAD_WORDS, "Could not be read");
   const H = readFileSync(new URL("../src/hooks/useArionInsightsPayload.ts", import.meta.url), "utf8");
-  assert.match(H, /catch \{ if \(!cancelled\) setFailed\(true\);/);
+  assert.match(H, /if \(!cancelled && status !== 403 && status !== 404\) setFailed\(true\);/);
 });
