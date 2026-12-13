@@ -28,6 +28,7 @@ test("the status line says what is showing, with the held reason and the zero ca
 test("Codex built-screen grade 13 Dec: counts say 'so far' while chat cards are unread; a pick keeps the address's other words; Show more reads the next page when fewer than 20 are read", () => {
   assert.equal(needsShowingWords({ ...NO_SEL, type: "ask" }, 3, 3, 40, true), "Showing 3 of 3 matches so far (Asks from chats) · 40 waiting in all.");
   assert.equal(needsShowingWords({ ...NO_SEL, product: "spark" }, 0, 0, 40, true), "0 matches for SPARK in the items read so far · 40 waiting in all. Show more checks for more matches.");
+  assert.equal(needsShowingWords({ ...NO_SEL, type: "ask" }, 0, 0, 40, true, "Try again"), "0 matches for Asks from chats in the items read so far · 40 waiting in all. Try again to check for more matches.", "r8: the words name the action on offer");
   assert.match(UI, /const q = new URLSearchParams\(params\);\s*for \(const k of \["from", "held", "product", "type"\]\) q\.delete\(k\);/);
   assert.match(UI, /if \(shownRef\.current\.length < target && canReadMore\) \{/);
   // round 5: the batch survives a failure (Try again finishes the same 20); each step waits for the page on screen; focus
@@ -38,26 +39,34 @@ test("Codex built-screen grade 13 Dec: counts say 'so far' while chat cards are 
   assert.match(UI, /if \(!\(await revOnScreen\(read\.rev\)\) \|\| !live\(\)\) return;/);
   assert.doesNotMatch(UI, /setTimeout\(r, 5000\)/);
   // focus is owned by the press, lost on any other focusin, and the first new card is found by its key after commit
-  assert.match(UI, /const lost = \(e: FocusEvent\) => \{ if \(e\.target !== moreBtn\.current\) ownsFocus\.current = false; \};/);
-  assert.match(UI, /if \(live\(\) && ownsFocus\.current\) el\(\)\?\.focus\(\);/);
+  // round 8: each press has its own focus token, revoked when the person leaves its control; the focus happens in a layout
+  // effect once the destination committed; the first new card is the first visible key that was not visible before.
+  assert.match(UI, /const into = \(e: FocusEvent\) => \{ const o = focusOwner\.current; if \(o && e\.target !== o\.from\) focusOwner\.current = null; \};/);
+  assert.match(UI, /if \(!o \|\| o\.token !== focusReq\.token\) \{ setFocusReq\(null\); return; \}/);
+  assert.match(UI, /visibleRef\.current\.find\(\(it\) => !focusReq\.before\?\.has\(it\.key\)\)/);
+  assert.doesNotMatch(UI, /requestAnimationFrame/);
+  // new picks start a fresh paging record at commit (A -> B -> A never restores a cancelled read); cancelled writes drop
+  assert.match(UI, /endRun\(\);\s*setPg\(freshPaging\(selKey\)\);/);
+  assert.match(UI, /const write = \(patch: Partial<Paging>\) => \{ if \(live\(\)\) setPaging\(key, patch\); \};/);
+  // a failure holds only while its batch can continue
+  assert.match(UI, /const moreFailed = paging\.failed && canReadMore;/);
   assert.match(UI, /\[data-ida-needs-row=/);
   // round 6: a pick change (click or address) resets the batch, focus and the first 8, and leaving the page ends a read; a
   // failed read does not wait for a page; focus is re-checked at the moment it would move.
   // paging belongs to one set of picks: new picks render 8 in the same render; the press ends at commit and on unmount
   assert.match(UI, /const paging = pg\.key === selKey \? pg : freshPaging\(selKey\);/);
-  assert.match(UI, /useLayoutEffect\(\(\) => \{ endRun\(\); return endRun; \}, \[selKey\]\);/);
   assert.match(UI, /if \(outcome === "failed"\) break;/);
-  assert.match(UI, /if \(at && at !== document\.body && at\.isConnected\) return;/);
+  assert.match(UI, /const focusAfter = \(key: string\) => askFocus\(\{ kind: "field", key \}\);/);
   // round 2: Show more keeps reading pages until 20 more match, the queue ends or a read fails; counts are the items read;
   // From shows only real sources; a pick keeps every other address word.
   // round 3: reading more only when unread chats could match; the limit is what shows + 20; a new failure stops it and says so.
   assert.match(UI, /const canReadMore = state\.more && unreadCouldMatchSel\(sel\);/);
-  assert.match(UI, /setPaging\(key, \{ limit: target, said: "", failed: false \}\);/);
+  assert.match(UI, /write\(\{ limit: target, said: "", failed: false \}\);/);
   // round 4: each read says read / end / failed; a failure turns the button into Try again and focuses it; nothing new
   // focuses the line that says so; phone dropdowns are 44px themselves.
   assert.match(UI, /const read = await needs\.showMore\(\);/);
   assert.match(UI, /moreFailed \? "Try again"/);
-  assert.match(UI, /focusLater\(\(\) => moreLine\.current\);/);
+  assert.match(UI, /askFocus\(\{ kind: "line" \}, token\);/);
   assert.match(UI, /const SELECT = "min-h-\[44px\]/);
   assert.match(UI, /No more matches: every item has been read\./);
   assert.match(UI, /facetsOf\(state\.items, sel, 0\)/);
