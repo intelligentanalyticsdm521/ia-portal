@@ -49,6 +49,7 @@
 //
 // Loaded only when the bubble is first opened (ArgusChatbot lazy-loads it), so
 // the help index is not in every page's first download.
+import { recommendationAsked } from "../../lib/homeRecommendWhy";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { AlertTriangle, ArrowUp } from "lucide-react";
@@ -316,7 +317,9 @@ export function AskArgusPanel({ size, onSize, onFullPage, newChatAsk = 0, needs 
     // tools are); otherwise the free chat answers it.
     const starter = takeStarter();
     if (starter) {
-      if (doOn) setAutoAsk({ n: newChatAsk, text: starter });
+      // Home's "Ask IDA why" is answered from the recommendation's own reason in the free chat, on every plan (UAT click
+      // 13 Dec 2026: on Cedar Lane IDA's chat said "AI features come with a Pro plan" and never said why).
+      if (doOn && !recommendationAsked(starter)) setAutoAsk({ n: newChatAsk, text: starter });
       else void sendRef.current?.(starter);
     }
   }, [newChatAsk, session]); // eslint-disable-line react-hooks/exhaustive-deps

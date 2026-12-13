@@ -33,3 +33,8 @@ test("GUARD the Overview notes the recommendation before it opens the chat", () 
   const OV = readFileSync(new URL("../src/components/home/OverviewBriefing.tsx", import.meta.url), "utf8");
   assert.match(OV, /noteRecommendation\(first\); openAskArgus\(\{ newChat: true, message: whyQuestion\(first\.title\) \}\)/);
 });
+
+test("GUARD with IDA's chat on, the recommendation's question still goes to the free answer", () => {
+  const P = readFileSync(new URL("../src/components/argus/AskArgusPanel.tsx", import.meta.url), "utf8");
+  assert.match(P, /if \(doOn && !recommendationAsked\(starter\)\) setAutoAsk/);
+});
