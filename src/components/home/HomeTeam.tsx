@@ -24,6 +24,8 @@ export function HomeTeam() {
   // Work's count on its tab (step 3): the same Needs you list Ask IDA's bubble reads (one store per business).
   const needs = useHomeNeeds();
   const waiting = needs.state.counts.all;
+  // A source that could not be read: the count is a floor ("10+", "10 or more waiting"), Codex built-screen grade r11.
+  const floor = needs.state.failures.length > 0;
 
   return (
     <div className="insights-shell flex flex-col gap-4 px-2 lg:px-0">
@@ -57,8 +59,8 @@ export function HomeTeam() {
             >
               {item.label}
               {item.id === "work" && waiting > 0 && (
-                <span className="rounded-full px-1.5 text-[11px] font-bold leading-[18px] text-white" style={{ background: NEEDS_AMBER }} aria-label={`${waiting} waiting for your OK`} data-home-work-count>
-                  {waiting}
+                <span className="rounded-full px-1.5 text-[11px] font-bold leading-[18px] text-white" style={{ background: NEEDS_AMBER }} aria-label={floor ? `${waiting} or more waiting for your OK` : `${waiting} waiting for your OK`} data-home-work-count>
+                  {waiting}{floor ? "+" : ""}
                 </span>
               )}
             </Link>

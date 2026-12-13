@@ -13,7 +13,7 @@
 // Nothing here sends anything itself: each button calls the hook's answer, which goes through the route
 // the item's own page uses.
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { productColor, TONE, textOnColor } from "../../config/productTheme";
 import { BACK_TO_CHAT, NEEDS_EMPTY, NEEDS_FULL_LIST, NEEDS_HEAD, NEEDS_INTRO, NEEDS_INTRO_HOME_TEAM, NEEDS_LABEL } from "../../lib/askIda";
 import { HOME_TEAM } from "../../config/featureFlags";
@@ -319,9 +319,9 @@ const TOGGLE = "min-h-[44px] rounded-lg border px-3 text-sm font-bold focus:outl
 
 type Picked = Array<{ key: "from" | "product" | "type" | "held"; label: string }>;
 
-function NeedsFilterBar({ sel, facets, items, unreadChats, pick, fieldRefs }: {
+function NeedsFilterBar({ sel, facets, items, unreadChats, pick, fieldRefs, incomplete = false }: {
   sel: NeedsSel; facets: ReturnType<typeof facetsOf>; items: readonly NeedsItem[]; unreadChats: number; pick: (patch: Partial<NeedsSel>) => void;
-  fieldRefs: React.MutableRefObject<Record<string, HTMLElement | null>>;
+  incomplete?: boolean; fieldRefs: React.MutableRefObject<Record<string, HTMLElement | null>>;
 }) {
   const [open, setOpen] = useState(false);
   const fxId = useId();
@@ -334,7 +334,7 @@ function NeedsFilterBar({ sel, facets, items, unreadChats, pick, fieldRefs }: {
   const products = sel.product !== "all" && !facets.product.some((p) => p.key === sel.product) ? [...facets.product, { key: sel.product, count: 0 }] : facets.product;
   const allProducts = items.filter((i) => passes(i, sel, "product")).length;
   // Every count is the items read; while chat cards are still unread the hint says so (Codex built-screen grade r2, 13 Dec).
-  const hint = unreadChats > 0 ? "Counts reflect your other filters and the items read so far." : "Counts reflect your other filters.";
+  const hint = `Counts reflect your other filters${unreadChats > 0 ? " and the items read so far" : ""}${incomplete ? "; a source could not be read" : ""}.`;
   // A From picked by a link for a place the queue does not have stays removable through its tag; it never makes the dropdown appear.
   const showFrom = fromKeys.length > 1;
   const fromAbsent = sel.from !== "all" && !fromKeys.includes(sel.from);
@@ -408,16 +408,14 @@ function pickedOf(sel: NeedsSel): Picked {
 export function needsShowingWords(sel: NeedsSel, matches: number, visible: number, total: number, partial = false, action: "Show more" | "Try again" | "reading" = "Show more", incomplete = false): string {
   const picked = pickedOf(sel).map((p) => p.label);
   const held = sel.held ? "Held: a check flagged these drafts for edits before approval. " : "";
-  // A source that could not be read (its own warning shows below) makes every count "in what could be read" (Codex r10).
-  if (incomplete) {
-    if (!picked.length) return `Showing ${visible} of ${total} waiting in what could be read.`;
-    if (matches === 0) return `${held}0 matches for ${picked.join(" + ")} in what could be read · ${total} waiting there.`;
-    return `${held}Showing ${visible} of ${matches} matches in what could be read (${picked.join(", ")}) · ${total} waiting there.`;
-  }
-  if (!picked.length) return `Showing ${visible} of all ${total} waiting.`;
-  if (matches === 0 && partial) return `${held}0 matches for ${picked.join(" + ")} in the items read so far · ${total} waiting in all. ${action === "reading" ? "Checking for more matches..." : action === "Try again" ? "Try again to check for more matches." : "Show more checks for more matches."}`;
-  if (matches === 0) return `${held}0 matches for ${picked.join(" + ")} · ${total} waiting in all. Change or remove a filter.`;
-  return `${held}Showing ${visible} of ${matches} matches${partial ? " so far" : ""} (${picked.join(", ")}) · ${total} waiting in all.`;
+  // Paging (unread pages: "so far") and coverage (a source that could not be read: "in what could be read") combine; one
+  // next step is named: checking, Try again, or Show more (Codex built-screen grades r8-r11).
+  const all = incomplete ? `${total} waiting in what could be read` : `${total} waiting in all`;
+  const next = action === "reading" ? "Checking for more matches..." : action === "Try again" ? "Try again to check for more matches." : "Show more checks for more matches.";
+  if (!picked.length) return incomplete ? `Showing ${visible} of ${total} waiting in what could be read.` : `Showing ${visible} of all ${total} waiting.`;
+  if (matches === 0 && partial) return `${held}0 matches for ${picked.join(" + ")} in the items read so far · ${all}. ${next}`;
+  if (matches === 0) return `${held}0 matches for ${picked.join(" + ")}${incomplete ? " in what could be read" : ""} · ${all}. Change or remove a filter.`;
+  return `${held}Showing ${visible} of ${matches} matches${partial ? " so far" : ""}${incomplete ? " in what could be read" : ""} (${picked.join(", ")}) · ${all}.`;
 }
 
 /** Unread chat cards are asks from chats with no product and no hold: can they match these picks? PURE. */
@@ -428,7 +426,7 @@ export function unreadCouldMatchSel(sel: NeedsSel): boolean {
 /** One set of picks' paging: how many show, whether a read is running, the line it said, whether it failed. */
 interface Paging { key: string; limit: number; reading: boolean; said: string; failed: boolean }
 /** Where focus goes once a press's result is on screen; only carried out while its token is still owned. */
-type FocusReq = { token: object; sel: string; was?: string; kind: "card" | "button" | "line" | "field"; key?: string; before?: Set<string> };
+type FocusReq = { token: object; sel: string; at: string; kind: "card" | "button" | "line" | "field"; key?: string; before?: Set<string> };
 const freshPaging = (key: string): Paging => ({ key, limit: FIRST_SHOWN, reading: false, said: "", failed: false });
 
 /** The picks as one string (an address change that moves a pick ends a Show more read). PURE. */
@@ -452,6 +450,8 @@ export function NeedsPageView({ needs, onOpenChat, onBack, baseParams = NEEDS_BA
 }) {
   const { state } = needs;
   const [params, setParams] = useSearchParams();
+  const at = useLocation().key;
+  const atRef = useRef(at);
   const fieldRefs = useRef<Record<string, HTMLElement | null>>({});
   const sel = useMemo(() => selFromParams(params), [params]);
   // Paging belongs to one set of picks (Codex built-screen grade r7): new picks, by a click or the address, render the first
@@ -489,7 +489,7 @@ export function NeedsPageView({ needs, onOpenChat, onBack, baseParams = NEEDS_BA
   // new picks are committed, and only if the person has not gone somewhere else first (focus requests below).
   const focusAfter = (key: string, from: Element, forSel: string) => {
     const token = takeFocusToken(from, "field");
-    if (token) setFocusReq({ kind: "field", key, token, sel: forSel, was: latestKey.current });
+    if (token) setFocusReq({ kind: "field", key, token, sel: forSel, at: atRef.current });
   };
   // Show more adds 20 matches: it reads page after page until 20 more match, the queue ends, or a read fails (Codex r2).
   // Reading more chat cards only helps when they could match the picks (Codex built-screen grade r3).
@@ -512,7 +512,7 @@ export function NeedsPageView({ needs, onOpenChat, onBack, baseParams = NEEDS_BA
   // The picks and the list a press reads are the committed ones (published in a layout effect, never during a render that
   // React may throw away).
   const failuresRef = useRef(state.failures);
-  useLayoutEffect(() => { latestKey.current = selKey; shownRef.current = shown; visibleRef.current = visible; failuresRef.current = state.failures; });
+  useLayoutEffect(() => { latestKey.current = selKey; shownRef.current = shown; visibleRef.current = visible; failuresRef.current = state.failures; atRef.current = at; });
   const waiter = useRef<{ rev: number; done: (onScreen: boolean) => void } | null>(null);
   // Focus requests (Codex built-screen grade r8): each press (Show more, a tag, Clear filters) gets its own token, owned by
   // the control that made it. The person leaving that control (focus to anything else, or to nothing while it is still on
@@ -527,8 +527,8 @@ export function NeedsPageView({ needs, onOpenChat, onBack, baseParams = NEEDS_BA
     focusOwner.current = { token, from, kind };
     return token;
   };
-  const askFocus = (req: Omit<FocusReq, "token" | "sel">, token: object | null) => {
-    if (token && focusOwner.current?.token === token) setFocusReq({ ...req, token, sel: latestKey.current });
+  const askFocus = (req: Omit<FocusReq, "token" | "sel" | "at">, token: object | null) => {
+    if (token && focusOwner.current?.token === token) setFocusReq({ ...req, token, sel: latestKey.current, at: atRef.current });
   };
   useEffect(() => {
     if (typeof document === "undefined") return;
@@ -568,10 +568,11 @@ export function NeedsPageView({ needs, onOpenChat, onBack, baseParams = NEEDS_BA
     if (!focusReq) return;
     const o = focusOwner.current;
     if (!o || o.token !== focusReq.token) { setFocusReq(null); return; }
-    if (focusReq.sel !== selKey) {
-      if (focusReq.kind === "field" && focusReq.was === selKey) return; // its own navigation has not committed yet
-      focusOwner.current = null; setFocusReq(null); return;
-    }
+    // A tag or Clear filters waits for the one navigation it made: still at its own location, it waits; the first
+    // navigation after it runs it only if it brought the picks it asked for. A paging request is dropped by any navigation.
+    const navigated = at !== focusReq.at;
+    if (focusReq.kind === "field" ? !navigated : false) return;
+    if (focusReq.kind === "field" ? focusReq.sel !== selKey : navigated || focusReq.sel !== selKey) { focusOwner.current = null; setFocusReq(null); return; }
     let el: HTMLElement | null = null;
     if (focusReq.kind === "button") el = moreBtn.current;
     else if (focusReq.kind === "line") el = moreLine.current;
@@ -586,7 +587,7 @@ export function NeedsPageView({ needs, onOpenChat, onBack, baseParams = NEEDS_BA
     focusOwner.current = null;
     setFocusReq(null);
     el?.focus();
-  }, [focusReq, selKey, visible, paging.said, paging.failed]);
+  }, [focusReq, selKey, at, visible, paging.said, paging.failed]);
   const revOnScreen = (rev: number) => new Promise<boolean>((done) => {
     if (shownRev.current >= rev) { done(true); return; }
     waiter.current?.done(false);
@@ -653,7 +654,7 @@ export function NeedsPageView({ needs, onOpenChat, onBack, baseParams = NEEDS_BA
       <div ref={listRef} className={`min-h-0 flex-1 space-y-2.5 overflow-y-auto ${head ? "px-4 py-3" : "rounded-xl border border-slate-200 bg-white px-4 py-3"}`}>
         {head && <p className="text-xs text-slate-600">{HOME_TEAM ? NEEDS_INTRO_HOME_TEAM : NEEDS_INTRO}</p>}
         {/* Nothing waiting and nothing picked: no filters to show, the empty line says it (clicked 13 Dec 2026). */}
-        {(state.items.length > 0 || narrowed || total > 0) && <NeedsFilterBar sel={sel} facets={facets} items={state.items} unreadChats={unreadChats} pick={pick} fieldRefs={fieldRefs} />}
+        {(state.items.length > 0 || narrowed || total > 0) && <NeedsFilterBar sel={sel} facets={facets} items={state.items} unreadChats={unreadChats} pick={pick} fieldRefs={fieldRefs} incomplete={state.failures.length > 0} />}
         {narrowed && (
           <div className="flex flex-wrap gap-1.5" data-ida-needs-tags>
             {picked.map((p) => (
@@ -670,22 +671,22 @@ export function NeedsPageView({ needs, onOpenChat, onBack, baseParams = NEEDS_BA
             ))}
           </div>
         )}
-        <p ref={showingLine} tabIndex={-1} className="text-xs text-slate-600 focus:outline-none" data-ida-needs-showing>
-          <span role="status" aria-live="polite">{state.loaded && (total > 0 || narrowed) ? needsShowingWords(sel, matches, visible.length, total, partial, reading ? "reading" : moreFailed ? "Try again" : "Show more", state.failures.length > 0) + (reading ? (partial && matches === 0 ? "" : " Checking for more...") : !narrowed && left === 0 && canReadMore ? (moreFailed ? " Try again reads the rest." : " Show more reads the rest.") : "") : ""}</span>{" "}
+        <p ref={showingLine} tabIndex={-1} className="rounded text-xs text-slate-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500" data-ida-needs-showing>
+          {state.loaded && total === 0 && !narrowed && <span className="text-slate-500" data-ida-needs-empty>{state.failures.length ? "Nothing is waiting in what could be read." : NEEDS_EMPTY}</span>}
+          {!state.loaded && state.loading && <span className="text-slate-500">Loading...</span>}
+          <span role="status" aria-live="polite">{state.loaded && (total > 0 || narrowed) ? needsShowingWords(sel, matches, visible.length, total, partial, reading ? "reading" : moreFailed ? "Try again" : "Show more", state.failures.length > 0) + (reading ? (narrowed && matches === 0 ? "" : " Checking for more...") : !narrowed && left === 0 && canReadMore ? (moreFailed ? " Try again reads the rest." : " Show more reads the rest.") : "") : ""}</span>{" "}
           {narrowed && (
             <button type="button" onClick={(e) => { const from = e.currentTarget; focusAfter("product", from, writeSel(NO_SEL)); }} className="min-h-[44px] font-semibold underline sm:min-h-0" data-ida-needs-clear>Clear filters</button>
           )}
         </p>
         {answeredGone(state).map((a) => <Said key={a.key} words={a} />)}
-        {state.loading && !state.loaded && <p className="text-xs text-slate-500" role="status">Loading...</p>}
         {state.failures.map((f) => <p key={f} className={`rounded px-3 py-1.5 text-xs ring-1 ${TONE.warn.box} ${TONE.warn.ring}`} role="status">{f}</p>)}
-        {state.loaded && total === 0 && !narrowed && <p className="text-xs text-slate-500" data-ida-needs-empty>{state.failures.length ? "Nothing is waiting in what could be read." : NEEDS_EMPTY}</p>}
         {visible.map((it) => (
           <div key={it.key} tabIndex={-1} data-ida-needs-row={it.key} className="focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 rounded-xl">
             <NeedsCard item={it} needs={needs} onOpenChat={onOpenChat} />
           </div>
         ))}
-        {moreSaid && <p ref={moreLine} tabIndex={-1} className="text-xs text-slate-600 focus:outline-none" role="status" data-ida-needs-more-said>{moreSaid}</p>}
+        {moreSaid && <p ref={moreLine} tabIndex={-1} className="rounded text-xs text-slate-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500" role="status" data-ida-needs-more-said>{moreSaid}</p>}
         {(reading || left > 0 || canReadMore) && (
           <button ref={moreBtn} type="button" aria-disabled={reading} onClick={(e) => { void more(e.currentTarget); }} className={`${BTN} min-h-[44px] self-start sm:min-h-0`} style={{ color: IDA_ACCENT, borderColor: IDA_ACCENT }} data-ida-needs-more>
             {reading ? "Loading..." : moreFailed ? "Try again" : left > 0 && !canReadMore ? `Show more (${left} left)` : "Show more"}

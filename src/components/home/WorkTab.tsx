@@ -51,7 +51,7 @@ export function WorkTab() {
         <h2 className="mt-1 text-2xl font-semibold">{HEADINGS[chip].title}</h2>
         <p className="mt-1 text-sm text-gray-600">{HEADINGS[chip].line}</p>
       </header>
-      <WorkChips chip={chip} waiting={needs.state.counts.all} />
+      <WorkChips chip={chip} waiting={needs.state.counts.all} incomplete={needs.state.failures.length > 0} />
       {chip === "needs" && <NeedsView needs={needs} onBack={toOverview} />}
       {chip === "scheduled" && <ScheduledView />}
       {chip === "done" && (
@@ -64,7 +64,7 @@ export function WorkTab() {
 }
 
 /** The three views as chips; Needs your OK carries its count in amber. */
-function WorkChips({ chip, waiting }: { chip: WorkChip; waiting: number }) {
+function WorkChips({ chip, waiting, incomplete = false }: { chip: WorkChip; waiting: number; incomplete?: boolean }) {
   return (
     <nav aria-label="Work views" className="flex flex-wrap gap-2" data-home-work-chips>
       {WORK_CHIPS.map(({ id, label }) => {
@@ -80,7 +80,7 @@ function WorkChips({ chip, waiting }: { chip: WorkChip; waiting: number }) {
           >
             {label}
             {id === "needs" && waiting > 0 && (
-              <span className="rounded-full px-2 py-0.5 text-xs font-semibold" style={{ color: NEEDS_AMBER, backgroundColor: "#FEF3C7" }}>{waiting}</span>
+              <span className="rounded-full px-2 py-0.5 text-xs font-semibold" style={{ color: NEEDS_AMBER, backgroundColor: "#FEF3C7" }} title={incomplete ? `${waiting} or more waiting: a source could not be read` : undefined} aria-label={incomplete ? `${waiting} or more waiting` : `${waiting} waiting`}>{waiting}{incomplete ? "+" : ""}</span>
             )}
           </Link>
         );

@@ -32,7 +32,7 @@ test("Codex built-screen grade 13 Dec: counts say 'so far' while chat cards are 
   assert.equal(needsShowingWords({ ...NO_SEL, type: "ask" }, 0, 0, 40, true, "reading"), "0 matches for Asks from chats in the items read so far · 40 waiting in all. Checking for more matches...", "r9: while reading, no action prompt");
   // r10: a source that could not be read makes every count "in what could be read"
   assert.equal(needsShowingWords(NO_SEL, 10, 8, 10, false, "Show more", true), "Showing 8 of 10 waiting in what could be read.");
-  assert.equal(needsShowingWords({ ...NO_SEL, product: "spark" }, 0, 0, 10, false, "Show more", true), "0 matches for SPARK in what could be read · 10 waiting there.");
+  assert.equal(needsShowingWords({ ...NO_SEL, product: "spark" }, 0, 0, 10, false, "Show more", true), "0 matches for SPARK in what could be read · 10 waiting in what could be read. Change or remove a filter.");
   assert.match(UI, /const q = new URLSearchParams\(params\);\s*for \(const k of \["from", "held", "product", "type"\]\) q\.delete\(k\);/);
   assert.match(UI, /if \(shownRef\.current\.length < target && canReadMore\) \{/);
   // round 5: the batch survives a failure (Try again finishes the same 20); each step waits for the page on screen; focus
@@ -49,14 +49,18 @@ test("Codex built-screen grade 13 Dec: counts say 'so far' while chat cards are 
   // pointer press elsewhere or a blur to nothing, and runs only for the picks it was made for; refs publish at commit.
   assert.match(UI, /if \(typeof document === "undefined" \|\| document\.activeElement !== from\) \{ focusOwner\.current = null; return null; \}/);
   assert.match(UI, /document\.addEventListener\("pointerdown", press, true\);/);
-  assert.match(UI, /if \(focusReq\.sel !== selKey\)/);
-  assert.match(UI, /useLayoutEffect\(\(\) => \{ latestKey\.current = selKey; shownRef\.current = shown; visibleRef\.current = visible; failuresRef\.current = state\.failures; \}\);/);
+  assert.match(UI, /focusReq\.sel !== selKey/);
+  assert.match(UI, /useLayoutEffect\(\(\) => \{ latestKey\.current = selKey; shownRef\.current = shown; visibleRef\.current = visible; failuresRef\.current = state\.failures; atRef\.current = at; \}\);/);
   assert.match(UI, /const added = shownRef\.current\.slice\(0, target\)\.some\(\(it\) => !before\.has\(it\.key\)\);/);
   // r10: the finish line reads the committed failures; a field request with no field lands on the status line; a field
   // request waits only for its own navigation; Chrome's blur-on-removal is decided after the removal (pane click 13 Dec).
   assert.match(UI, /const unread = failuresRef\.current\.length > 0;/);
   assert.match(UI, /\?\? showingLine\.current;/);
-  assert.match(UI, /if \(focusReq\.kind === "field" && focusReq\.was === selKey\) return;/);
+  // r11: paging and coverage words combine; a focus request is bound to the navigation it made; empty words live in the
+  // focusable status line; badges read as a floor when a source failed
+  assert.equal(needsShowingWords({ ...NO_SEL, type: "ask" }, 0, 0, 10, true, "reading", true), "0 matches for Asks from chats in the items read so far · 10 waiting in what could be read. Checking for more matches...");
+  assert.match(UI, /const navigated = at !== focusReq\.at;/);
+  assert.match(UI, /data-ida-needs-showing>\s*\{state\.loaded && total === 0 && !narrowed && <span[^>]*data-ida-needs-empty>/);
   assert.match(UI, /queueMicrotask\(\(\) => \{ if \(focusOwner\.current === o && o\.from\.isConnected && document\.activeElement !== o\.from\) focusOwner\.current = null; \}\);/);
   assert.match(UI, /if \(!o \|\| o\.token !== focusReq\.token\) \{ setFocusReq\(null\); return; \}/);
   assert.match(UI, /visibleRef\.current\.find\(\(it\) => !focusReq\.before\?\.has\(it\.key\)\)/);
