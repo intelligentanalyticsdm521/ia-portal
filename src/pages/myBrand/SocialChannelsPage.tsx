@@ -45,6 +45,7 @@ import { useAccessToken } from "../../auth/useAccessToken";
 import { BRAND } from "../../config/brand";
 import { useAppState } from "../../app/AppState";
 import { emergencyActAsHeaders } from "../../lib/emergencyActAs";
+import { socialStartAddress } from "../../lib/socialConnect";
 import { useFeatureGate } from "../../hooks/useFeatureGate";
 import { useLumenApi } from "../../hooks/useLumenApi";
 import { isTierGateError } from "../../hooks/useOliverApi";
@@ -366,25 +367,8 @@ export function SocialChannelsPage() {
     }
     void (async () => {
       try {
-        const res = await fetch(`${platformBase}/social-oauth/${platform}/start-link`, {
-          method: "POST",
-          headers: await platformHeaders(),
-        });
-        // Deploy order (Gate E, 10 Dec 2026): a platform-api from before the start link answers 404
-        // here, and its /start still takes the business id, so Connect works whichever of the two
-        // ships first. A platform-api with the start link never answers 404 for these networks, and
-        // refuses a start without a ticket, so this opens nothing for anyone else. Remove once
-        // platform-api with POST /start-link is on production.
-        if (res.status === 404) {
-          popup.location.replace(`${platformBase}/social-oauth/${platform}/start?tenantId=${encodeURIComponent(activeTenantId || "")}`);
-          return;
-        }
-        const body = await res.json().catch(() => ({}));
-        const startPath = typeof body?.data?.path === "string" ? body.data.path : "";
-        if (!res.ok || !startPath.startsWith("/api/v1/social-oauth/")) {
-          throw new Error(res.status === 403 ? "You are not a member of this business, so you cannot connect its accounts." : "Connect could not start. Please try again in a minute.");
-        }
-        popup.location.replace(`${platformHost}${startPath}`);
+        // One helper with Automations & Integrations > Connections (lib/socialConnect.ts).
+        popup.location.replace(await socialStartAddress(platformHost, platform, activeTenantId || "", await platformHeaders()));
       } catch (err: unknown) {
         popup.close();
         setPopupBusy(null);

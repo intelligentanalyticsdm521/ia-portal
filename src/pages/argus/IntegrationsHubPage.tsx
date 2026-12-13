@@ -16,7 +16,7 @@
 // and a social connection follows LUMEN's rule (expired = needs reconnect; your own Disconnect is not).
 // It replaces the five-card page (ArgusConnectionsPage, kept until Brandon walks both: Gate D,
 // test/integrations-hub-parity.test.mjs).
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useOliverApi } from "../../hooks/useOliverApi";
 import { useStellaApi } from "../../hooks/useStellaApi";
@@ -28,6 +28,8 @@ import { useAppState } from "../../app/AppState";
 import { listArionSites, getGoogleProperties, getBingStatus, connectGoogle } from "../../lib/arionApi";
 import { INTEGRATIONS_APP_PAGES } from "../../config/featureFlags";
 import { accountStepFor, type AccountStep } from "../../lib/socialConnectAccount";
+import { socialStartAddress } from "../../lib/socialConnect";
+import { emergencyActAsHeaders } from "../../lib/emergencyActAs";
 import type { QboStatus } from "../../lib/quickbooksConnection";
 import type { CalendarStatus } from "../../lib/calendarConnections";
 import type { PayrollOverview } from "../../lib/payrollRuns";
@@ -35,7 +37,7 @@ import {
   HUB, appByKey, searchApps, categoryChips, groupByCategory, paneChips, paneApps, DEFAULT_PANE, type BrowsePane, tileView, connectedRows, stripCounts,
   requestStatus, notifyStatusWords, askedKeys, shortDate, qboLive, stripeLive, calendarLive, banksLive,
   gustoLive, socialLive, googleLive, bingLive, leadIntakeLive, customLive,
-  routedApps, lastCheckWords, reconnectPlan, socialStartUrl, APP_PAGE_ROUTE,
+  routedApps, lastCheckWords, reconnectPlan, APP_PAGE_ROUTE,
   type HubApp, type LiveMap, type Tone, type HubRequests, type ConnectedRow, type CategoryKey,
 } from "../../lib/integrationsHub";
 import { HUB_CSS } from "./hubStyles";
@@ -177,14 +179,32 @@ export function IntegrationsHubPage() {
     finally { setBusy(null); }
   }
   /** A social network's own sign-in window (the one Social Channels opens). */
+  /** Which Reconnect click owns the shared sign-in window: a late answer to an older click never moves or closes it (Codex 13 Dec). */
+  const socialAttempt = useRef(0);
   function openSocial(platform: string, row: ConnectedRow) {
     if (!activeTenantId || !platformBase) { navigate(row.app.to); return; }
     setAccountStep(null); setError(null);
     const w = 600, h = 720;
     const top = Math.max(0, (window.outerHeight - h) / 2 + window.screenY);
     const left = Math.max(0, (window.outerWidth - w) / 2 + window.screenX);
-    const popup = window.open(socialStartUrl(platformBase, platform, activeTenantId), "iadm-social-oauth", `width=${w},height=${h},top=${top},left=${left},menubar=no,toolbar=no,location=no,status=no`);
-    if (!popup) setError(HUB.popupBlocked);
+    // The window opens blank on the click (no popup blocker), then goes to the signed start address
+    // Social Channels uses (lib/socialConnect.ts socialStartAddress; D-PLATFORM-SOCIAL-START-OPEN).
+    const popup = window.open("about:blank", "iadm-social-oauth", `width=${w},height=${h},top=${top},left=${left},menubar=no,toolbar=no,location=no,status=no`);
+    if (!popup) { setError(HUB.popupBlocked); return; }
+    const tenantId = activeTenantId;
+    const attempt = ++socialAttempt.current;
+    void (async () => {
+      try {
+        const t = await getToken();
+        const headers = { Authorization: `Bearer ${t.accessToken}`, "x-tenant-key": tenantId, ...emergencyActAsHeaders() };
+        const address = await socialStartAddress(platformHost, platform, tenantId, headers);
+        if (attempt === socialAttempt.current) popup.location.replace(address);
+      } catch (e) {
+        if (attempt !== socialAttempt.current) return;
+        popup.close();
+        setError((e as Error)?.message || "Connect could not start. Please try again in a minute.");
+      }
+    })();
   }
   async function reconnect(row: ConnectedRow) {
     const plan = reconnectPlan(row, INTEGRATIONS_APP_PAGES);

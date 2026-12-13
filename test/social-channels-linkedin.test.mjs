@@ -29,7 +29,7 @@ test("the LinkedIn card connects: no Coming soon, not hidden, its own catalog ke
   assert.match(row, /featureKey:\s*"my_brand_social_connect_linkedin"/);
   assert.ok(!/partner approval/i.test(src), "the old Coming soon words are still on the page");
   // Connect opens the same platform-api start as every other network.
-  assert.match(src, /\/social-oauth\/\$\{platform\}\/start\?tenantId=/);
+  assert.match(src, /socialStartAddress\(platformHost, platform,/);
 });
 
 test("How To: Social Hub help says how to connect LinkedIn, in screen words", () => {

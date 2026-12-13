@@ -265,3 +265,29 @@ export function connectAnswer(network: Network | null, conns: SocialConnectionLi
     ...(needs ? { tone: "warn" as const } : {}),
   };
 }
+
+/**
+ * Where a social network's sign-in window goes (D-PLATFORM-SOCIAL-START-OPEN, 10 Dec 2026): platform-api's
+ * /start no longer takes a bare ?tenantId=, so the address comes from the signed-in, membership-checked
+ * POST /social-oauth/<network>/start-link. Social Channels and Automations & Integrations > Connections
+ * (Reconnect) both open the window through this one helper (13 Dec 2026: the Reconnect button still opened
+ * the bare address, which platform-api refuses). Deploy order: a platform-api from before the start link
+ * answers 404 and its /start still takes the business id. Throws an Error whose message is the owner's words.
+ */
+export async function socialStartAddress(
+  platformHost: string,
+  network: string,
+  tenantId: string,
+  headers: Record<string, string>,
+  fetchImpl: typeof fetch = fetch,
+): Promise<string> {
+  const base = `${platformHost}/api/v1`;
+  const res = await fetchImpl(`${base}/social-oauth/${network}/start-link`, { method: "POST", headers });
+  if (res.status === 404) return `${base}/social-oauth/${network}/start?tenantId=${encodeURIComponent(tenantId || "")}`;
+  const body = await res.json().catch(() => ({}));
+  const startPath = typeof body?.data?.path === "string" ? body.data.path : "";
+  if (!res.ok || !startPath.startsWith("/api/v1/social-oauth/")) {
+    throw new Error(res.status === 403 ? "You are not a member of this business, so you cannot connect its accounts." : "Connect could not start. Please try again in a minute.");
+  }
+  return `${platformHost}${startPath}`;
+}

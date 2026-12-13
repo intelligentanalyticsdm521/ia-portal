@@ -15,7 +15,7 @@ import { readFileSync } from "node:fs";
 import {
   HUB, APPS, APP_PAGES, APP_PAGE, APP_PAGE_ROUTE, APP_PAGE_KEYS, PANES, QBO_MODE, RECONNECT_WORDS,
   hasAppPage, routedApps, pageContentFor, qboModeLabel, lastCheckWords, plainReason, reconnectPlan,
-  socialStartUrl, socialLive, qboLive, gustoLive, connectedRows, stripCounts, tileView,
+  socialLive, qboLive, gustoLive, connectedRows, stripCounts, tileView,
 } from "../src/lib/integrationsHub.ts";
 import { integrationsAppPagesFlag } from "../src/config/featureFlags.ts";
 import { ACCOUNT_STEP } from "../src/lib/socialConnectAccount.ts";
@@ -216,8 +216,13 @@ test("Reconnect goes straight to the app's own sign-in, with Use a different acc
   assert.deepEqual(reconnectPlan(row("banks"), true), { kind: "page", to: "/app/services/stella_settings_bank" });
   assert.deepEqual(reconnectPlan(row("gusto"), true), { kind: "page", to: "/app/services/argus/payroll" });
   // The addresses are the ones each product's own screen uses.
-  assert.equal(socialStartUrl("https://p.example/api/v1", "linkedin", "T 1"), "https://p.example/api/v1/social-oauth/linkedin/start?tenantId=T%201");
-  assert.match(read("src/pages/myBrand/SocialChannelsPage.tsx"), /`\$\{platformBase\}\/social-oauth\/\$\{platform\}\/start\?tenantId=\$\{encodeURIComponent\(activeTenantId\)\}`/, "the same start address Social Channels opens");
+  // Social: both screens open the window through ONE helper that asks platform-api for the signed start
+  // link (D-PLATFORM-SOCIAL-START-OPEN); the bare ?tenantId= address is refused by platform-api (13 Dec 2026).
+  assert.match(read("src/pages/myBrand/SocialChannelsPage.tsx"), /socialStartAddress\(platformHost, platform,/, "Social Channels uses the shared start");
+  assert.match(HUB_PAGE, /socialStartAddress\(platformHost, platform, tenantId, headers\)/, "Reconnect uses the same start");
+  assert.match(HUB_PAGE, /if \(attempt === socialAttempt\.current\) popup\.location\.replace\(address\)/, "only the latest Reconnect click moves the shared window");
+  assert.match(HUB_PAGE, /if \(attempt !== socialAttempt\.current\) return;\s*popup\.close\(\)/, "an older click's error never closes the newer window");
+  assert.doesNotMatch(HUB_PAGE, /social-oauth\/\$\{platform\}\/start\?tenantId/, "Reconnect never opens the bare start address");
   assert.match(HUB_PAGE, /\/booking\/calendar\/\$\{provider\}\/connect/);
   assert.match(HUB_PAGE, /oliver\.post<\{ auth_url: string \}>\("\/accounting\/qbo\/connect", \{ from: "integrations" \}\)/);
   assert.match(HUB_PAGE, /oliver\.post<\{ onboardingUrl: string \}>\("\/settings\/stripe\/connect"\)/);
@@ -281,4 +286,19 @@ test("an app page opens at its top, whatever the hub was scrolled to", () => {
   assert.match(TEMPLATE, /const top = useRef<HTMLDivElement>\(null\);/);
   assert.match(TEMPLATE, /useEffect\(\(\) => \{ top\.current\?\.scrollIntoView\(\{ block: "start" \}\); \}, \[app\.key\]\);/);
   assert.match(TEMPLATE, /data-integration-app=\{app\.key\} ref=\{top\}/);
+});
+
+test("socialStartAddress: the signed start link, the owner's words on a refusal, the old address only from an old platform-api (404)", async () => {
+  const { socialStartAddress } = await import("../src/lib/socialConnect.ts");
+  const answer = (status, body) => async (url, init) => { answer.last = { url, init }; return { status, ok: status < 300, json: async () => body }; };
+  let f = answer(200, { data: { path: "/api/v1/social-oauth/linkedin/start?ticket=abc" } });
+  assert.equal(await socialStartAddress("https://p.example", "linkedin", "T 1", { Authorization: "Bearer x" }, f), "https://p.example/api/v1/social-oauth/linkedin/start?ticket=abc");
+  assert.equal(answer.last.url, "https://p.example/api/v1/social-oauth/linkedin/start-link");
+  assert.equal(answer.last.init.method, "POST");
+  f = answer(403, {});
+  await assert.rejects(socialStartAddress("https://p.example", "facebook", "T", {}, f), /not a member of this business/);
+  f = answer(200, { data: { path: "https://evil.example/x" } });
+  await assert.rejects(socialStartAddress("https://p.example", "facebook", "T", {}, f), /could not start/);
+  f = answer(404, {});
+  assert.equal(await socialStartAddress("https://p.example", "instagram", "T 1", {}, f), "https://p.example/api/v1/social-oauth/instagram/start?tenantId=T%201");
 });
