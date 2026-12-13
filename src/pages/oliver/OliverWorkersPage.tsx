@@ -304,7 +304,7 @@ function WorkersListPage() {
       // "Crew app only · $4.99" or "Full user": worked out from whether their email has a business login, never set by hand.
       render: (w) => w.seat_words
         ? <span style={{ fontSize: 12, fontWeight: 600, color: w.seat_kind === "full" ? "#1A3A4A" : "#B45309" }} title={w.seat_note || undefined} data-worker-seat={w.id}>{w.seat_words}</span>
-        : <span style={{ color: "#94A3B8", fontSize: 12 }}>—</span>,
+        : <span style={{ color: "#94A3B8", fontSize: 12 }}>·</span>,
     },
     ...(loc.multi ? [{
       key: "locations", header: "Locations",

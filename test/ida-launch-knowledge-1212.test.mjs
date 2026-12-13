@@ -25,7 +25,7 @@ const CASES = [
   ["how do customers pay in my shop", "arion-basics#steps-set-up-the-shop-on-your-website"],
   ["how do I install the customer app", "booking-customer-portal#steps-hand-out-your-customer-app-crew-app-and-booking-links-your-apps"],
   ["how do my customers get the customer app", "booking-customer-portal#steps-hand-out-your-customer-app-crew-app-and-booking-links-your-apps"],
-  // crew-only price is dark: the section answers, and says there is no crew-member price
+  // crew-only members (on sale from 15 Dec): the section answers with the rule
   ["how much does a crew member cost", "oliver-app-versions#add-another-crew-app-version-and-the-crew-member-price"],
   ["how do I add a crew only member", "oliver-app-versions#add-another-crew-app-version-and-the-crew-member-price"],
   // Plan with IDA, pay links
@@ -59,15 +59,20 @@ const everyWord = () => HELP_TOPICS.flatMap((t) => [t.title, t.short, t.answer, 
 describe("IDA's words never promise what is not live", () => {
   const words = everyWord();
   const find = (re) => words.filter(([, w]) => re.test(w)).map(([id, w]) => `${id}: ${w.slice(0, 90)}`);
-  test("no crew-only member price ($4.99) anywhere", () => assert.deepEqual(find(/4\.99|crew[- ]only[^.]{0,40}\$/i), []));
+  test("no crew-only member price figure in the How To words (the screen shows it)", () => assert.deepEqual(find(/4\.99|crew[- ]only[^.]{0,40}\$/i), []));
   test("no one-time leads price ($1.50)", () => assert.deepEqual(find(/1\.50/), []));
   test("no Brand kit price", () => assert.deepEqual(find(/brand kit[^.]{0,60}\$\s?\d|\$\s?9\.99[^.]{0,40}brand kit/i), []));
   test("no outside rank service named", () => assert.deepEqual(find(/se ?ranking/i).filter((x) => !/does ida use se ranking|how do i switch off se ranking/i.test(x)), []));
   test("no dollar figure in the How To words", () => assert.deepEqual(words.filter(([, w]) => /\$\s?\d/.test(w)).map(([id, w]) => `${id}: ${w.slice(0, 90)}`).filter((x) => !/^stella-payroll:/.test(x)), []));
   test("no date for IDA AI's separation, and no promise of it", () => assert.deepEqual(find(/separat\w*[^.]{0,80}(dec|jan|feb|q1|2027)|(dec|jan|feb|q1|2027)[^.]{0,80}separat/i), []));
-  test("the crew version says there is no crew-member price", () => {
+  // 13 Dec 2026: crew-only members are ON SALE from the 15 Dec release (Brandon: "Get it added and done"). The How To
+  // states the rule and leaves the figure to the screen (no dollar figure in How To words, above).
+  test("the crew version gives the crew-only rule (no business login = crew app only; invited = full user)", () => {
     const sec = HELP_TOPICS.find((t) => t.id === "oliver-app-versions").sections.find((s) => /crew-member price/.test(s.heading));
-    assert.match((sec.text || []).join(" "), /no separate crew-member price/);
+    const text = (sec.text || []).join(" ");
+    assert.doesNotMatch(text, /no separate crew-member price/);
+    assert.match(text, /counts as crew app only when their email has no business login/);
+    assert.match(text, /become a full user/);
   });
   test("one-time leads are said to be not for sale", () => {
     const sec = HELP_TOPICS.find((t) => t.id === "first-lead-run").sections.find((s) => /one-time leads/.test(s.heading));
