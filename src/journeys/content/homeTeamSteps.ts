@@ -132,7 +132,7 @@ export const HOME_TEAM_STEPS: JourneyStep[] = [
       placement: "bottom",
     },
     onPage: [
-      { title: "Your files", route: at("files"), body: "Every file once, with its project. Adding one is your own step, in Ask IDA's Projects.", targetSelector: "[data-home-files-library]", placement: "right", whenMissing: "Press Next." },
+      { title: "Your files", route: at("files"), body: "Every file once, with its project and when it was last updated, 8 to a page. Adding one is your own step, in Ask IDA's Projects.", targetSelector: "[data-home-files-library]", placement: "right", whenMissing: "Press Next." },
       { title: "Managers using each file", route: at("files"), body: "Which managers use each file, and how many.", targetSelector: "[data-home-files-managers]", placement: "left", whenMissing: "Press Next." },
     ],
     doIt: [

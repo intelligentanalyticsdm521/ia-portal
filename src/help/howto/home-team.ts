@@ -91,7 +91,7 @@ export const TOPIC: HelpTopic = {
       heading: "Files",
       asks: ["how do I give ida my price list", "where are my project files"],
       steps: [
-        "On Home, click the Files tab. Your files lists every file you gave IDA once, newest first, with its project and how much room they use. Managers using each file says which managers use each one.",
+        "On Home, click the Files tab. Your files lists every file you gave IDA once, newest first, with its project and how much room they use. Managers using each file says which managers use each one. With more than 8 files, Previous and Next under either card move both cards to the next 8.",
         "Click Add a file in a project: Ask IDA's Projects opens, where you add the file to a project.",
         "Open Done shows the documents IDA wrote for you.",
       ],
