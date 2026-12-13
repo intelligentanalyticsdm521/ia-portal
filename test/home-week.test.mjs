@@ -147,3 +147,22 @@ test("GUARD the screens read the real routes and never show a placeholder or sam
   const HOOK = readFileSync(new URL("../src/hooks/useHomeWeek.ts", import.meta.url), "utf8");
   assert.match(HOOK, /status === 404 \? missing : apiErrorMessage\(err\)/);
 });
+
+test("UAT click 13 Dec: At a glance says nothing about a score until its read is done", async () => {
+  const { scoreChips } = await import("../src/pages/command/CommandDashboard.tsx").catch(() => ({}));
+  const SRC = readFileSync(new URL("../src/pages/command/CommandDashboard.tsx", import.meta.url), "utf8");
+  assert.match(SRC, /why: score == null && !busy \? noScoreWhy\(key\) : null/);
+  assert.match(SRC, /c\.score \?\? \(c\.reading \? "…" : "-"\)/);
+  assert.match(SRC, /c\.score == null && !c\.reading && <span/);
+  if (scoreChips) {
+    const chips = scoreChips(null, { show: false, score: null }, new Set(["pulse", "arion", "spark", "oliver", "argus"]));
+    assert.ok(chips.every((c) => c.reading === true && c.why === null));
+    assert.ok(scoreChips(null).every((c) => !c.reading && typeof c.why === "string"));
+  }
+});
+
+test("UAT click 13 Dec: the usage pill says the plan needs Pro, never 'AI usage: Pro'; no 'AI usage::'", () => {
+  const B = readFileSync(new URL("../src/components/ArgusBalanceBadge.tsx", import.meta.url), "utf8");
+  assert.match(B, /none \? 'AI needs Pro'/);
+  assert.doesNotMatch(B, /AI usage: Pro'|AI usage:: /);
+});

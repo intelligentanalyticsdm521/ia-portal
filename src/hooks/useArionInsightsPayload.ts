@@ -17,14 +17,22 @@ import { listArionSites, getInsightsMetrics } from "../lib/arionApi";
 import type { MetricsPayload } from "../analytics/arionDashboards";
 
 export function useArionInsightsPayload(): MetricsPayload | null {
+  return useArionInsightsRead().payload;
+}
+
+/** The payload and whether the read has finished (null + done = nothing to read; null + not done = still reading).
+ *  Home's At a glance says nothing about a score until its read is done (UAT click 13 Dec 2026). */
+export function useArionInsightsRead(): { payload: MetricsPayload | null; done: boolean } {
   const { activeTenantId } = useAppState();
   const { getToken } = useAccessToken();
   const [payload, setPayload] = useState<MetricsPayload | null>(null);
+  const [done, setDone] = useState(false);
 
   useEffect(() => {
     if (!activeTenantId) return;
     let cancelled = false;
     setPayload(null); // tenant switch — never show the previous tenant's series
+    setDone(false);
     (async () => {
       try {
         const token = await getToken();
@@ -39,9 +47,10 @@ export function useArionInsightsPayload(): MetricsPayload | null {
         const p = await getInsightsMetrics({ ...auth, siteId: site.siteId, months: 13 });
         if (!cancelled && p && (p as any).metrics) setPayload(p as MetricsPayload);
       } catch { /* composite falls back to the client generator */ }
+      finally { if (!cancelled) setDone(true); }
     })();
     return () => { cancelled = true; };
   }, [activeTenantId, getToken]);
 
-  return payload;
+  return { payload, done };
 }

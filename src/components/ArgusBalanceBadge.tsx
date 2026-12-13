@@ -62,7 +62,7 @@ export function ArgusBalanceBadge() {
     return (
       <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-semibold text-slate-400" title="AI usage unavailable">
         {icon}
-        <span>AI usage:: </span>
+        <span>AI usage</span>
       </span>
     );
   }
@@ -84,7 +84,8 @@ export function ArgusBalanceBadge() {
         data-usage-pill
       >
         {icon}
-        <span>{none ? 'AI usage: Pro' : `AI usage ${pct === null ? '—' : `${pct}%`}`}</span>
+        {/* The old words (AI usage, then Pro) read as being on Pro; the pill means the plan needs Pro (its own label says so; UAT click 13 Dec 2026). */}
+        <span>{none ? 'AI needs Pro' : `AI usage ${pct === null ? '—' : `${pct}%`}`}</span>
       </button>
 
       {/* Rendered on the page body: the header's stacking context put the dialog under the side menu (dev click, 21 Oct 2026). */}
