@@ -2,14 +2,13 @@
 // Brandon 12 Dec 2026). Rewritten by Claude 12 Dec 2026 (Brandon: "only you should be writing and modifying code" for IDA).
 //
 // Every line comes from a real source: Needs your OK (useIdaNeedsYou), the team's roles (platform-api GET /me/team/jobs)
-// and today's calendar (oliver-api GET /calendar/unified). IDA's recommendations and each manager's week wait on the
-// weekly briefing endpoint, so those cards say so in plain words: never sample rows.
+// and today's calendar (oliver-api GET /calendar/unified). IDA's recommendations and each manager's week come from the
+// weekly briefing (lib/homeWeek.ts, 13 Dec 2026): never sample rows.
 // PURE: no React, no import.meta (test/home-briefing.test.mjs imports it).
 import { AGENT_KEYS, agentKeyOf, type AgentKey, type JobView } from "./team";
 import { nextRunWords, whenItWrites } from "./roleSchedule";
 
 export const NEEDS_OK_EMPTY = "Nothing needs your OK right now.";
-export const RECOMMENDATIONS_EMPTY = "IDA's recommendations will appear here once the weekly briefing is connected.";
 export const TEAM_BRIEFING_EMPTY = "Your team's roles will appear here once they are set up.";
 export const TEAM_BRIEFING_LOADING = "Loading your team's roles…";
 export const CALENDAR_EMPTY = "Nothing on your calendar today.";

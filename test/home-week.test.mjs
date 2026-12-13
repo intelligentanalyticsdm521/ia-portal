@@ -1,0 +1,64 @@
+// Home's weekly briefing and file library (lib/homeWeek.ts + OverviewBriefing.tsx / FilesTab.tsx, HOME_TEAM), wired to
+// platform-api GET /businesses/:id/home/briefing and GET /businesses/:id/files. Written by Claude 13 Dec 2026.
+// Run: node --import ./scripts/test-ts-loader.mjs --test test/home-week.test.mjs
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const W = await import("../src/lib/homeWeek.ts");
+const OVERVIEW = readFileSync(new URL("../src/components/home/OverviewBriefing.tsx", import.meta.url), "utf8");
+const FILES = readFileSync(new URL("../src/components/home/FilesTab.tsx", import.meta.url), "utf8");
+const API = readFileSync(new URL("../src/lib/platformApi.ts", import.meta.url), "utf8");
+
+const week = (over = {}) => ({ runs: 0, drafts: 17, sent: 0, approved: 1, ...over });
+const manager = (over = {}) => ({
+  agent: "arion", name: "ARION", roles_total: 4, roles_on: 2, problem: null, next_run_at: null, next_run_zone: null,
+  week: week(), previous_week: week({ drafts: 0, approved: 0 }),
+  waiting: { drafts: 25, send_days: 0, total: 25, oldest_at: null, confirmed: 25, confirmed_oldest_at: null, partial: false }, ...over,
+});
+const money = { on_plan: true, invoiced: null, paid: { count: 7, amount: 2833.94 }, owed: null, overdue: null };
+const leads = { on_plan: true, new_leads: { count: 3, previous: 0, by_channel: [] }, found_prospects: null, new_contacts: null, waiting: { count: 4 } };
+
+test("a manager's week: what it wrote, approved and sent, plus SPARK's leads and OLIVER's paid; a null is never a zero", () => {
+  assert.equal(W.managerWeekLine(manager(), { money, leads }), "This week: 17 drafts written · 1 approved · 0 sent");
+  assert.equal(W.managerWeekLine(manager({ agent: "spark" }), { money, leads }), "This week: 17 drafts written · 1 approved · 0 sent · 3 new leads");
+  assert.equal(W.managerWeekLine(manager({ agent: "oliver" }), { money, leads }), "This week: 17 drafts written · 1 approved · 0 sent · $2,834 paid");
+  assert.equal(W.managerWeekLine(manager({ week: week({ drafts: 1, sent: null }) }), { money, leads }), "This week: 1 draft written · 1 approved");
+  assert.equal(W.managerWeekLine(manager({ week: { runs: null, drafts: null, sent: null, approved: null } }), { money, leads }), "This week could not be read.");
+  // A product not on the plan adds nothing (its numbers are null).
+  assert.equal(W.managerWeekLine(manager({ agent: "spark" }), { money, leads: { ...leads, on_plan: false, new_leads: null } }), "This week: 17 drafts written · 1 approved · 0 sent");
+});
+
+test("files: the mockup's line (Updated day month · size), its project tag, and who uses it", () => {
+  assert.equal(W.sizeWords(1258291), "1.2 MB");
+  assert.equal(W.sizeWords(655360), "640 KB");
+  assert.equal(W.sizeWords(null), "");
+  assert.equal(W.fileDetail({ uploaded_at: "2026-12-02T15:00:00Z", size_bytes: 1258291 }), "Updated 2 Dec · 1.2 MB");
+  assert.equal(W.fileDetail({ uploaded_at: null, size_bytes: null }), "");
+  assert.equal(W.fileTag({ projects: [{ id: "p", name: "Pricing", archived: false }], sources: ["project"] }), "Pricing");
+  assert.equal(W.fileTag({ projects: [{ id: "a", name: "A", archived: false }, { id: "b", name: "B", archived: false }], sources: ["project"] }), "2 projects");
+  assert.equal(W.fileTag({ projects: [], sources: ["agent"] }), "Given to managers");
+  assert.deepEqual(W.fileManagers({ used_by: [], used_by_known: false }), { names: "Not recorded for project files", count: "" });
+  assert.deepEqual(W.fileManagers({ used_by: [{ agent: "arion", name: "ARION" }], used_by_known: true }), { names: "ARION", count: "ARION" });
+  assert.deepEqual(W.fileManagers({ used_by: [{ agent: "arion", name: "ARION" }, { agent: "spark", name: "SPARK" }], used_by_known: true }), { names: "ARION · SPARK", count: "2 managers" });
+});
+
+test("GUARD the screens read the real routes and never show a placeholder or sample", () => {
+  assert.match(API, /\/businesses\/\$\{encodeURIComponent\(params\.tenantId\)\}\/home\/briefing/);
+  assert.match(API, /\/businesses\/\$\{encodeURIComponent\(params\.tenantId\)\}\/files/);
+  // IDA recommends: the first recommendation with its why, Review (its route) and Ask IDA why; [] says so plainly.
+  assert.match(OVERVIEW, /<Link to=\{first\.route\}[\s\S]{0,200}Review recommendation<\/Link>/);
+  assert.match(OVERVIEW, /Ask IDA why/);
+  assert.match(OVERVIEW, /\{RECOMMENDATIONS_NONE\}/);
+  assert.match(OVERVIEW, /week\.unread\.map/);
+  assert.doesNotMatch(OVERVIEW, /once the weekly briefing is connected/);
+  // Files: the library, its managers card and the API's note; the first build's links stay (Gate D).
+  assert.match(FILES, /useHomeFiles\(\)/);
+  assert.match(FILES, /data-home-files-library/);
+  assert.match(FILES, /Managers using each file/);
+  assert.match(FILES, /data\.used_by_note/);
+  assert.match(FILES, /Add a file in a project/);
+  assert.match(FILES, /data-home-files-open-done/);
+  assert.match(FILES, /data-home-files-storage/);
+  assert.doesNotMatch(FILES, /shared library is built/);
+});

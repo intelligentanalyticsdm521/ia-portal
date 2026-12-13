@@ -1,80 +1,37 @@
-// components/home/FilesTab.tsx - Home > Files (Home redesign, behind HOME_TEAM). Rewritten by Claude 12 Dec 2026
-// (Brandon: only Claude writes IDA code).
+// components/home/FilesTab.tsx - Home > Files (Home redesign, behind HOME_TEAM; the mockup Brandon approved 12 Dec 2026).
+// Rewritten by Claude 12 Dec 2026, wired to the shared library 13 Dec 2026 (Brandon: only Claude writes IDA code).
 //
-// The files the owner gave IDA in their Ask IDA projects, project by project (platform-api GET
-// .../projects/:id/documents), with the storage line (GET .../storage). Drafts IDA wrote live in Work > Done. The one
-// shared library every manager uses, each file saying which managers use it, waits on GET /businesses/:id/files, which
-// does not exist yet: its card says so in plain words, never sample rows.
-import { useEffect, useMemo, useState } from "react";
+// One library for IDA and the team (platform-api GET /businesses/:id/files): every file once, newest first, with the
+// project it lives in, and which managers use it. Files given to a manager say who; a project file says it is not
+// recorded (the API's own note explains why). The storage line, "Add a file in a project" and the Documents IDA wrote
+// link (Work > Done) stay from the first build. A source that could not be read is said in plain words, never as 0.
+import { useState } from "react";
 import { Link } from "react-router-dom";
-import { useAskArgusChats } from "../../hooks/useAskArgusChats";
-import { useArgusDocumentsApi } from "../../hooks/useTeam";
+import { useHomeFiles } from "../../hooks/useHomeWeek";
 import { chatViewRoute } from "../../lib/agentNav";
-import { apiErrorMessage } from "../../lib/apiErrorMessage";
-import { documentLine, normalizeDocuments, storageLine, usageOf, type ProjectDocument } from "../../lib/askArgus";
+import { fileDetail, fileManagers, fileTag, type LibraryFile } from "../../lib/homeWeek";
 import { homeTabHref } from "../../lib/homeTabs";
-import { useEffectiveTenantId } from "../../lib/tenantContext";
 
 const ACCENT = "#8B3DFF";
 const MUTED = "text-sm text-muted-foreground";
-/** Projects listed here; the rest are named as a count, so the tab never becomes a long scroll. */
-const PROJECTS_SHOWN = 8;
-
-/** One project's files: undefined while reading, else the files or why they could not be read. */
-type FilesRead = { files: ProjectDocument[]; error: null } | { files: null; error: string };
-
-/** "PDF", "DOCX"; "FILE" for a name with no extension. */
-function fileKind(name: string): string {
-  const dot = name.lastIndexOf(".");
-  return dot > 0 && dot < name.length - 1 ? name.slice(dot + 1).toUpperCase() : "FILE";
-}
+/** Files listed before "Show all": the tab never becomes a long scroll. */
+const FILES_SHOWN = 8;
 
 export function FilesTab() {
-  const businessId = useEffectiveTenantId();
-  const { snap } = useAskArgusChats(businessId);
-  const docs = useArgusDocumentsApi(businessId);
-  const liveProjects = snap.state.projects.filter((p) => !p.archived_at);
-
-  // Read files again only when the set of projects changes, not on every chat update.
-  const projectSet = liveProjects.map((p) => `${p.id}:${p.name}`).join("|");
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const shown = useMemo(() => liveProjects.slice(0, PROJECTS_SHOWN), [projectSet]);
-  const moreProjects = Math.max(0, liveProjects.length - PROJECTS_SHOWN);
-
-  const [reads, setReads] = useState<Record<string, FilesRead>>({});
-  const [storage, setStorage] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!docs.ready || !snap.loaded) return;
-    let live = true;
-    setReads({});
-    for (const project of shown) {
-      docs.list(project.id).then(
-        (body) => { if (live) setReads((r) => ({ ...r, [project.id]: { files: normalizeDocuments(body).documents, error: null } })); },
-        (err) => { if (live) setReads((r) => ({ ...r, [project.id]: { files: null, error: apiErrorMessage(err) } })); },
-      );
-    }
-    return () => { live = false; };
-  }, [docs, snap.loaded, shown]);
-
-  useEffect(() => {
-    if (!docs.ready || !snap.loaded) return;
-    let live = true;
-    setStorage(null);
-    docs.storage().then(
-      (body) => { const u = usageOf(body); if (live) setStorage(u ? storageLine(u) : null); },
-      (err) => { if (live) setStorage(apiErrorMessage(err)); },
-    );
-    return () => { live = false; };
-  }, [docs, snap.loaded]);
+  const { data, error } = useHomeFiles();
+  const [all, setAll] = useState(false);
+  const files = data?.files ?? [];
+  const shown = all ? files : files.slice(0, FILES_SHOWN);
+  const hidden = files.length - shown.length;
+  const storage = data?.storage ?? null;
 
   return (
     <div className="min-w-0 space-y-6" data-home-files>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <div className="text-xs font-medium text-muted-foreground">Home · Files</div>
-          <h2 className="mt-1 text-2xl font-semibold">Files for IDA and your team</h2>
-          <p className={`mt-1 ${MUTED}`}>Files you give IDA in a project. One shared library for every manager comes next.</p>
+          <h2 className="mt-1 text-2xl font-semibold">Files for IDA and the team</h2>
+          <p className={`mt-1 ${MUTED}`}>Give IDA a file once. See which managers can use it.</p>
         </div>
         <Link
           to={chatViewRoute("projects")}
@@ -85,29 +42,67 @@ export function FilesTab() {
         </Link>
       </div>
 
+      {data?.unread.map((u) => (
+        <p key={u.source} className="rounded px-3 py-1.5 text-sm text-amber-800 ring-1 ring-amber-200" role="status">{u.words}</p>
+      ))}
+
       <div className="grid gap-6 md:grid-cols-2">
-        <section className="iadm-card" data-home-files-projects>
+        <section className="iadm-card min-w-0" data-home-files-library>
           <div className="iadm-card-body">
-            <h3 className="text-lg font-semibold">Your project files</h3>
-            {!snap.loaded ? (
-              <p className={`mt-4 ${MUTED}`}>Loading projects…</p>
-            ) : liveProjects.length === 0 ? (
+            <h3 className="text-lg font-semibold">Your files{data?.counts.total != null ? ` (${data.counts.total})` : ""}</h3>
+            {error ? (
+              <p className="mt-4 text-sm text-amber-800">{error}</p>
+            ) : !data ? (
+              <p className={`mt-4 ${MUTED}`}>Loading files…</p>
+            ) : files.length === 0 ? (
               <p className={`mt-4 ${MUTED}`}>
-                No projects yet. Make one in Ask IDA &gt; Projects and add your price list, brand guide or how you like things written.
+                No files yet. Add your price list, brand guide or how you like things written in Ask IDA &gt; Projects.
               </p>
             ) : (
-              <div className="mt-4 space-y-5">
-                {shown.map((p) => <ProjectFiles key={p.id} id={p.id} name={p.name} read={reads[p.id]} />)}
-                {moreProjects > 0 && (
-                  <p className={MUTED}>and {moreProjects} more {moreProjects === 1 ? "project" : "projects"} in Ask IDA</p>
+              <div className="mt-4 space-y-2">
+                {shown.map((f) => <FileRow key={f.id} f={f} />)}
+                {hidden > 0 && (
+                  <button type="button" className="min-h-[40px] text-sm font-medium hover:underline" style={{ color: ACCENT }} onClick={() => setAll(true)} data-home-files-all>
+                    Show all {files.length} files
+                  </button>
                 )}
               </div>
             )}
-            {storage && <p className="mt-4 border-t pt-3 text-xs text-muted-foreground">{storage}</p>}
+            {storage && (
+              <p className={`mt-4 border-t pt-3 text-xs ${storage.state === "ok" ? "text-muted-foreground" : "text-amber-800"}`} data-home-files-storage>
+                {storage.warning || `${storage.used_words} of ${storage.limit_words} used (${storage.percent}%).`}
+              </p>
+            )}
           </div>
         </section>
 
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-6">
+          <section className="iadm-card" data-home-files-managers>
+            <div className="iadm-card-body">
+              <h3 className="text-lg font-semibold">Managers using each file</h3>
+              {!data ? (
+                <p className={`mt-2 ${MUTED}`}>{error ? "Could not be read." : "Loading…"}</p>
+              ) : files.length === 0 ? (
+                <p className={`mt-2 ${MUTED}`}>Each file will say which managers use it.</p>
+              ) : (
+                <div className="mt-3 space-y-3">
+                  {shown.map((f) => {
+                    const m = fileManagers(f);
+                    return (
+                      <div key={f.id} className="flex min-w-0 items-start justify-between gap-3" data-home-files-used={f.id}>
+                        <div className="min-w-0">
+                          <div className="truncate text-sm font-medium">{f.name}</div>
+                          <div className="text-xs text-muted-foreground">{m.names}</div>
+                        </div>
+                        {m.count && <span className="shrink-0 rounded-full bg-violet-50 px-2 py-0.5 text-xs font-medium text-violet-700">{m.count}</span>}
+                      </div>
+                    );
+                  })}
+                  {data.used_by_note && <p className="border-t pt-3 text-xs text-muted-foreground">{data.used_by_note}</p>}
+                </div>
+              )}
+            </div>
+          </section>
           <section className="iadm-card">
             <div className="iadm-card-body">
               <h3 className="text-lg font-semibold">Documents IDA wrote</h3>
@@ -117,44 +112,22 @@ export function FilesTab() {
               </Link>
             </div>
           </section>
-          <section className="iadm-card">
-            <div className="iadm-card-body">
-              <h3 className="text-lg font-semibold">Which managers use each file</h3>
-              <p className={`mt-2 ${MUTED}`}>
-                Each file will say which managers use it once the shared library is built. Today every manager in a project's chats can read that project's files.
-              </p>
-            </div>
-          </section>
         </div>
       </div>
     </div>
   );
 }
 
-function ProjectFiles({ id, name, read }: { id: string; name: string; read: FilesRead | undefined }) {
-  let body;
-  if (!read) body = <p className={MUTED}>Loading files…</p>;
-  else if (read.error !== null) body = <p className={MUTED}>{read.error}</p>;
-  else if (read.files.length === 0) body = <p className={MUTED}>No files in this project yet.</p>;
-  else {
-    body = (
-      <div className="space-y-2">
-        {read.files.map((f) => (
-          <div key={f.document_id} className="flex min-w-0 items-center gap-3 rounded-md border p-3" data-home-files-row>
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded bg-violet-50 text-xs font-semibold text-violet-700">{fileKind(f.filename)}</div>
-            <div className="min-w-0 flex-1">
-              <div className="truncate text-sm font-medium">{f.filename}</div>
-              <div className="text-xs text-muted-foreground">{documentLine(f)}</div>
-            </div>
-          </div>
-        ))}
-      </div>
-    );
-  }
+function FileRow({ f }: { f: LibraryFile }) {
+  const detail = fileDetail(f);
   return (
-    <div data-home-files-project={id}>
-      <h4 className="mb-2 text-sm font-medium">{name}</h4>
-      {body}
+    <div className="flex min-w-0 items-center gap-3 rounded-md border p-3" data-home-files-row>
+      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded bg-violet-50 text-[10px] font-semibold text-violet-700">{f.kind.slice(0, 4)}</div>
+      <div className="min-w-0 flex-1">
+        <div className="truncate text-sm font-medium">{f.name}</div>
+        {detail && <div className="text-xs text-muted-foreground">{detail}</div>}
+      </div>
+      <span className="max-w-[40%] shrink-0 truncate rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-700">{fileTag(f)}</span>
     </div>
   );
 }

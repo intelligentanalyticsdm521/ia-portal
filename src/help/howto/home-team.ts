@@ -6,7 +6,7 @@ import { HOME_TEAM_STEP_IDS } from "../../journeys/content/homeTeamSteps";
 // tabs, the amber count on Work), OverviewBriefing.tsx (Needs your OK, IDA recommends, Team briefing, Today, IDA is
 // doing for you), OverviewTab.tsx (See your numbers, See all alerts), WorkTab.tsx (Needs your OK, Scheduled, Done),
 // PlanTab.tsx (the Strategic Business Plan, Talk it through with IDA in the full chat), CalendarTab.tsx and
-// FilesTab.tsx (Your project files, Add a file in a project, Open Done). The Tour and Self Guided are
+// FilesTab.tsx (Your files, Managers using each file, Add a file in a project, Open Done; wired 13 Dec 2026). The Tour and Self Guided are
 // journeys/content/homeTeamSteps.ts.
 export const TOPIC: HelpTopic = {
   id: "home-team",
@@ -46,14 +46,14 @@ export const TOPIC: HelpTopic = {
     "where are my files",
   ],
   minutes: 3,
-  updated: "2026-12-12",
+  updated: "2026-12-13",
   sections: [
     {
       heading: "Overview",
       asks: ["what is the briefing", "what needs my ok", "where did the dashboard go", "where are my alerts"],
       text: [
         "Needs your OK shows the first items waiting for you; Review in Work opens the whole list. Team briefing has one row per manager: how many of its roles are switched on and when it runs next. Today is what is on your calendar today. IDA is doing for you lists the roles that are switched on.",
-        "IDA recommends and each manager's results for the week say plainly that they are not connected yet. They never show made-up numbers.",
+        "IDA recommends ranks what to do first this week from your own records: drafts waiting, overdue invoices, leads waiting. Review recommendation takes you where you act; Ask IDA why opens a chat about it. Each manager's row on Team briefing adds what it did this week. A number that could not be read is said so, never shown as 0.",
         "Your numbers (the old Dashboard) open with See your numbers at the foot of Overview, and your alerts with See all under Needs attention. Back to Overview returns. On a phone your numbers sit right under the greeting.",
       ],
     },
@@ -91,12 +91,12 @@ export const TOPIC: HelpTopic = {
       heading: "Files",
       asks: ["how do I give ida my price list", "where are my project files"],
       steps: [
-        "On Home, click the Files tab. Your project files lists each Ask IDA project with its files and how much room they use.",
+        "On Home, click the Files tab. Your files lists every file you gave IDA once, newest first, with its project and how much room they use. Managers using each file says which managers use each one.",
         "Click Add a file in a project: Ask IDA's Projects opens, where you add the file to a project.",
         "Open Done shows the documents IDA wrote for you.",
       ],
       text: [
-        "Today a file belongs to a project, and IDA reads it in that project's chats. One shared library that every manager uses comes next; until then that card says so.",
+        "A file given to a manager names that manager. A project file says it is not recorded: IDA reads it in that project's chats, and nothing records which manager read it.",
       ],
     },
   ],

@@ -1,17 +1,20 @@
 // components/home/OverviewBriefing.tsx - Home > Overview's briefing (Home redesign, behind HOME_TEAM; the mockup Brandon
 // approved 12 Dec 2026). Rewritten by Claude 12 Dec 2026 (Brandon: only Claude writes IDA code).
 //
-// Five cards: Needs your OK (the first three, Review in Work), IDA recommends (waits on the weekly briefing), Team
-// briefing (one row per manager), Today (today's calendar, Outlook meetings included, read live and never stored) and
+// Five cards: Needs your OK (the first three, Review in Work), IDA recommends (the weekly briefing's ranked
+// recommendations, 13 Dec 2026), Team briefing (one row per manager, with its week from the briefing), Today (today's calendar, Outlook meetings included, read live and never stored) and
 // IDA is doing for you (switched-on roles). What each card says lives in lib/homeBriefing.ts; answers happen in Work.
 import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { PRODUCT_COLORS } from "../../config/productTheme";
 import { useHomeNeeds } from "../../hooks/useHomeNeeds";
 import { useHomeTeamJobs } from "../../hooks/useHomeTeamJobs";
+import { useHomeBriefing } from "../../hooks/useHomeWeek";
+import { openAskArgus } from "../../lib/askArgusOpen";
+import { BRIEFING_LOADING, RECOMMENDATIONS_NONE, briefingManager, managerWeekLine } from "../../lib/homeWeek";
 import { useOliverApi } from "../../hooks/useOliverApi";
 import {
-  CALENDAR_EMPTY, NEEDS_OK_EMPTY, RECOMMENDATIONS_EMPTY, STANDING_WORK_EMPTY, TEAM_BRIEFING_EMPTY, TEAM_BRIEFING_LOADING,
+  CALENDAR_EMPTY, NEEDS_OK_EMPTY, STANDING_WORK_EMPTY, TEAM_BRIEFING_EMPTY, TEAM_BRIEFING_LOADING,
   clockOf, localYmd, managerLines, standingWork, todayEvents, type ManagerStatus,
 } from "../../lib/homeBriefing";
 import { homeTabHref } from "../../lib/homeTabs";
@@ -25,6 +28,7 @@ const QUIET = "text-sm text-gray-600";
 const TODAY_MAX = 4;
 const NEEDS_MAX = 3;
 const WORK_CARDS_MAX = 3;
+const MORE_RECOMMENDATIONS_MAX = 4;
 
 const STATUS_LOOK: Record<ManagerStatus, string> = {
   Working: "bg-green-50 text-green-800",
@@ -87,6 +91,9 @@ export function OverviewBriefing() {
   const needs = useHomeNeeds();
   const team = useHomeTeamJobs();
   const calendar = useTodayEvents();
+  const briefing = useHomeBriefing();
+  const week = briefing.data;
+  const [first, ...moreRecs] = week?.recommendations ?? [];
   const [now] = useState(() => new Date());
 
   const { items, counts, failures, loading, loaded } = needs.state;
@@ -127,10 +134,37 @@ export function OverviewBriefing() {
       </Card>
 
       <Card id="ida-recommends" title="IDA recommends" footer={<Link className={LINK} to={homeTabHref("plan")}>Open your plan</Link>}>
-        <p className={QUIET}>{RECOMMENDATIONS_EMPTY}</p>
+        {briefing.error ? (
+          <p className="text-sm text-amber-800">{briefing.error}</p>
+        ) : !week ? (
+          <p className={QUIET}>{BRIEFING_LOADING}</p>
+        ) : (
+          <>
+            {week.unread.map((u) => <p key={u.source} className="mb-2 text-sm text-amber-800">{u.words}</p>)}
+            {!first ? (
+              <p className={QUIET} data-home-recommend-none>{RECOMMENDATIONS_NONE}</p>
+            ) : (
+              <div data-home-recommend={first.id}>
+                <p className="text-sm font-semibold"><Pill product={first.product === "ida" ? null : first.product} />{first.title}</p>
+                <p className="mt-1 text-sm text-gray-600">{first.why}</p>
+                <div className="mt-3 flex flex-wrap items-center gap-3">
+                  <Link to={first.route} className="inline-flex min-h-[40px] items-center rounded-md bg-[#8B3DFF] px-3 text-sm font-medium text-white hover:opacity-90" data-home-recommend-review>Review recommendation</Link>
+                  <button type="button" className={`${LINK} min-h-[40px]`} onClick={() => openAskArgus({ newChat: true, message: `Why do you recommend this: ${first.title}?` })} data-home-recommend-why>Ask IDA why</button>
+                </div>
+                {moreRecs.length > 0 && (
+                  <ul className="mt-4 space-y-2 border-t border-gray-100 pt-3" data-home-recommend-more>
+                    {moreRecs.slice(0, MORE_RECOMMENDATIONS_MAX).map((rec) => (
+                      <li key={rec.id}><Link className={LINK} to={rec.route}>{rec.title}</Link></li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
+          </>
+        )}
       </Card>
 
-      <Card id="team" title="Team briefing" footer={<p className="text-xs text-gray-500">What each manager did this week shows here once the weekly briefing is connected.</p>}>
+      <Card id="team" title="Team briefing" footer={<p className="text-xs text-gray-500">{week ? `Week of ${week.week.label}` : briefing.error ? "This week's numbers could not be read." : BRIEFING_LOADING}</p>}>
         {team.jobs === null ? teamWaiting : managers.length === 0 ? (
           <p className={QUIET}>{TEAM_BRIEFING_EMPTY}</p>
         ) : (
@@ -140,6 +174,11 @@ export function OverviewBriefing() {
                 <span className="min-w-0">
                   <span className="block"><Pill product={m.agent} /></span>
                   <span className="text-sm text-gray-700">{m.line}</span>
+                  {(() => {
+                    const bm = briefingManager(week, m.agent);
+                    const line = bm && week ? managerWeekLine(bm, week) : null;
+                    return line ? <span className="mt-0.5 block text-xs text-gray-600" data-home-team-week={m.agent}>{line}</span> : null;
+                  })()}
                 </span>
                 <span className={`shrink-0 rounded-full px-2 py-1 text-xs font-medium ${STATUS_LOOK[m.status]}`}>{m.status}</span>
               </Link>

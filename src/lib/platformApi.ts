@@ -1241,6 +1241,17 @@ export function putArgusChats(params: TeamCallParams & { state: unknown; version
    text, so the add waits up to two minutes), one removed. Every refusal is
    { error, message } with a plain sentence, kept on the PlatformApiError's
    body (lib/askArgus.ts docRefusal says it). */
+/* Home's weekly briefing and file library (platform-api routes built 13 Dec 2026, feat/home-briefing-1213):
+   GET /businesses/:businessId/home/briefing and GET /businesses/:businessId/files. The business id must be the
+   caller's own (else 403 other_business); a failure answers 500 with a plain sentence. Shapes: lib/homeWeek.ts. */
+export function getHomeBriefing(params: TeamCallParams) {
+  return teamRequest<unknown>(params, `/businesses/${encodeURIComponent(params.tenantId)}/home/briefing`);
+}
+
+export function getHomeFiles(params: TeamCallParams) {
+  return teamRequest<unknown>(params, `/businesses/${encodeURIComponent(params.tenantId)}/files`);
+}
+
 export function getArgusStorage(params: TeamCallParams) {
   return teamRequest<unknown>(params, STORAGE_PATH);
 }

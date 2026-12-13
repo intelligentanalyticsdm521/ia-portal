@@ -30,13 +30,14 @@ export const HOME_TEAM_STEPS: JourneyStep[] = [
     explain: {
       title: "Overview: your briefing",
       body: "Home opens on Overview: what needs your OK, what your team is set to do, and what is on today. Five tabs across the top switch the rest: Overview, Work, Plan, Calendar and Files.",
-      more: "Every line comes from your own records: Needs your OK is the same list as Ask IDA's Needs you, Team briefing reads your agents' roles, Today reads your calendar, and IDA is doing for you lists the roles that are switched on. IDA recommends and what each manager did this week say plainly that they are not connected yet; they never show made-up numbers. Your numbers (the old Dashboard) and Needs attention (your alerts) are one click away at the foot of the page; on a phone the numbers stay right under the greeting.",
+      more: "Every line comes from your own records: Needs your OK is the same list as Ask IDA's Needs you, Team briefing reads your agents' roles, Today reads your calendar, and IDA is doing for you lists the roles that are switched on. IDA recommends ranks what to do first this week from your own records (drafts waiting, overdue invoices, leads waiting), and each manager's row adds what it did this week. A number that could not be read is said so, never shown as 0; when nothing qualifies, IDA recommends says so. Your numbers (the old Dashboard) and Needs attention (your alerts) are one click away at the foot of the page; on a phone the numbers stay right under the greeting.",
       targetSelector: '[data-home-tab="overview"]',
       placement: "bottom",
     },
     onPage: [
       { title: "Needs your OK", body: "The first items waiting for your OK, from your chats, agents and workflows. Review in Work opens the full list, where you answer them.", targetSelector: '[data-home-briefing="needs-ok"]', placement: "bottom" },
-      { title: "Team briefing", body: "One row per manager: how many of its roles are switched on, when it runs next, or the problem to fix. Click a row to open that agent.", targetSelector: '[data-home-briefing="team"]', placement: "right" },
+      { title: "IDA recommends", body: "What to do first this week and why. Review recommendation takes you to where you act; Ask IDA why opens a chat about it.", targetSelector: '[data-home-briefing="ida-recommends"]', placement: "left" },
+      { title: "Team briefing", body: "One row per manager: how many of its roles are switched on, when it runs next, or the problem to fix, and what it did this week. Click a row to open that agent.", targetSelector: '[data-home-briefing="team"]', placement: "right" },
       { title: "Today", body: "What is on your calendar today: jobs, bookings, campaigns, posts and your Outlook meetings. Open Calendar shows the whole month.", targetSelector: '[data-home-briefing="today"]', placement: "left" },
       { title: "IDA is doing for you", body: "The roles that are switched on, with when each one runs. Open in Work shows all of them.", targetSelector: '[data-home-briefing="standing-work"]', placement: "top" },
       { title: "Your numbers", body: "The measures and quick actions from the old Dashboard. See your numbers opens them in place; Back to Overview returns.", targetSelector: "[data-home-numbers-card]", placement: "top", whenMissing: "On a phone your numbers sit right under the greeting. Press Next." },
@@ -125,16 +126,17 @@ export const HOME_TEAM_STEPS: JourneyStep[] = [
     keywords: ["home files", "my files", "price list for ida", "brand guide", "project files"],
     explain: {
       title: "Files: what you gave IDA",
-      body: "The files you added to your Ask IDA projects, by project, and how much room they use. Add a file in a project opens Ask IDA's Projects.",
-      more: "Today a file belongs to a project, and IDA reads it in that project's chats. One shared library that every manager can use, with each file saying which managers use it, comes next; until then that card says so plainly. The documents IDA wrote for you are in Work > Done.",
+      body: "Every file you gave IDA, once, newest first, with the project it is in and how much room they use. Managers using each file says who uses it. Add a file in a project opens Ask IDA's Projects.",
+      more: "A file given to a manager names that manager. A project file says it is not recorded, because IDA reads it in that project's chats and nothing records which manager read it; the note under the card says so. The documents IDA wrote for you are in Work > Done.",
       targetSelector: '[data-home-tab="files"]',
       placement: "bottom",
     },
     onPage: [
-      { title: "Your project files", route: at("files"), body: "Each project with its files. Adding one is your own step, in Ask IDA's Projects.", targetSelector: "[data-home-files-projects]", placement: "right", whenMissing: "Press Next." },
+      { title: "Your files", route: at("files"), body: "Every file once, with its project. Adding one is your own step, in Ask IDA's Projects.", targetSelector: "[data-home-files-library]", placement: "right", whenMissing: "Press Next." },
+      { title: "Managers using each file", route: at("files"), body: "Which managers use each file, and how many.", targetSelector: "[data-home-files-managers]", placement: "left", whenMissing: "Press Next." },
     ],
     doIt: [
-      { targetSelector: '[data-home-tab="files"]', advance: "click", waitForMs: 8000, title: "Open Files", body: "Click Files: what you gave IDA, by project. Adding a file is your own step. Click Finish.", placement: "bottom" },
+      { targetSelector: '[data-home-tab="files"]', advance: "click", waitForMs: 8000, title: "Open Files", body: "Click Files: every file you gave IDA, with its project. Adding a file is your own step. Click Finish.", placement: "bottom" },
     ],
   },
 ];
