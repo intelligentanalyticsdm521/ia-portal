@@ -125,8 +125,9 @@ test("D-PBP-S6-HOWTO-FIRSTLOGIN: the first-login How To and Tour name Consulting
   const topic = HELP_TOPICS.find((t) => t.id === "find-your-way-around");
   const all = JSON.stringify(topic.sections);
   assert.doesNotMatch(all, /Dashboard and Insights at the top/);
-  assert.match(all, /Custom Software and Automations\. Then Consulting/);
-  assert.match(all, /Automations has Workflows, Connections and Insights/);
+  // rail label "Automations & Integrations" (Brandon 12 Dec 2026)
+  assert.match(all, /Custom Software and Automations & Integrations\. Then Consulting/);
+  assert.match(all, /Automations & Integrations has Workflows, Connections and Insights/);
   const consult = topic.sections.find((s) => s.heading.startsWith("Where to find: the consulting workspace"));
   assert.match(consult.text.join(" "), /Home, Requests, Projects, Files and Access/);
   const start = read("src/journeys/startJourney.ts");

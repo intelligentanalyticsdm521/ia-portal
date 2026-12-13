@@ -289,7 +289,7 @@ describe("the post style where owners see their social preferences (Social Hub >
     assert.ok(sec, "the How To has the section");
     const text = sec.text.join(" ");
     for (const w of ["one or two short bold sentences", "about 8 seconds", "Media Library", "no words, no logos and no recognizable faces", "AI pictures: no", "real number that has its source", "never makes a number up", "not the caption", "Post style: TLDR"]) assert.ok(text.includes(w), w);
-    assert.equal(TOPIC.updated, "2026-12-07");
+    assert.equal(TOPIC.updated, "2026-12-12"); // 12 Dec IDA launch knowledge pass touched this How To
     assert.ok(TOPIC.asks.includes("what do my social posts look like"));
     const studio = read("src/help/howto/creative-studio-posts.ts");
     assert.match(studio, /Steps: start from an Infographics template/);

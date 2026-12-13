@@ -177,7 +177,10 @@ describe("2. GUARD 2: every menu path in a How To exists in the live menu", () =
 describe("3. the words", () => {
   test("plain words: no tenant, no stage, no vendor, no dollar figure, no person, American spelling", () => {
     const bad = [];
-    for (const t of HELP_TOPICS) for (const [where, s] of topicWords(t)) for (const h of unsafeHits(s)) bad.push(`${t.id} ${where}: ${h.why} ("${h.match}")`);
+    // asks are what an owner TYPES (never shown): an owner who sees Plaid's bank window asks "what is plaid",
+    // so a vendor's name is allowed there and only there (13 Dec 2026; every other rule still applies to asks).
+    const typed = (where, h) => /asks\[\d+\]$/.test(where) && /vendor's name/.test(h.why);
+    for (const t of HELP_TOPICS) for (const [where, s] of topicWords(t)) for (const h of unsafeHits(s)) if (!typed(where, h)) bad.push(`${t.id} ${where}: ${h.why} ("${h.match}")`);
     assert.deepEqual(bad, []);
   });
   test("where real money moves the How To stops before the button (it says so)", () => {

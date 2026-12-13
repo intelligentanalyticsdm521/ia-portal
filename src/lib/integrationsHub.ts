@@ -707,11 +707,6 @@ export function reconnectPlan(row: Pick<ConnectedRow, "app" | "state">, appPages
   return { kind: "page", to: row.app.to };
 }
 
-/** The sign-in window a social network's Connect opens (the address Social Channels uses). PURE. */
-export function socialStartUrl(platformBase: string, platform: string, tenantId: string): string {
-  return `${platformBase}/social-oauth/${platform}/start?tenantId=${encodeURIComponent(tenantId)}`;
-}
-
 // -- Gate D, table B last row: where each way in to the old screen goes when it is retired ---------------
 
 /**
@@ -734,6 +729,8 @@ export const ENTRY_POINTS: Readonly<Record<string, string>> = Object.freeze({
   "src/pages/arion/ArionOverviewPage.tsx": APP_PAGE_ROUTE("search_console"),
   "src/pages/insights/ProductInsightsPages.tsx": APP_PAGE_ROUTE("ga4"),
   "src/help/howto/google-business-profile.ts": APP_PAGE_ROUTE("gbp"),
+  // the "Stripe is not connected" answer (12 Dec 2026) points at Connected Accounts; once retired, Stripe's own page
+  "src/lib/stripeNotConnected.ts": APP_PAGE_ROUTE("stripe"),
 });
 
 /** The Activity part of an app that keeps no list yet says so in one sentence (activityNone). */
