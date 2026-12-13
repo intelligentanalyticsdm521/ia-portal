@@ -11,6 +11,7 @@ import { useHomeNeeds } from "../../hooks/useHomeNeeds";
 import { useHomeTeamJobs } from "../../hooks/useHomeTeamJobs";
 import { useHomeBriefing } from "../../hooks/useHomeWeek";
 import { openAskArgus } from "../../lib/askArgusOpen";
+import { noteRecommendation, whyQuestion } from "../../lib/homeRecommendWhy";
 import { BRIEFING_LOADING, RECOMMENDATION_PARTIAL, RECOMMENDATIONS_NONE, RECOMMENDATIONS_NONE_PARTIAL, briefingTeamStatus, managerWeekLine } from "../../lib/homeWeek";
 import { useOliverApi } from "../../hooks/useOliverApi";
 import {
@@ -162,7 +163,7 @@ export function OverviewBriefing() {
                 {first.partial && <p className="mt-1 text-xs text-amber-800" data-home-recommend-partial>{RECOMMENDATION_PARTIAL}</p>}
                 <div className="mt-3 flex flex-wrap items-center gap-3">
                   <Link to={first.route} className="inline-flex min-h-[40px] items-center rounded-md bg-[#8B3DFF] px-3 text-sm font-medium text-white hover:opacity-90" data-home-recommend-review>Review recommendation</Link>
-                  <button type="button" className={`${LINK} min-h-[40px]`} onClick={() => openAskArgus({ newChat: true, message: `Why do you recommend this: ${first.title}?` })} data-home-recommend-why>Ask IDA why</button>
+                  <button type="button" className={`${LINK} min-h-[40px]`} onClick={() => { noteRecommendation(first); openAskArgus({ newChat: true, message: whyQuestion(first.title) }); }} data-home-recommend-why>Ask IDA why</button>
                 </div>
                 {moreRecs.length > 0 && (
                   <ul className="mt-4 space-y-2 border-t border-gray-100 pt-3" data-home-recommend-more>
