@@ -164,6 +164,14 @@ function addDays(d: Date, n: number) {
   return r;
 }
 
+/** A month chip leads with what the job is: "CED-S-1000 — Roof Repair" -> "Roof Repair · CED-S-1000". The chip is a few
+ *  characters wide, so a number first hid every job's name (UAT click 13 Dec 2026, Home > Calendar). The tooltip and the
+ *  day view keep the title as it is. */
+export function chipTitle(title: string): string {
+  const m = /^([A-Z0-9]+(?:-[A-Z0-9]+)+) — (.+)$/.exec(title);
+  return m ? `${m[2]} · ${m[1]}` : title;
+}
+
 export function UnifiedCalendarGrid({ kinds, className, locationId, onDropJob, reloadKey, renderDayBody, present, onEventClick, openCountOf, onMonthShown, initialDay, external, onExternalRead, hidden }: Props) {
   const { get, ready } = useOliverApi();
   // A day asked for in the address (?day=YYYY-MM-DD, IDA's "Open Tuesday Dec 15 on the Schedule"): its month, with
@@ -379,7 +387,7 @@ export function UnifiedCalendarGrid({ kinds, className, locationId, onDropJob, r
                   const canDrag = !!onDropJob && !!jobId;
                   const look = present?.(e) ?? externalLook(e);
                   const note = overlapNote(overlaps.get(e.id), e.overlap_chosen);
-                  const label = `${look?.label ?? e.title}${note ? " (overlap)" : ""}`;
+                  const label = `${look?.label ?? chipTitle(e.title)}${note ? " (overlap)" : ""}`;
                   const tip = `${look?.tip ?? e.title}${note ? `. ${note}` : ""}`;
                   const Chip = onEventClick ? "button" : "div";
                   return (
