@@ -67,7 +67,7 @@ describe("IDA's words never promise what is not live", () => {
   test("no date for IDA AI's separation, and no promise of it", () => assert.deepEqual(find(/separat\w*[^.]{0,80}(dec|jan|feb|q1|2027)|(dec|jan|feb|q1|2027)[^.]{0,80}separat/i), []));
   // 13 Dec 2026: crew-only members are ON SALE from the 15 Dec release (Brandon: "Get it added and done"). The How To
   // states the rule and leaves the figure to the screen (no dollar figure in How To words, above).
-  test("the crew version gives the crew-only rule (no business login = crew app only; invited = full user)", () => {
+  test("the crew version gives the crew-only rule (active, no business login = crew app only; has a business login = full user)", () => {
     const sec = HELP_TOPICS.find((t) => t.id === "oliver-app-versions").sections.find((s) => /crew-member price/.test(s.heading));
     const text = (sec.text || []).join(" ");
     assert.doesNotMatch(text, /no separate crew-member price/);
