@@ -277,3 +277,8 @@ test("UAT click 13 Dec: OLIVER - Scheduling says 'Always asks you before it assi
   const A = readFileSync(new URL("../src/pages/argus/ArgusAgentPage.tsx", import.meta.url), "utf8");
   assert.match(A, /doorSaysMode=\{doorList\.length === 1 && !doorList\[0\]\.label && !!job\?\.lock_words\}/);
 });
+
+test("UAT click 13 Dec: Home > Work's Needs pane is a flex column, so its list scrolls inside it", () => {
+  const W = readFileSync(new URL("../src/components/home/WorkTab.tsx", import.meta.url), "utf8");
+  assert.match(W, /<div className="md:flex md:h-\[70vh\] md:min-h-0 md:flex-col" data-home-work-needs>/);
+});

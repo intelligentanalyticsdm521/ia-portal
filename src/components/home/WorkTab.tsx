@@ -96,7 +96,9 @@ function WorkChips({ chip, waiting, incomplete = false }: { chip: WorkChip; wait
 function NeedsView({ needs, onBack }: { needs: ReturnType<typeof useHomeNeeds>; onBack: () => void }) {
   const openChat = useOpenChat();
   return (
-    <div className="md:h-[70vh] md:min-h-0">
+    // A flex column, so the list (flex-1, overflow-y-auto) keeps inside the pane: without it the cards ran past the 70vh
+    // box and the page footer was drawn over them (UAT click 13 Dec 2026, Cedar Lane > Home > Work).
+    <div className="md:flex md:h-[70vh] md:min-h-0 md:flex-col" data-home-work-needs>
       <NeedsPageView needs={needs} onOpenChat={openChat} onBack={onBack} baseParams={NEEDS_ADDRESS} backLabel={BACK_TO_OVERVIEW} head={false} />
     </div>
   );
