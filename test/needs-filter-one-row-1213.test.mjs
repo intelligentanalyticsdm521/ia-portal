@@ -30,6 +30,7 @@ test("Codex built-screen grade 13 Dec: counts say 'so far' while chat cards are 
   assert.equal(needsShowingWords({ ...NO_SEL, product: "spark" }, 0, 0, 40, true), "0 matches for SPARK in the items read so far · 40 waiting in all. Show more checks for more matches.");
   assert.equal(needsShowingWords({ ...NO_SEL, type: "ask" }, 0, 0, 40, true, "Try again"), "0 matches for Asks from chats in the items read so far · 40 waiting in all. Try again to check for more matches.", "r8: the words name the action on offer");
   assert.equal(needsShowingWords({ ...NO_SEL, type: "ask" }, 0, 0, 40, true, "reading"), "0 matches for Asks from chats in the items read so far · 40 waiting in all. Checking for more matches...", "r9: while reading, no action prompt");
+  assert.equal(needsShowingWords({ ...NO_SEL, type: "ask" }, 0, 0, 40, true, "none"), "0 matches for Asks from chats in the items read so far · 40 waiting in all.", "r18: no prompt while a read runs");
   // r10: a source that could not be read makes every count "in what could be read"
   assert.equal(needsShowingWords(NO_SEL, 10, 8, 10, false, "Show more", true), "Showing 8 of 10 waiting in what could be read.");
   assert.equal(needsShowingWords({ ...NO_SEL, product: "spark" }, 0, 0, 10, false, "Show more", true), "0 matches for SPARK in what could be read · 10 waiting in what could be read. Change or remove a filter.");
@@ -68,8 +69,13 @@ test("Codex built-screen grade 13 Dec: counts say 'so far' while chat cards are 
   // and each waiting control follow one shared read state
   assert.match(UI, /const againSaid = again && again\.rev >= state\.rev \? again\.words : "";/);
   assert.match(UI, /const pagingCurrent = paging\.rev >= state\.rev;/);
-  assert.match(UI, /rereading \? "Show more \(after Read again\)"/);
-  assert.match(UI, /pageReading \? "Read again \(after Show more\)"/);
+  assert.match(UI, /rereading \? "Show more \(Read again is running\)"/);
+  assert.match(UI, /pageReading \? "Read again \(Show more is running\)"/);
+  // r18: a destination that went away falls back to the status line; a failed batch carries its revision and a later list
+  // drops it inside the press; while a read runs no prompt shows and the running read is said once after every branch
+  assert.match(UI, /if \(\!el \|\| \!el\.isConnected\) el = showingLine\.current;/);
+  assert.match(UI, /if \(batch\.current\?\.failedRev \!== undefined && batch\.current\.failedRev < shownRev\.current\) batch\.current = null;/);
+  assert.match(UI, /\{state\.loaded && busyWords \? ` \$\{busyWords\}` : ""\}/);
   // r15: nothing waits after unmount; a recovered chat source clears the paging error; a failed retry keeps focus
   assert.match(UI, /if \(\!mounted\.current\) \{ done\(false\); return; \}/);
   assert.match(UI, /if \(\!r\.failures\.includes\(NEEDS_FAILED\.chats\)\) \{ batch\.current = null;/);

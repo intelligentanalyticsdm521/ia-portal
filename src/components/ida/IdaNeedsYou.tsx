@@ -410,15 +410,15 @@ function pickedOf(sel: NeedsSel): Picked {
 
 /** What the list is showing, in one line (said aloud when it changes). PURE. */
 // `partial`: some chat cards are not read yet (Show more reads them), so a filtered count is "so far", never a final zero.
-export function needsShowingWords(sel: NeedsSel, matches: number, visible: number, total: number, partial = false, action: "Show more" | "Try again" | "reading" = "Show more", incomplete = false): string {
+export function needsShowingWords(sel: NeedsSel, matches: number, visible: number, total: number, partial = false, action: "Show more" | "Try again" | "reading" | "none" = "Show more", incomplete = false): string {
   const picked = pickedOf(sel).map((p) => p.label);
   const held = sel.held ? "Held: a check flagged these drafts for edits before approval. " : "";
   // Paging (unread pages: "so far") and coverage (a source that could not be read: "in what could be read") combine; one
   // next step is named: checking, Try again, or Show more (Codex built-screen grades r8-r11).
   const all = incomplete ? `${total} waiting in what could be read` : `${total} waiting in all`;
-  const next = action === "reading" ? "Checking for more matches..." : action === "Try again" ? "Try again to check for more matches." : "Show more checks for more matches.";
+  const next = action === "none" ? "" : action === "reading" ? " Checking for more matches..." : action === "Try again" ? " Try again to check for more matches." : " Show more checks for more matches.";
   if (!picked.length) return incomplete ? `Showing ${visible} of ${total} waiting in what could be read.` : `Showing ${visible} of all ${total} waiting.`;
-  if (matches === 0 && partial) return `${held}0 matches for ${picked.join(" + ")} in the items read so far · ${all}. ${next}`;
+  if (matches === 0 && partial) return `${held}0 matches for ${picked.join(" + ")} in the items read so far · ${all}.${next}`;
   if (matches === 0) return `${held}0 matches for ${picked.join(" + ")}${incomplete ? " in what could be read" : ""} · ${all}. Change or remove a filter.`;
   return `${held}Showing ${visible} of ${matches} matches${partial ? " so far" : ""}${incomplete ? " in what could be read" : ""} (${picked.join(", ")}) · ${all}.`;
 }
@@ -517,7 +517,7 @@ export function NeedsPageView({ needs, onOpenChat, onBack, baseParams = NEEDS_BA
   const pageBusy = useRef(false);
   const againBusy = useRef(false);
   const againLine = useRef<HTMLParagraphElement | null>(null);
-  const batch = useRef<{ start: number; target: number } | null>(null);
+  const batch = useRef<{ start: number; target: number; failedRev?: number } | null>(null);
   const moreBtn = useRef<HTMLButtonElement | null>(null);
   const moreLine = useRef<HTMLParagraphElement | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
@@ -614,6 +614,8 @@ export function NeedsPageView({ needs, onOpenChat, onBack, baseParams = NEEDS_BA
       const order = focusReq.key === "held" ? ["held"] : [focusReq.key ?? "product", "product", "type", "from", "fx", "held"];
       el = order.map((k) => r[k]).find((e) => e && e.offsetParent !== null) ?? showingLine.current;
     }
+    // The destination may have gone (a superseded result, a button that left): the status line is always there.
+    if (!el || !el.isConnected) el = showingLine.current;
     focusOwner.current = null;
     setFocusReq(null);
     el?.focus();
@@ -636,6 +638,8 @@ export function NeedsPageView({ needs, onOpenChat, onBack, baseParams = NEEDS_BA
     const token = takeFocusToken(from, "button");
     const pressAt = atRef.current;
     const before = new Set(visibleRef.current.map((it) => it.key));
+    // A batch that failed earlier continues only if the list has not changed since (Try again finishes the same 20).
+    if (batch.current?.failedRev !== undefined && batch.current.failedRev < shownRev.current) batch.current = null;
     if (!batch.current) batch.current = { start: visible.length, target: visible.length + MORE_STEP };
     const { target } = batch.current;
     write({ limit: target, said: "", failed: false });
@@ -663,6 +667,7 @@ export function NeedsPageView({ needs, onOpenChat, onBack, baseParams = NEEDS_BA
     } finally { pageBusy.current = false; if (mounted.current) setPageReading(false); write({ reading: false }); }
     if (!live()) return;
     if (outcome === "failed") {
+      if (batch.current) batch.current.failedRev = lastRev;
       write({ failed: true, said: "Could not read more. Press Try again.", rev: lastRev });
       askFocus({ kind: "button" }, token, pressAt, key);
       return;
@@ -702,9 +707,8 @@ export function NeedsPageView({ needs, onOpenChat, onBack, baseParams = NEEDS_BA
   const pagingCurrent = paging.rev >= state.rev; // (a press can name its read's revision a moment before the list commits it)
   const moreFailed = paging.failed && canReadMore && pagingCurrent;
   const moreSaid = pagingCurrent && !(paging.failed && !canReadMore) ? paging.said : "";
-  useEffect(() => { if (paging.failed && !pagingCurrent) batch.current = null; }, [paging.failed, pagingCurrent]);
   // One read state for every control: what is running, and the words for a control that has to wait for it.
-  const busyWords = pageReading ? "Checking for more..." : rereading ? "Reading every source again..." : "";
+  const busyWords = pageReading || reading ? "Checking for more..." : rereading ? "Reading every source again..." : "";
   return (
     <div className="flex min-h-0 flex-1 flex-col" data-ida-needs="page">
       {head && (
@@ -737,7 +741,7 @@ export function NeedsPageView({ needs, onOpenChat, onBack, baseParams = NEEDS_BA
           </div>
         )}
         <p ref={showingLine} tabIndex={-1} className="rounded text-xs text-slate-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500" data-ida-needs-showing>
-          <span role="status" aria-live="polite">{!state.loaded ? "Loading..." : total === 0 && !narrowed ? <span className="text-slate-500" data-ida-needs-empty>{state.failures.length ? "Nothing is waiting in what could be read." : NEEDS_EMPTY}</span> : state.loaded && (total > 0 || narrowed) ? needsShowingWords(sel, matches, visible.length, total, partial, reading || pageReading || rereading ? "reading" : moreFailed ? "Try again" : "Show more", state.failures.length > 0) + (busyWords ? (narrowed && matches === 0 && !rereading ? "" : ` ${busyWords}`) : !narrowed && left === 0 && canReadMore ? (moreFailed ? " Try again reads the rest." : " Show more reads the rest.") : "") : ""}</span>{" "}
+          <span role="status" aria-live="polite">{!state.loaded ? "Loading..." : total === 0 && !narrowed ? <span className="text-slate-500" data-ida-needs-empty>{state.failures.length ? "Nothing is waiting in what could be read." : NEEDS_EMPTY}</span> : state.loaded && (total > 0 || narrowed) ? needsShowingWords(sel, matches, visible.length, total, partial, busyWords ? "none" : moreFailed ? "Try again" : "Show more", state.failures.length > 0) + (!busyWords && !narrowed && left === 0 && canReadMore ? (moreFailed ? " Try again reads the rest." : " Show more reads the rest.") : "") : ""}{state.loaded && busyWords ? ` ${busyWords}` : ""}</span>{" "}
           {narrowed && (
             <button type="button" onClick={(e) => focusAfter("product", e.currentTarget, (id) => writeSel(NO_SEL, id))} className="min-h-[44px] font-semibold underline sm:min-h-0" data-ida-needs-clear>Clear filters</button>
           )}
@@ -746,7 +750,7 @@ export function NeedsPageView({ needs, onOpenChat, onBack, baseParams = NEEDS_BA
         {state.failures.map((f) => <p key={f} className={`rounded px-3 py-1.5 text-xs ring-1 ${TONE.warn.box} ${TONE.warn.ring}`} role="status">{f}</p>)}
         {state.failures.length > 0 && (
           <button type="button" aria-disabled={rereading || pageReading} onClick={(e) => { void readAgain(e.currentTarget); }} className={`${BTN} min-h-[44px] self-start sm:min-h-0`} data-ida-needs-read-again>
-            {rereading ? "Reading again..." : pageReading ? "Read again (after Show more)" : "Read again"}
+            {rereading ? "Reading again..." : pageReading ? "Read again (Show more is running)" : "Read again"}
           </button>
         )}
         {againSaid && <p ref={againLine} tabIndex={-1} className="rounded text-xs text-slate-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500" role="status" data-ida-needs-again-said>{againSaid}</p>}
@@ -758,7 +762,7 @@ export function NeedsPageView({ needs, onOpenChat, onBack, baseParams = NEEDS_BA
         {moreSaid && <p ref={moreLine} tabIndex={-1} className="rounded text-xs text-slate-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500" role="status" data-ida-needs-more-said>{moreSaid}</p>}
         {(reading || pageReading || left > 0 || canReadMore) && (
           <button ref={moreBtn} type="button" aria-disabled={reading || pageReading || rereading} onClick={(e) => { void more(e.currentTarget); }} className={`${BTN} min-h-[44px] self-start sm:min-h-0`} style={{ color: IDA_ACCENT, borderColor: IDA_ACCENT }} data-ida-needs-more>
-            {reading || pageReading ? "Loading..." : rereading ? "Show more (after Read again)" : moreFailed ? "Try again" : left > 0 && !canReadMore ? `Show more (${left} left)` : "Show more"}
+            {reading || pageReading ? "Loading..." : rereading ? "Show more (Read again is running)" : moreFailed ? "Try again" : left > 0 && !canReadMore ? `Show more (${left} left)` : "Show more"}
           </button>
         )}
       </div>
