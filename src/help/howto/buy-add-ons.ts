@@ -14,7 +14,7 @@ export const TOPIC: HelpTopic = {
   title: "Add or remove an add-on",
   short: "Add-ons",
   answer:
-    "Add-ons are extras for the products you have: extra users, storage, Booking pages, the custom domain, mailboxes and senders, Digital Marketing, the IDA Shop, Newsletter Studio and SPARK texts. They live in {path}, one card for OLIVER, ARION and SPARK, each add-on with its price a month. Add shows what is charged today and each month before anything is charged.",
+    "Add-ons are extras for the products you have: extra users, crew-only members (a crew member with no business login, billed past your included users), storage, Booking pages, the custom domain, mailboxes and senders, Digital Marketing, the IDA Shop, Newsletter Studio and SPARK texts. They live in {path}, one card for OLIVER, ARION and SPARK, each add-on with its price a month. Add shows what is charged today and each month before anything is charged.",
   learn: "To learn how to add, change or remove one:",
   path: ["Account menu (top right)", "Business settings", "Plan & Pricing"],
   open: { label: "Open Plan & Pricing", route: "/app/settings/plan-pricing#addons" },
@@ -23,6 +23,7 @@ export const TOPIC: HelpTopic = {
   asks: [
     "buy an add-on",
     "add an extra user",
+    "add a crew-only member",
     "add more storage",
     "add booking pages",
     "buy a custom domain",

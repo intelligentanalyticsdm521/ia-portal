@@ -295,12 +295,12 @@ function addonButton(cap: PlanCap | null, product: LimitProduct): WayUpButton | 
   const label = cap.wayUp.label || "Add more";
   // The extra user is the main button on Team (solid); extra storage is the dashed add-on button.
   // OLIVER's add-ons are their own panel on Plan & Pricing; ARION's extra storage is bought at the ARION card.
-  return { label, detail: moneyMonth(cap.wayUp.priceMonthly), href: product === "oliver" ? ADDONS_HREF : planPricingHref(product), addon: !(product === "oliver" && /user/i.test(label)) };
+  return { label, detail: moneyMonth(cap.wayUp.priceMonthly), href: product === "oliver" ? ADDONS_HREF : planPricingHref(product), addon: !(product === "oliver" && /user|crew/i.test(label)) };
 }
 
 /**
  * The buttons the box and the banner show, in the mockup's order. PURE.
- *   users        Pro: Add an extra user ($15) + See OLIVER plans (Business: 10 users, price);
+ *   users        Pro: Add an extra user ($15), or Add a crew-only member ($4.99) when a crew member with no business login is the one that does not fit, + See OLIVER plans (Business: 10 users, price);
  *                Free: See OLIVER plans (Standard price, then extra users $15 a month each)
  *   networks     Move up to ARION <next> (what it connects, price)
  *   posts        Move up to ARION Standard (price)

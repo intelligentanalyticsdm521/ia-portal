@@ -696,8 +696,16 @@ export const OLIVER_PAGES: PageContentMap = {
     body:
       "Your crew, their skills and availability, and their portal invitations. This is where field-service software sticks or dies: if logging a job takes under a minute, you get clean records automatically. If it's slower than a text message, you'll get a text message.",
     more:
-      "Your plan includes a number of users (Free 1, Standard 1, Pro 5, Business 10, and extra users on Standard and up; switched on from 1 January 2027): near the number an orange note above the list says how many are left, and at the number Add worker shows a red box with Add an extra user and See OLIVER plans, keeping what you typed.",
+      "Your plan includes a number of users (Free 1, Standard 1, Pro 5, Business 10, and extra users on Standard and up; a crew member with no business login is a crew-only member at $4.99 past the included users; switched on from 1 January 2027): near the number an orange note above the list says how many are left, and at the number Add worker shows a red box with Add an extra user and See OLIVER plans, keeping what you typed.",
     onPage: [
+      {
+        // Crew-only members (Brandon, 11 Dec 2026, automatic): the Plan seat column of the Workers list.
+        title: "Full user or Crew app only",
+        body: "The Plan seat column says what each active person is on your plan: Full user (they have a business login) or Crew app only · $4.99 (they only use the crew app). Nothing to set: it follows whether their email has a business login. Your plan's included users go to full users first; past them a full user is an extra user and a crew app only person costs $4.99 a month. Invite someone to the business side and they become a full user.",
+        targetSelector: '[data-tour="oliver-workers-list"]',
+        placement: "top",
+        whenMissing: "No one is on your team yet. The Plan seat column shows once you add people. Press Next.",
+      },
       {
         // 16 Nov 2026 (D-MISSING-WORKER-INACTIVE): the worker's card ends with Remove from the crew.
         title: "Someone leaves the crew",
@@ -736,6 +744,15 @@ export const OLIVER_PAGES: PageContentMap = {
     ],
     // The practice opens one person and leaves with Cancel: nothing is saved.
     doIt: [
+      {
+        // Crew-only members (11 Dec 2026): read the Plan seat column before opening anyone.
+        targetSelector: '[data-tour="oliver-workers-list"]',
+        advance: "next",
+        title: "Find the Plan seat column",
+        body: "Scroll the list to the Plan seat column. Each active person reads Full user or Crew app only · $4.99. It is worked out from their email, so there is nothing to change here.",
+        placement: "top",
+        whenMissing: "No one is on your team yet. Press + Add worker first, then come back to this step.",
+      },
       {
         targetSelector: '[data-tour="oliver-workers-list"]',
         advance: "click",

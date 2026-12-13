@@ -202,7 +202,7 @@ export function OliverAppVersionsPage() {
           {member && !member.pending && (
             <div style={{ ...card, padding: 10, fontSize: 12, color: C.muted }} data-tour="app-versions-member-price">
               {data.plan.tier ? `Your plan: OLIVER ${data.plan.tier[0].toUpperCase()}${data.plan.tier.slice(1)}. ` : ""}
-              Crew members who only use the crew app: ${member.amount.toFixed(2)} each.
+              Crew members with no business login: ${member.amount.toFixed(2)} a month each, only past your plan's included users. With a business login they are full users ($15 a month each past the included users).
             </div>
           )}
 

@@ -120,7 +120,7 @@ export const TOPIC: HelpTopic = {
       ],
       text: [
         "Add another crew app version is for a business that needs two, for example On-site work and a Front Desk tablet. Each extra version is an IDA App (OLIVER Business includes one) and has a monthly price that shows on the page once IDA Apps opens. The Add a version button says Coming with IDA Apps; nothing is charged today.",
-        "There is no separate crew-member price: every crew member counts as a full user toward your plan's users, and to add one you open Workers and press Add worker.",
+        "The line under it shows the price for crew members who only use the crew app, only past the users your plan includes. A crew member counts as crew app only when their email has no business login; invite them to the business side and they become a full user, billed as an extra user past the included users. Crew members show which one they are on the Workers list.",
       ],
     },
     {

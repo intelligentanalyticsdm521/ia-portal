@@ -70,6 +70,10 @@ interface Worker {
   created_at?: string | null;
   attribution?: string | null;
   waiting_words?: string | null;
+  /** Full user, or crew app only (no business login): the plan seat this person is (oliver-api GET /workers; Brandon, 11 Dec 2026). */
+  seat_kind?: "full" | "crew_only" | null;
+  seat_words?: string | null;
+  seat_note?: string | null;
   approved_by_name?: string | null;
   approved_at?: string | null;
   /** Where this person starts from (oliver-api migration 360), with whether the map found it. */
@@ -293,6 +297,14 @@ function WorkersListPage() {
           </span>
         );
       },
+    },
+    {
+      key: "seat", header: "Plan seat", sortable: true,
+      sortAccessor: (w) => w.seat_kind ?? "",
+      // "Crew app only · $4.99" or "Full user": worked out from whether their email has a business login, never set by hand.
+      render: (w) => w.seat_words
+        ? <span style={{ fontSize: 12, fontWeight: 600, color: w.seat_kind === "full" ? "#1A3A4A" : "#B45309" }} title={w.seat_note || undefined} data-worker-seat={w.id}>{w.seat_words}</span>
+        : <span style={{ color: "#94A3B8", fontSize: 12 }}>—</span>,
     },
     ...(loc.multi ? [{
       key: "locations", header: "Locations",
