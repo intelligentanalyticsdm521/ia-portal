@@ -240,3 +240,8 @@ test("UAT click 13 Dec + Codex r6: At a glance reads get 25 s, superseded reads 
   assert.match(S, /return \(\) => \{ live = false; clearTimeout\(timer\); \};/);
   assert.match(S, /const f = new Set<string>\(late \? pending : \[\]\);/);
 });
+
+test("Codex live grade r7: a business switch reads the money again", () => {
+  const S = readFileSync(new URL("../src/pages/command/CommandDashboard.tsx", import.meta.url), "utf8");
+  assert.match(S, /\}, \[hasOliver, oliver\.ready, moneyBusiness\]\);/);
+});

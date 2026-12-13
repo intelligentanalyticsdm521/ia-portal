@@ -370,6 +370,8 @@ export function HomeAtAGlance() {
   const [today, setToday] = useState<OliverDashboardToday | null>(null);
   const [billing, setBilling] = useState<OliverBillingFacts | null>(null);
   const [reads, setReads] = useState<{ today: MoneyRead; billing: MoneyRead }>({ today: "reading", billing: "reading" });
+  // The business the money is read for: a switch reads again and drops the last business's answers (Codex r7).
+  const { activeTenantId: moneyBusiness } = useAppState();
   useEffect(() => {
     if (!hasOliver || !oliver.ready) return;
     // A repeat read starts empty: the last read's totals never sit next to "reading" or "could not be read" (Codex r5).
@@ -390,7 +392,7 @@ export function HomeAtAGlance() {
       () => { if (live) setReads((r) => ({ ...r, billing: "failed" })); });
     return () => { live = false; clearTimeout(timer); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hasOliver, oliver.ready]);
+  }, [hasOliver, oliver.ready, moneyBusiness]);
   const hasStella = enabledServices.has("stella_dashboard") || enabledServices.has("stella_ledger");
   // STELLA's own score, the one its Insights hero and Automations & Integrations > Insights > Score by product show (one source: useStellaScore).
   const stellaScore = useStellaScore(hasStella);
