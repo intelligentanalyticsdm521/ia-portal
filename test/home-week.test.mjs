@@ -245,3 +245,11 @@ test("Codex live grade r7: a business switch reads the money again", () => {
   const S = readFileSync(new URL("../src/pages/command/CommandDashboard.tsx", import.meta.url), "utf8");
   assert.match(S, /\}, \[hasOliver, oliver\.ready, moneyBusiness\]\);/);
 });
+
+test("Codex live grade r8: the first render after a switch never shows the last business's money", () => {
+  const S = readFileSync(new URL("../src/pages/command/CommandDashboard.tsx", import.meta.url), "utf8");
+  assert.match(S, /const ownMoney = moneyFor === \(moneyBusiness \?\? null\);/);
+  assert.match(S, /invoicingStripItems\(shownToday, shownBilling, shownReads\)/);
+  assert.match(S, /phoneMoneyLinks\(shownToday, shownBilling\)/);
+  assert.doesNotMatch(S, /invoicingStripItems\(today, billing/);
+});

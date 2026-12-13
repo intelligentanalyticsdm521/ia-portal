@@ -372,12 +372,16 @@ export function HomeAtAGlance() {
   const [reads, setReads] = useState<{ today: MoneyRead; billing: MoneyRead }>({ today: "reading", billing: "reading" });
   // The business the money is read for: a switch reads again and drops the last business's answers (Codex r7).
   const { activeTenantId: moneyBusiness } = useAppState();
+  // Whose money is held: on the first render after a switch the held totals belong to the last business, so they are
+  // not shown until this business's read has started (Codex r8).
+  const [moneyFor, setMoneyFor] = useState<string | null>(null);
   useEffect(() => {
     if (!hasOliver || !oliver.ready) return;
     // A repeat read starts empty: the last read's totals never sit next to "reading" or "could not be read" (Codex r5).
     setToday(null);
     setBilling(null);
     setReads({ today: "reading", billing: "reading" });
+    setMoneyFor(moneyBusiness ?? null);
     // Only this read's answers count (a superseded read never writes), and past the deadline a read still pending says
     // it could not be read, while a late answer still fills in (Codex live grade r6).
     let live = true;
@@ -393,6 +397,10 @@ export function HomeAtAGlance() {
     return () => { live = false; clearTimeout(timer); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hasOliver, oliver.ready, moneyBusiness]);
+  const ownMoney = moneyFor === (moneyBusiness ?? null);
+  const shownToday = ownMoney ? today : null;
+  const shownBilling = ownMoney ? billing : null;
+  const shownReads: { today: MoneyRead; billing: MoneyRead } = ownMoney ? reads : { today: "reading", billing: "reading" };
   const hasStella = enabledServices.has("stella_dashboard") || enabledServices.has("stella_ledger");
   // STELLA's own score, the one its Insights hero and Automations & Integrations > Insights > Score by product show (one source: useStellaScore).
   const stellaScore = useStellaScore(hasStella);
@@ -403,7 +411,7 @@ export function HomeAtAGlance() {
       <div className="iadm-card-body flex flex-col gap-2 py-2.5 lg:flex-row lg:items-center lg:gap-6">
         {hasOliver && (
           <div className="order-first grid gap-2 md:hidden" data-home-phone-money>
-            {phoneMoneyLinks(today, billing).map((l) => (
+            {phoneMoneyLinks(shownToday, shownBilling).map((l) => (
               <Link key={l.key} to={l.href} data-home-phone-money-link={l.key}
                 className={`flex min-h-[44px] items-center rounded-lg border px-3 text-sm font-semibold no-underline ${l.hot ? "border-rose-200 bg-rose-50 text-rose-700" : "border-slate-200 bg-white text-slate-800"}`}>
                 {l.label}
@@ -425,14 +433,14 @@ export function HomeAtAGlance() {
         </div>
         {hasOliver && (
           <div className="flex flex-wrap items-baseline gap-x-5 gap-y-1 max-md:order-2" data-home-invoicing-strip role="group" aria-label="What needs you today">
-            {invoicingStripItems(today, billing, reads).map((i) => (
+            {invoicingStripItems(shownToday, shownBilling, shownReads).map((i) => (
               <Link key={i.key} to={i.href} data-home-strip-item={i.key} className="flex items-baseline gap-1.5 no-underline hover:underline">
                 <span className={`text-base font-semibold ${i.hot ? "text-rose-600" : "text-gray-900"}`}>{i.value}</span>
                 <span className="text-sm text-gray-700">{i.label}</span>
                 {i.hint && <span className="text-xs text-gray-500">{i.hint}</span>}
               </Link>
             ))}
-            {moneyUnreadWords(reads) && <p className="w-full text-xs text-amber-800" data-home-money-unread>{moneyUnreadWords(reads)}</p>}
+            {moneyUnreadWords(shownReads) && <p className="w-full text-xs text-amber-800" data-home-money-unread>{moneyUnreadWords(shownReads)}</p>}
           </div>
         )}
       </div>
