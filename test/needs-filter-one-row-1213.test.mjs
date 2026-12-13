@@ -15,7 +15,7 @@ test("GUARD no pill rows: the page view has no chip rows; Held only is one butto
   assert.doesNotMatch(UI, /function ChipRow|<ChipRow/, "the four labelled pill rows are gone");
   for (const k of ["data-ida-needs-filter=", "data-ida-needs-product=", "data-ida-needs-type="]) assert.match(UI, new RegExp(`<select[\\s\\S]{0,300}?${k}`), k);
   assert.match(UI, /aria-pressed=\{sel\.held\}/);
-  assert.match(UI, /Held only \(\{facets\.held\}\)/);
+  assert.match(UI, /`Held only\$\{n\(facets\.held\)\}`/);
 });
 
 test("the status line says what is showing, with the held reason and the zero case", () => {
@@ -68,12 +68,15 @@ test("Codex built-screen grade 13 Dec: counts say 'so far' while chat cards are 
   assert.match(UI, /\{reading \|\| pageReading \? "Loading\.\.\." :/);
   // r17: paging words, a failed batch and the Read again words belong to the list revision they describe; the status line
   // and each waiting control follow one shared read state
-  assert.match(UI, /const againSaid = again && again\.rev >= state\.rev && \!pageReading \? again\.words : "";/);
   // r19: no "change a filter" advice while a read runs; old result words hide while either read runs; a blocked Try again
   // keeps its name; Product is always shown
   assert.match(UI, /\$\{action === "none" \? "" : " Change or remove a filter\."\}/);
-  assert.match(UI, /\$\{moreFailed \? "Try again" : "Show more"\} \(Read again is running\)/);
   assert.doesNotMatch(UI, /\{products\.length > 0 && \(/);
+  // r20: no counts before the first read finishes; the blocked paging button keeps the name and place it had when Read
+  // again started; the Read again result guards its own read
+  assert.match(UI, /const n = \(c: number\) => \(loaded \? ` \(\$\{c\}\)` : ""\);/);
+  assert.match(UI, /\$\{pagingAtAgain \?\? \(moreFailed \? "Try again" : "Show more"\)\} \(Read again is running\)/);
+  assert.match(UI, /&& \!pageReading && \!rereading \? again\.words : ""/);
   assert.match(UI, /const pagingCurrent = paging\.rev >= state\.rev;/);
   assert.match(UI, /pageReading \? "Read again \(Show more is running\)"/);
   // r18: a destination that went away falls back to the status line; a failed batch carries its revision and a later list
