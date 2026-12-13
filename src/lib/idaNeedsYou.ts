@@ -405,7 +405,7 @@ export interface NeedsReaders {
 
 export interface NeedsState {
   items: NeedsItem[];
-  /** Goes up by one each time a new list of items is published (Show more waits for its page's revision on screen). */
+  /** Goes up by one each time a new list of items or of failures is published (Show more and Read again wait for it). */
   rev: number;
   counts: NeedsCounts;
   loading: boolean;
@@ -451,7 +451,7 @@ export interface NeedsPageRead { outcome: NeedsPageResult; rev: number }
 export function createNeedsStore(): NeedsStore {
   let state: NeedsState = { ...EMPTY_NEEDS };
   const subs = new Set<() => void>();
-  const set = (patch: Partial<NeedsState>) => { state = { ...state, ...patch, rev: state.rev + (patch.items ? 1 : 0) }; subs.forEach((f) => f()); };
+  const set = (patch: Partial<NeedsState>) => { state = { ...state, ...patch, rev: state.rev + (patch.items || patch.failures ? 1 : 0) }; subs.forEach((f) => f()); };
   let reading: Promise<void> | null = null;
   // The chat cards read so far, the server's true total of them and the cursor for the next page (Show more).
   let cards: WaitingCard[] = [];

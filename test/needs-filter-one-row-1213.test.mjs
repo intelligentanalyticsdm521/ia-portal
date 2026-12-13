@@ -39,7 +39,7 @@ test("Codex built-screen grade 13 Dec: counts say 'so far' while chat cards are 
   // moves only if the person is still on the button; an address change of picks ends a read.
   assert.match(UI, /if \(!batch\.current\) batch\.current = \{ start: visible\.length, target: visible\.length \+ MORE_STEP \};/);
   // round 7: each read returns the store revision it left and the loop waits for that revision on screen (no timer)
-  assert.match(UI, /if \(waiter\.current && state\.rev >= waiter\.current\.rev\) \{ waiter\.current\.done\(true\); waiter\.current = null; \}/);
+  assert.match(UI, /const ready = waiters\.current\.filter\(\(w\) => state\.rev >= w\.rev\);/);
   assert.match(UI, /if \(!\(await revOnScreen\(read\.rev\)\) \|\| !live\(\)\) return;/);
   assert.doesNotMatch(UI, /setTimeout\(r, 5000\)/);
   // focus is owned by the press, lost on any other focusin, and the first new card is found by its key after commit
@@ -56,7 +56,12 @@ test("Codex built-screen grade 13 Dec: counts say 'so far' while chat cards are 
   // r13: Read again for any failed source, said once on screen; the phone keeps a caveat in sight and Held only points at
   // it; reset ids are unique per press
   assert.match(UI, /data-ida-needs-read-again/);
-  assert.match(UI, /const r = await needs\.readAgain\(\);\s*await revOnScreen\(r\.rev\);/);
+  // r14: one read at a time (Show more and Read again exclude each other); Read again waits on its own (new picks do
+  // not cancel it) and moves focus to its result only if it still owns focus
+  assert.match(UI, /if \(\!\(await revOnScreen\(r\.rev, "again"\)\)\) return;/);
+  assert.match(UI, /if \(againBusy\.current \|\| pageBusy\.current\) return;/);
+  assert.match(UI, /if \(paging\.reading \|\| againBusy\.current\) return;/);
+  assert.match(UI, /\} finally \{ pageBusy\.current = false; write\(\{ reading: false \}\); \}/);
   assert.match(UI, /aria-describedby=\{caveat \? hintId : undefined\}/);
   assert.match(UI, /const id = `nf-\$\{\+\+focusSeq\.current\}-\$\{Date\.now\(\)\.toString\(36\)\}/);
   assert.match(UI, /export const needsCountText = \(n: number, floor = false\): string => \(floor \? `\$\{n\}\+` : `\$\{n\}`\);/);
