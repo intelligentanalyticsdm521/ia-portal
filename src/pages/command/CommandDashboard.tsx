@@ -214,6 +214,15 @@ export function invoicingStripItems(
 }
 
 export type MoneyRead = "reading" | "done" | "failed";
+/** How long At a glance waits on a read before saying it could not be read (UAT click 13 Dec 2026: with OLIVER's UAT
+ *  server hung, the money and OLIVER/Pulse/ARGUS chips showed "…" for minutes; these clients have no timeout). */
+export const GLANCE_READ_DEADLINE_MS = 25_000;
+/** The promise, or a rejection once the deadline passes. PURE apart from the timer. */
+export function withDeadline<T>(p: Promise<T>, ms: number = GLANCE_READ_DEADLINE_MS): Promise<T> {
+  let t: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<never>((_, reject) => { t = setTimeout(() => reject(new Error("deadline")), ms); });
+  return Promise.race([p, late]).finally(() => clearTimeout(t));
+}
 /** Said under the money numbers when a read failed (Codex live grade r4, 13 Dec 2026): never a silent "-". PURE. */
 export function moneyUnreadWords(reads: { today: MoneyRead; billing: MoneyRead }): string | null {
   const lost = [reads.billing === "failed" && "Owed and To send", reads.today === "failed" && "Late and Requests"].filter(Boolean) as string[];
@@ -314,26 +323,37 @@ function useHomePulse() {
   const oliver = useProductInsightsPayload("oliver");
   const sparkPayload = spark.payload;
   const oliverPayload = oliver.payload;
-  const reading = useMemo(() => {
+  // Past the deadline, a read still pending counts as failed (these clients have no timeout of their own).
+  const [late, setLate] = useState(false);
+  useEffect(() => {
+    setLate(false);
+    const t = setTimeout(() => setLate(true), GLANCE_READ_DEADLINE_MS);
+    return () => clearTimeout(t);
+  }, [activeTenantId]);
+  const pending = useMemo(() => {
     const r = new Set<string>();
     if (!arion.done) r.add("arion");
     if (spark.status === "loading") r.add("spark");
     if (oliver.status === "loading") r.add("oliver");
+    return r;
+  }, [arion.done, spark.status, oliver.status]);
+  const reading = useMemo(() => {
+    const r = new Set<string>(late ? [] : pending);
     // Pulse and ARGUS roll up the three: still reading while any of them is.
     if (r.size) { r.add("pulse"); r.add("argus"); }
     return r;
-  }, [arion.done, spark.status, oliver.status]);
+  }, [late, pending]);
   // 403 from a product's insights read: that product is not on the plan, an answer (not a failed read).
   const sparkOff = spark.status === "error" && (spark.error as { status?: number } | null)?.status === 403;
   const oliverOff = oliver.status === "error" && (oliver.error as { status?: number } | null)?.status === 403;
   const failed = useMemo(() => {
-    const f = new Set<string>();
+    const f = new Set<string>(late ? pending : []);
     if (arion.failed) f.add("arion");
     if (spark.status === "error" && !sparkOff) f.add("spark");
     if (oliver.status === "error" && !oliverOff) f.add("oliver");
     if (f.size) { f.add("pulse"); f.add("argus"); }
     return f;
-  }, [arion.failed, spark.status, oliver.status, sparkOff, oliverOff]);
+  }, [arion.failed, spark.status, oliver.status, sparkOff, oliverOff, late, pending]);
   const notOnPlan = useMemo(() => {
     const n = new Set<string>();
     if (arion.notOnPlan) n.add("arion");
@@ -344,8 +364,8 @@ function useHomePulse() {
   return useMemo(() => {
     if (!activeTenantId) return null;
     const bp = businessPulseFor(activeTenantId, { arionPayload, sparkPayload, oliverPayload });
-    return { pulse: bp.pulse, components: { arion: bp.components.arion, spark: bp.components.spark, oliver: bp.components.oliver, argus: bp.argus.score }, reading, failed, notOnPlan };
-  }, [activeTenantId, arionPayload, sparkPayload, oliverPayload, reading, failed, notOnPlan]);
+    return { pulse: bp.pulse, components: { arion: bp.components.arion, spark: bp.components.spark, oliver: bp.components.oliver, argus: bp.argus.score }, reading, failed, notOnPlan, late };
+  }, [activeTenantId, arionPayload, sparkPayload, oliverPayload, reading, failed, notOnPlan, late]);
 }
 
 export function HomeAtAGlance() {
@@ -362,14 +382,15 @@ export function HomeAtAGlance() {
     setToday(null);
     setBilling(null);
     setReads({ today: "reading", billing: "reading" });
-    void oliver.get<OliverDashboardToday>("/dashboard/today").then((t) => { setToday(t); setReads((r) => ({ ...r, today: "done" })); }, () => setReads((r) => ({ ...r, today: "failed" })));
-    void oliver.get<OliverBillingFacts>("/overview/billing").then((b) => { setBilling(b); setReads((r) => ({ ...r, billing: "done" })); }, () => setReads((r) => ({ ...r, billing: "failed" })));
+    void withDeadline(oliver.get<OliverDashboardToday>("/dashboard/today")).then((t) => { setToday(t); setReads((r) => ({ ...r, today: "done" })); }, () => setReads((r) => ({ ...r, today: "failed" })));
+    void withDeadline(oliver.get<OliverBillingFacts>("/overview/billing")).then((b) => { setBilling(b); setReads((r) => ({ ...r, billing: "done" })); }, () => setReads((r) => ({ ...r, billing: "failed" })));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hasOliver, oliver.ready]);
   const hasStella = enabledServices.has("stella_dashboard") || enabledServices.has("stella_ledger");
   // STELLA's own score, the one its Insights hero and Automations & Integrations > Insights > Score by product show (one source: useStellaScore).
   const stellaScore = useStellaScore(hasStella);
-  const chips = scoreChips(pulse, { show: hasStella, score: stellaScore.score, basis: stellaScore.basis, reading: stellaScore.reading }, pulse?.reading, pulse?.failed, pulse?.notOnPlan);
+  const chips = scoreChips(pulse, { show: hasStella, score: stellaScore.score, basis: stellaScore.basis, reading: stellaScore.reading && !pulse?.late }, pulse?.reading,
+    pulse?.late && stellaScore.reading ? new Set([...(pulse?.failed ?? []), "stella"]) : pulse?.failed, pulse?.notOnPlan);
   return (
     <div data-home-at-a-glance className="order-[-2] iadm-card md:order-none" role="group" aria-label="At a glance">
       <div className="iadm-card-body flex flex-col gap-2 py-2.5 lg:flex-row lg:items-center lg:gap-6">
