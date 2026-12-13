@@ -166,3 +166,13 @@ test("UAT click 13 Dec: the usage pill says the plan needs Pro, never 'AI usage:
   assert.match(B, /none \? 'AI needs Pro'/);
   assert.doesNotMatch(B, /AI usage: Pro'|AI usage:: /);
 });
+
+test("Codex live grade 13 Dec: a recommendation into Needs your OK names the AI-app batches its count leaves out", async () => {
+  const { recommendationHandoffNote } = await import("../src/lib/homeWeek.ts");
+  assert.equal(recommendationHandoffNote("/app/overview?home=work&chip=needs", 1), "Not counted here: 1 batch from your own AI apps, also waiting in Work.");
+  assert.match(recommendationHandoffNote("/app/overview?home=work&chip=needs", 2), /2 batches/);
+  assert.equal(recommendationHandoffNote("/app/overview?home=work&chip=needs", 0), null);
+  assert.equal(recommendationHandoffNote("/app/services/oliver_invoices", 3), null);
+  const O = readFileSync(new URL("../src/components/home/OverviewBriefing.tsx", import.meta.url), "utf8");
+  assert.match(O, /first && loaded \? recommendationHandoffNote\(first\.route, items\.filter\(\(i\) => i\.action\.kind === "batch"\)\.length\)/);
+});

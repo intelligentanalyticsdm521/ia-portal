@@ -254,3 +254,11 @@ export function isFileLibrary(b: unknown, businessId: string): b is FileLibrary 
     && Array.isArray(f.projects) && f.projects.every((p) => isObj(p) && typeof p.id === "string" && strOrNull(p.name) && boolOrNull(p.archived))
     && Array.isArray(f.used_by) && f.used_by.every((u) => isObj(u) && typeof u.name === "string"));
 }
+
+/** Under a recommendation that opens Needs your OK: the hand-off batches from the owner's own AI apps are in that list
+ *  but not in the recommendation's draft count, so the two numbers differ (Codex live grade, UAT 13 Dec 2026: Fox &
+ *  Finch recommended 10 drafts and Work showed 11). Null when there are none or the route is elsewhere. PURE. */
+export function recommendationHandoffNote(route: string, handoffBatches: number): string | null {
+  if (!/[?&]chip=needs\b/.test(route) || !(handoffBatches > 0)) return null;
+  return `Not counted here: ${handoffBatches === 1 ? "1 batch" : `${handoffBatches} batches`} from your own AI apps, also waiting in Work.`;
+}

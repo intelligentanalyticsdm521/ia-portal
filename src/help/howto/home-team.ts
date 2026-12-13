@@ -53,7 +53,7 @@ export const TOPIC: HelpTopic = {
       asks: ["what is the briefing", "what needs my ok", "where did the dashboard go", "where are my alerts"],
       text: [
         "Needs your OK shows the first items waiting for you; Review in Work opens the whole list. Team briefing has one row per manager: how many of its roles are switched on and when it runs next. Today is what is on your calendar today. IDA is doing for you lists the roles that are switched on.",
-        "IDA recommends ranks what to do first this week from your own records: drafts waiting, overdue invoices, leads waiting. Review recommendation takes you where you act; Ask IDA why opens a chat about it. Each manager's row on Team briefing adds what it did this week. A number that could not be read is said so, never shown as 0.",
+        "IDA recommends ranks what to do first this week from your own records: drafts waiting, overdue invoices, leads waiting. Review recommendation takes you where you act; Ask IDA why opens a chat about it, and IDA answers from the same records. Batches from your own AI apps wait in Work too; a recommendation that counts drafts says how many it leaves out. Each manager's row on Team briefing adds what it did this week. A number that could not be read is said so, never shown as 0.",
         "Your numbers (the old Dashboard) open with See your numbers at the foot of Overview, and your alerts with See all under Needs attention. Back to Overview returns. On a phone your numbers sit right under the greeting.",
       ],
     },
