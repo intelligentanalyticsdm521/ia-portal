@@ -38,3 +38,10 @@ test("GUARD with IDA's chat on, the recommendation's question still goes to the 
   const P = readFileSync(new URL("../src/components/argus/AskArgusPanel.tsx", import.meta.url), "utf8");
   assert.match(P, /if \(doOn && !recommendationAsked\(starter\)\) setAutoAsk/);
 });
+
+test("GUARD the free chat's starter is sent after the new chat draws, never in the newDraft() tick", () => {
+  const P = readFileSync(new URL("../src/components/argus/AskArgusPanel.tsx", import.meta.url), "utf8");
+  assert.match(P, /else setFreeAsk\(starter\);/);
+  assert.doesNotMatch(P, /else void sendRef\.current\?\.\(starter\)/);
+  assert.match(P, /setFreeAsk\(null\);\s*void sendRef\.current\?\.\(text\);/);
+});

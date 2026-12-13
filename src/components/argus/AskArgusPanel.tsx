@@ -320,9 +320,19 @@ export function AskArgusPanel({ size, onSize, onFullPage, newChatAsk = 0, needs 
       // Home's "Ask IDA why" is answered from the recommendation's own reason in the free chat, on every plan (UAT click
       // 13 Dec 2026: on Cedar Lane IDA's chat said "AI features come with a Pro plan" and never said why).
       if (doOn && !recommendationAsked(starter)) setAutoAsk({ n: newChatAsk, text: starter });
-      else void sendRef.current?.(starter);
+      else setFreeAsk(starter);
     }
   }, [newChatAsk, session]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The free chat's starter is asked once the new chat has drawn (UAT click 13 Dec 2026, Fox & Finch: asked in the same
+  // tick as newDraft(), send() still held the previous chat, so the question and its answer went into an old chat while
+  // the panel showed an empty new one).
+  const [freeAsk, setFreeAsk] = useState<string | null>(null);
+  useEffect(() => {
+    if (!freeAsk) return;
+    const text = freeAsk;
+    setFreeAsk(null);
+    void sendRef.current?.(text);
+  }, [freeAsk]);
 
   // Opening the panel reads Needs you again when the last read is a minute old.
   useEffect(() => { if (open) needs.refresh(); }, [open, needs.refresh]); // eslint-disable-line react-hooks/exhaustive-deps
