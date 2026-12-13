@@ -64,7 +64,12 @@ test("Codex built-screen grade 13 Dec: counts say 'so far' while chat cards are 
   // r16: the button stays busy while any read is out (whatever the picks); the Read again words show only while the
   // failures are the ones that read saw
   assert.match(UI, /\{reading \|\| pageReading \? "Loading\.\.\." :/);
-  assert.match(UI, /const againSaid = again && again\.failures === state\.failures\.join\("\|"\) \? again\.words : "";/);
+  // r17: paging words, a failed batch and the Read again words belong to the list revision they describe; the status line
+  // and each waiting control follow one shared read state
+  assert.match(UI, /const againSaid = again && again\.rev >= state\.rev \? again\.words : "";/);
+  assert.match(UI, /const pagingCurrent = paging\.rev >= state\.rev;/);
+  assert.match(UI, /rereading \? "Show more \(after Read again\)"/);
+  assert.match(UI, /pageReading \? "Read again \(after Show more\)"/);
   // r15: nothing waits after unmount; a recovered chat source clears the paging error; a failed retry keeps focus
   assert.match(UI, /if \(\!mounted\.current\) \{ done\(false\); return; \}/);
   assert.match(UI, /if \(\!r\.failures\.includes\(NEEDS_FAILED\.chats\)\) \{ batch\.current = null;/);
@@ -92,7 +97,7 @@ test("Codex built-screen grade 13 Dec: counts say 'so far' while chat cards are 
   assert.match(UI, /endRun\(\);\s*setPg\(freshPaging\(selKey\)\);/);
   assert.match(UI, /const write = \(patch: Partial<Paging>\) => \{ if \(live\(\)\) setPaging\(key, patch\); \};/);
   // a failure holds only while its batch can continue
-  assert.match(UI, /const moreFailed = paging\.failed && canReadMore;/);
+  assert.match(UI, /const moreFailed = paging\.failed && canReadMore && pagingCurrent;/);
   assert.match(UI, /\[data-ida-needs-row=/);
   // round 6: a pick change (click or address) resets the batch, focus and the first 8, and leaving the page ends a read; a
   // failed read does not wait for a page; focus is re-checked at the moment it would move.
