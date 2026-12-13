@@ -87,8 +87,7 @@ function WorkChips({ chip, waiting, incomplete = false }: { chip: WorkChip; wait
         );
       })}
       {/* The list's own Agents button moved here as a link, so it does not read as a filter (filter design approved 13 Dec 2026). */}
-      <span className="flex-1" />
-      <Link to={IDA_AGENTS_ROUTE} className="inline-flex min-h-[40px] items-center px-1 text-sm font-semibold underline" style={{ color: IDA_ACCENT }} data-home-manage-agents>Manage agents ›</Link>
+      <Link to={IDA_AGENTS_ROUTE} className="ml-auto inline-flex min-h-[40px] items-center px-1 text-sm font-semibold underline" style={{ color: IDA_ACCENT }} data-home-manage-agents>Manage agents ›</Link>
     </nav>
   );
 }

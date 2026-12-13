@@ -75,7 +75,11 @@ test("Codex built-screen grade 13 Dec: counts say 'so far' while chat cards are 
   // r20: no counts before the first read finishes; the blocked paging button keeps the name and place it had when Read
   // again started; the Read again result guards its own read
   assert.match(UI, /const n = \(c: number\) => \(loaded \? ` \(\$\{c\}\)` : ""\);/);
-  assert.match(UI, /\$\{pagingAtAgain \?\? \(moreFailed \? "Try again" : "Show more"\)\} \(Read again is running\)/);
+  // r21: Held only's description holds no count before load; Read again stays (disabled) while its read runs; the paging
+  // button keeps its whole idle label during Read again
+  assert.match(UI, /\$\{pagingAtAgain \?\? pagingIdle\} · Read again is running/);
+  assert.match(UI, /\{\(state\.failures\.length > 0 \|\| rereading\) && \(/);
+  assert.match(UI, /Showing only the\$\{loaded \? ` \$\{facets\.held\}` : ""\} held drafts/);
   assert.match(UI, /&& \!pageReading && \!rereading \? again\.words : ""/);
   assert.match(UI, /const pagingCurrent = paging\.rev >= state\.rev;/);
   assert.match(UI, /pageReading \? "Read again \(Show more is running\)"/);

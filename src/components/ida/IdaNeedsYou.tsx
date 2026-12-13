@@ -358,7 +358,7 @@ function NeedsFilterBar({ sel, facets, items, unreadChats, pick, fieldRefs, inco
         ref={ref("held")}
         aria-pressed={sel.held}
         aria-describedby={caveat ? hintId : undefined}
-        aria-description={sel.held ? `Showing only the ${facets.held} held drafts. Turn off to include the items that are not held.` : `Show only the ${facets.held} drafts a check held.`}
+        aria-description={sel.held ? `Showing only the${loaded ? ` ${facets.held}` : ""} held drafts. Turn off to include the items that are not held.` : `Show only the${loaded ? ` ${facets.held}` : ""} drafts a check held.`}
         onClick={() => pick({ held: !sel.held })}
         className={`${TOGGLE} ${sel.held ? "border-amber-400 bg-amber-50 text-amber-800" : "border-slate-300 bg-white text-slate-900"}`}
         title="Drafts a check held: change the words, then approve"
@@ -694,7 +694,7 @@ export function NeedsPageView({ needs, onOpenChat, onBack, baseParams = NEEDS_BA
     againBusy.current = true;
     const token = takeFocusToken(from, "again");
     setRereading(true); setAgain(null);
-    setPagingAtAgain(moreBtn.current?.isConnected ? (moreFailed ? "Try again" : "Show more") : null);
+    setPagingAtAgain(moreBtn.current?.isConnected ? pagingIdle : null);
     try {
       const r = await needs.readAgain();
       if (!mounted.current) return;
@@ -714,6 +714,8 @@ export function NeedsPageView({ needs, onOpenChat, onBack, baseParams = NEEDS_BA
   const moreFailed = paging.failed && canReadMore && pagingCurrent;
   const moreSaid = pagingCurrent && !(paging.failed && !canReadMore) && !pageReading && !rereading ? paging.said : "";
   // One read state for every control: what is running, and the words for a control that has to wait for it.
+  // The paging button's own name when nothing runs; while Read again runs it keeps the name it had then.
+  const pagingIdle = moreFailed ? "Try again" : left > 0 && !canReadMore ? `Show more (${left} left)` : "Show more";
   const busyWords = pageReading || reading ? "Checking for more..." : rereading ? "Reading every source again..." : "";
   return (
     <div className="flex min-h-0 flex-1 flex-col" data-ida-needs="page">
@@ -754,7 +756,7 @@ export function NeedsPageView({ needs, onOpenChat, onBack, baseParams = NEEDS_BA
         </p>
         {answeredGone(state).map((a) => <Said key={a.key} words={a} />)}
         {state.failures.map((f) => <p key={f} className={`rounded px-3 py-1.5 text-xs ring-1 ${TONE.warn.box} ${TONE.warn.ring}`} role="status">{f}</p>)}
-        {state.failures.length > 0 && (
+        {(state.failures.length > 0 || rereading) && (
           <button type="button" aria-disabled={rereading || pageReading} onClick={(e) => { void readAgain(e.currentTarget); }} className={`${BTN} min-h-[44px] self-start sm:min-h-0`} data-ida-needs-read-again>
             {rereading ? "Reading again..." : pageReading ? "Read again (Show more is running)" : "Read again"}
           </button>
@@ -768,7 +770,7 @@ export function NeedsPageView({ needs, onOpenChat, onBack, baseParams = NEEDS_BA
         {moreSaid && <p ref={moreLine} tabIndex={-1} className="rounded text-xs text-slate-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500" role="status" data-ida-needs-more-said>{moreSaid}</p>}
         {(reading || pageReading || (rereading && pagingAtAgain) || left > 0 || canReadMore) && (
           <button ref={moreBtn} type="button" aria-disabled={reading || pageReading || rereading} onClick={(e) => { void more(e.currentTarget); }} className={`${BTN} min-h-[44px] self-start sm:min-h-0`} style={{ color: IDA_ACCENT, borderColor: IDA_ACCENT }} data-ida-needs-more>
-            {reading || pageReading ? "Loading..." : rereading ? `${pagingAtAgain ?? (moreFailed ? "Try again" : "Show more")} (Read again is running)` : moreFailed ? "Try again" : left > 0 && !canReadMore ? `Show more (${left} left)` : "Show more"}
+            {reading || pageReading ? "Loading..." : rereading ? `${pagingAtAgain ?? pagingIdle} · Read again is running` : pagingIdle}
           </button>
         )}
       </div>
