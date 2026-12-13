@@ -340,6 +340,7 @@ function NeedsFilterBar({ sel, facets, items, unreadChats, pick, fieldRefs, inco
   // A caveat (unread items, a failed source) stays in sight on a phone with Filters closed, and Held only points at it.
   const caveat = unreadChats > 0 || incomplete || !loaded;
   const hintId = useId();
+  const heldId = useId();
   // A From picked by a link for a place the queue does not have stays removable through its tag; it never makes the dropdown appear.
   const showFrom = fromKeys.length > 1;
   const fromAbsent = sel.from !== "all" && !fromKeys.includes(sel.from);
@@ -357,8 +358,7 @@ function NeedsFilterBar({ sel, facets, items, unreadChats, pick, fieldRefs, inco
         type="button"
         ref={ref("held")}
         aria-pressed={sel.held}
-        aria-describedby={caveat ? hintId : undefined}
-        aria-description={sel.held ? `Showing only the${loaded ? ` ${facets.held}` : ""} held drafts. Turn off to include the items that are not held.` : `Show only the${loaded ? ` ${facets.held}` : ""} drafts a check held.`}
+        aria-describedby={caveat ? `${heldId} ${hintId}` : heldId}
         onClick={() => pick({ held: !sel.held })}
         className={`${TOGGLE} ${sel.held ? "border-amber-400 bg-amber-50 text-amber-800" : "border-slate-300 bg-white text-slate-900"}`}
         title="Drafts a check held: change the words, then approve"
@@ -366,6 +366,8 @@ function NeedsFilterBar({ sel, facets, items, unreadChats, pick, fieldRefs, inco
       >
         {`Held only${n(facets.held)}`}
       </button>
+      {/* What Held only does, first in its description (a caveat hint follows it; Codex built-screen grade r22). */}
+      <span id={heldId} className="sr-only">{sel.held ? `Showing only the${loaded ? ` ${facets.held}` : ""} held drafts. Turn off to include the items that are not held.` : `Show only the${loaded ? ` ${facets.held}` : ""} drafts a check held.`}</span>
       <div id={fxId} className={`${open ? "col-span-2 grid gap-2" : "hidden"} sm:contents`}>
         {showFrom && (
           <label className={FIELD}>

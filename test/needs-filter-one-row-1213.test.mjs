@@ -80,6 +80,10 @@ test("Codex built-screen grade 13 Dec: counts say 'so far' while chat cards are 
   assert.match(UI, /\$\{pagingAtAgain \?\? pagingIdle\} · Read again is running/);
   assert.match(UI, /\{\(state\.failures\.length > 0 \|\| rereading\) && \(/);
   assert.match(UI, /Showing only the\$\{loaded \? ` \$\{facets\.held\}` : ""\} held drafts/);
+  // r22: what Held only does is its first description, with a caveat hint after it (aria-describedby beats aria-description)
+  assert.match(UI, /aria-describedby=\{caveat \? `\$\{heldId\} \$\{hintId\}` : heldId\}/);
+  assert.match(UI, /<span id=\{heldId\} className="sr-only">/);
+  assert.doesNotMatch(UI, /aria-description=\{sel\.held/);
   assert.match(UI, /&& \!pageReading && \!rereading \? again\.words : ""/);
   assert.match(UI, /const pagingCurrent = paging\.rev >= state\.rev;/);
   assert.match(UI, /pageReading \? "Read again \(Show more is running\)"/);
@@ -93,7 +97,6 @@ test("Codex built-screen grade 13 Dec: counts say 'so far' while chat cards are 
   assert.match(UI, /if \(\!r\.failures\.includes\(NEEDS_FAILED\.chats\)\) \{ batch\.current = null;/);
   assert.match(UI, /if \(\!r\.failures\.length && token && focusOwner\.current\?\.token === token\)/);
   assert.match(UI, /\} finally \{ pageBusy\.current = false; if \(mounted\.current\) setPageReading\(false\); write\(\{ reading: false \}\); \}/);
-  assert.match(UI, /aria-describedby=\{caveat \? hintId : undefined\}/);
   assert.match(UI, /const id = `nf-\$\{\+\+focusSeq\.current\}-\$\{Date\.now\(\)\.toString\(36\)\}/);
   assert.match(UI, /export const needsCountText = \(n: number, floor = false\): string => \(floor \? `\$\{n\}\+` : `\$\{n\}`\);/);
   assert.match(UI, /useLayoutEffect\(\(\) => \{ latestKey\.current = selKey; shownRef\.current = shown; visibleRef\.current = visible; failuresRef\.current = state\.failures; atRef\.current = at; \}\);/);
