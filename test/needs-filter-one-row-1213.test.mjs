@@ -5,7 +5,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { needsShowingWords, FIRST_SHOWN } from "../src/components/ida/IdaNeedsYou.tsx";
+import { needsShowingWords, unreadCouldMatchSel, FIRST_SHOWN } from "../src/components/ida/IdaNeedsYou.tsx";
 import { NO_SEL } from "../src/lib/idaNeedsYou.ts";
 
 const UI = fs.readFileSync(new URL("../src/components/ida/IdaNeedsYou.tsx", import.meta.url), "utf8");
@@ -29,15 +29,27 @@ test("Codex built-screen grade 13 Dec: counts say 'so far' while chat cards are 
   assert.equal(needsShowingWords({ ...NO_SEL, type: "ask" }, 3, 3, 40, true), "Showing 3 of 3 matches so far (Asks from chats) · 40 waiting in all.");
   assert.equal(needsShowingWords({ ...NO_SEL, product: "spark" }, 0, 0, 40, true), "0 matches for SPARK in the items read so far · 40 waiting in all. Show more checks for more matches.");
   assert.match(UI, /const q = new URLSearchParams\(params\);\s*for \(const k of \["from", "held", "product", "type"\]\) q\.delete\(k\);/);
-  assert.match(UI, /if \(left < MORE_STEP && state\.more\) needs\.showMore\(\);/);
+  assert.match(UI, /if \(left < MORE_STEP && canReadMore\) \{/);
   // round 2: Show more keeps reading pages until 20 more match, the queue ends or a read fails; counts are the items read;
   // From shows only real sources; a pick keeps every other address word.
-  assert.match(UI, /if \(shown\.length >= w \|\| !state\.more \|\| state\.failures\.length\) \{ want\.current = null; return; \}/);
+  // round 3: reading more only when unread chats could match; the limit is what shows + 20; a new failure stops it and says so.
+  assert.match(UI, /const canReadMore = state\.more && unreadCouldMatchSel\(sel\);/);
+  assert.match(UI, /setLimit\(visible\.length \+ MORE_STEP\);/);
+  assert.match(UI, /const failed = state\.failures\.length > w\.failures;/);
+  assert.match(UI, /No more matches: every item has been read\./);
   assert.match(UI, /facetsOf\(state\.items, sel, 0\)/);
   assert.match(UI, /\.filter\(\(k\) => sources\.has\(k\)\);/);
   assert.match(UI, /if \(!q\.toString\(\)\) for \(const \[k, v\] of Object\.entries\(baseParams\)\)/);
   assert.match(UI, /const allProducts = items\.filter\(\(i\) => passes\(i, sel, "product"\)\)\.length;/);
   assert.match(UI, /aria-controls=\{fxId\}/);
+});
+
+test("unread chat cards (asks, no product, never held) can match only these picks", () => {
+  assert.equal(unreadCouldMatchSel(NO_SEL), true);
+  assert.equal(unreadCouldMatchSel({ ...NO_SEL, type: "ask" }), true);
+  assert.equal(unreadCouldMatchSel({ ...NO_SEL, product: "oliver" }), false);
+  assert.equal(unreadCouldMatchSel({ ...NO_SEL, held: true }), false);
+  assert.equal(unreadCouldMatchSel({ ...NO_SEL, from: "agent" }), false);
 });
 
 test("8 first, then Show more adds 20 before it asks the server for the next page", () => {

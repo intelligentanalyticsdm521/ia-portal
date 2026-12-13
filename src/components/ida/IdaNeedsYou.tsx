@@ -337,7 +337,9 @@ function NeedsFilterBar({ sel, facets, items, unreadChats, pick, fieldRefs }: {
   const hint = unreadChats > 0 ? "Counts reflect your other filters and the items read so far." : "Counts reflect your other filters.";
   // A From picked by a link for a place the queue does not have stays removable through its tag; it never makes the dropdown appear.
   const showFrom = fromKeys.length > 1;
+  const fromAbsent = sel.from !== "all" && !fromKeys.includes(sel.from);
   const present = new Set(items.map(typeOfItem));
+  if (unreadChats > 0) present.add("ask"); // unread chat cards are asks: the choice is there before they are read
   const types = facets.type.filter((t) => present.has(t.key) || t.count > 0 || sel.type === t.key);
   const nPicked = [sel.from !== "all", sel.product !== "all", sel.type !== "all"].filter(Boolean).length;
   const ref = (k: string) => (el: HTMLElement | null) => { fieldRefs.current[k] = el; };
@@ -361,10 +363,10 @@ function NeedsFilterBar({ sel, facets, items, unreadChats, pick, fieldRefs }: {
         {showFrom && (
           <label className={FIELD}>
             From
-            <select ref={ref("from")} className={SELECT} value={sel.from} onChange={(e) => pick({ from: e.target.value as NeedsSel["from"] })} data-ida-needs-filter={sel.from}>
+            <select ref={ref("from")} className={SELECT} value={fromAbsent ? "" : sel.from} onChange={(e) => pick({ from: e.target.value as NeedsSel["from"] })} data-ida-needs-filter={sel.from}>
               <option value="all">{`${FROM_WORDS.all} (${facets.from.all})`}</option>
               {fromKeys.map((k) => <option key={k} value={k}>{`${FROM_WORDS[k]} (${facets.from[k]})`}</option>)}
-              {sel.from !== "all" && !fromKeys.includes(sel.from) && <option value={sel.from}>{`${FROM_WORDS[sel.from]} (0)`}</option>}
+              {fromAbsent && <option value="" disabled hidden>Pick a place</option>}
             </select>
           </label>
         )}
@@ -412,6 +414,11 @@ export function needsShowingWords(sel: NeedsSel, matches: number, visible: numbe
   return `${held}Showing ${visible} of ${matches} matches${partial ? " so far" : ""} (${picked.join(", ")}) · ${total} waiting in all.`;
 }
 
+/** Unread chat cards are asks from chats with no product and no hold: can they match these picks? PURE. */
+export function unreadCouldMatchSel(sel: NeedsSel): boolean {
+  return (sel.from === "all" || sel.from === "chat") && (sel.type === "all" || sel.type === "ask") && !sel.held && sel.product === "all";
+}
+
 /** The list shows this many first; Show more adds MORE_STEP (the approved design: 8, then 20 at a time). */
 export const FIRST_SHOWN = 8;
 const MORE_STEP = 20;
@@ -442,6 +449,7 @@ export function NeedsPageView({ needs, onOpenChat, onBack, baseParams = NEEDS_BA
     for (const [k, v] of Object.entries(selToParams(next))) q.set(k, v);
     firstNew.current = null;
     want.current = null;
+    setMoreSaid("");
     setLimit(FIRST_SHOWN);
     setParams(q, { replace: true });
   };
@@ -457,8 +465,7 @@ export function NeedsPageView({ needs, onOpenChat, onBack, baseParams = NEEDS_BA
   const left = shown.length - visible.length;
   const unreadChats = Math.max(0, state.counts.all - state.items.length);
   // Unread chat cards are asks from chats with no product and no hold, so they can only match these picks.
-  const unreadCouldMatch = (sel.from === "all" || sel.from === "chat") && (sel.type === "all" || sel.type === "ask") && !sel.held && sel.product === "all";
-  const partial = state.more && narrowed && unreadCouldMatch;
+  const partial = state.more && narrowed && unreadCouldMatchSel(sel);
   const focusAfter = (key: string) => {
     // After a tag or Clear filters, focus lands on a control that is on screen (the phone keeps the dropdowns closed).
     requestAnimationFrame(() => {
@@ -469,19 +476,31 @@ export function NeedsPageView({ needs, onOpenChat, onBack, baseParams = NEEDS_BA
     });
   };
   // Show more adds 20 matches: it reads page after page until 20 more match, the queue ends, or a read fails (Codex r2).
-  const want = useRef<number | null>(null);
+  // Reading more chat cards only helps when they could match the picks (Codex built-screen grade r3).
+  const canReadMore = state.more && unreadCouldMatchSel(sel);
+  const want = useRef<{ target: number; before: number; failures: number } | null>(null);
+  const [moreSaid, setMoreSaid] = useState("");
   const more = () => {
     firstNew.current = visible.length;
-    want.current = visible.length + MORE_STEP;
-    setLimit((l) => l + MORE_STEP);
-    if (left < MORE_STEP && state.more) needs.showMore();
+    setMoreSaid("");
+    setLimit(visible.length + MORE_STEP);
+    if (left < MORE_STEP && canReadMore) {
+      want.current = { target: visible.length + MORE_STEP, before: shown.length, failures: state.failures.length };
+      needs.showMore();
+    }
   };
   useEffect(() => {
     const w = want.current;
-    if (w === null) return;
-    if (shown.length >= w || !state.more || state.failures.length) { want.current = null; return; }
-    if (!state.loadingMore) needs.showMore();
-  }, [shown.length, state.more, state.loadingMore, state.failures.length, needs]);
+    if (w === null || state.loadingMore) return;
+    const failed = state.failures.length > w.failures;
+    if (shown.length >= w.target || !canReadMore || failed) {
+      want.current = null;
+      if (failed) setMoreSaid("Could not read more. Press Show more to try again.");
+      else if (shown.length === w.before) setMoreSaid(narrowed ? "No more matches: every item has been read." : "Every item has been read.");
+      return;
+    }
+    needs.showMore();
+  }, [shown.length, canReadMore, state.loadingMore, state.failures.length, needs, narrowed]);
   return (
     <div className="flex min-h-0 flex-1 flex-col" data-ida-needs="page">
       {head && (
@@ -496,7 +515,7 @@ export function NeedsPageView({ needs, onOpenChat, onBack, baseParams = NEEDS_BA
       <div className={`min-h-0 flex-1 space-y-2.5 overflow-y-auto ${head ? "px-4 py-3" : "rounded-xl border border-slate-200 bg-white px-4 py-3"}`}>
         {head && <p className="text-xs text-slate-600">{HOME_TEAM ? NEEDS_INTRO_HOME_TEAM : NEEDS_INTRO}</p>}
         {/* Nothing waiting and nothing picked: no filters to show, the empty line says it (clicked 13 Dec 2026). */}
-        {(state.items.length > 0 || narrowed) && <NeedsFilterBar sel={sel} facets={facets} items={state.items} unreadChats={unreadChats} pick={pick} fieldRefs={fieldRefs} />}
+        {(state.items.length > 0 || narrowed || total > 0) && <NeedsFilterBar sel={sel} facets={facets} items={state.items} unreadChats={unreadChats} pick={pick} fieldRefs={fieldRefs} />}
         {narrowed && (
           <div className="flex flex-wrap gap-1.5" data-ida-needs-tags>
             {picked.map((p) => (
@@ -514,7 +533,7 @@ export function NeedsPageView({ needs, onOpenChat, onBack, baseParams = NEEDS_BA
           </div>
         )}
         <p className="text-xs text-slate-600" data-ida-needs-showing>
-          <span role="status" aria-live="polite">{state.loaded && (total > 0 || narrowed) ? needsShowingWords(sel, matches, visible.length, total, partial) : ""}</span>{" "}
+          <span role="status" aria-live="polite">{state.loaded && (total > 0 || narrowed) ? needsShowingWords(sel, matches, visible.length, total, partial) + (!narrowed && left === 0 && canReadMore ? " Show more reads the rest." : "") : ""}</span>{" "}
           {narrowed && (
             <button type="button" onClick={() => { writeSel(NO_SEL); focusAfter("product"); }} className="min-h-[44px] font-semibold underline sm:min-h-0" data-ida-needs-clear>Clear filters</button>
           )}
@@ -522,15 +541,16 @@ export function NeedsPageView({ needs, onOpenChat, onBack, baseParams = NEEDS_BA
         {answeredGone(state).map((a) => <Said key={a.key} words={a} />)}
         {state.loading && !state.loaded && <p className="text-xs text-slate-500" role="status">Loading...</p>}
         {state.failures.map((f) => <p key={f} className={`rounded px-3 py-1.5 text-xs ring-1 ${TONE.warn.box} ${TONE.warn.ring}`} role="status">{f}</p>)}
-        {state.loaded && shown.length === 0 && !narrowed && <p className="text-xs text-slate-500" data-ida-needs-empty>{NEEDS_EMPTY}</p>}
+        {state.loaded && total === 0 && !narrowed && <p className="text-xs text-slate-500" data-ida-needs-empty>{NEEDS_EMPTY}</p>}
         {visible.map((it, x) => (
           <div key={it.key} tabIndex={x === firstNew.current ? -1 : undefined} ref={x === firstNew.current ? (el) => { if (el) { el.focus(); firstNew.current = null; } } : undefined} className="focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 rounded-xl">
             <NeedsCard item={it} needs={needs} onOpenChat={onOpenChat} />
           </div>
         ))}
-        {(left > 0 || state.more) && (
+        {moreSaid && <p className="text-xs text-slate-600" role="status" data-ida-needs-more-said>{moreSaid}</p>}
+        {(left > 0 || canReadMore) && (
           <button type="button" disabled={state.loadingMore} onClick={more} className={`${BTN} min-h-[44px] self-start sm:min-h-0`} style={{ color: IDA_ACCENT, borderColor: IDA_ACCENT }} data-ida-needs-more>
-            {state.loadingMore ? "Loading..." : left > 0 && !state.more ? `Show more (${left} left)` : "Show more"}
+            {state.loadingMore ? "Loading..." : left > 0 && !canReadMore ? `Show more (${left} left)` : "Show more"}
           </button>
         )}
       </div>
