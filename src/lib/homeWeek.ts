@@ -91,7 +91,11 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 const MONEY = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
 
 /** "$2,834" (whole dollars, as the briefing reads). */
+const MONEY_CENTS = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 });
+/** Whole dollars, except an amount that would round to $0 (or to a whole dollar it is not, under $10) shows its cents:
+ *  a real payment never reads as "$0 paid" (Codex grade r8). */
 export function moneyWords(amount: number): string {
+  if (amount !== 0 && Math.abs(amount) < 10 && Math.round(amount) !== amount) return MONEY_CENTS.format(amount);
   return MONEY.format(amount);
 }
 
