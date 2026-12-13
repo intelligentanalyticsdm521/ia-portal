@@ -49,7 +49,7 @@ test("Codex built-screen grade 13 Dec: counts say 'so far' while chat cards are 
   // focuses the line that says so; phone dropdowns are 44px themselves.
   assert.match(UI, /outcome = await needs\.showMore\(\);/);
   assert.match(UI, /moreFailed \? "Try again"/);
-  assert.match(UI, /requestAnimationFrame\(\(\) => moreLine\.current\?\.focus\(\)\)/);
+  assert.match(UI, /focusIfStill\(\(\) => moreLine\.current\);/);
   assert.match(UI, /const SELECT = "min-h-\[44px\]/);
   assert.match(UI, /No more matches: every item has been read\./);
   assert.match(UI, /facetsOf\(state\.items, sel, 0\)/);
