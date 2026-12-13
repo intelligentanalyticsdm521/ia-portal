@@ -22,17 +22,20 @@ export function useArionInsightsPayload(): MetricsPayload | null {
 
 /** The payload and whether the read has finished (null + done = nothing to read; null + not done = still reading).
  *  Home's At a glance says nothing about a score until its read is done (UAT click 13 Dec 2026). */
-export function useArionInsightsRead(): { payload: MetricsPayload | null; done: boolean } {
+export function useArionInsightsRead(): { payload: MetricsPayload | null; done: boolean; failed: boolean } {
   const { activeTenantId } = useAppState();
   const { getToken } = useAccessToken();
   const [payload, setPayload] = useState<MetricsPayload | null>(null);
   const [done, setDone] = useState(false);
+  // failed: the read itself went wrong, so how much data exists is not known (Codex live grade r2, 13 Dec 2026).
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     if (!activeTenantId) return;
     let cancelled = false;
     setPayload(null); // tenant switch — never show the previous tenant's series
     setDone(false);
+    setFailed(false);
     (async () => {
       try {
         const token = await getToken();
@@ -46,11 +49,11 @@ export function useArionInsightsRead(): { payload: MetricsPayload | null; done: 
         if (!site || cancelled) return;
         const p = await getInsightsMetrics({ ...auth, siteId: site.siteId, months: 13 });
         if (!cancelled && p && (p as any).metrics) setPayload(p as MetricsPayload);
-      } catch { /* composite falls back to the client generator */ }
+      } catch { if (!cancelled) setFailed(true); /* composite falls back to the client generator */ }
       finally { if (!cancelled) setDone(true); }
     })();
     return () => { cancelled = true; };
   }, [activeTenantId, getToken]);
 
-  return { payload, done };
+  return { payload, done, failed };
 }

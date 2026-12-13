@@ -151,7 +151,7 @@ test("GUARD the screens read the real routes and never show a placeholder or sam
 test("UAT click 13 Dec: At a glance says nothing about a score until its read is done", async () => {
   const { scoreChips } = await import("../src/pages/command/CommandDashboard.tsx").catch(() => ({}));
   const SRC = readFileSync(new URL("../src/pages/command/CommandDashboard.tsx", import.meta.url), "utf8");
-  assert.match(SRC, /why: score == null && !busy \? noScoreWhy\(key\) : null/);
+  assert.match(SRC, /why: score == null && !busy \? \(lost \? .* : noScoreWhy\(key\)\) : null/);
   assert.match(SRC, /c\.score \?\? \(c\.reading \? "…" : "-"\)/);
   assert.match(SRC, /c\.score == null && !c\.reading && <span/);
   if (scoreChips) {
@@ -183,4 +183,16 @@ test("UAT click 13 Dec: a client timeout reads as words, never 'Request to platf
     assert.equal(apiErrorMessage(Object.assign(new Error(`Request to ${svc} timed out after 20000ms`), { status: 0 })), TIMED_OUT_WORDS);
   }
   assert.equal(apiErrorMessage(new Error("Some other sentence.")), "Some other sentence.");
+});
+
+test("Codex live grade r2: a failed score read says 'Could not be read', never 'Needs a month of …'", async () => {
+  const { scoreChips, SCORE_UNREAD_WORDS } = await import("../src/pages/command/CommandDashboard.tsx");
+  const chips = scoreChips(null, { show: false, score: null }, new Set(), new Set(["arion", "pulse", "argus"]));
+  const arion = chips.find((c) => c.key === "arion");
+  assert.equal(arion.failed, true);
+  assert.match(arion.why, /could not be read/);
+  assert.equal(chips.find((c) => c.key === "spark").failed, undefined);
+  assert.equal(SCORE_UNREAD_WORDS, "Could not be read");
+  const H = readFileSync(new URL("../src/hooks/useArionInsightsPayload.ts", import.meta.url), "utf8");
+  assert.match(H, /catch \{ if \(!cancelled\) setFailed\(true\);/);
 });
