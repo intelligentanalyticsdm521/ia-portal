@@ -16,7 +16,7 @@ import { scheduledRows, type ScheduledRow } from "../../lib/homeWork";
 import { AGENTS_OVERVIEW_ROUTE, agentRoute } from "../../lib/team";
 import { ChatPaneColumn, ChatPaneProvider, PaneShowButton, usePaneColumns } from "../ida/ChatPane";
 import { IdaDocumentsView } from "../ida/IdaDocuments";
-import { NEEDS_AMBER, NeedsPageView } from "../ida/IdaNeedsYou";
+import { NEEDS_AMBER, NeedsPageView, needsCountLabel, needsCountText } from "../ida/IdaNeedsYou";
 import { IDA_ACCENT } from "../ida/IdaParts";
 import { IDA_AGENTS_ROUTE } from "../../lib/idaSettings";
 
@@ -74,13 +74,14 @@ function WorkChips({ chip, waiting, incomplete = false }: { chip: WorkChip; wait
             key={id}
             to={homeTabHref("work", { chip: id })}
             aria-current={on ? "page" : undefined}
+            aria-label={id === "needs" && (waiting > 0 || incomplete) ? `${label}, ${needsCountLabel(waiting, incomplete)}` : undefined}
             data-home-work-chip={id}
             className="inline-flex items-center gap-2 rounded-full border px-3 py-2 text-sm font-medium"
             style={on ? { borderColor: IDA_ACCENT, color: IDA_ACCENT } : { borderColor: "#D1D5DB" }}
           >
             {label}
             {id === "needs" && (waiting > 0 || incomplete) && (
-              <span className="rounded-full px-2 py-0.5 text-xs font-semibold" style={{ color: NEEDS_AMBER, backgroundColor: "#FEF3C7" }} title={incomplete ? `${waiting} or more waiting: a source could not be read` : undefined} aria-label={incomplete ? `${waiting} or more waiting` : `${waiting} waiting`}>{waiting}{incomplete ? "+" : ""}</span>
+              <span className="rounded-full px-2 py-0.5 text-xs font-semibold" style={{ color: NEEDS_AMBER, backgroundColor: "#FEF3C7" }} aria-hidden title={incomplete ? needsCountLabel(waiting, true) : undefined}>{needsCountText(waiting, incomplete)}</span>
             )}
           </Link>
         );

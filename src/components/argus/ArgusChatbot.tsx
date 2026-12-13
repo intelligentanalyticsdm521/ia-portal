@@ -72,7 +72,7 @@ export function ArgusChatbot() {
   const needs = useIdaNeedsYou(businessId, chats, snap.loaded);
   const waiting = needs.state.counts.all;
   const floor = needsCountIsFloor(needs.state);
-  useEffect(() => { announceNeedsCount(waiting); }, [waiting]);
+  useEffect(() => { announceNeedsCount(waiting, floor); }, [waiting, floor]);
   // On a phone the tab bar's Ask tab opens the chat (IDA apps, 11 Nov 2026), so the floating
   // bubble is not drawn over the page there; the tab is lit while the chat is open.
   const phoneBar = navMode === "sheet";

@@ -53,6 +53,12 @@ test("Codex built-screen grade 13 Dec: counts say 'so far' while chat cards are 
   // navigation (an id in the location state); one badge treatment ("10+") everywhere when a source failed
   assert.match(UI, /const ours = focusReq\.kind === "field" \? navFocusId === focusReq\.id && focusReq\.sel === selKey : !navigated && focusReq\.sel === selKey;/);
   assert.match(UI, /setParams\(q, \{ replace: true, state: focusId \? \{ needsFocus: focusId \} : undefined \}\);/);
+  // r13: Read again for any failed source, said once on screen; the phone keeps a caveat in sight and Held only points at
+  // it; reset ids are unique per press
+  assert.match(UI, /data-ida-needs-read-again/);
+  assert.match(UI, /const r = await needs\.readAgain\(\);\s*await revOnScreen\(r\.rev\);/);
+  assert.match(UI, /aria-describedby=\{caveat \? hintId : undefined\}/);
+  assert.match(UI, /const id = `nf-\$\{\+\+focusSeq\.current\}-\$\{Date\.now\(\)\.toString\(36\)\}/);
   assert.match(UI, /export const needsCountText = \(n: number, floor = false\): string => \(floor \? `\$\{n\}\+` : `\$\{n\}`\);/);
   assert.match(UI, /useLayoutEffect\(\(\) => \{ latestKey\.current = selKey; shownRef\.current = shown; visibleRef\.current = visible; failuresRef\.current = state\.failures; atRef\.current = at; \}\);/);
   assert.match(UI, /const added = shownRef\.current\.slice\(0, target\)\.some\(\(it\) => !before\.has\(it\.key\)\);/);

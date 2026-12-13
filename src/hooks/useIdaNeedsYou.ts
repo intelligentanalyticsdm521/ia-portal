@@ -51,6 +51,8 @@ export interface IdaNeeds {
   state: NeedsState;
   /** Read again when the last read is older than maxAgeMs (default a minute: opening the bubble); 0 = read now (pressing Needs you). */
   refresh: (maxAgeMs?: number) => void;
+  /** Read every source again now (Read again after a source failed): the revision it left and how many still failed. */
+  readAgain: () => Promise<{ rev: number; failed: number }>;
   /** A chat's card: Allow once, Always, No, or a change (sent as No with the words); pick = the owner's day and time on a switch-on card. */
   answer: (item: NeedsItem, choice: PermissionChoice, change?: string | null, pick?: SchedulePicked) => void;
   /** A week of social drafts: Approve the week (IDA runs your social media, question 8). */
@@ -163,6 +165,11 @@ export function useIdaNeedsYou(businessId: string | null, chats: () => readonly 
     return { outcome, rev: store.get().rev };
   }, [ready, store, readers]);
   const refresh = useCallback((maxAgeMs: number = NEEDS_FRESH_MS) => { if (ready) void store.load(readers, maxAgeMs); }, [ready, store, readers]);
+  const readAgain = useCallback(async () => {
+    if (ready) await store.load(readers, 0);
+    const st = store.get();
+    return { rev: st.rev, failed: st.failures.length };
+  }, [ready, store, readers]);
 
   // An owner's answer reached a consultant's chat on this page: the list reads again, so the answered item leaves it.
   useEffect(() => {
@@ -257,5 +264,5 @@ export function useIdaNeedsYou(businessId: string | null, chats: () => readonly 
     });
   }, [store, readers, spark]);
 
-  return useMemo(() => ({ state, refresh, showMore, answer, approveWeek, decideApproval, decideRun, decideHeld, batchNotNow }), [state, refresh, showMore, answer, approveWeek, decideApproval, decideRun, decideHeld, batchNotNow]);
+  return useMemo(() => ({ state, refresh, readAgain, showMore, answer, approveWeek, decideApproval, decideRun, decideHeld, batchNotNow }), [state, refresh, readAgain, showMore, answer, approveWeek, decideApproval, decideRun, decideHeld, batchNotNow]);
 }

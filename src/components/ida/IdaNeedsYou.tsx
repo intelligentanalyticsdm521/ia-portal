@@ -335,6 +335,9 @@ function NeedsFilterBar({ sel, facets, items, unreadChats, pick, fieldRefs, inco
   const allProducts = items.filter((i) => passes(i, sel, "product")).length;
   // Every count is the items read; while chat cards are still unread the hint says so (Codex built-screen grade r2, 13 Dec).
   const hint = `Counts reflect your other filters${unreadChats > 0 ? " and the items read so far" : ""}${incomplete ? "; a source could not be read" : ""}.`;
+  // A caveat (unread items, a failed source) stays in sight on a phone with Filters closed, and Held only points at it.
+  const caveat = unreadChats > 0 || incomplete;
+  const hintId = useId();
   // A From picked by a link for a place the queue does not have stays removable through its tag; it never makes the dropdown appear.
   const showFrom = fromKeys.length > 1;
   const fromAbsent = sel.from !== "all" && !fromKeys.includes(sel.from);
@@ -352,6 +355,7 @@ function NeedsFilterBar({ sel, facets, items, unreadChats, pick, fieldRefs, inco
         type="button"
         ref={ref("held")}
         aria-pressed={sel.held}
+        aria-describedby={caveat ? hintId : undefined}
         aria-description={sel.held ? `Showing only the ${facets.held} held drafts. Turn off to include the items that are not held.` : `Show only the ${facets.held} drafts a check held.`}
         onClick={() => pick({ held: !sel.held })}
         className={`${TOGGLE} ${sel.held ? "border-amber-400 bg-amber-50 text-amber-800" : "border-slate-300 bg-white text-slate-900"}`}
@@ -387,9 +391,9 @@ function NeedsFilterBar({ sel, facets, items, unreadChats, pick, fieldRefs, inco
             {types.map((t) => <option key={t.key} value={t.key}>{`${t.label} (${t.count})`}</option>)}
           </select>
         </label>
-        <p className="text-xs text-slate-500 sm:hidden">{hint}</p>
+        {!caveat && <p className="text-xs text-slate-500 sm:hidden">{hint}</p>}
       </div>
-      <p className="col-span-2 hidden text-xs text-slate-500 sm:block">{hint}</p>
+      <p id={hintId} className={`col-span-2 text-xs text-slate-500 ${caveat ? "" : "hidden sm:block"}`}>{hint}</p>
     </div>
   );
 }
@@ -494,7 +498,7 @@ export function NeedsPageView({ needs, onOpenChat, onBack, baseParams = NEEDS_BA
   // The press makes the request first, then the navigation carrying its id.
   const focusAfter = (key: string, from: Element, go: (focusId: string) => string) => {
     const token = takeFocusToken(from, "field");
-    const id = `nf${++focusSeq.current}`;
+    const id = `nf-${++focusSeq.current}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
     const forSel = go(id);
     if (token) setFocusReq({ kind: "field", key, token, sel: forSel, at: atRef.current, id });
   };
@@ -648,6 +652,20 @@ export function NeedsPageView({ needs, onOpenChat, onBack, baseParams = NEEDS_BA
     } else askFocus({ kind: "card", before }, token, pressAt, key);
   };
   const reading = paging.reading;
+  // Read again (Codex built-screen grade r13): any source that failed, on first load or later, can be read again from here;
+  // the picks stay, and the result is said once the list it brought is on screen.
+  const [rereading, setRereading] = useState(false);
+  const [againSaid, setAgainSaid] = useState("");
+  const readAgain = async () => {
+    if (rereading) return;
+    const key = selKey;
+    setRereading(true); setAgainSaid("");
+    const r = await needs.readAgain();
+    await revOnScreen(r.rev);
+    setRereading(false);
+    if (key !== latestKey.current) return;
+    setAgainSaid(r.failed ? "Read again: a source still could not be read." : "Read again: every source was read.");
+  };
   // A failure holds only while the failed batch can still continue; if the queue changed, the failure and its words clear.
   const moreFailed = paging.failed && canReadMore;
   const moreSaid = paging.failed && !canReadMore ? "" : paging.said;
@@ -690,6 +708,12 @@ export function NeedsPageView({ needs, onOpenChat, onBack, baseParams = NEEDS_BA
         </p>
         {answeredGone(state).map((a) => <Said key={a.key} words={a} />)}
         {state.failures.map((f) => <p key={f} className={`rounded px-3 py-1.5 text-xs ring-1 ${TONE.warn.box} ${TONE.warn.ring}`} role="status">{f}</p>)}
+        {state.failures.length > 0 && !reading && (
+          <button type="button" aria-disabled={rereading} onClick={() => { void readAgain(); }} className={`${BTN} min-h-[44px] self-start sm:min-h-0`} data-ida-needs-read-again>
+            {rereading ? "Reading again..." : "Read again"}
+          </button>
+        )}
+        {againSaid && <p className="text-xs text-slate-600" role="status" data-ida-needs-again-said>{againSaid}</p>}
         {visible.map((it) => (
           <div key={it.key} tabIndex={-1} data-ida-needs-row={it.key} className="focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 rounded-xl">
             <NeedsCard item={it} needs={needs} onOpenChat={onOpenChat} />
