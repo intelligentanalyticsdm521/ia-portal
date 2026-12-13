@@ -12,7 +12,7 @@
 //           the drafts and Not now (no approve-all)
 // Nothing here sends anything itself: each button calls the hook's answer, which goes through the route
 // the item's own page uses.
-import { useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { productColor, TONE, textOnColor } from "../../config/productTheme";
 import { BACK_TO_CHAT, NEEDS_EMPTY, NEEDS_FULL_LIST, NEEDS_HEAD, NEEDS_INTRO, NEEDS_INTRO_HOME_TEAM, NEEDS_LABEL } from "../../lib/askIda";
@@ -419,6 +419,9 @@ export function unreadCouldMatchSel(sel: NeedsSel): boolean {
   return (sel.from === "all" || sel.from === "chat") && (sel.type === "all" || sel.type === "ask") && !sel.held && sel.product === "all";
 }
 
+/** The picks as one string (an address change that moves a pick ends a Show more read). PURE. */
+export const selToParamsKey = (sel: NeedsSel): string => new URLSearchParams(selToParams(sel)).toString();
+
 /** The list shows this many first; Show more adds MORE_STEP (the approved design: 8, then 20 at a time). */
 export const FIRST_SHOWN = 8;
 const MORE_STEP = 20;
@@ -439,7 +442,6 @@ export function NeedsPageView({ needs, onOpenChat, onBack, baseParams = NEEDS_BA
   const [params, setParams] = useSearchParams();
   const [limit, setLimit] = useState(FIRST_SHOWN);
   const fieldRefs = useRef<Record<string, HTMLElement | null>>({});
-  const firstNew = useRef<number | null>(null);
   const sel = useMemo(() => selFromParams(params), [params]);
   // A pick changes only the four filter words in the address; every other word stays (Codex built-screen grade 13 Dec).
   const writeSel = (next: NeedsSel) => {
@@ -447,11 +449,7 @@ export function NeedsPageView({ needs, onOpenChat, onBack, baseParams = NEEDS_BA
     for (const k of ["from", "held", "product", "type"]) q.delete(k);
     if (!q.toString()) for (const [k, v] of Object.entries(baseParams)) q.set(k, v);
     for (const [k, v] of Object.entries(selToParams(next))) q.set(k, v);
-    firstNew.current = null;
-    pickRun.current += 1;
-    setReading(false);
-    setMoreFailed(false);
-    setMoreSaid("");
+    batch.current = null;
     setLimit(FIRST_SHOWN);
     setParams(q, { replace: true });
   };
@@ -480,48 +478,62 @@ export function NeedsPageView({ needs, onOpenChat, onBack, baseParams = NEEDS_BA
   // Show more adds 20 matches: it reads page after page until 20 more match, the queue ends, or a read fails (Codex r2).
   // Reading more chat cards only helps when they could match the picks (Codex built-screen grade r3).
   const canReadMore = state.more && unreadCouldMatchSel(sel);
-  // Show more (Codex built-screen grade r4): one press reads page after page, each read saying read / end / failed, until
-  // 20 more match, the queue ends or a read fails. Focus stays on the button while it reads; then it goes to the first
-  // new card, to the button (now Try again) after a failure, or to the line saying nothing more matched.
+  // Show more (Codex built-screen grades r4-r5): one press reads page after page, each read saying read / end / failed,
+  // until 20 more match, the queue ends or a read fails. The batch (where it started, its target) survives a failure, so
+  // Try again finishes the same 20. Each step waits for the page to be on screen (a layout effect on the list), not a timer.
+  // Focus stays on the button while it reads; at the end it moves (first new card, Try again, or the line saying nothing
+  // more matched) only if the person is still on the button. Any change of picks, by a click or the address, ends a read.
   const shownNow = useRef(0);
   shownNow.current = shown.length;
   const pickRun = useRef(0);
+  const batch = useRef<{ start: number; target: number } | null>(null);
   const moreBtn = useRef<HTMLButtonElement | null>(null);
   const moreLine = useRef<HTMLParagraphElement | null>(null);
+  const onScreen = useRef<(() => void) | null>(null);
   const [reading, setReading] = useState(false);
   const [moreSaid, setMoreSaid] = useState("");
   const [moreFailed, setMoreFailed] = useState(false);
-  const settleRender = () => new Promise((r) => setTimeout(r, 0));
+  const [focusNew, setFocusNew] = useState<number | null>(null);
+  useLayoutEffect(() => { onScreen.current?.(); onScreen.current = null; }, [state.items]);
+  const selKey = selToParamsKey(sel);
+  useEffect(() => { pickRun.current += 1; batch.current = null; setReading(false); setMoreFailed(false); setMoreSaid(""); }, [selKey]);
+  const pageOnScreen = () => new Promise<void>((r) => { onScreen.current = r; setTimeout(r, 1500); });
+  const stillOnButton = () => typeof document === "undefined" || document.activeElement === moreBtn.current || document.activeElement === document.body;
   const more = async () => {
     if (reading) return;
     const run = pickRun.current;
-    const start = visible.length;
-    const before = shown.length;
-    const target = start + MORE_STEP;
+    if (!batch.current) batch.current = { start: visible.length, target: visible.length + MORE_STEP };
+    const { start, target } = batch.current;
     setMoreSaid("");
     setMoreFailed(false);
-    firstNew.current = start;
+    setFocusNew(null);
     setLimit(target);
-    if (!(left < MORE_STEP && canReadMore)) return;
-    setReading(true);
-    let outcome: NeedsPageResult = "read";
-    while (shownNow.current < target) {
-      outcome = await needs.showMore();
-      await (outcome === "busy" ? new Promise((r) => setTimeout(r, 150)) : settleRender());
-      if (run !== pickRun.current) return; // the picks changed while reading: this press is over
-      if (outcome !== "read" && outcome !== "busy") break;
+    let outcome: NeedsPageResult = "end";
+    if (shownNow.current < target && canReadMore) {
+      setReading(true);
+      outcome = "read";
+      while (shownNow.current < target) {
+        const wait = pageOnScreen();
+        outcome = await needs.showMore();
+        if (outcome === "busy") await new Promise((r) => setTimeout(r, 150));
+        else await wait;
+        if (run !== pickRun.current) return; // the picks changed while reading: this press is over
+        if (outcome === "end" || outcome === "failed") break;
+      }
+      setReading(false);
     }
-    setReading(false);
+    const move = stillOnButton();
     if (outcome === "failed") {
-      firstNew.current = null;
       setMoreFailed(true);
       setMoreSaid("Could not read more. Press Try again.");
-      requestAnimationFrame(() => moreBtn.current?.focus());
-    } else if (shownNow.current === before) {
-      firstNew.current = null;
-      setMoreSaid(narrowed ? "No more matches: every item has been read." : "Every item has been read.");
-      requestAnimationFrame(() => moreLine.current?.focus());
+      if (move) requestAnimationFrame(() => moreBtn.current?.focus());
+      return;
     }
+    batch.current = null;
+    if (Math.min(shownNow.current, target) <= start) {
+      setMoreSaid(narrowed ? "No more matches: every item has been read." : "Every item has been read.");
+      if (move) requestAnimationFrame(() => moreLine.current?.focus());
+    } else if (move) setFocusNew(start);
   };
   return (
     <div className="flex min-h-0 flex-1 flex-col" data-ida-needs="page">
@@ -565,7 +577,7 @@ export function NeedsPageView({ needs, onOpenChat, onBack, baseParams = NEEDS_BA
         {state.failures.map((f) => <p key={f} className={`rounded px-3 py-1.5 text-xs ring-1 ${TONE.warn.box} ${TONE.warn.ring}`} role="status">{f}</p>)}
         {state.loaded && total === 0 && !narrowed && <p className="text-xs text-slate-500" data-ida-needs-empty>{NEEDS_EMPTY}</p>}
         {visible.map((it, x) => (
-          <div key={it.key} tabIndex={x === firstNew.current ? -1 : undefined} ref={x === firstNew.current ? (el) => { if (el) { el.focus(); firstNew.current = null; } } : undefined} className="focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 rounded-xl">
+          <div key={it.key} tabIndex={x === focusNew ? -1 : undefined} ref={x === focusNew ? (el) => { if (el) { el.focus(); setFocusNew(null); } } : undefined} className="focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 rounded-xl">
             <NeedsCard item={it} needs={needs} onOpenChat={onOpenChat} />
           </div>
         ))}

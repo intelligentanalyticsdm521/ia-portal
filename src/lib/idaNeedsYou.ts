@@ -514,7 +514,8 @@ export function createNeedsStore(): NeedsStore {
         if (page.total !== null) chatTotal = Math.max(page.total, cards.length);
         cursor = page.next;
         const { items, counts } = compose();
-        set({ items, counts, more: !!cursor, loadingMore: false });
+        // A read that works clears the warning a failed one left (Codex built-screen grade r5).
+        set({ items, counts, more: !!cursor, loadingMore: false, failures: state.failures.filter((f) => f !== NEEDS_FAILED.chats) });
         return cursor ? "read" : "end";
       } catch {
         set({ loadingMore: false, failures: [...state.failures.filter((f) => f !== NEEDS_FAILED.chats), NEEDS_FAILED.chats] });

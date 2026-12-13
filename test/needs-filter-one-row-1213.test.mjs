@@ -29,7 +29,13 @@ test("Codex built-screen grade 13 Dec: counts say 'so far' while chat cards are 
   assert.equal(needsShowingWords({ ...NO_SEL, type: "ask" }, 3, 3, 40, true), "Showing 3 of 3 matches so far (Asks from chats) · 40 waiting in all.");
   assert.equal(needsShowingWords({ ...NO_SEL, product: "spark" }, 0, 0, 40, true), "0 matches for SPARK in the items read so far · 40 waiting in all. Show more checks for more matches.");
   assert.match(UI, /const q = new URLSearchParams\(params\);\s*for \(const k of \["from", "held", "product", "type"\]\) q\.delete\(k\);/);
-  assert.match(UI, /if \(!\(left < MORE_STEP && canReadMore\)\) return;/);
+  assert.match(UI, /if \(shownNow\.current < target && canReadMore\) \{/);
+  // round 5: the batch survives a failure (Try again finishes the same 20); each step waits for the page on screen; focus
+  // moves only if the person is still on the button; an address change of picks ends a read.
+  assert.match(UI, /if \(!batch\.current\) batch\.current = \{ start: visible\.length, target: visible\.length \+ MORE_STEP \};/);
+  assert.match(UI, /useLayoutEffect\(\(\) => \{ onScreen\.current\?\.\(\); onScreen\.current = null; \}, \[state\.items\]\);/);
+  assert.match(UI, /const move = stillOnButton\(\);/);
+  assert.match(UI, /useEffect\(\(\) => \{ pickRun\.current \+= 1;[^\n]*\}, \[selKey\]\);/);
   // round 2: Show more keeps reading pages until 20 more match, the queue ends or a read fails; counts are the items read;
   // From shows only real sources; a pick keeps every other address word.
   // round 3: reading more only when unread chats could match; the limit is what shows + 20; a new failure stops it and says so.
