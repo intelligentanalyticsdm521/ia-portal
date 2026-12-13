@@ -411,7 +411,9 @@ describe("H. the plan chat's doors use the manager engine's openAskArgus({ newCh
   test("GUARD with IDA's doing chat on, the starter goes to IDA's chat (where the plan tools are), never the free chat", () => {
     const panel = read("src/components/argus/AskArgusPanel.tsx");
     assert.ok(panel.includes("const starter = takeStarter();"));
-    assert.ok(panel.includes("if (doOn) setAutoAsk({ n: newChatAsk, text: starter });\n      else void sendRef.current?.(starter);"));
+    // 13 Dec 2026: a recommendation's "why" stays in the free chat (IDA Basic answers it from records), and the free starter is
+    // sent once the new chat has drawn (setFreeAsk): the plan starters still go to IDA's chat when it is on.
+    assert.ok(panel.includes("if (doOn && !recommendationAsked(starter)) setAutoAsk({ n: newChatAsk, text: starter });\n      else setFreeAsk(starter);"));
     assert.ok(panel.includes("autoAsk={autoAsk}"));
     for (const rel of [HUB, PLAN, DRAFTS, AGENT]) assert.ok(!read(rel).includes("newChat: true, ask:"), `${rel} uses message:`);
     assert.ok(!read("src/components/argus/ArgusChatbot.tsx").includes("newChatText"), "the bubble passes nothing new");

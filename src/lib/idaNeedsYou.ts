@@ -439,6 +439,8 @@ export interface NeedsStore {
   load: (r: NeedsReaders, ifOlderThanMs?: number) => Promise<void>;
   /** Show more: reads the next page of chat cards and adds it to the list in place (the total, and so the badge, does not change). */
   loadMore: (r: NeedsReaders) => Promise<NeedsPageResult>;
+  /** What it holds is out of date: not loaded, so the next load reads and the screen says Loading until it has. */
+  stale: () => void;
   /** Runs one answer: busy while it goes, its words kept on the row, then the list read again. */
   act: (r: NeedsReaders, key: string, run: () => Promise<{ ok: boolean; words: string }>) => Promise<void>;
 }
@@ -469,6 +471,7 @@ export function createNeedsStore(): NeedsStore {
   };
   const store: NeedsStore = {
     get: () => state,
+    stale: () => { if (state.loaded) set({ loaded: false, readAt: 0 }); },
     subscribe: (fn) => { subs.add(fn); return () => { subs.delete(fn); }; },
     load: (r, ifOlderThanMs) => {
       if (reading) return reading;
@@ -558,6 +561,13 @@ export function needsStoreFor(businessId: string | null): NeedsStore {
   let s = STORES.get(k);
   if (!s) { s = createNeedsStore(); STORES.set(k, s); }
   return s;
+}
+
+/** A decision made outside this list (an agent's page, a workflow page): the business's shared list reads again the next
+ *  time it is shown, and says Loading until then rather than the old count (UAT click 13 Dec 2026: after approving on
+ *  OLIVER - Scheduling, Home said Needs your OK 12 while IDA recommends already said one fewer). */
+export function markNeedsStale(businessId: string | null): void {
+  STORES.get(businessId || "")?.stale();
 }
 
 /** Tests only. */

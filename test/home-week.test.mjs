@@ -253,3 +253,27 @@ test("Codex live grade r8: the first render after a switch never shows the last 
   assert.match(S, /phoneMoneyLinks\(shownToday, shownBilling\)/);
   assert.doesNotMatch(S, /invoicingStripItems\(today, billing/);
 });
+
+test("UAT click 13 Dec: a decision on an agent page keeps its words and makes Home's Needs list read again", async () => {
+  const { createNeedsStore, needsStoreFor, markNeedsStale, forgetNeedsStores } = await import("../src/lib/idaNeedsYou.ts");
+  forgetNeedsStores();
+  const s = needsStoreFor("biz-1");
+  assert.equal(s.get().loaded, false);
+  markNeedsStale("biz-1"); // not loaded: nothing to do
+  assert.equal(s.get().loaded, false);
+  assert.equal(typeof createNeedsStore().stale, "function");
+  const N = readFileSync(new URL("../src/hooks/useNeedsYou.ts", import.meta.url), "utf8");
+  assert.equal((N.match(/markNeedsStale\(businessId\);/g) || []).length, 2);
+  const L = readFileSync(new URL("../src/components/argus/team/NeedsYouList.tsx", import.meta.url), "utf8");
+  assert.match(L, /onDecide=\{decideAndSay\}/);
+  assert.match(L, /data-needs-last-said/);
+  const S = readFileSync(new URL("../src/lib/idaNeedsYou.ts", import.meta.url), "utf8");
+  assert.match(S, /stale: \(\) => \{ if \(state\.loaded\) set\(\{ loaded: false, readAt: 0 \}\); \},/);
+});
+
+test("UAT click 13 Dec: OLIVER - Scheduling says 'Always asks you before it assigns anyone' once", () => {
+  const B = readFileSync(new URL("../src/components/argus/team/RoleBanner.tsx", import.meta.url), "utf8");
+  assert.match(B, /!\(st\.control === "door" && p\.doorSaysMode\)/);
+  const A = readFileSync(new URL("../src/pages/argus/ArgusAgentPage.tsx", import.meta.url), "utf8");
+  assert.match(A, /doorSaysMode=\{doorList\.length === 1 && !doorList\[0\]\.label && !!job\?\.lock_words\}/);
+});
