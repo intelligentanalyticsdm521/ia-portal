@@ -98,6 +98,10 @@ test("GUARD the screens read the real routes and never show a placeholder or sam
   const HELD = readFileSync(new URL("../src/hooks/useAgentPlanHeld.ts", import.meta.url), "utf8");
   assert.match(HELD, /st === "needs_plan" \? needsPlanWords\(a, s\?\.needs\)/);
   assert.match(OVERVIEW, /const planHeld = useAgentPlanHeld\(\)/);
+  // UAT click 13 Dec: Needs your OK says Loading (no count) until its first read, never "Nothing" before it has read.
+  assert.match(OVERVIEW, /badge=\{loaded \? <span/);
+  assert.match(OVERVIEW, /\{!loaded && failures\.length === 0 \? \(/);
+  assert.match(OVERVIEW, /failures\.length \? null : <p className=\{QUIET\}>\{NEEDS_OK_EMPTY\}<\/p>/);
   const WORK = readFileSync(new URL("../src/components/home/WorkTab.tsx", import.meta.url), "utf8");
   assert.match(WORK, /held \? "Waiting" : "On"/);
   assert.match(OVERVIEW, /data-home-doing-held=\{agent\}/);

@@ -98,7 +98,7 @@ export function OverviewBriefing() {
   const [first, ...moreRecs] = week?.recommendations ?? [];
   const [now] = useState(() => new Date());
 
-  const { items, counts, failures, loading, loaded } = needs.state;
+  const { items, counts, failures, loaded } = needs.state;
   const jobLines = team.jobs ? managerLines(team.jobs) : [];
   // A manager switched on whose plan does not let it run says so here, as on its own page (UAT click 13 Dec 2026: Fox &
   // Finch's SPARK read "Working" on Home while its page said "it needs SPARK Pro to run. Its roles wait until then.").
@@ -134,14 +134,17 @@ export function OverviewBriefing() {
       <Card
         id="needs-ok"
         title="Needs your OK"
-        badge={<span className="rounded-full bg-violet-50 px-2 py-1 text-xs font-medium text-[#8B3DFF]" aria-label={needsCountLabel(counts.all, failures.length > 0)}>{needsCountText(counts.all, failures.length > 0)}</span>}
+        badge={loaded ? <span className="rounded-full bg-violet-50 px-2 py-1 text-xs font-medium text-[#8B3DFF]" aria-label={needsCountLabel(counts.all, failures.length > 0)}>{needsCountText(counts.all, failures.length > 0)}</span> : undefined}
         footer={<Link className={LINK} to={homeTabHref("work", { chip: "needs" })}>Review in Work</Link>}
       >
         {failures.map((words, i) => <p key={`${i}:${words}`} className="mb-2 text-sm text-amber-800">{words}</p>)}
-        {loading && !loaded ? (
+        {/* Until the first read finishes it says Loading, never "Nothing needs your OK" and never a 0 (UAT click 13 Dec 2026:
+            Cedar Lane read "0 · Nothing needs your OK right now" for seconds, then 12). */}
+        {!loaded && failures.length === 0 ? (
           <p className={QUIET}>Loading items that need your OK…</p>
         ) : items.length === 0 ? (
-          <p className={QUIET}>{NEEDS_OK_EMPTY}</p>
+          // With a source unread, "nothing needs your OK" would be a guess: its failure words above say what is known.
+          failures.length ? null : <p className={QUIET}>{NEEDS_OK_EMPTY}</p>
         ) : (
           <ul className="space-y-3" data-home-needs-rows>
             {items.slice(0, NEEDS_MAX).map((item) => (
