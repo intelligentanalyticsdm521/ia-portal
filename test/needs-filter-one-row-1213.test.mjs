@@ -34,8 +34,12 @@ test("Codex built-screen grade 13 Dec: counts say 'so far' while chat cards are 
   // moves only if the person is still on the button; an address change of picks ends a read.
   assert.match(UI, /if \(!batch\.current\) batch\.current = \{ start: visible\.length, target: visible\.length \+ MORE_STEP \};/);
   assert.match(UI, /useLayoutEffect\(\(\) => \{ onScreen\.current\?\.\(\); onScreen\.current = null; \}, \[state\.items\]\);/);
-  assert.match(UI, /const move = stillOnButton\(\);/);
-  assert.match(UI, /useEffect\(\(\) => \{ pickRun\.current \+= 1;[^\n]*\}, \[selKey\]\);/);
+  assert.match(UI, /\} else if \(stillOnButton\(\)\) setFocusNew\(start\);/);
+  // round 6: a pick change (click or address) resets the batch, focus and the first 8, and leaving the page ends a read; a
+  // failed read does not wait for a page; focus is re-checked at the moment it would move.
+  assert.match(UI, /pickRun\.current \+= 1; batch\.current = null; onScreen\.current = null;[\s\S]{0,200}setLimit\(FIRST_SHOWN\);\s*return \(\) => \{ pickRun\.current \+= 1;/);
+  assert.match(UI, /if \(outcome === "failed"\) \{ onScreen\.current = null; break; \}/);
+  assert.match(UI, /requestAnimationFrame\(\(\) => \{ if \(run === pickRun\.current && stillOnButton\(\)\) el\(\)\?\.focus\(\); \}\)/);
   // round 2: Show more keeps reading pages until 20 more match, the queue ends or a read fails; counts are the items read;
   // From shows only real sources; a pick keeps every other address word.
   // round 3: reading more only when unread chats could match; the limit is what shows + 20; a new failure stops it and says so.

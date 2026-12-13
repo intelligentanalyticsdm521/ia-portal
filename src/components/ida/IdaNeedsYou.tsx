@@ -363,10 +363,10 @@ function NeedsFilterBar({ sel, facets, items, unreadChats, pick, fieldRefs }: {
         {showFrom && (
           <label className={FIELD}>
             From
-            <select ref={ref("from")} className={SELECT} value={fromAbsent ? "" : sel.from} onChange={(e) => pick({ from: e.target.value as NeedsSel["from"] })} data-ida-needs-filter={sel.from}>
+            <select ref={ref("from")} className={SELECT} value={sel.from} onChange={(e) => pick({ from: e.target.value as NeedsSel["from"] })} data-ida-needs-filter={sel.from}>
               <option value="all">{`${FROM_WORDS.all} (${facets.from.all})`}</option>
               {fromKeys.map((k) => <option key={k} value={k}>{`${FROM_WORDS[k]} (${facets.from[k]})`}</option>)}
-              {fromAbsent && <option value="" disabled hidden>Pick a place</option>}
+              {fromAbsent && <option value={sel.from}>{`${FROM_WORDS[sel.from]} (0)`}</option>}
             </select>
           </label>
         )}
@@ -496,9 +496,17 @@ export function NeedsPageView({ needs, onOpenChat, onBack, baseParams = NEEDS_BA
   const [focusNew, setFocusNew] = useState<number | null>(null);
   useLayoutEffect(() => { onScreen.current?.(); onScreen.current = null; }, [state.items]);
   const selKey = selToParamsKey(sel);
-  useEffect(() => { pickRun.current += 1; batch.current = null; setReading(false); setMoreFailed(false); setMoreSaid(""); }, [selKey]);
-  const pageOnScreen = () => new Promise<void>((r) => { onScreen.current = r; setTimeout(r, 1500); });
-  const stillOnButton = () => typeof document === "undefined" || document.activeElement === moreBtn.current || document.activeElement === document.body;
+  // Any change of picks (a click or the address) ends a read, drops its batch and queued focus, and shows the first 8 again;
+  // leaving the page ends it too (Codex built-screen grade r6).
+  useEffect(() => {
+    pickRun.current += 1; batch.current = null; onScreen.current = null;
+    setReading(false); setMoreFailed(false); setMoreSaid(""); setFocusNew(null); setLimit(FIRST_SHOWN);
+    return () => { pickRun.current += 1; onScreen.current = null; };
+  }, [selKey]);
+  // Resolves when the next list update is on screen (5 s at most); cleared when the read ends or is cancelled.
+  const pageOnScreen = () => new Promise<void>((r) => { onScreen.current = r; setTimeout(r, 5000); });
+  // On the paging button, or on nothing because the button just went away (its last page was read).
+  const stillOnButton = () => typeof document === "undefined" || document.activeElement === moreBtn.current || (document.activeElement === document.body && !moreBtn.current?.isConnected);
   const more = async () => {
     if (reading) return;
     const run = pickRun.current;
@@ -513,27 +521,31 @@ export function NeedsPageView({ needs, onOpenChat, onBack, baseParams = NEEDS_BA
       setReading(true);
       outcome = "read";
       while (shownNow.current < target) {
+        if (run !== pickRun.current) return; // the picks changed: this press is over
         const wait = pageOnScreen();
         outcome = await needs.showMore();
-        if (outcome === "busy") await new Promise((r) => setTimeout(r, 150));
-        else await wait;
-        if (run !== pickRun.current) return; // the picks changed while reading: this press is over
-        if (outcome === "end" || outcome === "failed") break;
+        if (run !== pickRun.current) return;
+        if (outcome === "failed") { onScreen.current = null; break; } // a failed read publishes no page: no wait
+        if (outcome === "busy") { onScreen.current = null; await new Promise((r) => setTimeout(r, 150)); continue; }
+        await wait; // read or end: the page this read published is on screen before counting
+        if (run !== pickRun.current) return;
+        if (outcome === "end") break;
       }
       setReading(false);
     }
-    const move = stillOnButton();
+    // Focus moves only if, at the moment it would move, this press is current and the person is still on the button.
+    const focusIfStill = (el: () => HTMLElement | null) => requestAnimationFrame(() => { if (run === pickRun.current && stillOnButton()) el()?.focus(); });
     if (outcome === "failed") {
       setMoreFailed(true);
       setMoreSaid("Could not read more. Press Try again.");
-      if (move) requestAnimationFrame(() => moreBtn.current?.focus());
+      focusIfStill(() => moreBtn.current);
       return;
     }
     batch.current = null;
     if (Math.min(shownNow.current, target) <= start) {
       setMoreSaid(narrowed ? "No more matches: every item has been read." : "Every item has been read.");
-      if (move) requestAnimationFrame(() => moreLine.current?.focus());
-    } else if (move) setFocusNew(start);
+      focusIfStill(() => moreLine.current);
+    } else if (stillOnButton()) setFocusNew(start);
   };
   return (
     <div className="flex min-h-0 flex-1 flex-col" data-ida-needs="page">
@@ -577,7 +589,7 @@ export function NeedsPageView({ needs, onOpenChat, onBack, baseParams = NEEDS_BA
         {state.failures.map((f) => <p key={f} className={`rounded px-3 py-1.5 text-xs ring-1 ${TONE.warn.box} ${TONE.warn.ring}`} role="status">{f}</p>)}
         {state.loaded && total === 0 && !narrowed && <p className="text-xs text-slate-500" data-ida-needs-empty>{NEEDS_EMPTY}</p>}
         {visible.map((it, x) => (
-          <div key={it.key} tabIndex={x === focusNew ? -1 : undefined} ref={x === focusNew ? (el) => { if (el) { el.focus(); setFocusNew(null); } } : undefined} className="focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 rounded-xl">
+          <div key={it.key} tabIndex={x === focusNew ? -1 : undefined} ref={x === focusNew ? (el) => { if (el) { if (stillOnButton()) el.focus(); setFocusNew(null); } } : undefined} className="focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 rounded-xl">
             <NeedsCard item={it} needs={needs} onOpenChat={onOpenChat} />
           </div>
         ))}
