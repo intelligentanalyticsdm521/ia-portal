@@ -27,7 +27,7 @@ test("a manager's week: what it wrote, approved and sent, plus SPARK's leads and
   assert.equal(W.managerWeekLine(manager({ week: { runs: null, drafts: null, sent: null, approved: null } }), { money, leads }), "This week could not be read.");
   // r1: an unread number is named, and leads/paid (read on their own) stay when the activity could not be read.
   assert.equal(W.managerWeekLine(manager({ week: week({ sent: null }) }), { money, leads }), "This week: 17 drafts written · 1 approved (sends could not be read)");
-  assert.equal(W.managerWeekLine(manager({ agent: "oliver", week: { runs: null, drafts: null, sent: null, approved: null } }), { money, leads }), "This week: $2,834 paid (its drafts, approvals and sends could not be read)");
+  assert.equal(W.managerWeekLine(manager({ agent: "oliver", week: { runs: null, drafts: null, sent: null, approved: null } }), { money, leads }), "This week: $2,834 paid (drafts, approvals and sends could not be read)");
   // A product not on the plan adds nothing (its numbers are null).
   assert.equal(W.managerWeekLine(manager({ agent: "spark" }), { money, leads: { ...leads, on_plan: false, new_leads: null } }), "This week: 17 drafts written · 1 approved · 0 sent");
 });
@@ -66,13 +66,32 @@ test("GUARD the screens read the real routes and never show a placeholder or sam
   assert.match(FILES, /data-home-files-open-done/);
   assert.match(FILES, /data-home-files-storage/);
   // r1: Show more adds a bounded step; incomplete reads never say "No files yet"; an answer missing fields is refused.
-  assert.match(FILES, /setLimit\(\(n\) => n \+ FILES_SHOWN\)/);
+  // r2: pages of 8 (both cards), reset on a business switch; rows switch whole between one row and one column.
+  assert.match(FILES, /files\.slice\(at \* FILES_PER_PAGE, \(at \+ 1\) \* FILES_PER_PAGE\)/);
+  assert.match(FILES, /useEffect\(\(\) => \{ setPage\(0\); \}, \[data\?\.business_id\]\)/);
+  assert.match(FILES, /flex-col items-start gap-2[^"]*\[@container\(min-width:420px\)\]:flex-row/);
+  assert.match(OVERVIEW, /rec\.partial && /);
+  assert.match(OVERVIEW, /week\.managers/);
   assert.match(FILES, /unreadFiles\s*\? "No files in what could be read\."/);
   assert.match(OVERVIEW, /week\.unread\.length \? RECOMMENDATIONS_NONE_PARTIAL : RECOMMENDATIONS_NONE/);
   assert.match(OVERVIEW, /first\.partial && /);
-  assert.equal(W.isBriefing({ recommendations: [], managers: [] }), false);
-  assert.equal(W.isFileLibrary({ files: [] }), false);
-  assert.equal(W.isFileLibrary({ files: [], unread: [], counts: {} }), true);
+  const B = "a0000001-0000-0000-0000-000000000001";
+  assert.equal(W.isBriefing({ recommendations: [], managers: [] }, B), false);
+  assert.equal(W.isFileLibrary({ files: [] }, B), false);
+  assert.equal(W.isFileLibrary({ business_id: B, files: [], unread: [], counts: {}, used_by_note: "" }, B), true);
+  assert.equal(W.isFileLibrary({ business_id: "someone-else", files: [], unread: [], counts: {} }, B), false, "another business's answer is refused");
+  const file = { id: "f", name: "a.pdf", kind: "PDF", size_bytes: 1, uploaded_at: null, used_by_known: false, sources: ["project"], projects: [{ id: "p", name: null }], used_by: [] };
+  assert.equal(W.isFileLibrary({ business_id: B, files: [file], unread: [], counts: {} }, B), true);
+  assert.equal(W.isFileLibrary({ business_id: B, files: [{ ...file, kind: 3 }], unread: [], counts: {} }, B), false);
+  assert.equal(W.isFileLibrary({ business_id: B, files: [{ ...file, projects: [null] }], unread: [], counts: {} }, B), false);
+  const brief = { business_id: B, week: { label: "Mon 7 Dec to Sun 13 Dec" }, recommendations: [], managers: [manager()], unread: [], money, leads };
+  assert.equal(W.isBriefing(brief, B), true);
+  assert.equal(W.isBriefing({ ...brief, managers: [manager({ week: {} })] }, B), false, "a manager's week without its numbers is refused");
+  assert.equal(W.isBriefing({ ...brief, recommendations: [{ id: "x", title: "t", route: "/r", product: "ida" }] }, B), false, "a recommendation without its why is refused");
+  // SPARK leads / OLIVER payments that could not be read are named on the row.
+  assert.equal(W.managerWeekLine(manager({ agent: "spark" }), { money, leads: { ...leads, new_leads: null } }), "This week: 17 drafts written · 1 approved · 0 sent (leads could not be read)");
+  assert.equal(W.briefingTeamStatus(manager()).status, "Working");
+  assert.equal(W.briefingTeamStatus(manager({ roles_on: 0 })).line, "0 of 4 roles switched on");
   const HOOK2 = readFileSync(new URL("../src/hooks/useHomeWeek.ts", import.meta.url), "utf8");
   assert.match(HOOK2, /held\.key === businessId \?/);
   assert.doesNotMatch(FILES, /shared library is built/);

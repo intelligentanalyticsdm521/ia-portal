@@ -119,12 +119,27 @@ export function managerWeekLine(m: BriefingManager, b: Pick<Briefing, "money" | 
   if (w.sent !== null) parts.push(`${w.sent} sent`);
   const unread = [w.drafts === null && "drafts", w.approved === null && "approvals", w.sent === null && "sends"].filter(Boolean) as string[];
   // Leads and money are read on their own, so they stay even when this manager's activity could not be read.
-  if (m.agent === "spark" && b.leads.on_plan && b.leads.new_leads?.count != null) parts.push(plural(b.leads.new_leads.count, "new lead", "new leads"));
-  if (m.agent === "oliver" && b.money.on_plan && b.money.paid) parts.push(`${moneyWords(b.money.paid.amount)} paid`);
+  if (m.agent === "spark" && b.leads.on_plan !== false) {
+    if (b.leads.new_leads?.count != null) parts.push(plural(b.leads.new_leads.count, "new lead", "new leads"));
+    else unread.push("leads");
+  }
+  if (m.agent === "oliver" && b.money.on_plan !== false) {
+    if (b.money.paid) parts.push(`${moneyWords(b.money.paid.amount)} paid`);
+    else unread.push("payments");
+  }
   const said = parts.length ? `This week: ${parts.join(" · ")}` : "";
-  if (unread.length === 3) return said ? `${said} (its drafts, approvals and sends could not be read)` : "This week could not be read.";
-  if (unread.length) return `${said} (${unread.join(" and ")} could not be read)`;
-  return said || null;
+  if (!said) return unread.length ? "This week could not be read." : null;
+  if (!unread.length) return said;
+  const list = unread.length === 1 ? unread[0] : `${unread.slice(0, -1).join(", ")} and ${unread[unread.length - 1]}`;
+  return `${said} (${list} could not be read)`;
+}
+
+/** A Team briefing row from the briefing's own manager entry: used when the team's roles list could not be read. */
+export function briefingTeamStatus(m: BriefingManager): { status: "Working" | "Check" | "Off"; line: string } {
+  const counted = `${m.roles_on} of ${m.roles_total} ${m.roles_total === 1 ? "role" : "roles"} switched on`;
+  if (m.roles_on === 0) return { status: "Off", line: counted };
+  if (m.problem) return { status: "Check", line: m.problem };
+  return { status: "Working", line: counted };
 }
 
 /** The briefing's manager row for an agent key, if the briefing has one. */
@@ -183,18 +198,36 @@ export function fileManagers(f: Pick<LibraryFile, "used_by" | "used_by_known">):
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
 
-/** The fields the Overview reads are all there (Codex grade r1: refuse an answer that would break the screen). */
-export function isBriefing(b: unknown): b is Briefing {
-  if (!isObj(b) || !isObj(b.week) || typeof b.week.label !== "string") return false;
-  if (!Array.isArray(b.recommendations) || !Array.isArray(b.managers) || !Array.isArray(b.unread)) return false;
+const numOrNull = (v: unknown) => v === null || (typeof v === "number" && Number.isFinite(v));
+const strOrNull = (v: unknown) => v === null || v === undefined || typeof v === "string";
+const sameId = (a: unknown, b: string) => typeof a === "string" && a.toLowerCase() === b.toLowerCase();
+const isNotice = (u: unknown) => isObj(u) && typeof u.source === "string" && typeof u.words === "string";
+const isWeek = (w: unknown) => isObj(w) && ["drafts", "approved", "sent"].every((k) => numOrNull(w[k]));
+
+/** Every field the Overview reads is there and of its type, for the business asked about (Codex grade r1, r2). */
+export function isBriefing(b: unknown, businessId: string): b is Briefing {
+  if (!isObj(b) || !sameId(b.business_id, businessId)) return false;
+  if (!isObj(b.week) || typeof b.week.label !== "string") return false;
+  if (!Array.isArray(b.recommendations) || !Array.isArray(b.managers) || !Array.isArray(b.unread) || !b.unread.every(isNotice)) return false;
   if (!isObj(b.money) || !isObj(b.leads)) return false;
-  return b.managers.every((m) => isObj(m) && typeof m.agent === "string" && isObj(m.week))
-    && b.recommendations.every((r) => isObj(r) && typeof r.title === "string" && typeof r.route === "string");
+  const paid = b.money.paid;
+  if (!(paid === null || paid === undefined || (isObj(paid) && typeof paid.amount === "number"))) return false;
+  const leads = b.leads.new_leads;
+  if (!(leads === null || leads === undefined || (isObj(leads) && numOrNull(leads.count)))) return false;
+  return b.managers.every((m) => isObj(m) && typeof m.agent === "string" && isWeek(m.week)
+      && typeof m.roles_on === "number" && typeof m.roles_total === "number" && strOrNull(m.problem))
+    && b.recommendations.every((r) => isObj(r) && typeof r.id === "string" && typeof r.title === "string"
+      && typeof r.why === "string" && typeof r.route === "string" && typeof r.product === "string");
 }
 
-/** The fields Files reads are all there. */
-export function isFileLibrary(b: unknown): b is FileLibrary {
-  if (!isObj(b) || !Array.isArray(b.files) || !Array.isArray(b.unread) || !isObj(b.counts)) return false;
-  return b.files.every((f) => isObj(f) && typeof f.id === "string" && typeof f.name === "string"
-    && Array.isArray(f.projects) && Array.isArray(f.used_by) && Array.isArray(f.sources));
+/** Every field Files reads is there and of its type, for the business asked about. */
+export function isFileLibrary(b: unknown, businessId: string): b is FileLibrary {
+  if (!isObj(b) || !sameId(b.business_id, businessId)) return false;
+  if (!Array.isArray(b.files) || !Array.isArray(b.unread) || !b.unread.every(isNotice) || !isObj(b.counts)) return false;
+  if (!strOrNull(b.used_by_note)) return false;
+  return b.files.every((f) => isObj(f) && typeof f.id === "string" && typeof f.name === "string" && typeof f.kind === "string"
+    && numOrNull(f.size_bytes ?? null) && strOrNull(f.uploaded_at) && typeof f.used_by_known === "boolean"
+    && Array.isArray(f.sources) && f.sources.every((x) => typeof x === "string")
+    && Array.isArray(f.projects) && f.projects.every((p) => isObj(p) && typeof p.id === "string" && strOrNull(p.name))
+    && Array.isArray(f.used_by) && f.used_by.every((u) => isObj(u) && typeof u.name === "string"));
 }

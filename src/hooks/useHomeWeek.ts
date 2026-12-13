@@ -17,7 +17,7 @@ type Read<T> = { data: T | null; error: string | null };
 type Held<T> = Read<T> & { key: string | null };
 
 /** A 404 means the server in use does not have this route yet (an older platform-api): said plainly, not "Request failed (404)". */
-function useHomeRead<T>(call: typeof getHomeBriefing, check: (body: unknown) => body is T, missing: string): Read<T> {
+function useHomeRead<T>(call: typeof getHomeBriefing, check: (body: unknown, businessId: string) => body is T, missing: string): Read<T> {
   const businessId = useEffectiveTenantId();
   const { getToken } = useAccessToken();
   const [held, setHeld] = useState<Held<T>>({ key: null, data: null, error: null });
@@ -31,7 +31,7 @@ function useHomeRead<T>(call: typeof getHomeBriefing, check: (body: unknown) => 
       const t = await getToken();
       return call({ baseUrl: PLATFORM_API_BASE, bearerToken: t.accessToken, tenantId: businessId });
     })().then(
-      (body) => { if (live) setHeld(check(body) ? { key, data: body, error: null } : { key, data: null, error: "The answer could not be read." }); },
+      (body) => { if (live) setHeld(check(body, key) ? { key, data: body, error: null } : { key, data: null, error: "The answer could not be read." }); },
       (err) => {
         if (!live) return;
         const status = (err as { status?: number } | null)?.status;

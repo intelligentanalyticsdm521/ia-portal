@@ -11,7 +11,7 @@ import { useHomeNeeds } from "../../hooks/useHomeNeeds";
 import { useHomeTeamJobs } from "../../hooks/useHomeTeamJobs";
 import { useHomeBriefing } from "../../hooks/useHomeWeek";
 import { openAskArgus } from "../../lib/askArgusOpen";
-import { BRIEFING_LOADING, RECOMMENDATION_PARTIAL, RECOMMENDATIONS_NONE, RECOMMENDATIONS_NONE_PARTIAL, briefingManager, managerWeekLine } from "../../lib/homeWeek";
+import { BRIEFING_LOADING, RECOMMENDATION_PARTIAL, RECOMMENDATIONS_NONE, RECOMMENDATIONS_NONE_PARTIAL, briefingTeamStatus, managerWeekLine } from "../../lib/homeWeek";
 import { useOliverApi } from "../../hooks/useOliverApi";
 import {
   CALENDAR_EMPTY, NEEDS_OK_EMPTY, STANDING_WORK_EMPTY, TEAM_BRIEFING_EMPTY, TEAM_BRIEFING_LOADING,
@@ -19,7 +19,7 @@ import {
 } from "../../lib/homeBriefing";
 import { homeTabHref } from "../../lib/homeTabs";
 import { PRODUCT_NAMES, type RoutedProduct } from "../../lib/idaRouting";
-import { AGENTS_OVERVIEW_ROUTE, agentRoute } from "../../lib/team";
+import { AGENT_KEYS, AGENTS_OVERVIEW_ROUTE, agentRoute, type AgentKey } from "../../lib/team";
 import type { UnifiedEvent } from "../UnifiedCalendarGrid";
 import { needsCountLabel, needsCountText } from "../ida/IdaNeedsYou";
 
@@ -97,7 +97,19 @@ export function OverviewBriefing() {
   const [now] = useState(() => new Date());
 
   const { items, counts, failures, loading, loaded } = needs.state;
-  const managers = team.jobs ? managerLines(team.jobs) : [];
+  const jobLines = team.jobs ? managerLines(team.jobs) : [];
+  // Team briefing rows (Codex grade r2): the briefing's managers when it was read, each with its week; the roles list
+  // adds the row's status line. With only one of the two read, the rows still show from that one.
+  const managers: { agent: AgentKey; status: ManagerStatus; line: string; week: string | null }[] = week
+    ? week.managers
+      .filter((bm): bm is typeof bm & { agent: AgentKey } => (AGENT_KEYS as readonly string[]).includes(bm.agent))
+      .map((bm) => {
+        const fromJobs = jobLines.find((j) => j.agent === bm.agent);
+        const own = briefingTeamStatus(bm);
+        return { agent: bm.agent, status: fromJobs?.status ?? own.status, line: fromJobs?.line ?? own.line, week: managerWeekLine(bm, week) };
+      })
+    : jobLines.map((j) => ({ agent: j.agent, status: j.status, line: j.line, week: null }));
+  const teamRead = week !== null || team.jobs !== null;
   const doing = team.jobs ? standingWork(team.jobs) : [];
   const today = calendar.events ? todayEvents(calendar.events, now, TODAY_MAX) : null;
   const teamWaiting = <p className={QUIET}>{team.error || TEAM_BRIEFING_LOADING}</p>;
@@ -155,7 +167,10 @@ export function OverviewBriefing() {
                 {moreRecs.length > 0 && (
                   <ul className="mt-4 space-y-2 border-t border-gray-100 pt-3" data-home-recommend-more>
                     {moreRecs.slice(0, MORE_RECOMMENDATIONS_MAX).map((rec) => (
-                      <li key={rec.id}><Link className={LINK} to={rec.route}>{rec.title}</Link></li>
+                      <li key={rec.id}>
+                        <Link className={LINK} to={rec.route}>{rec.title}</Link>
+                        {rec.partial && <span className="ml-2 text-xs text-amber-800">(there may be more: a source could not be read)</span>}
+                      </li>
                     ))}
                   </ul>
                 )}
@@ -166,7 +181,7 @@ export function OverviewBriefing() {
       </Card>
 
       <Card id="team" title="Team briefing" footer={<p className="text-xs text-gray-500">{week ? `Week of ${week.week.label}` : briefing.error ? "This week's numbers could not be read." : BRIEFING_LOADING}</p>}>
-        {team.jobs === null ? teamWaiting : managers.length === 0 ? (
+        {!teamRead ? (briefing.error && team.error ? <p className="text-sm text-amber-800">{team.error}</p> : teamWaiting) : managers.length === 0 ? (
           <p className={QUIET}>{TEAM_BRIEFING_EMPTY}</p>
         ) : (
           <div className="space-y-3">
@@ -175,11 +190,7 @@ export function OverviewBriefing() {
                 <span className="min-w-0">
                   <span className="block"><Pill product={m.agent} /></span>
                   <span className="text-sm text-gray-700">{m.line}</span>
-                  {(() => {
-                    const bm = briefingManager(week, m.agent);
-                    const line = bm && week ? managerWeekLine(bm, week) : null;
-                    return line ? <span className="mt-0.5 block text-xs text-gray-600" data-home-team-week={m.agent}>{line}</span> : null;
-                  })()}
+                  {m.week && <span className="mt-0.5 block text-xs text-gray-600" data-home-team-week={m.agent}>{m.week}</span>}
                 </span>
                 <span className={`shrink-0 rounded-full px-2 py-1 text-xs font-medium ${STATUS_LOOK[m.status]}`}>{m.status}</span>
               </Link>

@@ -5,7 +5,7 @@
 // project it lives in, and which managers use it. Files given to a manager say who; a project file says it is not
 // recorded (the API's own note explains why). The storage line, "Add a file in a project" and the Documents IDA wrote
 // link (Work > Done) stay from the first build. A source that could not be read is said in plain words, never as 0.
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useHomeFiles } from "../../hooks/useHomeWeek";
 import { chatViewRoute } from "../../lib/agentNav";
@@ -14,16 +14,20 @@ import { homeTabHref } from "../../lib/homeTabs";
 
 const ACCENT = "#8B3DFF";
 const MUTED = "text-sm text-muted-foreground";
-/** Files listed at first, and how many more each Show more adds: the tab never becomes a long scroll at once. */
-const FILES_SHOWN = 8;
+/** Files on one page: both cards list the same page, so the tab never becomes a long scroll (Codex grade r2: pages, not
+ *  a list that keeps growing). */
+const FILES_PER_PAGE = 8;
 
 export function FilesTab() {
   const { data, error } = useHomeFiles();
-  const [limit, setLimit] = useState(FILES_SHOWN);
+  const [page, setPage] = useState(0);
   const files = data?.files ?? [];
-  const shown = files.slice(0, limit);
+  const pages = Math.max(1, Math.ceil(files.length / FILES_PER_PAGE));
+  // A new business (or a new read) starts on the first page.
+  useEffect(() => { setPage(0); }, [data?.business_id]);
+  const at = Math.min(page, pages - 1);
+  const shown = files.slice(at * FILES_PER_PAGE, (at + 1) * FILES_PER_PAGE);
   const unreadFiles = (data?.unread.length ?? 0) > 0;
-  const hidden = files.length - shown.length;
   const storage = data?.storage ?? null;
 
   return (
@@ -62,12 +66,18 @@ export function FilesTab() {
                   : "No files yet. Add your price list, brand guide or how you like things written in Ask IDA > Projects."}
               </p>
             ) : (
-              <div className="mt-4 space-y-2">
+              <div className="mt-4 space-y-2 [container-type:inline-size]" data-home-files-rows>
                 {shown.map((f) => <FileRow key={f.id} f={f} />)}
-                {hidden > 0 && (
-                  <button type="button" className="min-h-[40px] text-sm font-medium hover:underline" style={{ color: ACCENT }} onClick={() => setLimit((n) => n + FILES_SHOWN)} data-home-files-more>
-                    Show more ({hidden} left)
-                  </button>
+                {pages > 1 && (
+                  <nav className="flex items-center justify-between gap-3 pt-1" aria-label="File pages" data-home-files-pages>
+                    <button type="button" className="min-h-[40px] text-sm font-medium hover:underline disabled:text-gray-400 disabled:no-underline" style={{ color: at > 0 ? ACCENT : undefined }} disabled={at === 0} onClick={() => setPage(at - 1)}>
+                      Previous
+                    </button>
+                    <span className="text-xs text-muted-foreground" aria-live="polite">{`Files ${at * FILES_PER_PAGE + 1}-${at * FILES_PER_PAGE + shown.length} of ${files.length}`}</span>
+                    <button type="button" className="min-h-[40px] text-sm font-medium hover:underline disabled:text-gray-400 disabled:no-underline" style={{ color: at < pages - 1 ? ACCENT : undefined }} disabled={at >= pages - 1} onClick={() => setPage(at + 1)}>
+                      Next
+                    </button>
+                  </nav>
                 )}
               </div>
             )}
@@ -124,15 +134,16 @@ export function FilesTab() {
 function FileRow({ f }: { f: LibraryFile }) {
   const detail = fileDetail(f);
   return (
-    // One row (tile, name and details, tag) when it fits; the tag wraps under when it does not. The whole name and the
-    // whole tag always show (click check + Codex grade r1, 13 Dec).
-    <div className="flex min-w-0 flex-wrap items-start gap-x-3 gap-y-1 rounded-md border p-3" data-home-files-row>
+    // One row (tile, name and details, tag) when the list is wide enough, else one column (tile, then name and details,
+    // then tag): Brandon's rule, by the list's own width (container query), never a half-wrapped row. The whole name and
+    // the whole tag always show (click check + Codex grade r1, r2, 13 Dec).
+    <div className="flex min-w-0 flex-col items-start gap-2 rounded-md border p-3 [@container(min-width:420px)]:flex-row [@container(min-width:420px)]:gap-3" data-home-files-row>
       <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded bg-violet-50 text-[10px] font-semibold text-violet-700">{fileKindBadge(f.kind)}</div>
-      <div className="min-w-[9rem] flex-1 basis-0">
+      <div className="w-full min-w-0 [@container(min-width:420px)]:w-auto [@container(min-width:420px)]:flex-1">
         <div className="break-words text-sm font-medium">{f.name}</div>
         {detail && <div className="text-xs text-muted-foreground">{detail}</div>}
       </div>
-      <span className="max-w-full break-words rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-700">{fileTag(f)}</span>
+      <span className="max-w-full break-words rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-700 [@container(min-width:420px)]:max-w-[40%]">{fileTag(f)}</span>
     </div>
   );
 }
