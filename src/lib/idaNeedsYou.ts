@@ -517,6 +517,8 @@ export function createNeedsStore(): NeedsStore {
         cards = [...cards, ...page.cards.filter((c) => !have.has(c.id))];
         if (page.total !== null) chatTotal = Math.max(page.total, cards.length);
         cursor = page.next;
+        // The last page: every chat card is read, so the total is what was read (never more than the list can show; r16).
+        if (!cursor) chatTotal = cards.length;
         const { items, counts } = compose();
         // A read that works clears the warning a failed one left (Codex built-screen grade r5).
         set({ items, counts, more: !!cursor, loadingMore: false, failures: state.failures.filter((f) => f !== NEEDS_FAILED.chats) });

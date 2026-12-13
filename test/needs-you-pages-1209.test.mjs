@@ -47,6 +47,7 @@ test("Show more adds the next page in place until the oldest is listed; the badg
   assert.equal(store.get().more, true);
   assert.equal(await store.loadMore(s.readers), "end");
   const st = store.get();
+  assert.equal(st.counts.chat, st.items.filter((i) => i.from === "chat").length, "r16: after the last page the chat total is what was read");
   assert.equal(st.items.length, 120);
   assert.equal(st.items.at(-1).title, "Ask 0", "the oldest is reached");
   assert.equal(st.more, false, "and Show more is gone");

@@ -542,7 +542,8 @@ export function NeedsPageView({ needs, onOpenChat, onBack, baseParams = NEEDS_BA
   const [rereading, setRereading] = useState(false);
   // Either read running, whatever the picks are now (both buttons say busy while either runs).
   const [pageReading, setPageReading] = useState(false);
-  const [againSaid, setAgainSaid] = useState("");
+  const [again, setAgain] = useState<{ words: string; failures: string } | null>(null);
+  const againSaid = again && again.failures === state.failures.join("|") ? again.words : "";
   // A press may move focus only if the control pressed holds focus (a pointer press that did not focus it moves nothing).
   const takeFocusToken = (from: Element, kind: FocusReq["kind"]): object | null => {
     if (typeof document === "undefined" || document.activeElement !== from) { focusOwner.current = null; return null; }
@@ -680,7 +681,7 @@ export function NeedsPageView({ needs, onOpenChat, onBack, baseParams = NEEDS_BA
     if (againBusy.current || pageBusy.current) return;
     againBusy.current = true;
     const token = takeFocusToken(from, "again");
-    setRereading(true); setAgainSaid("");
+    setRereading(true); setAgain(null);
     try {
       const r = await needs.readAgain();
       if (!mounted.current) return;
@@ -688,7 +689,7 @@ export function NeedsPageView({ needs, onOpenChat, onBack, baseParams = NEEDS_BA
       if (!(await revOnScreen(r.rev, "again")) || !mounted.current) return;
       // The chat cards read again: a Show more failure from before is over, and so is its batch.
       if (!r.failures.includes(NEEDS_FAILED.chats)) { batch.current = null; setPaging(latestKey.current, { failed: false, said: "" }); }
-      setAgainSaid(r.failures.length ? "Read again: a source still could not be read." : "Read again: every source was read.");
+      setAgain({ words: r.failures.length ? "Read again: a source still could not be read." : "Read again: every source was read.", failures: r.failures.join("|") });
       // The button stays while a source still fails, and focus stays on it; when every source was read the button goes, and
       // focus follows to the result if this press still owns it.
       if (!r.failures.length && token && focusOwner.current?.token === token) setFocusReq({ kind: "again", token, sel: latestKey.current, at: atRef.current });
@@ -748,9 +749,9 @@ export function NeedsPageView({ needs, onOpenChat, onBack, baseParams = NEEDS_BA
           </div>
         ))}
         {moreSaid && <p ref={moreLine} tabIndex={-1} className="rounded text-xs text-slate-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500" role="status" data-ida-needs-more-said>{moreSaid}</p>}
-        {(reading || left > 0 || canReadMore) && (
+        {(reading || pageReading || left > 0 || canReadMore) && (
           <button ref={moreBtn} type="button" aria-disabled={reading || pageReading || rereading} onClick={(e) => { void more(e.currentTarget); }} className={`${BTN} min-h-[44px] self-start sm:min-h-0`} style={{ color: IDA_ACCENT, borderColor: IDA_ACCENT }} data-ida-needs-more>
-            {reading ? "Loading..." : moreFailed ? "Try again" : left > 0 && !canReadMore ? `Show more (${left} left)` : "Show more"}
+            {reading || pageReading ? "Loading..." : moreFailed ? "Try again" : left > 0 && !canReadMore ? `Show more (${left} left)` : "Show more"}
           </button>
         )}
       </div>

@@ -61,6 +61,10 @@ test("Codex built-screen grade 13 Dec: counts say 'so far' while chat cards are 
   assert.match(UI, /if \(\!\(await revOnScreen\(r\.rev, "again"\)\) \|\| \!mounted\.current\) return;/);
   assert.match(UI, /if \(againBusy\.current \|\| pageBusy\.current\) return;/);
   assert.match(UI, /if \(pageBusy\.current \|\| againBusy\.current\) return;/);
+  // r16: the button stays busy while any read is out (whatever the picks); the Read again words show only while the
+  // failures are the ones that read saw
+  assert.match(UI, /\{reading \|\| pageReading \? "Loading\.\.\." :/);
+  assert.match(UI, /const againSaid = again && again\.failures === state\.failures\.join\("\|"\) \? again\.words : "";/);
   // r15: nothing waits after unmount; a recovered chat source clears the paging error; a failed retry keeps focus
   assert.match(UI, /if \(\!mounted\.current\) \{ done\(false\); return; \}/);
   assert.match(UI, /if \(\!r\.failures\.includes\(NEEDS_FAILED\.chats\)\) \{ batch\.current = null;/);
