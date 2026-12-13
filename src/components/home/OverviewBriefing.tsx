@@ -20,9 +20,8 @@ import {
 } from "../../lib/homeBriefing";
 import { homeTabHref } from "../../lib/homeTabs";
 import { PRODUCT_NAMES, type RoutedProduct } from "../../lib/idaRouting";
-import { AGENT_FEATURE_KEY, AGENT_KEYS, AGENTS_OVERVIEW_ROUTE, agentRoute, agentStanding, needsPlanWords, notBoughtWords, type AgentKey } from "../../lib/team";
-import { useProductAccess } from "../../hooks/useProductAccess";
-import { featuresOf } from "../../lib/entitlements";
+import { AGENT_KEYS, AGENTS_OVERVIEW_ROUTE, agentRoute, type AgentKey } from "../../lib/team";
+import { useAgentPlanHeld } from "../../hooks/useAgentPlanHeld";
 import type { UnifiedEvent } from "../UnifiedCalendarGrid";
 import { needsCountLabel, needsCountText } from "../ida/IdaNeedsYou";
 
@@ -103,13 +102,7 @@ export function OverviewBriefing() {
   const jobLines = team.jobs ? managerLines(team.jobs) : [];
   // A manager switched on whose plan does not let it run says so here, as on its own page (UAT click 13 Dec 2026: Fox &
   // Finch's SPARK read "Working" on Home while its page said "it needs SPARK Pro to run. Its roles wait until then.").
-  const { payload } = useProductAccess("/app/overview");
-  const features = featuresOf(payload);
-  const planHeld = (a: AgentKey): string | null => {
-    const s = payload?.agents?.[a] || features?.[AGENT_FEATURE_KEY[a]] || null;
-    const st = agentStanding(a, null, [], s);
-    return st === "needs_plan" ? needsPlanWords(a, s?.needs) : st === "not_bought" ? notBoughtWords(a, s?.needs, null) : null;
-  };
+  const planHeld = useAgentPlanHeld();
   // Team briefing rows (Codex grade r2): the briefing's managers when it was read, each with its week; the roles list
   // adds the row's status line. With only one of the two read, the rows still show from that one.
   const managers: { agent: AgentKey; status: ManagerStatus; line: string; week: string | null }[] = (week

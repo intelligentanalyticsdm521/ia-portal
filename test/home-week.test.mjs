@@ -95,7 +95,11 @@ test("GUARD the screens read the real routes and never show a placeholder or sam
   assert.equal((FILES.match(/aria-live="polite"/g) || []).length, 1);
   // UAT click 13 Dec: a manager its plan holds says so on Team briefing and under its standing work, never "Working".
   assert.match(OVERVIEW, /held \? \{ \.\.\.m, status: "Check" as ManagerStatus, line: held \} : m/);
-  assert.match(OVERVIEW, /st === "needs_plan" \? needsPlanWords\(a, s\?\.needs\)/);
+  const HELD = readFileSync(new URL("../src/hooks/useAgentPlanHeld.ts", import.meta.url), "utf8");
+  assert.match(HELD, /st === "needs_plan" \? needsPlanWords\(a, s\?\.needs\)/);
+  assert.match(OVERVIEW, /const planHeld = useAgentPlanHeld\(\)/);
+  const WORK = readFileSync(new URL("../src/components/home/WorkTab.tsx", import.meta.url), "utf8");
+  assert.match(WORK, /held \? "Waiting" : "On"/);
   assert.match(OVERVIEW, /data-home-doing-held=\{agent\}/);
   // r8: a payment under a dollar never reads as $0.
   assert.equal(W.moneyWords(0.4), "$0.40");

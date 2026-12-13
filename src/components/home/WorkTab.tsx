@@ -4,6 +4,7 @@
 // Three views, picked by ?chip= (lib/homeTabs.ts): Needs your OK = Ask IDA's own Needs you list (each answer goes through
 // its item's own route), Scheduled = the team's live roles (GET /me/team/jobs, lib/homeWork.ts), Done = Ask IDA's
 // Documents list with its Preview pane. Nothing here redraws those screens; it hosts them.
+import { useAgentPlanHeld } from "../../hooks/useAgentPlanHeld";
 import { useEffect, useRef } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { PRODUCT_COLORS } from "../../config/productTheme";
@@ -103,6 +104,7 @@ function NeedsView({ needs, onBack }: { needs: ReturnType<typeof useHomeNeeds>; 
 
 function ScheduledView() {
   const { jobs, error } = useHomeTeamJobs();
+  const planHeld = useAgentPlanHeld();
   const rows = jobs ? scheduledRows(jobs) : [];
   let body;
   if (error) body = <p className="text-sm text-amber-800">{error}</p>;
@@ -115,7 +117,7 @@ function ScheduledView() {
       </p>
     );
   } else {
-    body = <ul className="divide-y divide-gray-200">{rows.map((row) => <RoleRow key={row.job.job_key} row={row} />)}</ul>;
+    body = <ul className="divide-y divide-gray-200">{rows.map((row) => <RoleRow key={row.job.job_key} row={row} held={row.enabled ? planHeld(row.agent) : null} />)}</ul>;
   }
   return (
     <section className="iadm-card">
@@ -126,7 +128,7 @@ function ScheduledView() {
 }
 
 /** One role: its manager, name, on/off, what it does, when it runs, how it acts, any problem, and Open role. */
-function RoleRow({ row: { job, agent, schedule, next, modeWords, enabled } }: { row: ScheduledRow }) {
+function RoleRow({ row: { job, agent, schedule, next, modeWords, enabled }, held }: { row: ScheduledRow; held: string | null }) {
   const colour = PRODUCT_COLORS[agent];
   const problem = job.problem?.trim();
   return (
@@ -136,11 +138,13 @@ function RoleRow({ row: { job, agent, schedule, next, modeWords, enabled } }: { 
           <div className="flex flex-wrap items-center gap-2">
             <span className="rounded-full px-2 py-1 text-xs font-semibold" style={{ color: colour, backgroundColor: `${colour}18` }}>{agent.toUpperCase()}</span>
             <h3 className="font-semibold">{job.display_name}</h3>
-            <span className={`rounded-full px-2 py-1 text-xs font-medium ${enabled ? "bg-emerald-50 text-emerald-800" : "bg-gray-100 text-gray-700"}`}>{enabled ? "On" : "Off"}</span>
+            {/* On, but its plan holds it: "Waiting", with the agent page's words below (UAT click 13 Dec 2026). */}
+            <span className={`rounded-full px-2 py-1 text-xs font-medium ${enabled ? (held ? "bg-amber-50 text-amber-800" : "bg-emerald-50 text-emerald-800") : "bg-gray-100 text-gray-700"}`}>{enabled ? (held ? "Waiting" : "On") : "Off"}</span>
           </div>
           <p className="mt-1 truncate text-sm text-gray-700" title={job.description_plain}>{job.description_plain}</p>
           <p className="mt-2 text-sm text-gray-600">{schedule}{next ? ` · Next ${next}` : ""}</p>
           <p className="mt-1 text-sm text-gray-600">{modeWords}</p>
+          {held && <p className="mt-2 text-sm text-amber-800" data-home-work-held={agent}>{held}</p>}
           {problem && <p className="mt-2 text-sm text-amber-800">{problem}</p>}
         </div>
         <Link to={agentRoute(agent, null, job.job_key)} className="shrink-0 text-sm font-medium" style={{ color: IDA_ACCENT }} data-home-work-open-role>Open role</Link>
