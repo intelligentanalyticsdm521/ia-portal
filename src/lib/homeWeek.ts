@@ -236,7 +236,7 @@ export function isBriefing(b: unknown, businessId: string): b is Briefing {
   return b.managers.every((m) => isObj(m) && typeof m.agent === "string" && isWeek(m.week)
       && isCount(m.roles_on) && isCount(m.roles_total) && (m.roles_on as number) <= (m.roles_total as number) && strOrNull(m.problem))
     && b.recommendations.every((r) => isObj(r) && typeof r.id === "string" && typeof r.title === "string"
-      && typeof r.why === "string" && typeof r.route === "string" && typeof r.product === "string" && optBool(r.partial) && (r.count === null || r.count === undefined || isCount(r.count)));
+      && typeof r.why === "string" && typeof r.route === "string" && typeof r.product === "string" && optBool(r.partial) && countOrUnread(r.count));
 }
 
 /** Every field Files reads is there and of its type, for the business asked about. */
@@ -245,7 +245,7 @@ export function isFileLibrary(b: unknown, businessId: string): b is FileLibrary 
   if (!Array.isArray(b.files) || !Array.isArray(b.unread) || !b.unread.every(isNotice) || !isObj(b.counts)) return false;
   if (!strOrNull(b.used_by_note) || !countOrNull(b.counts.total) || !isStorage(b.storage)) return false;
   return b.files.every((f) => isObj(f) && typeof f.id === "string" && typeof f.name === "string" && typeof f.kind === "string"
-    && numOrNull(f.size_bytes ?? null) && strOrNull(f.uploaded_at) && typeof f.used_by_known === "boolean"
+    && countOrUnread(f.size_bytes) && strOrNull(f.uploaded_at) && typeof f.used_by_known === "boolean"
     && Array.isArray(f.sources) && f.sources.every((x) => typeof x === "string")
     && Array.isArray(f.projects) && f.projects.every((p) => isObj(p) && typeof p.id === "string" && strOrNull(p.name) && boolOrNull(p.archived))
     && Array.isArray(f.used_by) && f.used_by.every((u) => isObj(u) && typeof u.name === "string"));

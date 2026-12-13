@@ -72,7 +72,8 @@ export function FilesTab() {
       <div className="grid gap-6 md:grid-cols-2">
         <section className="iadm-card min-w-0" data-home-files-library>
           <div className="iadm-card-body">
-            <h3 className="text-lg font-semibold">Your files{data?.counts.total != null ? ` (${data.counts.total})` : ""}</h3>
+            {/* The heading counts the rows read, the same number the pages count (Codex grade r6: never two totals). */}
+            <h3 className="text-lg font-semibold">Your files{data && files.length ? ` (${files.length}${filesPartial ? " read" : ""})` : ""}</h3>
             {error ? (
               <p className="mt-4 text-sm text-amber-800">{error}</p>
             ) : !data ? (

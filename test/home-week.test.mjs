@@ -107,6 +107,13 @@ test("GUARD the screens read the real routes and never show a placeholder or sam
   assert.equal(W.isBriefing({ ...brief, managers: [manager({ roles_on: 5 })] }, B), false);
   assert.equal(W.isBriefing({ ...brief, money: { ...money, paid: { count: 1, amount: Infinity } } }, B), false);
   assert.equal(W.isBriefing({ ...brief, leads: { ...leads, new_leads: { count: -2, previous: 0, by_channel: [] } } }, B), false);
+  // r6: a recommendation's count must be there (a whole count or null); a file size is a whole count or null; the
+  // Files heading and pages count the same rows.
+  assert.equal(W.isBriefing({ ...brief, recommendations: [{ id: "x", title: "t", why: "w", route: "/r", product: "ida" }] }, B), false);
+  assert.equal(W.isBriefing({ ...brief, recommendations: [{ id: "x", title: "t", why: "w", route: "/r", product: "ida", count: null }] }, B), true);
+  assert.equal(W.isFileLibrary({ business_id: B, files: [{ ...file, size_bytes: -5 }], unread: [], counts: { total: 1 } }, B), false);
+  assert.equal(W.isFileLibrary({ business_id: B, files: [{ ...file, size_bytes: 1.5 }], unread: [], counts: { total: 1 } }, B), false);
+  assert.match(FILES, /Your files\{data && files\.length \? ` \(\$\{files\.length\}/);
   assert.equal(W.isBriefing({ ...brief, recommendations: [{ id: "x", title: "t", route: "/r", product: "ida" }] }, B), false, "a recommendation without its why is refused");
   assert.equal(W.isBriefing({ ...brief, recommendations: [{ id: "x", title: "t", why: "w", route: "/r", product: "ida", partial: "yes" }] }, B), false);
   // SPARK leads / OLIVER payments that could not be read are named on the row.
