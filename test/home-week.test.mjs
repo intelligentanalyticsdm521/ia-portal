@@ -282,3 +282,8 @@ test("UAT click 13 Dec: Home > Work's Needs pane is a flex column, so its list s
   const W = readFileSync(new URL("../src/components/home/WorkTab.tsx", import.meta.url), "utf8");
   assert.match(W, /<div className="md:flex md:h-\[70vh\] md:min-h-0 md:flex-col" data-home-work-needs>/);
 });
+
+test("UAT 390px click 13 Dec: the five Home tabs fit one row on a phone", () => {
+  const H = readFileSync(new URL("../src/components/home/HomeTeam.tsx", import.meta.url), "utf8");
+  assert.match(H, /className="inline-flex min-h-\[44px\] items-center gap-1\.5 px-2\.5 py-2 text-sm font-medium border-b-2 -mb-px sm:px-4"/);
+});

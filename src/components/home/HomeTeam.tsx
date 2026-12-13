@@ -50,7 +50,8 @@ export function HomeTeam() {
               key={item.id}
               to={homeTabHref(item.id)}
               aria-current={selected ? "page" : undefined}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium border-b-2 -mb-px"
+              // Narrower padding on a phone, so all five fit in one row (UAT 390px click 13 Dec 2026: Files ran 7px off the edge).
+              className="inline-flex min-h-[44px] items-center gap-1.5 px-2.5 py-2 text-sm font-medium border-b-2 -mb-px sm:px-4"
               data-home-tab={item.id}
               style={{
                 borderColor: selected ? IDA_ACCENT : "transparent",
