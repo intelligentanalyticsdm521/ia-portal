@@ -4,7 +4,7 @@
 //      shop, customer and crew apps, Plan with IDA, pay links, IDA Basic/Advanced/Ultra, the sign-in page, the bank window's
 //      name, IDA AI and its sister company on a receipt).
 //   2. The guard: IDA's words never promise what is not live: no one-time leads price, no Brand kit price, no crew-only
-//      member price (dark until Thu 17 Dec), no outside rank service, no date for IDA AI's separation, no dollar figures.
+//      member price figure in How To words (on sale from 15 Dec; the screen shows it), no outside rank service, no date for IDA AI's separation, no dollar figures.
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { grade } from "../scripts/ida-basic-eval.mjs";
@@ -71,8 +71,10 @@ describe("IDA's words never promise what is not live", () => {
     const sec = HELP_TOPICS.find((t) => t.id === "oliver-app-versions").sections.find((s) => /crew-member price/.test(s.heading));
     const text = (sec.text || []).join(" ");
     assert.doesNotMatch(text, /no separate crew-member price/);
-    assert.match(text, /counts as crew app only when their email has no business login/);
-    assert.match(text, /become a full user/);
+    assert.match(text, /only past the users your plan includes/);
+    assert.match(text, /An active crew member counts as crew app only while their email has no business login/);
+    assert.match(text, /Once they have a business login[^.]*\), they count as a full user, billed as an extra user past the included users/);
+    assert.doesNotMatch(text, /invite them to the business side and they become/, "an invitation alone does not make a full user");
   });
   test("one-time leads are said to be not for sale", () => {
     const sec = HELP_TOPICS.find((t) => t.id === "first-lead-run").sections.find((s) => /one-time leads/.test(s.heading));
