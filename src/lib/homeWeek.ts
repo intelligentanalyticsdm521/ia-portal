@@ -128,7 +128,12 @@ export function managerWeekLine(m: BriefingManager, b: Pick<Briefing, "money" | 
     else unread.push("payments");
   }
   const said = parts.length ? `This week: ${parts.join(" · ")}` : "";
-  if (!said) return unread.length ? "This week could not be read." : null;
+  if (!said) {
+    if (!unread.length) return null;
+    // Every number unread: still say which ones (Codex grade r3), e.g. "This week's drafts, approvals, sends and leads could not be read."
+    const all = unread.length === 1 ? unread[0] : `${unread.slice(0, -1).join(", ")} and ${unread[unread.length - 1]}`;
+    return `This week's ${all} could not be read.`;
+  }
   if (!unread.length) return said;
   const list = unread.length === 1 ? unread[0] : `${unread.slice(0, -1).join(", ")} and ${unread[unread.length - 1]}`;
   return `${said} (${list} could not be read)`;
@@ -157,7 +162,8 @@ export function sizeWords(bytes: number | null): string {
 
 const DAY = new Intl.DateTimeFormat("en-US", { day: "numeric", month: "short" });
 
-/** "Uploaded 2 Dec · 1.2 MB" (the mockup's line under each file; the API has the upload time, not an edit time). */
+/** "Uploaded 2 Dec · 1.2 MB" (the mockup's line under each file). A file is only ever added or removed, never edited in
+ *  place (platform-api has no update route for project or manager files), so its upload time is its last change. */
 export function fileDetail(f: Pick<LibraryFile, "uploaded_at" | "size_bytes">): string {
   const parts: string[] = [];
   if (f.uploaded_at) {
@@ -202,6 +208,10 @@ const numOrNull = (v: unknown) => v === null || (typeof v === "number" && Number
 const strOrNull = (v: unknown) => v === null || v === undefined || typeof v === "string";
 const sameId = (a: unknown, b: string) => typeof a === "string" && a.toLowerCase() === b.toLowerCase();
 const isNotice = (u: unknown) => isObj(u) && typeof u.source === "string" && typeof u.words === "string";
+const boolOrNull = (v: unknown) => v === null || v === undefined || typeof v === "boolean";
+const isStorage = (v: unknown) => v === null || v === undefined || (isObj(v)
+  && typeof v.used_words === "string" && typeof v.limit_words === "string" && typeof v.percent === "number"
+  && (v.state === "ok" || v.state === "near" || v.state === "full") && strOrNull(v.warning));
 const isWeek = (w: unknown) => isObj(w) && ["drafts", "approved", "sent"].every((k) => numOrNull(w[k]));
 
 /** Every field the Overview reads is there and of its type, for the business asked about (Codex grade r1, r2). */
@@ -209,7 +219,7 @@ export function isBriefing(b: unknown, businessId: string): b is Briefing {
   if (!isObj(b) || !sameId(b.business_id, businessId)) return false;
   if (!isObj(b.week) || typeof b.week.label !== "string") return false;
   if (!Array.isArray(b.recommendations) || !Array.isArray(b.managers) || !Array.isArray(b.unread) || !b.unread.every(isNotice)) return false;
-  if (!isObj(b.money) || !isObj(b.leads)) return false;
+  if (!isObj(b.money) || !isObj(b.leads) || !boolOrNull(b.money.on_plan) || !boolOrNull(b.leads.on_plan)) return false;
   const paid = b.money.paid;
   if (!(paid === null || paid === undefined || (isObj(paid) && typeof paid.amount === "number"))) return false;
   const leads = b.leads.new_leads;
@@ -217,17 +227,17 @@ export function isBriefing(b: unknown, businessId: string): b is Briefing {
   return b.managers.every((m) => isObj(m) && typeof m.agent === "string" && isWeek(m.week)
       && typeof m.roles_on === "number" && typeof m.roles_total === "number" && strOrNull(m.problem))
     && b.recommendations.every((r) => isObj(r) && typeof r.id === "string" && typeof r.title === "string"
-      && typeof r.why === "string" && typeof r.route === "string" && typeof r.product === "string");
+      && typeof r.why === "string" && typeof r.route === "string" && typeof r.product === "string" && boolOrNull(r.partial));
 }
 
 /** Every field Files reads is there and of its type, for the business asked about. */
 export function isFileLibrary(b: unknown, businessId: string): b is FileLibrary {
   if (!isObj(b) || !sameId(b.business_id, businessId)) return false;
   if (!Array.isArray(b.files) || !Array.isArray(b.unread) || !b.unread.every(isNotice) || !isObj(b.counts)) return false;
-  if (!strOrNull(b.used_by_note)) return false;
+  if (!strOrNull(b.used_by_note) || !numOrNull(b.counts.total ?? null) || !isStorage(b.storage)) return false;
   return b.files.every((f) => isObj(f) && typeof f.id === "string" && typeof f.name === "string" && typeof f.kind === "string"
     && numOrNull(f.size_bytes ?? null) && strOrNull(f.uploaded_at) && typeof f.used_by_known === "boolean"
     && Array.isArray(f.sources) && f.sources.every((x) => typeof x === "string")
-    && Array.isArray(f.projects) && f.projects.every((p) => isObj(p) && typeof p.id === "string" && strOrNull(p.name))
+    && Array.isArray(f.projects) && f.projects.every((p) => isObj(p) && typeof p.id === "string" && strOrNull(p.name) && boolOrNull(p.archived))
     && Array.isArray(f.used_by) && f.used_by.every((u) => isObj(u) && typeof u.name === "string"));
 }

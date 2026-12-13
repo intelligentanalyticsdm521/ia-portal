@@ -24,7 +24,9 @@ test("a manager's week: what it wrote, approved and sent, plus SPARK's leads and
   assert.equal(W.managerWeekLine(manager({ agent: "spark" }), { money, leads }), "This week: 17 drafts written · 1 approved · 0 sent · 3 new leads");
   assert.equal(W.managerWeekLine(manager({ agent: "oliver" }), { money, leads }), "This week: 17 drafts written · 1 approved · 0 sent · $2,834 paid");
   assert.equal(W.managerWeekLine(manager({ week: week({ drafts: 1, sent: null }) }), { money, leads }), "This week: 1 draft written · 1 approved (sends could not be read)");
-  assert.equal(W.managerWeekLine(manager({ week: { runs: null, drafts: null, sent: null, approved: null } }), { money, leads }), "This week could not be read.");
+  assert.equal(W.managerWeekLine(manager({ week: { runs: null, drafts: null, sent: null, approved: null } }), { money, leads }), "This week's drafts, approvals and sends could not be read.");
+  // r3: with every number unread, SPARK's leads are still named.
+  assert.equal(W.managerWeekLine(manager({ agent: "spark", week: { runs: null, drafts: null, sent: null, approved: null } }), { money, leads: { ...leads, new_leads: null } }), "This week's drafts, approvals, sends and leads could not be read.");
   // r1: an unread number is named, and leads/paid (read on their own) stay when the activity could not be read.
   assert.equal(W.managerWeekLine(manager({ week: week({ sent: null }) }), { money, leads }), "This week: 17 drafts written · 1 approved (sends could not be read)");
   assert.equal(W.managerWeekLine(manager({ agent: "oliver", week: { runs: null, drafts: null, sent: null, approved: null } }), { money, leads }), "This week: $2,834 paid (drafts, approvals and sends could not be read)");
@@ -84,10 +86,16 @@ test("GUARD the screens read the real routes and never show a placeholder or sam
   assert.equal(W.isFileLibrary({ business_id: B, files: [file], unread: [], counts: {} }, B), true);
   assert.equal(W.isFileLibrary({ business_id: B, files: [{ ...file, kind: 3 }], unread: [], counts: {} }, B), false);
   assert.equal(W.isFileLibrary({ business_id: B, files: [{ ...file, projects: [null] }], unread: [], counts: {} }, B), false);
+  assert.equal(W.isFileLibrary({ business_id: B, files: [], unread: [], counts: {}, storage: { warning: {} } }, B), false, "r3: a malformed storage line is refused");
+  assert.equal(W.isFileLibrary({ business_id: B, files: [], unread: [], counts: { total: "3" } }, B), false);
+  assert.match(FILES, /\{pages > 1 && pagesNav\(\)\}[\s\S]{0,40}data\.used_by_note/);
+  assert.match(FILES, /aria-disabled=\{at >= pages - 1\} onClick=\{\(\) => \{ if \(at < pages - 1\) setPage\(at \+ 1\); \}\}/);
+  assert.doesNotMatch(FILES, / disabled=\{at/);
   const brief = { business_id: B, week: { label: "Mon 7 Dec to Sun 13 Dec" }, recommendations: [], managers: [manager()], unread: [], money, leads };
   assert.equal(W.isBriefing(brief, B), true);
   assert.equal(W.isBriefing({ ...brief, managers: [manager({ week: {} })] }, B), false, "a manager's week without its numbers is refused");
   assert.equal(W.isBriefing({ ...brief, recommendations: [{ id: "x", title: "t", route: "/r", product: "ida" }] }, B), false, "a recommendation without its why is refused");
+  assert.equal(W.isBriefing({ ...brief, recommendations: [{ id: "x", title: "t", why: "w", route: "/r", product: "ida", partial: "yes" }] }, B), false);
   // SPARK leads / OLIVER payments that could not be read are named on the row.
   assert.equal(W.managerWeekLine(manager({ agent: "spark" }), { money, leads: { ...leads, new_leads: null } }), "This week: 17 drafts written · 1 approved · 0 sent (leads could not be read)");
   assert.equal(W.briefingTeamStatus(manager()).status, "Working");

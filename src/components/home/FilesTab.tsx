@@ -28,6 +28,19 @@ export function FilesTab() {
   const at = Math.min(page, pages - 1);
   const shown = files.slice(at * FILES_PER_PAGE, (at + 1) * FILES_PER_PAGE);
   const unreadFiles = (data?.unread.length ?? 0) > 0;
+  // One page control, under each card (Codex grade r3): either card moves both to the same page. aria-disabled, not
+  // disabled, at the ends: a press that reaches the last page keeps focus on its button (click check 13 Dec).
+  const pagesNav = () => (
+    <nav className="flex items-center justify-between gap-3 pt-1" aria-label="File pages" data-home-files-pages>
+      <button type="button" className="min-h-[40px] text-sm font-medium hover:underline aria-disabled:text-gray-400 aria-disabled:no-underline" style={{ color: at > 0 ? ACCENT : undefined }} aria-disabled={at === 0} onClick={() => { if (at > 0) setPage(at - 1); }}>
+        Previous
+      </button>
+      <span className="text-xs text-muted-foreground" aria-live="polite">{`Files ${at * FILES_PER_PAGE + 1}-${at * FILES_PER_PAGE + shown.length} of ${files.length}`}</span>
+      <button type="button" className="min-h-[40px] text-sm font-medium hover:underline aria-disabled:text-gray-400 aria-disabled:no-underline" style={{ color: at < pages - 1 ? ACCENT : undefined }} aria-disabled={at >= pages - 1} onClick={() => { if (at < pages - 1) setPage(at + 1); }}>
+        Next
+      </button>
+    </nav>
+  );
   const storage = data?.storage ?? null;
 
   return (
@@ -68,17 +81,7 @@ export function FilesTab() {
             ) : (
               <div className="mt-4 space-y-2 [container-type:inline-size]" data-home-files-rows>
                 {shown.map((f) => <FileRow key={f.id} f={f} />)}
-                {pages > 1 && (
-                  <nav className="flex items-center justify-between gap-3 pt-1" aria-label="File pages" data-home-files-pages>
-                    <button type="button" className="min-h-[40px] text-sm font-medium hover:underline disabled:text-gray-400 disabled:no-underline" style={{ color: at > 0 ? ACCENT : undefined }} disabled={at === 0} onClick={() => setPage(at - 1)}>
-                      Previous
-                    </button>
-                    <span className="text-xs text-muted-foreground" aria-live="polite">{`Files ${at * FILES_PER_PAGE + 1}-${at * FILES_PER_PAGE + shown.length} of ${files.length}`}</span>
-                    <button type="button" className="min-h-[40px] text-sm font-medium hover:underline disabled:text-gray-400 disabled:no-underline" style={{ color: at < pages - 1 ? ACCENT : undefined }} disabled={at >= pages - 1} onClick={() => setPage(at + 1)}>
-                      Next
-                    </button>
-                  </nav>
-                )}
+                {pages > 1 && pagesNav()}
               </div>
             )}
             {storage && (
@@ -111,6 +114,7 @@ export function FilesTab() {
                       </div>
                     );
                   })}
+                  {pages > 1 && pagesNav()}
                   {data.used_by_note && <p className="border-t pt-3 text-xs text-muted-foreground">{data.used_by_note}</p>}
                 </div>
               )}
