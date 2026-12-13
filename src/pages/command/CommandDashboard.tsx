@@ -200,14 +200,25 @@ export function CommandDashboard() {
 export function invoicingStripItems(
   today: { overdue_invoices?: number; overdue_amount?: number; open_requests?: number } | null | undefined,
   billing: { outstanding?: number; draft_count?: number } | null | undefined,
+  reads: { today: MoneyRead; billing: MoneyRead } = { today: "done", billing: "done" },
 ): Array<{ key: string; label: string; value: string; hint?: string; href: string; hot: boolean }> {
-  const n = (v: number | undefined) => (v == null ? "-" : String(v));
+  // A number still being read shows "…", never "-" (Codex live grade r4, 13 Dec 2026).
+  const blank = (r: MoneyRead) => (r === "reading" ? "…" : "-");
+  const n = (v: number | undefined, r: MoneyRead) => (v == null ? blank(r) : String(v));
   return [
-    { key: "owed", label: "Owed", value: billing ? money2(billing.outstanding) : "-", href: "/app/services/oliver_invoices?view=chase", hot: !!billing?.outstanding },
-    { key: "late", label: "Late", value: n(today?.overdue_invoices), hint: today?.overdue_invoices ? `${money2(today.overdue_amount)} past due` : undefined, href: "/app/services/oliver_invoices?filter=unpaid", hot: !!today?.overdue_invoices },
-    { key: "to-send", label: "To send", value: n(billing?.draft_count), hint: "draft invoices", href: "/app/services/oliver_invoices?filter=draft", hot: !!billing?.draft_count },
-    { key: "requests", label: "Requests", value: n(today?.open_requests), hint: "waiting for an answer", href: "/app/services/oliver_service_requests", hot: !!today?.open_requests },
+    { key: "owed", label: "Owed", value: billing ? money2(billing.outstanding) : blank(reads.billing), href: "/app/services/oliver_invoices?view=chase", hot: !!billing?.outstanding },
+    { key: "late", label: "Late", value: n(today?.overdue_invoices, reads.today), hint: today?.overdue_invoices ? `${money2(today.overdue_amount)} past due` : undefined, href: "/app/services/oliver_invoices?filter=unpaid", hot: !!today?.overdue_invoices },
+    { key: "to-send", label: "To send", value: n(billing?.draft_count, reads.billing), hint: "draft invoices", href: "/app/services/oliver_invoices?filter=draft", hot: !!billing?.draft_count },
+    { key: "requests", label: "Requests", value: n(today?.open_requests, reads.today), hint: "waiting for an answer", href: "/app/services/oliver_service_requests", hot: !!today?.open_requests },
   ];
+}
+
+export type MoneyRead = "reading" | "done" | "failed";
+/** Said under the money numbers when a read failed (Codex live grade r4, 13 Dec 2026): never a silent "-". PURE. */
+export function moneyUnreadWords(reads: { today: MoneyRead; billing: MoneyRead }): string | null {
+  const lost = [reads.billing === "failed" && "Owed and To send", reads.today === "failed" && "Late and Requests"].filter(Boolean) as string[];
+  if (!lost.length) return null;
+  return `${lost.join(" and ")} could not be read. Reload the page to read ${lost.length > 1 ? "them" : "it"} again.`;
 }
 
 /** Codex phone r10 (layout 3): the two money jumps at the very top of Home on a phone. PURE. */
@@ -344,10 +355,12 @@ export function HomeAtAGlance() {
   const hasOliver = enabledServices.has("oliver_dashboard") || enabledServices.has("oliver_jobs");
   const [today, setToday] = useState<OliverDashboardToday | null>(null);
   const [billing, setBilling] = useState<OliverBillingFacts | null>(null);
+  const [reads, setReads] = useState<{ today: MoneyRead; billing: MoneyRead }>({ today: "reading", billing: "reading" });
   useEffect(() => {
     if (!hasOliver || !oliver.ready) return;
-    void oliver.get<OliverDashboardToday>("/dashboard/today").then(setToday).catch(() => undefined);
-    void oliver.get<OliverBillingFacts>("/overview/billing").then(setBilling).catch(() => undefined);
+    setReads({ today: "reading", billing: "reading" });
+    void oliver.get<OliverDashboardToday>("/dashboard/today").then((t) => { setToday(t); setReads((r) => ({ ...r, today: "done" })); }, () => setReads((r) => ({ ...r, today: "failed" })));
+    void oliver.get<OliverBillingFacts>("/overview/billing").then((b) => { setBilling(b); setReads((r) => ({ ...r, billing: "done" })); }, () => setReads((r) => ({ ...r, billing: "failed" })));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hasOliver, oliver.ready]);
   const hasStella = enabledServices.has("stella_dashboard") || enabledServices.has("stella_ledger");
@@ -381,13 +394,14 @@ export function HomeAtAGlance() {
         </div>
         {hasOliver && (
           <div className="flex flex-wrap items-baseline gap-x-5 gap-y-1 max-md:order-2" data-home-invoicing-strip role="group" aria-label="What needs you today">
-            {invoicingStripItems(today, billing).map((i) => (
+            {invoicingStripItems(today, billing, reads).map((i) => (
               <Link key={i.key} to={i.href} data-home-strip-item={i.key} className="flex items-baseline gap-1.5 no-underline hover:underline">
                 <span className={`text-base font-semibold ${i.hot ? "text-rose-600" : "text-gray-900"}`}>{i.value}</span>
                 <span className="text-sm text-gray-700">{i.label}</span>
                 {i.hint && <span className="text-xs text-gray-500">{i.hint}</span>}
               </Link>
             ))}
+            {moneyUnreadWords(reads) && <p className="w-full text-xs text-amber-800" data-home-money-unread>{moneyUnreadWords(reads)}</p>}
           </div>
         )}
       </div>

@@ -213,3 +213,13 @@ test("Codex live grade r3: Pulse and ARGUS show no number while a source is read
   assert.equal(off.find((x) => x.key === "pulse").score, 61);
   assert.equal(off.find((x) => x.key === "arion").notOnPlan, true);
 });
+
+test("Codex live grade r4: At a glance money numbers say reading or could-not-be-read, never a silent '-'", async () => {
+  const { invoicingStripItems, moneyUnreadWords } = await import("../src/pages/command/CommandDashboard.tsx");
+  const reading = invoicingStripItems(null, null, { today: "reading", billing: "reading" });
+  assert.ok(reading.every((i) => i.value === "…"));
+  assert.ok(invoicingStripItems(null, null).every((i) => i.value === "-"));
+  assert.equal(moneyUnreadWords({ today: "done", billing: "done" }), null);
+  assert.equal(moneyUnreadWords({ today: "failed", billing: "done" }), "Late and Requests could not be read. Reload the page to read it again.");
+  assert.match(moneyUnreadWords({ today: "failed", billing: "failed" }), /^Owed and To send and Late and Requests could not be read\. Reload the page to read them again\.$/);
+});
