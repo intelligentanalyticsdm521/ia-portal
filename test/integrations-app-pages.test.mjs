@@ -222,6 +222,7 @@ test("Reconnect goes straight to the app's own sign-in, with Use a different acc
   assert.match(HUB_PAGE, /socialStartAddress\(platformHost, platform, tenantId, headers\)/, "Reconnect uses the same start");
   assert.match(HUB_PAGE, /if \(attempt === socialAttempt\.current\) popup\.location\.replace\(address\)/, "only the latest Reconnect click moves the shared window");
   assert.match(HUB_PAGE, /if \(attempt !== socialAttempt\.current\) return;\s*popup\.close\(\)/, "an older click's error never closes the newer window");
+  assert.match(HUB_PAGE, /^const socialAttempt = \{ current: 0 \};/m, "the click counter outlives the page, so leaving and coming back cannot reset it");
   assert.doesNotMatch(HUB_PAGE, /social-oauth\/\$\{platform\}\/start\?tenantId/, "Reconnect never opens the bare start address");
   assert.match(HUB_PAGE, /\/booking\/calendar\/\$\{provider\}\/connect/);
   assert.match(HUB_PAGE, /oliver\.post<\{ auth_url: string \}>\("\/accounting\/qbo\/connect", \{ from: "integrations" \}\)/);

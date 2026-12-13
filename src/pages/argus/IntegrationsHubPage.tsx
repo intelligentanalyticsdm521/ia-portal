@@ -16,7 +16,7 @@
 // and a social connection follows LUMEN's rule (expired = needs reconnect; your own Disconnect is not).
 // It replaces the five-card page (ArgusConnectionsPage, kept until Brandon walks both: Gate D,
 // test/integrations-hub-parity.test.mjs).
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useOliverApi } from "../../hooks/useOliverApi";
 import { useStellaApi } from "../../hooks/useStellaApi";
@@ -43,6 +43,11 @@ import {
 import { HUB_CSS } from "./hubStyles";
 
 type Tab = "browse" | "connected" | "requests";
+/**
+ * Which Reconnect click owns the shared "iadm-social-oauth" window: a late answer to an older click never
+ * moves or closes it (Codex 13 Dec). Kept outside the page so leaving and coming back does not reset it.
+ */
+const socialAttempt = { current: 0 };
 /** The catalog as this build routes it: the apps with a page open it when the app-pages switch is on. */
 const CATALOG = routedApps(INTEGRATIONS_APP_PAGES);
 
@@ -179,8 +184,6 @@ export function IntegrationsHubPage() {
     finally { setBusy(null); }
   }
   /** A social network's own sign-in window (the one Social Channels opens). */
-  /** Which Reconnect click owns the shared sign-in window: a late answer to an older click never moves or closes it (Codex 13 Dec). */
-  const socialAttempt = useRef(0);
   function openSocial(platform: string, row: ConnectedRow) {
     if (!activeTenantId || !platformBase) { navigate(row.app.to); return; }
     setAccountStep(null); setError(null);
