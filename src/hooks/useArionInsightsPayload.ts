@@ -22,13 +22,14 @@ export function useArionInsightsPayload(): MetricsPayload | null {
 
 /** The payload and whether the read has finished (null + done = nothing to read; null + not done = still reading).
  *  Home's At a glance says nothing about a score until its read is done (UAT click 13 Dec 2026). */
-export function useArionInsightsRead(): { payload: MetricsPayload | null; done: boolean; failed: boolean } {
+export function useArionInsightsRead(): { payload: MetricsPayload | null; done: boolean; failed: boolean; notOnPlan: boolean } {
   const { activeTenantId } = useAppState();
   const { getToken } = useAccessToken();
   const [payload, setPayload] = useState<MetricsPayload | null>(null);
   const [done, setDone] = useState(false);
   // failed: the read itself went wrong, so how much data exists is not known (Codex live grade r2, 13 Dec 2026).
   const [failed, setFailed] = useState(false);
+  const [notOnPlan, setNotOnPlan] = useState(false);
 
   useEffect(() => {
     if (!activeTenantId) return;
@@ -36,6 +37,7 @@ export function useArionInsightsRead(): { payload: MetricsPayload | null; done: 
     setPayload(null); // tenant switch — never show the previous tenant's series
     setDone(false);
     setFailed(false);
+    setNotOnPlan(false);
     (async () => {
       try {
         const token = await getToken();
@@ -53,6 +55,7 @@ export function useArionInsightsRead(): { payload: MetricsPayload | null; done: 
         // 403/404: ARION is not on this business's plan or has no site, which is an answer, not a failed read
         // (UAT click 13 Dec 2026: Fox & Finch's /arion/sites is 403 and its chip briefly said "Could not be read").
         const status = (err as { status?: number } | null)?.status;
+        if (!cancelled && status === 403) setNotOnPlan(true);
         if (!cancelled && status !== 403 && status !== 404) setFailed(true);
         /* composite falls back to the client generator */
       }
@@ -61,5 +64,5 @@ export function useArionInsightsRead(): { payload: MetricsPayload | null; done: 
     return () => { cancelled = true; };
   }, [activeTenantId, getToken]);
 
-  return { payload, done, failed };
+  return { payload, done, failed, notOnPlan };
 }

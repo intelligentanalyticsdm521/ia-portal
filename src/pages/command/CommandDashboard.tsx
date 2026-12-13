@@ -250,9 +250,11 @@ function Card({ label, value, accent = "gray", href, hint, phoneFirst }: { label
 // ─ Codex rest r5 (product-scores-agree): ONE "At a glance" row under the greeting ──────────────────────────────
 // The product score chips (each linking to its Insights) and the invoicing numbers that need the owner, in one
 // card. It is a row on a wide screen and wraps to a column on a narrow one; nothing is pinned over anything.
-export interface ScoreChip { key: string; label: string; score: number | null; href: string; why: string | null; basis?: string; reading?: boolean; failed?: boolean }
+export interface ScoreChip { key: string; label: string; score: number | null; href: string; why: string | null; basis?: string; reading?: boolean; failed?: boolean; notOnPlan?: boolean }
 /** A chip whose read failed: how much data exists is not known, so it never says "Needs a month of …". */
 export const SCORE_UNREAD_WORDS = "Could not be read";
+/** A product the business's plan does not include (its API answers 403): never "Needs a month of …". */
+export const SCORE_NOT_ON_PLAN_WORDS = "Not on your plan";
 
 /** The score chips, in the order Home has always shown them. PURE: the roll-up's numbers in, the chips out. */
 export function scoreChips(
@@ -260,6 +262,7 @@ export function scoreChips(
   stella: { show: boolean; score: number | null; basis?: string; reading?: boolean } = { show: false, score: null },
   reading: ReadonlySet<string> = new Set(),
   failed: ReadonlySet<string> = new Set(),
+  notOnPlan: ReadonlySet<string> = new Set(),
 ): ScoreChip[] {
   const c = pulse?.components;
   // A chip whose numbers are still being read says nothing yet: "Needs a month of numbers" is a claim, only made once
@@ -267,7 +270,9 @@ export function scoreChips(
   const chip = (key: string, label: string, score: number | null | undefined, href: string): ScoreChip => {
     const busy = score == null && (reading.has(key) || (key === "stella" && !!stella.reading));
     const lost = score == null && !busy && failed.has(key);
-    return { key, label, score: score ?? null, href, why: score == null && !busy ? (lost ? `${label}'s numbers could not be read. Reload the page to read them again.` : noScoreWhy(key)) : null, ...(busy ? { reading: true } : {}), ...(lost ? { failed: true } : {}) };
+    const off = score == null && !busy && !lost && notOnPlan.has(key);
+    const why = score != null || busy ? null : lost ? `${label}'s numbers could not be read. Reload the page to read them again.` : off ? `${label} is not on this business's plan, so it has no score.` : noScoreWhy(key);
+    return { key, label, score: score ?? null, href, why, ...(busy ? { reading: true } : {}), ...(lost ? { failed: true } : {}), ...(off ? { notOnPlan: true } : {}) };
   };
   return [
     chip("pulse", "Pulse", pulse?.pulse, "/app/services/argus_health"),
@@ -315,8 +320,8 @@ function useHomePulse() {
   return useMemo(() => {
     if (!activeTenantId) return null;
     const bp = businessPulseFor(activeTenantId, { arionPayload, sparkPayload, oliverPayload });
-    return { pulse: bp.pulse, components: { arion: bp.components.arion, spark: bp.components.spark, oliver: bp.components.oliver, argus: bp.argus.score }, reading, failed };
-  }, [activeTenantId, arionPayload, sparkPayload, oliverPayload, reading, failed]);
+    return { pulse: bp.pulse, components: { arion: bp.components.arion, spark: bp.components.spark, oliver: bp.components.oliver, argus: bp.argus.score }, reading, failed, notOnPlan: arion.notOnPlan ? new Set(["arion"]) : new Set<string>() };
+  }, [activeTenantId, arionPayload, sparkPayload, oliverPayload, reading, failed, arion.notOnPlan]);
 }
 
 export function HomeAtAGlance() {
@@ -335,7 +340,7 @@ export function HomeAtAGlance() {
   const hasStella = enabledServices.has("stella_dashboard") || enabledServices.has("stella_ledger");
   // STELLA's own score, the one its Insights hero and Automations & Integrations > Insights > Score by product show (one source: useStellaScore).
   const stellaScore = useStellaScore(hasStella);
-  const chips = scoreChips(pulse, { show: hasStella, score: stellaScore.score, basis: stellaScore.basis, reading: stellaScore.reading }, pulse?.reading, pulse?.failed);
+  const chips = scoreChips(pulse, { show: hasStella, score: stellaScore.score, basis: stellaScore.basis, reading: stellaScore.reading }, pulse?.reading, pulse?.failed, pulse?.notOnPlan);
   return (
     <div data-home-at-a-glance className="order-[-2] iadm-card md:order-none" role="group" aria-label="At a glance">
       <div className="iadm-card-body flex flex-col gap-2 py-2.5 lg:flex-row lg:items-center lg:gap-6">
@@ -356,7 +361,7 @@ export function HomeAtAGlance() {
               className="inline-flex items-baseline gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs no-underline hover:bg-slate-50">
               <span className="font-semibold text-slate-600">{c.label}</span>
               <span className="text-sm font-bold tabular-nums" style={{ color: scoreColor(c.score) }}>{c.score ?? (c.reading ? "…" : "-")}</span>
-              {c.score == null && !c.reading && <span className={`text-[10px] ${c.failed ? "text-amber-800" : "text-slate-500"}`}>{c.failed ? SCORE_UNREAD_WORDS : noScoreNeeds(c.key)}</span>}
+              {c.score == null && !c.reading && <span className={`text-[10px] ${c.failed ? "text-amber-800" : "text-slate-500"}`}>{c.failed ? SCORE_UNREAD_WORDS : c.notOnPlan ? SCORE_NOT_ON_PLAN_WORDS : noScoreNeeds(c.key)}</span>}
               {c.basis && c.score != null && <span className="text-[10px] text-slate-500" data-home-chip-basis>{c.basis}</span>}
             </Link>
           ))}

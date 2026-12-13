@@ -151,7 +151,7 @@ test("GUARD the screens read the real routes and never show a placeholder or sam
 test("UAT click 13 Dec: At a glance says nothing about a score until its read is done", async () => {
   const { scoreChips } = await import("../src/pages/command/CommandDashboard.tsx").catch(() => ({}));
   const SRC = readFileSync(new URL("../src/pages/command/CommandDashboard.tsx", import.meta.url), "utf8");
-  assert.match(SRC, /why: score == null && !busy \? \(lost \? .* : noScoreWhy\(key\)\) : null/);
+  assert.match(SRC, /const why = score != null \|\| busy \? null : lost \? .* : off \? .* : noScoreWhy\(key\);/);
   assert.match(SRC, /c\.score \?\? \(c\.reading \? "…" : "-"\)/);
   assert.match(SRC, /c\.score == null && !c\.reading && <span/);
   if (scoreChips) {
@@ -195,4 +195,8 @@ test("Codex live grade r2: a failed score read says 'Could not be read', never '
   assert.equal(SCORE_UNREAD_WORDS, "Could not be read");
   const H = readFileSync(new URL("../src/hooks/useArionInsightsPayload.ts", import.meta.url), "utf8");
   assert.match(H, /if \(!cancelled && status !== 403 && status !== 404\) setFailed\(true\);/);
+  assert.match(H, /if \(!cancelled && status === 403\) setNotOnPlan\(true\);/);
+  const off = scoreChips(null, { show: false, score: null }, new Set(), new Set(), new Set(["arion"])).find((c) => c.key === "arion");
+  assert.equal(off.notOnPlan, true);
+  assert.match(off.why, /not on this business's plan/);
 });
