@@ -270,6 +270,10 @@ async function type(el, value) {
   const proto = el.tagName === "TEXTAREA" ? window.HTMLTextAreaElement.prototype : window.HTMLInputElement.prototype;
   await ui.act(async () => { Object.getOwnPropertyDescriptor(proto, "value").set.call(el, value); el.dispatchEvent(new window.Event("input", { bubbles: true })); await ticks(2); });
 }
+async function choose(el, value) {
+  assert.ok(el, "the dropdown is on the screen");
+  await ui.act(async () => { Object.getOwnPropertyDescriptor(window.HTMLSelectElement.prototype, "value").set.call(el, value); el.dispatchEvent(new window.Event("change", { bubbles: true })); await ticks(); });
+}
 function text(el) {
   if (!el) return "";
   const walk = el.ownerDocument.createTreeWalker(el, 4);
@@ -621,7 +625,10 @@ describe("K. Ask IDA v2, the full chat: Search chats, Needs you, the project str
     const view = page.querySelector('[data-ida-needs="page"]');
     assert.ok(view, "the approvals view in the middle");
     assert.match(text(view), /^Needs you 3 Agents Back to the chat Everything waiting for your OK, from every chat, agent and workflow\./);
-    assert.equal(text(view.querySelector("[data-ida-needs-filters]")), "From All 3 From your chats 1 From your agents 1 From workflows 1"); // 9 Dec 2026: the filter row now opens with its "From" label (agent output round 2, Needs you filters: From, Show, Product, Type)
+    // 13 Dec 2026: the four pill rows became one row (Held only + From / Product / Type dropdowns, the design Brandon approved).
+    const fromSel = view.querySelector("select[data-ida-needs-filter]");
+    assert.deepEqual([...fromSel.options].map((o) => o.textContent), ["Everywhere (3)", "Your chats (1)", "Your agents (1)", "Workflows (1)"]);
+    assert.equal(view.querySelector("[data-ida-needs-held]").textContent, "Held only (0)");
     const chatCard = view.querySelector('[data-ida-needs-card="chat"]');
     assert.deepEqual([...chatCard.querySelectorAll("[data-do-choice]")].map(text), ["Allow once", "Always allow up to 50 people", "Change something", "No"]);
     await click(chatCard.querySelector('[data-do-choice="always"]'));
@@ -631,9 +638,11 @@ describe("K. Ask IDA v2, the full chat: Search chats, Needs you, the project str
     assert.match(text(agentCard), /Review and approve Open in Social Content$/);
     await click(view.querySelector("[data-ida-needs-send]"));
     assert.deepEqual(needs.seen.at(-1), ["approval", "flow:a1", "approve"]);
-    await click(view.querySelector('[data-ida-needs-filter="workflow"]'));
+    await choose(view.querySelector("select[data-ida-needs-filter]"), "workflow");
     assert.deepEqual([...view.querySelectorAll("[data-ida-needs-card]")].map((c) => c.getAttribute("data-ida-needs-card")), ["workflow"]);
-    await click(view.querySelector('[data-ida-needs-filter="all"]'));
+    assert.equal(text(view.querySelector("[data-ida-needs-showing]")), "Showing 1 of 1 matches (Workflows) · 3 waiting in all. Clear filters");
+    await click(view.querySelector('[data-ida-needs-tag="from"]'));
+    assert.equal(view.querySelectorAll("[data-ida-needs-card]").length, 3, "removing the tag shows everything again");
     await click(view.querySelector("[data-ida-needs-open-chat]"));
     assert.equal(page.querySelector('[data-ida-needs="page"]'), null, "back on the chat");
     assert.match(text(page.querySelector("[data-chat-head]")), /^Open snow season/);

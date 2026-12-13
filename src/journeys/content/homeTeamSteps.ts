@@ -63,12 +63,14 @@ export const HOME_TEAM_STEPS: JourneyStep[] = [
     },
     onPage: [
       { title: "Three views", route: at("work"), body: "Needs your OK, Scheduled and Done. The amber number is what waits for you.", targetSelector: "[data-home-work-chips]", placement: "bottom" },
+      { title: "Filter the list", route: at("work"), body: "One row: Held only, then Product and Type (From too, when items come from more than one place). Each choice says how many it would show; your picks show as tags you can remove. On a phone, Filters opens the dropdowns.", targetSelector: '[data-ida-needs-filters="bar"]', placement: "bottom", whenMissing: "Nothing is waiting, so there is nothing to filter. Press Next." },
       { title: "Scheduled", route: at("work", "&chip=scheduled"), body: "Each role on your team: what it does, when it runs, whether it asks first, and Open role to change it.", targetSelector: '[data-home-work-chip="scheduled"]', placement: "bottom" },
       { title: "Done", route: at("work", "&chip=done"), body: "Every document IDA wrote for you, searchable. Preview opens one in the panel beside the list.", targetSelector: "[data-home-work-done]", placement: "top", whenMissing: "Press Next." },
     ],
     doIt: [
       { targetSelector: '[data-home-tab="work"]', advance: "click", waitForMs: 8000, title: "Open Work", body: "Click Work.", placement: "bottom" },
       { targetSelector: '[data-ida-needs="page"]', advance: "next", waitForMs: 8000, title: "Needs your OK", body: "Everything waiting for your OK. Answering an item is your own step: this walk does not press Allow, Approve or No. Press Next.", placement: "top", whenMissing: "Press Next." },
+      { targetSelector: '[data-ida-needs-filters="bar"]', advance: "next", waitForMs: 8000, title: "Filter the list", body: "Held only keeps the drafts a check held; Product and Type narrow the rest, and the line under them says how many are showing. Your picks show as tags you can remove. Press Next.", placement: "bottom", whenMissing: "Nothing is waiting, so there is nothing to filter. Press Next." },
       { targetSelector: '[data-home-work-chip="scheduled"]', advance: "click", waitForMs: 8000, title: "Open Scheduled", body: "Click Scheduled: your team's roles and when each one runs.", placement: "bottom" },
       { targetSelector: '[data-home-work-chip="done"]', advance: "click", waitForMs: 8000, title: "Open Done", body: "Click Done: the documents IDA wrote, with Preview beside them. Then click Finish.", placement: "bottom" },
     ],

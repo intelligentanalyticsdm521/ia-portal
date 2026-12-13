@@ -59,10 +59,11 @@ export const TOPIC: HelpTopic = {
     },
     {
       heading: "Work",
-      asks: ["how do I approve posts", "where is needs your ok", "what is scheduled", "where is done"],
+      asks: ["how do I approve posts", "where is needs your ok", "what is scheduled", "where is done", "filter needs your ok", "show only held drafts", "clear filters", "manage agents from work"],
       steps: [
         "On Home, click the Work tab. The amber number on the tab is how many things wait for your OK.",
         "Needs your OK lists each item. Answer it here: Allow once, Approve the week, Send them or No. The chat it came from shows your answer too, and Open the chat opens it in Ask IDA.",
+        "To narrow the list, use the one row above it: Held only, then the Product and Type dropdowns (From too, when items come from more than one place). Each choice says how many it would show. Your picks show as tags: click a tag's × to remove it, or Clear filters. On a phone, Filters opens the dropdowns. Manage agents, at the right of Needs your OK, Scheduled and Done, opens your agents.",
         "Click Scheduled: each role on your team, what it does, when it runs and whether it asks you first. Open role changes it.",
         "Click Done: every document IDA wrote, searchable, with Preview in the panel beside the list.",
       ],

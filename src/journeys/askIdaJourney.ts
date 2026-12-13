@@ -243,7 +243,7 @@ export const ASK_IDA_STEPS: JourneyStep[] = [
     onPage: [
       {
         title: "Who it came from",
-        body: "All, From your chats, From your agents and From workflows narrow the list. Each card says its product, where it came from and when.",
+        body: "One row narrows the list. Held only shows the drafts a check held. Product and Type are dropdowns (From too, when items come from more than one place), and each choice says how many it would show. Your picks show as tags under the bar: click a tag's × to remove it, or Clear filters. On a phone, Filters opens the dropdowns. Each card says its product, where it came from and when.",
         targetSelector: '[data-ida-needs-filters], [data-tour="ida-needs"]',
         placement: "bottom",
       },
@@ -268,7 +268,7 @@ export const ASK_IDA_STEPS: JourneyStep[] = [
         advance: "next",
         waitForMs: 6000,
         title: "Read what is waiting",
-        body: "Press From your chats, then All. Read each card; nothing is sent until you press one of its buttons. This practice leaves them as they are. Press Next.",
+        body: "Press Held only, then press it again. Read each card; nothing is sent until you press one of its buttons. This practice leaves them as they are. Press Next.",
         placement: "bottom",
       },
       {

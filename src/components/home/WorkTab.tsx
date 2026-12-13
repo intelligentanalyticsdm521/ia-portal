@@ -18,6 +18,7 @@ import { ChatPaneColumn, ChatPaneProvider, PaneShowButton, usePaneColumns } from
 import { IdaDocumentsView } from "../ida/IdaDocuments";
 import { NEEDS_AMBER, NeedsPageView } from "../ida/IdaNeedsYou";
 import { IDA_ACCENT } from "../ida/IdaParts";
+import { IDA_AGENTS_ROUTE } from "../../lib/idaSettings";
 
 /** The Needs you list's own filters write beside Home's address words (?home=work&chip=needs&from=...). */
 const NEEDS_ADDRESS = Object.freeze({ home: "work", chip: "needs" });
@@ -84,6 +85,9 @@ function WorkChips({ chip, waiting }: { chip: WorkChip; waiting: number }) {
           </Link>
         );
       })}
+      {/* The list's own Agents button moved here as a link, so it does not read as a filter (filter design approved 13 Dec 2026). */}
+      <span className="flex-1" />
+      <Link to={IDA_AGENTS_ROUTE} className="inline-flex min-h-[40px] items-center px-1 text-sm font-semibold underline" style={{ color: IDA_ACCENT }} data-home-manage-agents>Manage agents ›</Link>
     </nav>
   );
 }
@@ -92,7 +96,7 @@ function NeedsView({ needs, onBack }: { needs: ReturnType<typeof useHomeNeeds>; 
   const openChat = useOpenChat();
   return (
     <div className="md:h-[70vh] md:min-h-0">
-      <NeedsPageView needs={needs} onOpenChat={openChat} onBack={onBack} baseParams={NEEDS_ADDRESS} backLabel={BACK_TO_OVERVIEW} />
+      <NeedsPageView needs={needs} onOpenChat={openChat} onBack={onBack} baseParams={NEEDS_ADDRESS} backLabel={BACK_TO_OVERVIEW} head={false} />
     </div>
   );
 }

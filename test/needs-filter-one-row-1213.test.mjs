@@ -1,0 +1,44 @@
+// The Needs your OK filter, one row (Brandon 12 Dec 2026: "This is too many pill filter options. Figure out a better way
+// to filter this please."). The approved design (reviews/needs-filter-1212, round 9: Codex 4/4/4/5/4/4, DeepSeek and Qwen
+// all 5): Held only + From / Product / Type dropdowns with counts, removable tags, one status line, Clear filters, 8 first
+// then 20 more, a Filters button on a phone, and no second header inside Home > Work.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import { needsShowingWords, FIRST_SHOWN } from "../src/components/ida/IdaNeedsYou.tsx";
+import { NO_SEL } from "../src/lib/idaNeedsYou.ts";
+
+const UI = fs.readFileSync(new URL("../src/components/ida/IdaNeedsYou.tsx", import.meta.url), "utf8");
+const WORK = fs.readFileSync(new URL("../src/components/home/WorkTab.tsx", import.meta.url), "utf8");
+
+test("GUARD no pill rows: the page view has no chip rows; Held only is one button and the rest are dropdowns", () => {
+  assert.doesNotMatch(UI, /function ChipRow|<ChipRow/, "the four labelled pill rows are gone");
+  for (const k of ["data-ida-needs-filter=", "data-ida-needs-product=", "data-ida-needs-type="]) assert.match(UI, new RegExp(`<select[\\s\\S]{0,300}?${k}`), k);
+  assert.match(UI, /aria-pressed=\{sel\.held\}/);
+  assert.match(UI, /Held only \(\{facets\.held\}\)/);
+});
+
+test("the status line says what is showing, with the held reason and the zero case", () => {
+  assert.equal(needsShowingWords(NO_SEL, 48, 8, 48), "Showing 8 of all 48 waiting.");
+  assert.equal(needsShowingWords({ ...NO_SEL, product: "spark" }, 8, 8, 48), "Showing 8 of 8 matches (SPARK) · 48 waiting in all.");
+  assert.equal(needsShowingWords({ ...NO_SEL, held: true }, 9, 8, 48), "Held: a check flagged these drafts for edits before approval. Showing 8 of 9 matches (Held only) · 48 waiting in all.");
+  assert.equal(needsShowingWords({ ...NO_SEL, held: true, product: "arion", type: "blog" }, 0, 0, 48), "Held: a check flagged these drafts for edits before approval. 0 matches for ARION + Blog posts + Held only · 48 waiting in all. Change or remove a filter.");
+});
+
+test("8 first, then Show more adds 20 before it asks the server for the next page", () => {
+  assert.equal(FIRST_SHOWN, 8);
+  assert.match(UI, /const MORE_STEP = 20;/);
+  assert.match(UI, /Show more \(\$\{left\} left\)/);
+});
+
+test("phone: the dropdowns sit behind one Filters button that says how many are picked", () => {
+  assert.match(UI, /aria-expanded=\{open\}[^>]*aria-controls="ida-needs-fx"/);
+  assert.match(UI, /`Filters \(\$\{nPicked\}\)`/);
+  assert.match(UI, /id="ida-needs-fx" className=\{`\$\{open \? "col-span-2 grid gap-2" : "hidden"\} sm:contents`\}/);
+});
+
+test("Home > Work: no second header inside the list; Manage agents is a link on the chip row", () => {
+  assert.match(WORK, /<NeedsPageView[^>]*head=\{false\}/);
+  assert.match(WORK, /data-home-manage-agents>Manage agents ›<\/Link>/);
+  assert.match(UI, /\{head && \(\s*<div[^>]*data-chat-head>/, "Ask IDA keeps its header (head defaults to true)");
+});
