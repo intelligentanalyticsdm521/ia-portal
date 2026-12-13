@@ -358,6 +358,9 @@ export function HomeAtAGlance() {
   const [reads, setReads] = useState<{ today: MoneyRead; billing: MoneyRead }>({ today: "reading", billing: "reading" });
   useEffect(() => {
     if (!hasOliver || !oliver.ready) return;
+    // A repeat read starts empty: the last read's totals never sit next to "reading" or "could not be read" (Codex r5).
+    setToday(null);
+    setBilling(null);
     setReads({ today: "reading", billing: "reading" });
     void oliver.get<OliverDashboardToday>("/dashboard/today").then((t) => { setToday(t); setReads((r) => ({ ...r, today: "done" })); }, () => setReads((r) => ({ ...r, today: "failed" })));
     void oliver.get<OliverBillingFacts>("/overview/billing").then((b) => { setBilling(b); setReads((r) => ({ ...r, billing: "done" })); }, () => setReads((r) => ({ ...r, billing: "failed" })));

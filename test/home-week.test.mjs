@@ -223,3 +223,8 @@ test("Codex live grade r4: At a glance money numbers say reading or could-not-be
   assert.equal(moneyUnreadWords({ today: "failed", billing: "done" }), "Late and Requests could not be read. Reload the page to read it again.");
   assert.match(moneyUnreadWords({ today: "failed", billing: "failed" }), /^Owed and To send and Late and Requests could not be read\. Reload the page to read them again\.$/);
 });
+
+test("Codex live grade r5: a repeat money read clears the last totals first", () => {
+  const S = readFileSync(new URL("../src/pages/command/CommandDashboard.tsx", import.meta.url), "utf8");
+  assert.match(S, /setToday\(null\);\s*setBilling\(null\);\s*setReads\(\{ today: "reading", billing: "reading" \}\);/);
+});
