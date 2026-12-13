@@ -27,9 +27,15 @@ test("the status line says what is showing, with the held reason and the zero ca
 
 test("Codex built-screen grade 13 Dec: counts say 'so far' while chat cards are unread; a pick keeps the address's other words; Show more reads the next page when fewer than 20 are read", () => {
   assert.equal(needsShowingWords({ ...NO_SEL, type: "ask" }, 3, 3, 40, true), "Showing 3 of 3 matches so far (Asks from chats) · 40 waiting in all.");
-  assert.equal(needsShowingWords({ ...NO_SEL, product: "spark" }, 0, 0, 40, true), "0 matches for SPARK in the items read so far · 40 waiting in all. Show more reads the rest.");
+  assert.equal(needsShowingWords({ ...NO_SEL, product: "spark" }, 0, 0, 40, true), "0 matches for SPARK in the items read so far · 40 waiting in all. Show more checks for more matches.");
   assert.match(UI, /const q = new URLSearchParams\(params\);\s*for \(const k of \["from", "held", "product", "type"\]\) q\.delete\(k\);/);
   assert.match(UI, /if \(left < MORE_STEP && state\.more\) needs\.showMore\(\);/);
+  // round 2: Show more keeps reading pages until 20 more match, the queue ends or a read fails; counts are the items read;
+  // From shows only real sources; a pick keeps every other address word.
+  assert.match(UI, /if \(shown\.length >= w \|\| !state\.more \|\| state\.failures\.length\) \{ want\.current = null; return; \}/);
+  assert.match(UI, /facetsOf\(state\.items, sel, 0\)/);
+  assert.match(UI, /\.filter\(\(k\) => sources\.has\(k\)\);/);
+  assert.match(UI, /if \(!q\.toString\(\)\) for \(const \[k, v\] of Object\.entries\(baseParams\)\)/);
   assert.match(UI, /const allProducts = items\.filter\(\(i\) => passes\(i, sel, "product"\)\)\.length;/);
   assert.match(UI, /aria-controls=\{fxId\}/);
 });

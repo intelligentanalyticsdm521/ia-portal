@@ -12,7 +12,7 @@
 //           the drafts and Not now (no approve-all)
 // Nothing here sends anything itself: each button calls the hook's answer, which goes through the route
 // the item's own page uses.
-import { useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { productColor, TONE, textOnColor } from "../../config/productTheme";
 import { BACK_TO_CHAT, NEEDS_EMPTY, NEEDS_FULL_LIST, NEEDS_HEAD, NEEDS_INTRO, NEEDS_INTRO_HOME_TEAM, NEEDS_LABEL } from "../../lib/askIda";
@@ -328,12 +328,15 @@ function NeedsFilterBar({ sel, facets, items, unreadChats, pick, fieldRefs }: {
   // From shows only the places the queue really has (chat cards not read yet count as chats), Codex built-screen grade 13 Dec.
   const sources = new Set(items.map((i) => i.from));
   if (unreadChats > 0) sources.add("chat");
-  const fromKeys = (["chat", "agent", "workflow"] as NeedsFrom[]).filter((k) => sources.has(k) || sel.from === k);
+  const fromKeys = (["chat", "agent", "workflow"] as NeedsFrom[]).filter((k) => sources.has(k));
   // Product: shown whenever any item names one; a product picked by a link is listed even with nothing waiting for it; All
   // products counts every item the other filters keep (items with no product too).
   const products = sel.product !== "all" && !facets.product.some((p) => p.key === sel.product) ? [...facets.product, { key: sel.product, count: 0 }] : facets.product;
   const allProducts = items.filter((i) => passes(i, sel, "product")).length;
-  const showFrom = fromKeys.length > 1 || sel.from !== "all";
+  // Every count is the items read; while chat cards are still unread the hint says so (Codex built-screen grade r2, 13 Dec).
+  const hint = unreadChats > 0 ? "Counts reflect your other filters and the items read so far." : "Counts reflect your other filters.";
+  // A From picked by a link for a place the queue does not have stays removable through its tag; it never makes the dropdown appear.
+  const showFrom = fromKeys.length > 1;
   const present = new Set(items.map(typeOfItem));
   const types = facets.type.filter((t) => present.has(t.key) || t.count > 0 || sel.type === t.key);
   const nPicked = [sel.from !== "all", sel.product !== "all", sel.type !== "all"].filter(Boolean).length;
@@ -361,6 +364,7 @@ function NeedsFilterBar({ sel, facets, items, unreadChats, pick, fieldRefs }: {
             <select ref={ref("from")} className={SELECT} value={sel.from} onChange={(e) => pick({ from: e.target.value as NeedsSel["from"] })} data-ida-needs-filter={sel.from}>
               <option value="all">{`${FROM_WORDS.all} (${facets.from.all})`}</option>
               {fromKeys.map((k) => <option key={k} value={k}>{`${FROM_WORDS[k]} (${facets.from[k]})`}</option>)}
+              {sel.from !== "all" && !fromKeys.includes(sel.from) && <option value={sel.from}>{`${FROM_WORDS[sel.from]} (0)`}</option>}
             </select>
           </label>
         )}
@@ -380,9 +384,9 @@ function NeedsFilterBar({ sel, facets, items, unreadChats, pick, fieldRefs }: {
             {types.map((t) => <option key={t.key} value={t.key}>{`${t.label} (${t.count})`}</option>)}
           </select>
         </label>
-        <p className="text-xs text-slate-500 sm:hidden">Counts reflect your other filters.</p>
+        <p className="text-xs text-slate-500 sm:hidden">{hint}</p>
       </div>
-      <p className="col-span-2 hidden text-xs text-slate-500 sm:block">Counts reflect your other filters.</p>
+      <p className="col-span-2 hidden text-xs text-slate-500 sm:block">{hint}</p>
     </div>
   );
 }
@@ -403,7 +407,7 @@ export function needsShowingWords(sel: NeedsSel, matches: number, visible: numbe
   const picked = pickedOf(sel).map((p) => p.label);
   const held = sel.held ? "Held: a check flagged these drafts for edits before approval. " : "";
   if (!picked.length) return `Showing ${visible} of all ${total} waiting.`;
-  if (matches === 0 && partial) return `${held}0 matches for ${picked.join(" + ")} in the items read so far · ${total} waiting in all. Show more reads the rest.`;
+  if (matches === 0 && partial) return `${held}0 matches for ${picked.join(" + ")} in the items read so far · ${total} waiting in all. Show more checks for more matches.`;
   if (matches === 0) return `${held}0 matches for ${picked.join(" + ")} · ${total} waiting in all. Change or remove a filter.`;
   return `${held}Showing ${visible} of ${matches} matches${partial ? " so far" : ""} (${picked.join(", ")}) · ${total} waiting in all.`;
 }
@@ -434,15 +438,17 @@ export function NeedsPageView({ needs, onOpenChat, onBack, baseParams = NEEDS_BA
   const writeSel = (next: NeedsSel) => {
     const q = new URLSearchParams(params);
     for (const k of ["from", "held", "product", "type"]) q.delete(k);
-    for (const [k, v] of Object.entries(baseParams)) q.set(k, v);
+    if (!q.toString()) for (const [k, v] of Object.entries(baseParams)) q.set(k, v);
     for (const [k, v] of Object.entries(selToParams(next))) q.set(k, v);
     firstNew.current = null;
+    want.current = null;
     setLimit(FIRST_SHOWN);
     setParams(q, { replace: true });
   };
   const pick = (patch: Partial<NeedsSel>) => writeSel({ ...sel, ...patch });
   const shown = useMemo(() => filterItems(state.items, sel), [state.items, sel]);
-  const facets = useMemo(() => facetsOf(state.items, sel, state.counts.all - state.items.length), [state.items, state.counts.all, sel]);
+  // Facets count the items read (unread chat cards are not mixed in), so a choice never advertises more than it shows.
+  const facets = useMemo(() => facetsOf(state.items, sel, 0), [state.items, sel]);
   const picked = pickedOf(sel);
   const narrowed = picked.length > 0;
   const total = state.counts.all;
@@ -450,7 +456,9 @@ export function NeedsPageView({ needs, onOpenChat, onBack, baseParams = NEEDS_BA
   const visible = shown.slice(0, limit);
   const left = shown.length - visible.length;
   const unreadChats = Math.max(0, state.counts.all - state.items.length);
-  const partial = state.more && narrowed;
+  // Unread chat cards are asks from chats with no product and no hold, so they can only match these picks.
+  const unreadCouldMatch = (sel.from === "all" || sel.from === "chat") && (sel.type === "all" || sel.type === "ask") && !sel.held && sel.product === "all";
+  const partial = state.more && narrowed && unreadCouldMatch;
   const focusAfter = (key: string) => {
     // After a tag or Clear filters, focus lands on a control that is on screen (the phone keeps the dropdowns closed).
     requestAnimationFrame(() => {
@@ -460,12 +468,20 @@ export function NeedsPageView({ needs, onOpenChat, onBack, baseParams = NEEDS_BA
       el?.focus();
     });
   };
+  // Show more adds 20 matches: it reads page after page until 20 more match, the queue ends, or a read fails (Codex r2).
+  const want = useRef<number | null>(null);
   const more = () => {
     firstNew.current = visible.length;
+    want.current = visible.length + MORE_STEP;
     setLimit((l) => l + MORE_STEP);
-    // Fewer than 20 read and more on the server: read the next page in the same press, so Show more adds a full step.
     if (left < MORE_STEP && state.more) needs.showMore();
   };
+  useEffect(() => {
+    const w = want.current;
+    if (w === null) return;
+    if (shown.length >= w || !state.more || state.failures.length) { want.current = null; return; }
+    if (!state.loadingMore) needs.showMore();
+  }, [shown.length, state.more, state.loadingMore, state.failures.length, needs]);
   return (
     <div className="flex min-h-0 flex-1 flex-col" data-ida-needs="page">
       {head && (
