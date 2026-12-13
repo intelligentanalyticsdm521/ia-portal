@@ -14,14 +14,15 @@ import { homeTabHref } from "../../lib/homeTabs";
 
 const ACCENT = "#8B3DFF";
 const MUTED = "text-sm text-muted-foreground";
-/** Files listed before "Show all": the tab never becomes a long scroll. */
+/** Files listed at first, and how many more each Show more adds: the tab never becomes a long scroll at once. */
 const FILES_SHOWN = 8;
 
 export function FilesTab() {
   const { data, error } = useHomeFiles();
-  const [all, setAll] = useState(false);
+  const [limit, setLimit] = useState(FILES_SHOWN);
   const files = data?.files ?? [];
-  const shown = all ? files : files.slice(0, FILES_SHOWN);
+  const shown = files.slice(0, limit);
+  const unreadFiles = (data?.unread.length ?? 0) > 0;
   const hidden = files.length - shown.length;
   const storage = data?.storage ?? null;
 
@@ -56,14 +57,16 @@ export function FilesTab() {
               <p className={`mt-4 ${MUTED}`}>Loading files…</p>
             ) : files.length === 0 ? (
               <p className={`mt-4 ${MUTED}`}>
-                No files yet. Add your price list, brand guide or how you like things written in Ask IDA &gt; Projects.
+                {unreadFiles
+                  ? "No files in what could be read."
+                  : "No files yet. Add your price list, brand guide or how you like things written in Ask IDA > Projects."}
               </p>
             ) : (
               <div className="mt-4 space-y-2">
                 {shown.map((f) => <FileRow key={f.id} f={f} />)}
                 {hidden > 0 && (
-                  <button type="button" className="min-h-[40px] text-sm font-medium hover:underline" style={{ color: ACCENT }} onClick={() => setAll(true)} data-home-files-all>
-                    Show all {files.length} files
+                  <button type="button" className="min-h-[40px] text-sm font-medium hover:underline" style={{ color: ACCENT }} onClick={() => setLimit((n) => n + FILES_SHOWN)} data-home-files-more>
+                    Show more ({hidden} left)
                   </button>
                 )}
               </div>
@@ -83,7 +86,7 @@ export function FilesTab() {
               {!data ? (
                 <p className={`mt-2 ${MUTED}`}>{error ? "Could not be read." : "Loading…"}</p>
               ) : files.length === 0 ? (
-                <p className={`mt-2 ${MUTED}`}>Each file will say which managers use it.</p>
+                <p className={`mt-2 ${MUTED}`}>{unreadFiles ? "No files in what could be read." : "Each file will say which managers use it."}</p>
               ) : (
                 <div className="mt-3 space-y-3">
                   {shown.map((f) => {
@@ -121,14 +124,15 @@ export function FilesTab() {
 function FileRow({ f }: { f: LibraryFile }) {
   const detail = fileDetail(f);
   return (
-    <div className="flex min-w-0 items-start gap-3 rounded-md border p-3" data-home-files-row>
+    // One row (tile, name and details, tag) when it fits; the tag wraps under when it does not. The whole name and the
+    // whole tag always show (click check + Codex grade r1, 13 Dec).
+    <div className="flex min-w-0 flex-wrap items-start gap-x-3 gap-y-1 rounded-md border p-3" data-home-files-row>
       <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded bg-violet-50 text-[10px] font-semibold text-violet-700">{fileKindBadge(f.kind)}</div>
-      <div className="min-w-0 flex-1">
-        {/* The whole name wraps; the project tag sits under it, so a narrow card never cuts the name (click check 13 Dec). */}
+      <div className="min-w-[9rem] flex-1 basis-0">
         <div className="break-words text-sm font-medium">{f.name}</div>
         {detail && <div className="text-xs text-muted-foreground">{detail}</div>}
-        <span className="mt-1 inline-block max-w-full truncate rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-700" title={fileTag(f)}>{fileTag(f)}</span>
       </div>
+      <span className="max-w-full break-words rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-700">{fileTag(f)}</span>
     </div>
   );
 }

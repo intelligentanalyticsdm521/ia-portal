@@ -11,7 +11,7 @@ import { useHomeNeeds } from "../../hooks/useHomeNeeds";
 import { useHomeTeamJobs } from "../../hooks/useHomeTeamJobs";
 import { useHomeBriefing } from "../../hooks/useHomeWeek";
 import { openAskArgus } from "../../lib/askArgusOpen";
-import { BRIEFING_LOADING, RECOMMENDATIONS_NONE, briefingManager, managerWeekLine } from "../../lib/homeWeek";
+import { BRIEFING_LOADING, RECOMMENDATION_PARTIAL, RECOMMENDATIONS_NONE, RECOMMENDATIONS_NONE_PARTIAL, briefingManager, managerWeekLine } from "../../lib/homeWeek";
 import { useOliverApi } from "../../hooks/useOliverApi";
 import {
   CALENDAR_EMPTY, NEEDS_OK_EMPTY, STANDING_WORK_EMPTY, TEAM_BRIEFING_EMPTY, TEAM_BRIEFING_LOADING,
@@ -142,11 +142,12 @@ export function OverviewBriefing() {
           <>
             {week.unread.map((u) => <p key={u.source} className="mb-2 text-sm text-amber-800">{u.words}</p>)}
             {!first ? (
-              <p className={QUIET} data-home-recommend-none>{RECOMMENDATIONS_NONE}</p>
+              <p className={QUIET} data-home-recommend-none>{week.unread.length ? RECOMMENDATIONS_NONE_PARTIAL : RECOMMENDATIONS_NONE}</p>
             ) : (
               <div data-home-recommend={first.id}>
                 <p className="text-sm font-semibold"><Pill product={first.product === "ida" ? null : first.product} />{first.title}</p>
                 <p className="mt-1 text-sm text-gray-600">{first.why}</p>
+                {first.partial && <p className="mt-1 text-xs text-amber-800" data-home-recommend-partial>{RECOMMENDATION_PARTIAL}</p>}
                 <div className="mt-3 flex flex-wrap items-center gap-3">
                   <Link to={first.route} className="inline-flex min-h-[40px] items-center rounded-md bg-[#8B3DFF] px-3 text-sm font-medium text-white hover:opacity-90" data-home-recommend-review>Review recommendation</Link>
                   <button type="button" className={`${LINK} min-h-[40px]`} onClick={() => openAskArgus({ newChat: true, message: `Why do you recommend this: ${first.title}?` })} data-home-recommend-why>Ask IDA why</button>

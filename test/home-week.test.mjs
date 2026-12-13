@@ -23,8 +23,11 @@ test("a manager's week: what it wrote, approved and sent, plus SPARK's leads and
   assert.equal(W.managerWeekLine(manager(), { money, leads }), "This week: 17 drafts written · 1 approved · 0 sent");
   assert.equal(W.managerWeekLine(manager({ agent: "spark" }), { money, leads }), "This week: 17 drafts written · 1 approved · 0 sent · 3 new leads");
   assert.equal(W.managerWeekLine(manager({ agent: "oliver" }), { money, leads }), "This week: 17 drafts written · 1 approved · 0 sent · $2,834 paid");
-  assert.equal(W.managerWeekLine(manager({ week: week({ drafts: 1, sent: null }) }), { money, leads }), "This week: 1 draft written · 1 approved");
+  assert.equal(W.managerWeekLine(manager({ week: week({ drafts: 1, sent: null }) }), { money, leads }), "This week: 1 draft written · 1 approved (sends could not be read)");
   assert.equal(W.managerWeekLine(manager({ week: { runs: null, drafts: null, sent: null, approved: null } }), { money, leads }), "This week could not be read.");
+  // r1: an unread number is named, and leads/paid (read on their own) stay when the activity could not be read.
+  assert.equal(W.managerWeekLine(manager({ week: week({ sent: null }) }), { money, leads }), "This week: 17 drafts written · 1 approved (sends could not be read)");
+  assert.equal(W.managerWeekLine(manager({ agent: "oliver", week: { runs: null, drafts: null, sent: null, approved: null } }), { money, leads }), "This week: $2,834 paid (its drafts, approvals and sends could not be read)");
   // A product not on the plan adds nothing (its numbers are null).
   assert.equal(W.managerWeekLine(manager({ agent: "spark" }), { money, leads: { ...leads, on_plan: false, new_leads: null } }), "This week: 17 drafts written · 1 approved · 0 sent");
 });
@@ -36,13 +39,13 @@ test("files: the mockup's line (Updated day month · size), its project tag, and
   assert.equal(W.fileKindBadge("MARKDOWN"), "MD");
   assert.equal(W.fileKindBadge("PDF"), "PDF");
   assert.equal(W.fileKindBadge("SPREADSHEET"), "SPRE");
-  assert.equal(W.fileDetail({ uploaded_at: "2026-12-02T15:00:00Z", size_bytes: 1258291 }), "Updated 2 Dec · 1.2 MB");
+  assert.equal(W.fileDetail({ uploaded_at: "2026-12-02T15:00:00Z", size_bytes: 1258291 }), "Uploaded 2 Dec · 1.2 MB");
   assert.equal(W.fileDetail({ uploaded_at: null, size_bytes: null }), "");
   assert.equal(W.fileTag({ projects: [{ id: "p", name: "Pricing", archived: false }], sources: ["project"] }), "Pricing");
   assert.equal(W.fileTag({ projects: [{ id: "a", name: "A", archived: false }, { id: "b", name: "B", archived: false }], sources: ["project"] }), "2 projects");
   assert.equal(W.fileTag({ projects: [], sources: ["agent"] }), "Given to managers");
   assert.deepEqual(W.fileManagers({ used_by: [], used_by_known: false }), { names: "Not recorded for project files", count: "" });
-  assert.deepEqual(W.fileManagers({ used_by: [{ agent: "arion", name: "ARION" }], used_by_known: true }), { names: "ARION", count: "ARION" });
+  assert.deepEqual(W.fileManagers({ used_by: [{ agent: "arion", name: "ARION" }], used_by_known: true }), { names: "ARION", count: "1 manager" });
   assert.deepEqual(W.fileManagers({ used_by: [{ agent: "arion", name: "ARION" }, { agent: "spark", name: "SPARK" }], used_by_known: true }), { names: "ARION · SPARK", count: "2 managers" });
 });
 
@@ -52,7 +55,6 @@ test("GUARD the screens read the real routes and never show a placeholder or sam
   // IDA recommends: the first recommendation with its why, Review (its route) and Ask IDA why; [] says so plainly.
   assert.match(OVERVIEW, /<Link to=\{first\.route\}[\s\S]{0,200}Review recommendation<\/Link>/);
   assert.match(OVERVIEW, /Ask IDA why/);
-  assert.match(OVERVIEW, /\{RECOMMENDATIONS_NONE\}/);
   assert.match(OVERVIEW, /week\.unread\.map/);
   assert.doesNotMatch(OVERVIEW, /once the weekly briefing is connected/);
   // Files: the library, its managers card and the API's note; the first build's links stay (Gate D).
@@ -63,6 +65,16 @@ test("GUARD the screens read the real routes and never show a placeholder or sam
   assert.match(FILES, /Add a file in a project/);
   assert.match(FILES, /data-home-files-open-done/);
   assert.match(FILES, /data-home-files-storage/);
+  // r1: Show more adds a bounded step; incomplete reads never say "No files yet"; an answer missing fields is refused.
+  assert.match(FILES, /setLimit\(\(n\) => n \+ FILES_SHOWN\)/);
+  assert.match(FILES, /unreadFiles\s*\? "No files in what could be read\."/);
+  assert.match(OVERVIEW, /week\.unread\.length \? RECOMMENDATIONS_NONE_PARTIAL : RECOMMENDATIONS_NONE/);
+  assert.match(OVERVIEW, /first\.partial && /);
+  assert.equal(W.isBriefing({ recommendations: [], managers: [] }), false);
+  assert.equal(W.isFileLibrary({ files: [] }), false);
+  assert.equal(W.isFileLibrary({ files: [], unread: [], counts: {} }), true);
+  const HOOK2 = readFileSync(new URL("../src/hooks/useHomeWeek.ts", import.meta.url), "utf8");
+  assert.match(HOOK2, /held\.key === businessId \?/);
   assert.doesNotMatch(FILES, /shared library is built/);
   // An older server (404) is said plainly, not "Request failed (404)".
   const HOOK = readFileSync(new URL("../src/hooks/useHomeWeek.ts", import.meta.url), "utf8");

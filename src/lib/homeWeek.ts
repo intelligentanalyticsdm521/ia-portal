@@ -95,8 +95,12 @@ export function moneyWords(amount: number): string {
   return MONEY.format(amount);
 }
 
-/** When nothing qualifies for a recommendation (the API sends []): said plainly, never a sample. */
-export const RECOMMENDATIONS_NONE = "Nothing to recommend this week: no drafts waiting long, no overdue invoices and no leads waiting for an answer.";
+/** When nothing qualifies for a recommendation (the API sends []): said plainly, never a sample. With a source unread,
+ *  it says the answer covers only what could be read (Codex grade r1: no definite claim from an incomplete read). */
+export const RECOMMENDATIONS_NONE = "Nothing to recommend this week.";
+export const RECOMMENDATIONS_NONE_PARTIAL = "Nothing to recommend from what could be read this week.";
+/** Said under a recommendation whose count is a floor (a source behind it could not be read). */
+export const RECOMMENDATION_PARTIAL = "A source could not be read, so there may be more.";
 export const BRIEFING_LOADING = "Reading this week…";
 /** The server in use has no briefing or library route yet (an older platform-api answered 404). */
 export const BRIEFING_MISSING = "This week's briefing is not available on this server yet.";
@@ -109,14 +113,18 @@ export const FILES_MISSING = "The file library is not available on this server y
  */
 export function managerWeekLine(m: BriefingManager, b: Pick<Briefing, "money" | "leads">): string | null {
   const w = m.week;
-  if (w.drafts === null && w.approved === null && w.sent === null) return "This week could not be read.";
   const parts: string[] = [];
   if (w.drafts !== null) parts.push(`${plural(w.drafts, "draft", "drafts")} written`);
   if (w.approved !== null) parts.push(`${w.approved} approved`);
   if (w.sent !== null) parts.push(`${w.sent} sent`);
+  const unread = [w.drafts === null && "drafts", w.approved === null && "approvals", w.sent === null && "sends"].filter(Boolean) as string[];
+  // Leads and money are read on their own, so they stay even when this manager's activity could not be read.
   if (m.agent === "spark" && b.leads.on_plan && b.leads.new_leads?.count != null) parts.push(plural(b.leads.new_leads.count, "new lead", "new leads"));
   if (m.agent === "oliver" && b.money.on_plan && b.money.paid) parts.push(`${moneyWords(b.money.paid.amount)} paid`);
-  return parts.length ? `This week: ${parts.join(" · ")}` : null;
+  const said = parts.length ? `This week: ${parts.join(" · ")}` : "";
+  if (unread.length === 3) return said ? `${said} (its drafts, approvals and sends could not be read)` : "This week could not be read.";
+  if (unread.length) return `${said} (${unread.join(" and ")} could not be read)`;
+  return said || null;
 }
 
 /** The briefing's manager row for an agent key, if the briefing has one. */
@@ -134,14 +142,14 @@ export function sizeWords(bytes: number | null): string {
 
 const DAY = new Intl.DateTimeFormat("en-US", { day: "numeric", month: "short" });
 
-/** "Updated 2 Dec · 1.2 MB" (the mockup's line under each file); each part only when known. */
+/** "Uploaded 2 Dec · 1.2 MB" (the mockup's line under each file; the API has the upload time, not an edit time). */
 export function fileDetail(f: Pick<LibraryFile, "uploaded_at" | "size_bytes">): string {
   const parts: string[] = [];
   if (f.uploaded_at) {
     const d = new Date(f.uploaded_at);
     if (!Number.isNaN(d.getTime())) {
       const [{ value: month }, , { value: day }] = DAY.formatToParts(d);
-      parts.push(`Updated ${day} ${month}`);
+      parts.push(`Uploaded ${day} ${month}`);
     }
   }
   const size = sizeWords(f.size_bytes);
@@ -168,7 +176,25 @@ export function fileTag(f: Pick<LibraryFile, "projects" | "sources">): string {
 /** "Managers using each file": who uses it, and how many; a project file says it is not recorded (the API's note explains). */
 export function fileManagers(f: Pick<LibraryFile, "used_by" | "used_by_known">): { names: string; count: string } {
   if (!f.used_by_known) return { names: "Not recorded for project files", count: "" };
-  if (f.used_by.length === 0) return { names: "No manager uses it yet", count: "" };
+  if (f.used_by.length === 0) return { names: "No manager uses it yet", count: "0 managers" };
   const names = f.used_by.map((u) => u.name).join(" · ");
-  return { names, count: f.used_by.length === 1 ? f.used_by[0].name : `${f.used_by.length} managers` };
+  return { names, count: plural(f.used_by.length, "manager", "managers") };
+}
+
+const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
+
+/** The fields the Overview reads are all there (Codex grade r1: refuse an answer that would break the screen). */
+export function isBriefing(b: unknown): b is Briefing {
+  if (!isObj(b) || !isObj(b.week) || typeof b.week.label !== "string") return false;
+  if (!Array.isArray(b.recommendations) || !Array.isArray(b.managers) || !Array.isArray(b.unread)) return false;
+  if (!isObj(b.money) || !isObj(b.leads)) return false;
+  return b.managers.every((m) => isObj(m) && typeof m.agent === "string" && isObj(m.week))
+    && b.recommendations.every((r) => isObj(r) && typeof r.title === "string" && typeof r.route === "string");
+}
+
+/** The fields Files reads are all there. */
+export function isFileLibrary(b: unknown): b is FileLibrary {
+  if (!isObj(b) || !Array.isArray(b.files) || !Array.isArray(b.unread) || !isObj(b.counts)) return false;
+  return b.files.every((f) => isObj(f) && typeof f.id === "string" && typeof f.name === "string"
+    && Array.isArray(f.projects) && Array.isArray(f.used_by) && Array.isArray(f.sources));
 }
