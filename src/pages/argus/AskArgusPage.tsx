@@ -151,7 +151,7 @@ import { FoldIcon, IDA_ACCENT, IdaHdLogo, IdaOrb, ListHead, ListItem } from "../
 import { HowIdaColumn } from "../../components/ida/IdaWork";
 import { ChatPaneColumn, ChatPaneProvider, PaneNote, PaneShowButton, usePaneColumns } from "../../components/ida/ChatPane";
 import type { StrategyFlowRef } from "../../lib/strategyFlow";
-import { NeedsBadge, NeedsPageView } from "../../components/ida/IdaNeedsYou";
+import { NeedsBadge, NeedsPageView, needsCountIsFloor } from "../../components/ida/IdaNeedsYou";
 import { IdaDocumentsView } from "../../components/ida/IdaDocuments";
 import { DOCS_LABEL } from "../../lib/idaDocuments";
 import { DOCS_LIST_KEY } from "../../lib/chatDocuments";
@@ -1194,7 +1194,7 @@ export function AskArgusPage() {
             data-ida-needs-head
             data-tour="ida-needs"
           >
-            <span>{NEEDS_LABEL}</span><NeedsBadge n={needs.state.counts.all} />
+            <span>{NEEDS_LABEL}</span><NeedsBadge n={needs.state.counts.all} floor={needsCountIsFloor(needs.state)} />
           </button>
           <button
             type="button"

@@ -352,6 +352,7 @@ function NeedsFilterBar({ sel, facets, items, unreadChats, pick, fieldRefs, inco
         type="button"
         ref={ref("held")}
         aria-pressed={sel.held}
+        aria-description={sel.held ? `Showing only the ${facets.held} held drafts. Turn off to include the items that are not held.` : `Show only the ${facets.held} drafts a check held.`}
         onClick={() => pick({ held: !sel.held })}
         className={`${TOGGLE} ${sel.held ? "border-amber-400 bg-amber-50 text-amber-800" : "border-slate-300 bg-white text-slate-900"}`}
         title="Drafts a check held: change the words, then approve"
@@ -426,7 +427,7 @@ export function unreadCouldMatchSel(sel: NeedsSel): boolean {
 /** One set of picks' paging: how many show, whether a read is running, the line it said, whether it failed. */
 interface Paging { key: string; limit: number; reading: boolean; said: string; failed: boolean }
 /** Where focus goes once a press's result is on screen; only carried out while its token is still owned. */
-type FocusReq = { token: object; sel: string; at: string; kind: "card" | "button" | "line" | "field"; key?: string; before?: Set<string> };
+type FocusReq = { token: object; sel: string; at: string; id?: string; kind: "card" | "button" | "line" | "field"; key?: string; before?: Set<string> };
 const freshPaging = (key: string): Paging => ({ key, limit: FIRST_SHOWN, reading: false, said: "", failed: false });
 
 /** The picks as one string (an address change that moves a pick ends a Show more read). PURE. */
@@ -450,8 +451,11 @@ export function NeedsPageView({ needs, onOpenChat, onBack, baseParams = NEEDS_BA
 }) {
   const { state } = needs;
   const [params, setParams] = useSearchParams();
-  const at = useLocation().key;
+  const loc = useLocation();
+  const at = loc.key;
+  const navFocusId = (loc.state as { needsFocus?: string } | null)?.needsFocus ?? null;
   const atRef = useRef(at);
+  const focusSeq = useRef(0);
   const fieldRefs = useRef<Record<string, HTMLElement | null>>({});
   const sel = useMemo(() => selFromParams(params), [params]);
   // Paging belongs to one set of picks (Codex built-screen grade r7): new picks, by a click or the address, render the first
@@ -463,16 +467,16 @@ export function NeedsPageView({ needs, onOpenChat, onBack, baseParams = NEEDS_BA
   const setPaging = (key: string, patch: Partial<Paging>) => setPg((p) => ({ ...(p.key === key ? p : freshPaging(key)), ...patch }));
   const limit = paging.limit;
   // A pick changes only the four filter words in the address; every other word stays (Codex built-screen grade 13 Dec).
-  const writeSel = (next: NeedsSel): string => {
+  const writeSel = (next: NeedsSel, focusId?: string): string => {
     const q = new URLSearchParams(params);
     for (const k of ["from", "held", "product", "type"]) q.delete(k);
     if (!q.toString()) for (const [k, v] of Object.entries(baseParams)) q.set(k, v);
     for (const [k, v] of Object.entries(selToParams(next))) q.set(k, v);
     endRun();
-    setParams(q, { replace: true });
+    setParams(q, { replace: true, state: focusId ? { needsFocus: focusId } : undefined });
     return selToParamsKey(next);
   };
-  const pick = (patch: Partial<NeedsSel>): string => writeSel({ ...sel, ...patch });
+  const pick = (patch: Partial<NeedsSel>, focusId?: string): string => writeSel({ ...sel, ...patch }, focusId);
   const shown = useMemo(() => filterItems(state.items, sel), [state.items, sel]);
   // Facets count the items read (unread chat cards are not mixed in), so a choice never advertises more than it shows.
   const facets = useMemo(() => facetsOf(state.items, sel, 0), [state.items, sel]);
@@ -487,9 +491,12 @@ export function NeedsPageView({ needs, onOpenChat, onBack, baseParams = NEEDS_BA
   const partial = state.more && narrowed && unreadCouldMatchSel(sel);
   // After a tag or Clear filters, focus lands on a control that is on screen (the phone keeps the dropdowns closed) once the
   // new picks are committed, and only if the person has not gone somewhere else first (focus requests below).
-  const focusAfter = (key: string, from: Element, forSel: string) => {
+  // The press makes the request first, then the navigation carrying its id.
+  const focusAfter = (key: string, from: Element, go: (focusId: string) => string) => {
     const token = takeFocusToken(from, "field");
-    if (token) setFocusReq({ kind: "field", key, token, sel: forSel, at: atRef.current });
+    const id = `nf${++focusSeq.current}`;
+    const forSel = go(id);
+    if (token) setFocusReq({ kind: "field", key, token, sel: forSel, at: atRef.current, id });
   };
   // Show more adds 20 matches: it reads page after page until 20 more match, the queue ends, or a read fails (Codex r2).
   // Reading more chat cards only helps when they could match the picks (Codex built-screen grade r3).
@@ -527,9 +534,11 @@ export function NeedsPageView({ needs, onOpenChat, onBack, baseParams = NEEDS_BA
     focusOwner.current = { token, from, kind };
     return token;
   };
-  const askFocus = (req: Omit<FocusReq, "token" | "sel" | "at">, token: object | null) => {
-    if (token && focusOwner.current?.token === token) setFocusReq({ ...req, token, sel: latestKey.current, at: atRef.current });
+  const askFocus = (req: Omit<FocusReq, "token" | "sel" | "at">, token: object | null, pressAt: string, pressSel: string) => {
+    if (token && focusOwner.current?.token === token) setFocusReq({ ...req, token, sel: pressSel, at: pressAt });
   };
+  // Any navigation ends a paging press's claim on focus at once (a tag or Clear filters waits for its own navigation).
+  useLayoutEffect(() => { if (focusOwner.current && focusOwner.current.kind !== "field") focusOwner.current = null; }, [at]);
   useEffect(() => {
     if (typeof document === "undefined") return;
     const elsewhere = (t: EventTarget | null) => { const o = focusOwner.current; if (o && t !== o.from && !(t instanceof Node && o.from.contains(t))) focusOwner.current = null; };
@@ -571,8 +580,9 @@ export function NeedsPageView({ needs, onOpenChat, onBack, baseParams = NEEDS_BA
     // A tag or Clear filters waits for the one navigation it made: still at its own location, it waits; the first
     // navigation after it runs it only if it brought the picks it asked for. A paging request is dropped by any navigation.
     const navigated = at !== focusReq.at;
-    if (focusReq.kind === "field" ? !navigated : false) return;
-    if (focusReq.kind === "field" ? focusReq.sel !== selKey : navigated || focusReq.sel !== selKey) { focusOwner.current = null; setFocusReq(null); return; }
+    if (focusReq.kind === "field" && !navigated) return; // its own navigation has not committed yet
+    const ours = focusReq.kind === "field" ? navFocusId === focusReq.id && focusReq.sel === selKey : !navigated && focusReq.sel === selKey;
+    if (!ours) { focusOwner.current = null; setFocusReq(null); return; }
     let el: HTMLElement | null = null;
     if (focusReq.kind === "button") el = moreBtn.current;
     else if (focusReq.kind === "line") el = moreLine.current;
@@ -587,7 +597,7 @@ export function NeedsPageView({ needs, onOpenChat, onBack, baseParams = NEEDS_BA
     focusOwner.current = null;
     setFocusReq(null);
     el?.focus();
-  }, [focusReq, selKey, at, visible, paging.said, paging.failed]);
+  }, [focusReq, selKey, at, navFocusId, visible, paging.said, paging.failed]);
   const revOnScreen = (rev: number) => new Promise<boolean>((done) => {
     if (shownRev.current >= rev) { done(true); return; }
     waiter.current?.done(false);
@@ -601,6 +611,7 @@ export function NeedsPageView({ needs, onOpenChat, onBack, baseParams = NEEDS_BA
     // A write from a cancelled press is dropped (its run is over), so it can never land on a later record.
     const write = (patch: Partial<Paging>) => { if (live()) setPaging(key, patch); };
     const token = takeFocusToken(from, "button");
+    const pressAt = atRef.current;
     const before = new Set(visibleRef.current.map((it) => it.key));
     if (!batch.current) batch.current = { start: visible.length, target: visible.length + MORE_STEP };
     const { target } = batch.current;
@@ -624,7 +635,7 @@ export function NeedsPageView({ needs, onOpenChat, onBack, baseParams = NEEDS_BA
     if (!live()) return;
     if (outcome === "failed") {
       write({ failed: true, said: "Could not read more. Press Try again." });
-      askFocus({ kind: "button" }, token);
+      askFocus({ kind: "button" }, token, pressAt, key);
       return;
     }
     batch.current = null;
@@ -633,8 +644,8 @@ export function NeedsPageView({ needs, onOpenChat, onBack, baseParams = NEEDS_BA
     if (!added) {
       const unread = failuresRef.current.length > 0; // the failures committed after this press's last read
       write({ said: unread ? "No more matches found in what could be read." : narrowed ? "No more matches: every item has been read." : "Every item has been read." });
-      askFocus({ kind: "line" }, token);
-    } else askFocus({ kind: "card", before }, token);
+      askFocus({ kind: "line" }, token, pressAt, key);
+    } else askFocus({ kind: "card", before }, token, pressAt, key);
   };
   const reading = paging.reading;
   // A failure holds only while the failed batch can still continue; if the queue changed, the failure and its words clear.
@@ -645,7 +656,7 @@ export function NeedsPageView({ needs, onOpenChat, onBack, baseParams = NEEDS_BA
       {head && (
         <div className="flex flex-wrap items-center gap-2.5 border-b border-slate-200 bg-white px-4 py-3" data-chat-head>
           <h2 className="text-base font-bold text-slate-900">{NEEDS_LABEL}</h2>
-          <span className="rounded-full px-2 py-px text-[11px] font-bold text-white" style={{ background: NEEDS_AMBER }} data-ida-needs-count>{state.counts.all}</span>
+          <span className="rounded-full px-2 py-px text-[11px] font-bold text-white" style={{ background: NEEDS_AMBER }} aria-label={needsCountLabel(state.counts.all, needsCountIsFloor(state))} data-ida-needs-count>{needsCountText(state.counts.all, needsCountIsFloor(state))}</span>
           <span className="flex-1" />
           <Link to={IDA_AGENTS_ROUTE} className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-900 hover:bg-slate-50" data-needs-agents-link>Agents</Link>
           <button type="button" onClick={onBack} className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-900 hover:bg-slate-50" data-ida-back-to-chat>{backLabel}</button>
@@ -662,7 +673,7 @@ export function NeedsPageView({ needs, onOpenChat, onBack, baseParams = NEEDS_BA
                 key={p.key}
                 type="button"
                 aria-label={`Remove ${p.label}`}
-                onClick={(e) => { const from = e.currentTarget; focusAfter(p.key, from, pick(p.key === "held" ? { held: false } : { [p.key]: "all" } as Partial<NeedsSel>)); }}
+                onClick={(e) => focusAfter(p.key, e.currentTarget, (id) => pick(p.key === "held" ? { held: false } : { [p.key]: "all" } as Partial<NeedsSel>, id))}
                 className="min-h-[44px] rounded-full border border-slate-300 bg-violet-50 px-3 text-xs font-semibold text-violet-800 sm:min-h-[36px]"
                 data-ida-needs-tag={p.key}
               >
@@ -672,11 +683,9 @@ export function NeedsPageView({ needs, onOpenChat, onBack, baseParams = NEEDS_BA
           </div>
         )}
         <p ref={showingLine} tabIndex={-1} className="rounded text-xs text-slate-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500" data-ida-needs-showing>
-          {state.loaded && total === 0 && !narrowed && <span className="text-slate-500" data-ida-needs-empty>{state.failures.length ? "Nothing is waiting in what could be read." : NEEDS_EMPTY}</span>}
-          {!state.loaded && state.loading && <span className="text-slate-500">Loading...</span>}
-          <span role="status" aria-live="polite">{state.loaded && (total > 0 || narrowed) ? needsShowingWords(sel, matches, visible.length, total, partial, reading ? "reading" : moreFailed ? "Try again" : "Show more", state.failures.length > 0) + (reading ? (narrowed && matches === 0 ? "" : " Checking for more...") : !narrowed && left === 0 && canReadMore ? (moreFailed ? " Try again reads the rest." : " Show more reads the rest.") : "") : ""}</span>{" "}
+          <span role="status" aria-live="polite">{!state.loaded ? "Loading..." : total === 0 && !narrowed ? <span className="text-slate-500" data-ida-needs-empty>{state.failures.length ? "Nothing is waiting in what could be read." : NEEDS_EMPTY}</span> : state.loaded && (total > 0 || narrowed) ? needsShowingWords(sel, matches, visible.length, total, partial, reading ? "reading" : moreFailed ? "Try again" : "Show more", state.failures.length > 0) + (reading ? (narrowed && matches === 0 ? "" : " Checking for more...") : !narrowed && left === 0 && canReadMore ? (moreFailed ? " Try again reads the rest." : " Show more reads the rest.") : "") : ""}</span>{" "}
           {narrowed && (
-            <button type="button" onClick={(e) => { const from = e.currentTarget; focusAfter("product", from, writeSel(NO_SEL)); }} className="min-h-[44px] font-semibold underline sm:min-h-0" data-ida-needs-clear>Clear filters</button>
+            <button type="button" onClick={(e) => focusAfter("product", e.currentTarget, (id) => writeSel(NO_SEL, id))} className="min-h-[44px] font-semibold underline sm:min-h-0" data-ida-needs-clear>Clear filters</button>
           )}
         </p>
         {answeredGone(state).map((a) => <Said key={a.key} words={a} />)}
@@ -698,11 +707,19 @@ export function NeedsPageView({ needs, onOpenChat, onBack, baseParams = NEEDS_BA
 }
 
 /** The amber count (the bubble, the panel's switch, the full chat's left column and the phone's tab). */
-export function NeedsBadge({ n, className = "" }: { n: number; className?: string }) {
-  if (!n) return null;
+export function NeedsBadge({ n, floor = false, className = "" }: { n: number; floor?: boolean; className?: string }) {
+  if (!n && !floor) return null;
   return (
-    <span className={`inline-grid min-w-[18px] place-items-center rounded-full px-1 text-[11px] font-bold leading-[18px] text-white ${className}`} style={{ background: NEEDS_AMBER }} aria-label={`${n} waiting for your OK`} data-ida-needs-badge>
-      {n}
+    <span className={`inline-grid min-w-[18px] place-items-center rounded-full px-1 text-[11px] font-bold leading-[18px] text-white ${className}`} style={{ background: NEEDS_AMBER }} aria-label={needsCountLabel(n, floor)} title={floor ? needsCountLabel(n, floor) : undefined} data-ida-needs-badge>
+      {needsCountText(n, floor)}
     </span>
   );
 }
+
+/** A waiting count as shown: "10", or "10+" when a source could not be read (the count is a floor; Codex r11-r12). PURE. */
+export const needsCountText = (n: number, floor = false): string => (floor ? `${n}+` : `${n}`);
+/** The same count in words for screen readers and hover. PURE. */
+export const needsCountLabel = (n: number, floor = false): string =>
+  floor ? `${n} or more waiting for your OK: a source could not be read` : `${n} waiting for your OK`;
+/** Whether the waiting count is only a floor (a source could not be read). PURE. */
+export const needsCountIsFloor = (state: { failures: readonly string[] }): boolean => state.failures.length > 0;

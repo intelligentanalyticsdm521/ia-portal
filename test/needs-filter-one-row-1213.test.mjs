@@ -49,7 +49,11 @@ test("Codex built-screen grade 13 Dec: counts say 'so far' while chat cards are 
   // pointer press elsewhere or a blur to nothing, and runs only for the picks it was made for; refs publish at commit.
   assert.match(UI, /if \(typeof document === "undefined" \|\| document\.activeElement !== from\) \{ focusOwner\.current = null; return null; \}/);
   assert.match(UI, /document\.addEventListener\("pointerdown", press, true\);/);
-  assert.match(UI, /focusReq\.sel !== selKey/);
+  // r12: paging focus carries the press's location and any navigation revokes it; a tag / Clear request names its own
+  // navigation (an id in the location state); one badge treatment ("10+") everywhere when a source failed
+  assert.match(UI, /const ours = focusReq\.kind === "field" \? navFocusId === focusReq\.id && focusReq\.sel === selKey : !navigated && focusReq\.sel === selKey;/);
+  assert.match(UI, /setParams\(q, \{ replace: true, state: focusId \? \{ needsFocus: focusId \} : undefined \}\);/);
+  assert.match(UI, /export const needsCountText = \(n: number, floor = false\): string => \(floor \? `\$\{n\}\+` : `\$\{n\}`\);/);
   assert.match(UI, /useLayoutEffect\(\(\) => \{ latestKey\.current = selKey; shownRef\.current = shown; visibleRef\.current = visible; failuresRef\.current = state\.failures; atRef\.current = at; \}\);/);
   assert.match(UI, /const added = shownRef\.current\.slice\(0, target\)\.some\(\(it\) => !before\.has\(it\.key\)\);/);
   // r10: the finish line reads the committed failures; a field request with no field lands on the status line; a field
@@ -60,7 +64,7 @@ test("Codex built-screen grade 13 Dec: counts say 'so far' while chat cards are 
   // focusable status line; badges read as a floor when a source failed
   assert.equal(needsShowingWords({ ...NO_SEL, type: "ask" }, 0, 0, 10, true, "reading", true), "0 matches for Asks from chats in the items read so far · 10 waiting in what could be read. Checking for more matches...");
   assert.match(UI, /const navigated = at !== focusReq\.at;/);
-  assert.match(UI, /data-ida-needs-showing>\s*\{state\.loaded && total === 0 && !narrowed && <span[^>]*data-ida-needs-empty>/);
+  assert.match(UI, /<span role="status" aria-live="polite">\{!state\.loaded \? "Loading\.\.\." : total === 0 && !narrowed \? <span[^>]*data-ida-needs-empty>/);
   assert.match(UI, /queueMicrotask\(\(\) => \{ if \(focusOwner\.current === o && o\.from\.isConnected && document\.activeElement !== o\.from\) focusOwner\.current = null; \}\);/);
   assert.match(UI, /if \(!o \|\| o\.token !== focusReq\.token\) \{ setFocusReq\(null\); return; \}/);
   assert.match(UI, /visibleRef\.current\.find\(\(it\) => !focusReq\.before\?\.has\(it\.key\)\)/);
@@ -76,7 +80,7 @@ test("Codex built-screen grade 13 Dec: counts say 'so far' while chat cards are 
   // paging belongs to one set of picks: new picks render 8 in the same render; the press ends at commit and on unmount
   assert.match(UI, /const paging = pg\.key === selKey \? pg : freshPaging\(selKey\);/);
   assert.match(UI, /if \(outcome === "failed"\) break;/);
-  assert.match(UI, /const focusAfter = \(key: string, from: Element, forSel: string\) => \{/);
+  assert.match(UI, /const focusAfter = \(key: string, from: Element, go: \(focusId: string\) => string\) => \{/);
   // round 2: Show more keeps reading pages until 20 more match, the queue ends or a read fails; counts are the items read;
   // From shows only real sources; a pick keeps every other address word.
   // round 3: reading more only when unread chats could match; the limit is what shows + 20; a new failure stops it and says so.
@@ -86,7 +90,7 @@ test("Codex built-screen grade 13 Dec: counts say 'so far' while chat cards are 
   // focuses the line that says so; phone dropdowns are 44px themselves.
   assert.match(UI, /const read = await needs\.showMore\(\);/);
   assert.match(UI, /moreFailed \? "Try again"/);
-  assert.match(UI, /askFocus\(\{ kind: "line" \}, token\);/);
+  assert.match(UI, /askFocus\(\{ kind: "line" \}, token, pressAt, key\);/);
   assert.match(UI, /const SELECT = "min-h-\[44px\]/);
   assert.match(UI, /No more matches: every item has been read\./);
   assert.match(UI, /facetsOf\(state\.items, sel, 0\)/);

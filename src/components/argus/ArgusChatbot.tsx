@@ -34,7 +34,7 @@ import { announceAskArgusOpen, announceNeedsCount, onAskArgusOpen } from "../../
 import { modalIsOpen, modalIsOpenOnServer, subscribeModalOpen } from "../../lib/modalOpen";
 import { ASK_IDA_ROUTE, ASK_IDA_TITLE, chatSize, isChatPage, notePage, type ChatSize } from "../../lib/askIda";
 import { IDA_DARK, IdaOrb } from "../ida/IdaParts";
-import { NeedsBadge } from "../ida/IdaNeedsYou";
+import { NeedsBadge, needsCountIsFloor, needsCountLabel } from "../ida/IdaNeedsYou";
 import { useBreakpoint } from "../../hooks/useBreakpoint";
 import { usePreference } from "../../prefs/preferencesContext";
 import { useEffectiveTenantId } from "../../lib/tenantContext";
@@ -71,6 +71,7 @@ export function ArgusChatbot() {
   const chats = useCallback(() => session.get().state.chats, [session]);
   const needs = useIdaNeedsYou(businessId, chats, snap.loaded);
   const waiting = needs.state.counts.all;
+  const floor = needsCountIsFloor(needs.state);
   useEffect(() => { announceNeedsCount(waiting); }, [waiting]);
   // On a phone the tab bar's Ask tab opens the chat (IDA apps, 11 Nov 2026), so the floating
   // bubble is not drawn over the page there; the tab is lit while the chat is open.
@@ -92,7 +93,7 @@ export function ArgusChatbot() {
   // The bubble steps aside while the panel is open; it stays under the small chat (it closes it); a phone's whole-screen chat has its own Close.
   const showBubble = (size === "closed" || (size === "small" && !isPhone)) && !modalOpen && !onChatPage;
   const fullPage = (view: FullView = "chats") => { chatSize.set("closed"); navigate(`${ASK_IDA_ROUTE}?view=${view}`); };
-  const label = waiting ? `${ASK_IDA_TITLE}, ${waiting} waiting for your OK` : ASK_IDA_TITLE;
+  const label = waiting || floor ? `${ASK_IDA_TITLE}, ${needsCountLabel(waiting, floor)}` : ASK_IDA_TITLE;
   return (
     <>
       {showBubble && !phoneBar && (
@@ -110,7 +111,7 @@ export function ArgusChatbot() {
         >
           <IdaOrb size={30} glow />
           <span className="hidden md:inline">{ASK_IDA_TITLE}</span>
-          <NeedsBadge n={waiting} />
+          <NeedsBadge n={waiting} floor={floor} />
         </button>
       )}
       {/* Mounted once opened, or once a size is set elsewhere (the full page's Panel goes back with the chat docked). */}

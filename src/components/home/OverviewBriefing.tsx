@@ -18,6 +18,7 @@ import { homeTabHref } from "../../lib/homeTabs";
 import { PRODUCT_NAMES, type RoutedProduct } from "../../lib/idaRouting";
 import { AGENTS_OVERVIEW_ROUTE, agentRoute } from "../../lib/team";
 import type { UnifiedEvent } from "../UnifiedCalendarGrid";
+import { needsCountLabel, needsCountText } from "../ida/IdaNeedsYou";
 
 const LINK = "text-sm font-medium text-[#8B3DFF] hover:underline";
 const QUIET = "text-sm text-gray-600";
@@ -105,7 +106,7 @@ export function OverviewBriefing() {
       <Card
         id="needs-ok"
         title="Needs your OK"
-        badge={<span className="rounded-full bg-violet-50 px-2 py-1 text-xs font-medium text-[#8B3DFF]">{counts.all}</span>}
+        badge={<span className="rounded-full bg-violet-50 px-2 py-1 text-xs font-medium text-[#8B3DFF]" aria-label={needsCountLabel(counts.all, failures.length > 0)}>{needsCountText(counts.all, failures.length > 0)}</span>}
         footer={<Link className={LINK} to={homeTabHref("work", { chip: "needs" })}>Review in Work</Link>}
       >
         {failures.map((words, i) => <p key={`${i}:${words}`} className="mb-2 text-sm text-amber-800">{words}</p>)}

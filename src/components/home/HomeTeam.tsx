@@ -58,7 +58,7 @@ export function HomeTeam() {
               }}
             >
               {item.label}
-              {item.id === "work" && waiting > 0 && (
+              {item.id === "work" && (waiting > 0 || floor) && (
                 <span className="rounded-full px-1.5 text-[11px] font-bold leading-[18px] text-white" style={{ background: NEEDS_AMBER }} aria-label={floor ? `${waiting} or more waiting for your OK` : `${waiting} waiting for your OK`} data-home-work-count>
                   {waiting}{floor ? "+" : ""}
                 </span>

@@ -79,7 +79,7 @@ function WorkChips({ chip, waiting, incomplete = false }: { chip: WorkChip; wait
             style={on ? { borderColor: IDA_ACCENT, color: IDA_ACCENT } : { borderColor: "#D1D5DB" }}
           >
             {label}
-            {id === "needs" && waiting > 0 && (
+            {id === "needs" && (waiting > 0 || incomplete) && (
               <span className="rounded-full px-2 py-0.5 text-xs font-semibold" style={{ color: NEEDS_AMBER, backgroundColor: "#FEF3C7" }} title={incomplete ? `${waiting} or more waiting: a source could not be read` : undefined} aria-label={incomplete ? `${waiting} or more waiting` : `${waiting} waiting`}>{waiting}{incomplete ? "+" : ""}</span>
             )}
           </Link>
