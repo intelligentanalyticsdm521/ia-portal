@@ -405,11 +405,11 @@ function pickedOf(sel: NeedsSel): Picked {
 
 /** What the list is showing, in one line (said aloud when it changes). PURE. */
 // `partial`: some chat cards are not read yet (Show more reads them), so a filtered count is "so far", never a final zero.
-export function needsShowingWords(sel: NeedsSel, matches: number, visible: number, total: number, partial = false, action: "Show more" | "Try again" = "Show more"): string {
+export function needsShowingWords(sel: NeedsSel, matches: number, visible: number, total: number, partial = false, action: "Show more" | "Try again" | "reading" = "Show more"): string {
   const picked = pickedOf(sel).map((p) => p.label);
   const held = sel.held ? "Held: a check flagged these drafts for edits before approval. " : "";
   if (!picked.length) return `Showing ${visible} of all ${total} waiting.`;
-  if (matches === 0 && partial) return `${held}0 matches for ${picked.join(" + ")} in the items read so far · ${total} waiting in all. ${action === "Try again" ? "Try again to check for more matches." : "Show more checks for more matches."}`;
+  if (matches === 0 && partial) return `${held}0 matches for ${picked.join(" + ")} in the items read so far · ${total} waiting in all. ${action === "reading" ? "Checking for more matches..." : action === "Try again" ? "Try again to check for more matches." : "Show more checks for more matches."}`;
   if (matches === 0) return `${held}0 matches for ${picked.join(" + ")} · ${total} waiting in all. Change or remove a filter.`;
   return `${held}Showing ${visible} of ${matches} matches${partial ? " so far" : ""} (${picked.join(", ")}) · ${total} waiting in all.`;
 }
@@ -422,7 +422,7 @@ export function unreadCouldMatchSel(sel: NeedsSel): boolean {
 /** One set of picks' paging: how many show, whether a read is running, the line it said, whether it failed. */
 interface Paging { key: string; limit: number; reading: boolean; said: string; failed: boolean }
 /** Where focus goes once a press's result is on screen; only carried out while its token is still owned. */
-type FocusReq = { token: object; kind: "card" | "button" | "line" | "field"; key?: string; before?: Set<string> };
+type FocusReq = { token: object; sel: string; kind: "card" | "button" | "line" | "field"; key?: string; before?: Set<string> };
 const freshPaging = (key: string): Paging => ({ key, limit: FIRST_SHOWN, reading: false, said: "", failed: false });
 
 /** The picks as one string (an address change that moves a pick ends a Show more read). PURE. */
@@ -452,21 +452,21 @@ export function NeedsPageView({ needs, onOpenChat, onBack, baseParams = NEEDS_BA
   // 8 and a clean paging line in that same render, and a late write from an older press lands on its own key, not this one.
   const selKey = selToParamsKey(sel);
   const latestKey = useRef(selKey);
-  latestKey.current = selKey;
   const [pg, setPg] = useState<Paging>(() => freshPaging(selKey));
   const paging = pg.key === selKey ? pg : freshPaging(selKey);
   const setPaging = (key: string, patch: Partial<Paging>) => setPg((p) => ({ ...(p.key === key ? p : freshPaging(key)), ...patch }));
   const limit = paging.limit;
   // A pick changes only the four filter words in the address; every other word stays (Codex built-screen grade 13 Dec).
-  const writeSel = (next: NeedsSel) => {
+  const writeSel = (next: NeedsSel): string => {
     const q = new URLSearchParams(params);
     for (const k of ["from", "held", "product", "type"]) q.delete(k);
     if (!q.toString()) for (const [k, v] of Object.entries(baseParams)) q.set(k, v);
     for (const [k, v] of Object.entries(selToParams(next))) q.set(k, v);
     endRun();
     setParams(q, { replace: true });
+    return selToParamsKey(next);
   };
-  const pick = (patch: Partial<NeedsSel>) => writeSel({ ...sel, ...patch });
+  const pick = (patch: Partial<NeedsSel>): string => writeSel({ ...sel, ...patch });
   const shown = useMemo(() => filterItems(state.items, sel), [state.items, sel]);
   // Facets count the items read (unread chat cards are not mixed in), so a choice never advertises more than it shows.
   const facets = useMemo(() => facetsOf(state.items, sel, 0), [state.items, sel]);
@@ -481,7 +481,10 @@ export function NeedsPageView({ needs, onOpenChat, onBack, baseParams = NEEDS_BA
   const partial = state.more && narrowed && unreadCouldMatchSel(sel);
   // After a tag or Clear filters, focus lands on a control that is on screen (the phone keeps the dropdowns closed) once the
   // new picks are committed, and only if the person has not gone somewhere else first (focus requests below).
-  const focusAfter = (key: string) => askFocus({ kind: "field", key });
+  const focusAfter = (key: string, from: Element, forSel: string) => {
+    const token = takeFocusToken(from, "field");
+    if (token) setFocusReq({ kind: "field", key, token, sel: forSel });
+  };
   // Show more adds 20 matches: it reads page after page until 20 more match, the queue ends, or a read fails (Codex r2).
   // Reading more chat cards only helps when they could match the picks (Codex built-screen grade r3).
   const canReadMore = state.more && unreadCouldMatchSel(sel);
@@ -492,43 +495,49 @@ export function NeedsPageView({ needs, onOpenChat, onBack, baseParams = NEEDS_BA
   // (to the first new card, found by its key; to Try again; or to the line saying nothing more matched) only if the person
   // has not focused anything else meanwhile and the picks are the same. New picks or leaving the page end the press.
   const shownRef = useRef(shown);
-  shownRef.current = shown;
   const visibleRef = useRef(visible);
-  visibleRef.current = visible;
   const pickRun = useRef(0);
   const batch = useRef<{ start: number; target: number } | null>(null);
   const moreBtn = useRef<HTMLButtonElement | null>(null);
   const moreLine = useRef<HTMLParagraphElement | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
   const shownRev = useRef(state.rev);
+  // The picks and the list a press reads are the committed ones (published in a layout effect, never during a render that
+  // React may throw away).
+  useLayoutEffect(() => { latestKey.current = selKey; shownRef.current = shown; visibleRef.current = visible; });
   const waiter = useRef<{ rev: number; done: (onScreen: boolean) => void } | null>(null);
   // Focus requests (Codex built-screen grade r8): each press (Show more, a tag, Clear filters) gets its own token, owned by
   // the control that made it. The person leaving that control (focus to anything else, or to nothing while it is still on
   // the page) revokes the token; new picks or leaving the page revoke a paging request too. The request is carried out in a
   // layout effect once its destination has committed, never on a timer.
-  const focusOwner = useRef<{ token: object; from: Element | null } | null>(null);
+  const focusOwner = useRef<{ token: object; from: Element; kind: FocusReq["kind"] } | null>(null);
   const [focusReq, setFocusReq] = useState<FocusReq | null>(null);
-  const takeFocusToken = () => {
+  // A press may move focus only if the control pressed holds focus (a pointer press that did not focus it moves nothing).
+  const takeFocusToken = (from: Element, kind: FocusReq["kind"]): object | null => {
+    if (typeof document === "undefined" || document.activeElement !== from) { focusOwner.current = null; return null; }
     const token = {};
-    focusOwner.current = { token, from: typeof document === "undefined" ? null : document.activeElement };
+    focusOwner.current = { token, from, kind };
     return token;
   };
-  const askFocus = (req: Omit<FocusReq, "token">, token: object = takeFocusToken()) => setFocusReq({ ...req, token });
+  const askFocus = (req: Omit<FocusReq, "token" | "sel">, token: object | null) => {
+    if (token && focusOwner.current?.token === token) setFocusReq({ ...req, token, sel: latestKey.current });
+  };
   useEffect(() => {
     if (typeof document === "undefined") return;
-    const into = (e: FocusEvent) => { const o = focusOwner.current; if (o && e.target !== o.from) focusOwner.current = null; };
-    const out = (e: FocusEvent) => {
-      const o = focusOwner.current;
-      if (!o || e.target !== o.from || e.relatedTarget) return;
-      const el = o.from;
-      // focus went to nothing: the person left, unless the control itself just went away (its last page, its tag)
-      queueMicrotask(() => { if (focusOwner.current === o && el?.isConnected) focusOwner.current = null; });
-    };
+    const elsewhere = (t: EventTarget | null) => { const o = focusOwner.current; if (o && t !== o.from && !(t instanceof Node && o.from.contains(t))) focusOwner.current = null; };
+    const into = (e: FocusEvent) => elsewhere(e.target);
+    const press = (e: PointerEvent) => elsewhere(e.target);
+    // Focus going to nothing while the control is still on the page means the person left it.
+    const out = (e: FocusEvent) => { const o = focusOwner.current; if (o && e.target === o.from && !e.relatedTarget && o.from.isConnected) focusOwner.current = null; };
     document.addEventListener("focusin", into);
+    document.addEventListener("pointerdown", press, true);
     document.addEventListener("focusout", out);
-    return () => { document.removeEventListener("focusin", into); document.removeEventListener("focusout", out); };
+    return () => { document.removeEventListener("focusin", into); document.removeEventListener("pointerdown", press, true); document.removeEventListener("focusout", out); };
   }, []);
-  const endRun = () => { pickRun.current += 1; batch.current = null; waiter.current?.done(false); waiter.current = null; };
+  const endRun = () => {
+    pickRun.current += 1; batch.current = null; waiter.current?.done(false); waiter.current = null;
+    if (focusOwner.current && focusOwner.current.kind !== "field") focusOwner.current = null;
+  };
   useLayoutEffect(() => {
     shownRev.current = state.rev;
     if (waiter.current && state.rev >= waiter.current.rev) { waiter.current.done(true); waiter.current = null; }
@@ -538,13 +547,13 @@ export function NeedsPageView({ needs, onOpenChat, onBack, baseParams = NEEDS_BA
   useLayoutEffect(() => {
     endRun();
     setPg(freshPaging(selKey));
-    setFocusReq((f) => (f && f.kind !== "field" ? null : f));
     return endRun;
   }, [selKey]);
   useLayoutEffect(() => {
     if (!focusReq) return;
     const o = focusOwner.current;
     if (!o || o.token !== focusReq.token) { setFocusReq(null); return; }
+    if (focusReq.sel !== selKey) { if (focusReq.kind !== "field") { focusOwner.current = null; setFocusReq(null); } return; }
     let el: HTMLElement | null = null;
     if (focusReq.kind === "button") el = moreBtn.current;
     else if (focusReq.kind === "line") el = moreLine.current;
@@ -559,23 +568,23 @@ export function NeedsPageView({ needs, onOpenChat, onBack, baseParams = NEEDS_BA
     focusOwner.current = null;
     setFocusReq(null);
     el?.focus();
-  }, [focusReq, visible, paging.said, paging.failed]);
+  }, [focusReq, selKey, visible, paging.said, paging.failed]);
   const revOnScreen = (rev: number) => new Promise<boolean>((done) => {
     if (shownRev.current >= rev) { done(true); return; }
     waiter.current?.done(false);
     waiter.current = { rev, done };
   });
-  const more = async () => {
+  const more = async (from: Element) => {
     if (paging.reading) return;
     const key = selKey;
     const run = pickRun.current;
     const live = () => run === pickRun.current && key === latestKey.current;
     // A write from a cancelled press is dropped (its run is over), so it can never land on a later record.
     const write = (patch: Partial<Paging>) => { if (live()) setPaging(key, patch); };
-    const token = takeFocusToken();
+    const token = takeFocusToken(from, "button");
     const before = new Set(visibleRef.current.map((it) => it.key));
     if (!batch.current) batch.current = { start: visible.length, target: visible.length + MORE_STEP };
-    const { start, target } = batch.current;
+    const { target } = batch.current;
     write({ limit: target, said: "", failed: false });
     let outcome: NeedsPageResult = "end";
     if (shownRef.current.length < target && canReadMore) {
@@ -600,8 +609,11 @@ export function NeedsPageView({ needs, onOpenChat, onBack, baseParams = NEEDS_BA
       return;
     }
     batch.current = null;
-    if (Math.min(shownRef.current.length, target) <= start) {
-      write({ said: narrowed ? "No more matches: every item has been read." : "Every item has been read." });
+    // New cards are the ones on screen now that were not on screen at this press (a retry compares with its own press).
+    const added = shownRef.current.slice(0, target).some((it) => !before.has(it.key));
+    if (!added) {
+      const unread = state.failures.length > 0;
+      write({ said: unread ? "No more matches found in what could be read." : narrowed ? "No more matches: every item has been read." : "Every item has been read." });
       askFocus({ kind: "line" }, token);
     } else askFocus({ kind: "card", before }, token);
   };
@@ -631,7 +643,7 @@ export function NeedsPageView({ needs, onOpenChat, onBack, baseParams = NEEDS_BA
                 key={p.key}
                 type="button"
                 aria-label={`Remove ${p.label}`}
-                onClick={() => { pick(p.key === "held" ? { held: false } : { [p.key]: "all" } as Partial<NeedsSel>); focusAfter(p.key); }}
+                onClick={(e) => { const from = e.currentTarget; focusAfter(p.key, from, pick(p.key === "held" ? { held: false } : { [p.key]: "all" } as Partial<NeedsSel>)); }}
                 className="min-h-[44px] rounded-full border border-slate-300 bg-violet-50 px-3 text-xs font-semibold text-violet-800 sm:min-h-[36px]"
                 data-ida-needs-tag={p.key}
               >
@@ -641,9 +653,9 @@ export function NeedsPageView({ needs, onOpenChat, onBack, baseParams = NEEDS_BA
           </div>
         )}
         <p className="text-xs text-slate-600" data-ida-needs-showing>
-          <span role="status" aria-live="polite">{state.loaded && (total > 0 || narrowed) ? needsShowingWords(sel, matches, visible.length, total, partial, moreFailed ? "Try again" : "Show more") + (!narrowed && left === 0 && canReadMore ? (moreFailed ? " Try again reads the rest." : " Show more reads the rest.") : "") : ""}</span>{" "}
+          <span role="status" aria-live="polite">{state.loaded && (total > 0 || narrowed) ? needsShowingWords(sel, matches, visible.length, total, partial, reading ? "reading" : moreFailed ? "Try again" : "Show more") + (reading ? (partial && matches === 0 ? "" : " Checking for more...") : !narrowed && left === 0 && canReadMore ? (moreFailed ? " Try again reads the rest." : " Show more reads the rest.") : "") : ""}</span>{" "}
           {narrowed && (
-            <button type="button" onClick={() => { writeSel(NO_SEL); focusAfter("product"); }} className="min-h-[44px] font-semibold underline sm:min-h-0" data-ida-needs-clear>Clear filters</button>
+            <button type="button" onClick={(e) => { const from = e.currentTarget; focusAfter("product", from, writeSel(NO_SEL)); }} className="min-h-[44px] font-semibold underline sm:min-h-0" data-ida-needs-clear>Clear filters</button>
           )}
         </p>
         {answeredGone(state).map((a) => <Said key={a.key} words={a} />)}
@@ -657,7 +669,7 @@ export function NeedsPageView({ needs, onOpenChat, onBack, baseParams = NEEDS_BA
         ))}
         {moreSaid && <p ref={moreLine} tabIndex={-1} className="text-xs text-slate-600 focus:outline-none" role="status" data-ida-needs-more-said>{moreSaid}</p>}
         {(reading || left > 0 || canReadMore) && (
-          <button ref={moreBtn} type="button" aria-disabled={reading} onClick={() => { void more(); }} className={`${BTN} min-h-[44px] self-start sm:min-h-0`} style={{ color: IDA_ACCENT, borderColor: IDA_ACCENT }} data-ida-needs-more>
+          <button ref={moreBtn} type="button" aria-disabled={reading} onClick={(e) => { void more(e.currentTarget); }} className={`${BTN} min-h-[44px] self-start sm:min-h-0`} style={{ color: IDA_ACCENT, borderColor: IDA_ACCENT }} data-ida-needs-more>
             {reading ? "Loading..." : moreFailed ? "Try again" : left > 0 && !canReadMore ? `Show more (${left} left)` : "Show more"}
           </button>
         )}
