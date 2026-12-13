@@ -74,7 +74,7 @@ test("GUARD the screens read the real routes and never show a placeholder or sam
   assert.match(FILES, /flex-col items-start gap-2[^"]*\[@container\(min-width:420px\)\]:flex-row/);
   assert.match(OVERVIEW, /rec\.partial && /);
   assert.match(OVERVIEW, /week\.managers/);
-  assert.match(FILES, /unreadFiles\s*\? "No files in what could be read\."/);
+  assert.match(FILES, /filesPartial\s*\? "No files in what could be read\."/);
   assert.match(OVERVIEW, /week\.unread\.length \? RECOMMENDATIONS_NONE_PARTIAL : RECOMMENDATIONS_NONE/);
   assert.match(OVERVIEW, /first\.partial && /);
   const B = "a0000001-0000-0000-0000-000000000001";
@@ -93,6 +93,10 @@ test("GUARD the screens read the real routes and never show a placeholder or sam
   assert.doesNotMatch(FILES, / disabled=\{at/);
   // r4: one live region for the page range; a partial file read says "of N read"; contract types enforced.
   assert.equal((FILES.match(/aria-live="polite"/g) || []).length, 1);
+  // r7: the empty library blames only a file source; manager and Team rows switch whole to one column when narrow.
+  assert.doesNotMatch(FILES, /unreadFiles/);
+  assert.match(FILES, /flex-col items-start gap-1 \[@container\(min-width:320px\)\]:flex-row/);
+  assert.match(OVERVIEW, /flex flex-col items-start gap-1 rounded-md hover:bg-gray-50 \[@container\(min-width:320px\)\]:flex-row/);
   assert.match(FILES, /filesPartial \? " read" : ""/);
   assert.equal(W.isFileLibrary({ business_id: B, files: [], unread: [], counts: { total: -1 } }, B), false);
   assert.equal(W.isFileLibrary({ business_id: B, files: [], unread: [], counts: {} }, B), false, "a missing total is refused");

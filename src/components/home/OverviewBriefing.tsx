@@ -184,15 +184,16 @@ export function OverviewBriefing() {
         {!teamRead ? (briefing.error && team.error ? <p className="text-sm text-amber-800">{team.error}</p> : teamWaiting) : managers.length === 0 ? (
           <p className={QUIET}>{TEAM_BRIEFING_EMPTY}</p>
         ) : (
-          <div className="space-y-3">
+          <div className="space-y-3 [container-type:inline-size]">
             {managers.map((m) => (
-              <Link key={m.agent} to={agentRoute(m.agent)} className="flex items-start justify-between gap-3 rounded-md hover:bg-gray-50">
-                <span className="min-w-0">
+              // One row when the card is wide enough, else one column (Codex grade r7); long words wrap.
+              <Link key={m.agent} to={agentRoute(m.agent)} className="flex flex-col items-start gap-1 rounded-md hover:bg-gray-50 [@container(min-width:320px)]:flex-row [@container(min-width:320px)]:justify-between [@container(min-width:320px)]:gap-3">
+                <span className="w-full min-w-0 break-words [@container(min-width:320px)]:w-auto [@container(min-width:320px)]:flex-1">
                   <span className="block"><Pill product={m.agent} /></span>
                   <span className="text-sm text-gray-700">{m.line}</span>
                   {m.week && <span className="mt-0.5 block text-xs text-gray-600" data-home-team-week={m.agent}>{m.week}</span>}
                 </span>
-                <span className={`shrink-0 rounded-full px-2 py-1 text-xs font-medium ${STATUS_LOOK[m.status]}`}>{m.status}</span>
+                <span className={`shrink-0 whitespace-nowrap rounded-full px-2 py-1 text-xs font-medium ${STATUS_LOOK[m.status]}`}>{m.status}</span>
               </Link>
             ))}
           </div>

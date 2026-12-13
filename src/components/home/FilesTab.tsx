@@ -27,7 +27,6 @@ export function FilesTab() {
   useEffect(() => { setPage(0); }, [data?.business_id]);
   const at = Math.min(page, pages - 1);
   const shown = files.slice(at * FILES_PER_PAGE, (at + 1) * FILES_PER_PAGE);
-  const unreadFiles = (data?.unread.length ?? 0) > 0;
   // A file source (project files or manager files) unread: the total is only what was read (Codex grade r4).
   const filesPartial = !!data?.unread.some((u) => u.source === "project" || u.source === "agent");
   const range = `Files ${at * FILES_PER_PAGE + 1}-${at * FILES_PER_PAGE + shown.length} of ${files.length}${filesPartial ? " read" : ""}`;
@@ -80,7 +79,7 @@ export function FilesTab() {
               <p className={`mt-4 ${MUTED}`}>Loading files…</p>
             ) : files.length === 0 ? (
               <p className={`mt-4 ${MUTED}`}>
-                {unreadFiles
+                {filesPartial
                   ? "No files in what could be read."
                   : "No files yet. Add your price list, brand guide or how you like things written in Ask IDA > Projects."}
               </p>
@@ -105,18 +104,18 @@ export function FilesTab() {
               {!data ? (
                 <p className={`mt-2 ${MUTED}`}>{error ? "Could not be read." : "Loading…"}</p>
               ) : files.length === 0 ? (
-                <p className={`mt-2 ${MUTED}`}>{unreadFiles ? "No files in what could be read." : "Each file will say which managers use it."}</p>
+                <p className={`mt-2 ${MUTED}`}>{filesPartial ? "No files in what could be read." : "Each file will say which managers use it."}</p>
               ) : (
-                <div className="mt-3 space-y-3">
+                <div className="mt-3 space-y-3 [container-type:inline-size]">
                   {shown.map((f) => {
                     const m = fileManagers(f);
                     return (
-                      <div key={f.id} className="flex min-w-0 items-start justify-between gap-3" data-home-files-used={f.id}>
-                        <div className="min-w-0">
+                      <div key={f.id} className="flex min-w-0 flex-col items-start gap-1 [@container(min-width:320px)]:flex-row [@container(min-width:320px)]:justify-between [@container(min-width:320px)]:gap-3" data-home-files-used={f.id}>
+                        <div className="w-full min-w-0 [@container(min-width:320px)]:w-auto [@container(min-width:320px)]:flex-1">
                           <div className="break-words text-sm font-medium">{f.name}</div>
-                          <div className="text-xs text-muted-foreground">{m.names}</div>
+                          <div className="break-words text-xs text-muted-foreground">{m.names}</div>
                         </div>
-                        {m.count && <span className="shrink-0 rounded-full bg-violet-50 px-2 py-0.5 text-xs font-medium text-violet-700">{m.count}</span>}
+                        {m.count && <span className="shrink-0 whitespace-nowrap rounded-full bg-violet-50 px-2 py-0.5 text-xs font-medium text-violet-700">{m.count}</span>}
                       </div>
                     );
                   })}
