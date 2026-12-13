@@ -41,6 +41,7 @@ test("Show more adds the next page in place until the oldest is listed; the badg
   const store = createNeedsStore(); const s = server();
   await store.load(s.readers, 0);
   assert.equal(await store.loadMore(s.readers), "read", "13 Dec: each read says what it did (read / end / failed)");
+  assert.ok(store.get().rev > 0, "13 Dec r7: each published page raises the revision Show more waits for");
   assert.equal(store.get().items.length, 100);
   assert.equal(store.get().counts.all, 120);
   assert.equal(store.get().more, true);
@@ -69,7 +70,7 @@ test("the Portal reads the page's total and cursor; the screen has a Show more b
   assert.match(DO_PATHS.waitingPage("2026-12-09T10:00:00.1234567"), /waiting\?before=2026-12-09T10%3A00%3A00\.1234567$/);
   const ui = fs.readFileSync(new URL("../src/components/ida/IdaNeedsYou.tsx", import.meta.url), "utf8");
   // 13 Dec 2026: the list shows 8 first; Show more adds 20 from what is read, then asks the store for the next page.
-  assert.match(ui, /const more = async \(\) => \{[\s\S]{0,1600}needs\.showMore\(\)/);
+  assert.match(ui, /const more = async \(\) => \{[\s\S]{0,2400}needs\.showMore\(\)/);
   assert.match(ui, /onClick=\{\(\) => \{ void more\(\); \}\}[\s\S]{0,200}data-ida-needs-more/);
   const hook = fs.readFileSync(new URL("../src/hooks/useIdaNeedsYou.ts", import.meta.url), "utf8");
   assert.match(hook, /waitingMore:[\s\S]{0,120}doApi\.waitingPage\(cursor\)/);

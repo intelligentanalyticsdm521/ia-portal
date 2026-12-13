@@ -405,6 +405,8 @@ export interface NeedsReaders {
 
 export interface NeedsState {
   items: NeedsItem[];
+  /** Goes up by one each time a new list of items is published (Show more waits for its page's revision on screen). */
+  rev: number;
   counts: NeedsCounts;
   loading: boolean;
   loaded: boolean;
@@ -420,7 +422,7 @@ export interface NeedsState {
 }
 
 export const EMPTY_NEEDS: NeedsState = Object.freeze({
-  items: [], counts: { all: 0, chat: 0, agent: 0, workflow: 0 }, loading: false, loaded: false, failures: [], said: {}, busy: null, readAt: 0, more: false, loadingMore: false,
+  items: [], rev: 0, counts: { all: 0, chat: 0, agent: 0, workflow: 0 }, loading: false, loaded: false, failures: [], said: {}, busy: null, readAt: 0, more: false, loadingMore: false,
 }) as NeedsState;
 
 export const NEEDS_FAILED = {
@@ -443,11 +445,13 @@ export interface NeedsStore {
 
 /** What one Show more read did: read a page (more follow), read the last page or had none, failed, or another read was running. */
 export type NeedsPageResult = "read" | "end" | "failed" | "busy";
+/** One Show more read: what it did and the store revision after it (the page it published, or the same one if none). */
+export interface NeedsPageRead { outcome: NeedsPageResult; rev: number }
 
 export function createNeedsStore(): NeedsStore {
   let state: NeedsState = { ...EMPTY_NEEDS };
   const subs = new Set<() => void>();
-  const set = (patch: Partial<NeedsState>) => { state = { ...state, ...patch }; subs.forEach((f) => f()); };
+  const set = (patch: Partial<NeedsState>) => { state = { ...state, ...patch, rev: state.rev + (patch.items ? 1 : 0) }; subs.forEach((f) => f()); };
   let reading: Promise<void> | null = null;
   // The chat cards read so far, the server's true total of them and the cursor for the next page (Show more).
   let cards: WaitingCard[] = [];
