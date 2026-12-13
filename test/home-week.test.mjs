@@ -151,7 +151,7 @@ test("GUARD the screens read the real routes and never show a placeholder or sam
 test("UAT click 13 Dec: At a glance says nothing about a score until its read is done", async () => {
   const { scoreChips } = await import("../src/pages/command/CommandDashboard.tsx").catch(() => ({}));
   const SRC = readFileSync(new URL("../src/pages/command/CommandDashboard.tsx", import.meta.url), "utf8");
-  assert.match(SRC, /const why = score != null \|\| busy \? null : lost \? .* : off \? .* : noScoreWhy\(key\);/);
+  assert.match(SRC, /const why = shown != null \|\| busy \? null : lost \? .* : off \? .* : noScoreWhy\(key\);/);
   assert.match(SRC, /c\.score \?\? \(c\.reading \? "…" : "-"\)/);
   assert.match(SRC, /c\.score == null && !c\.reading && <span/);
   if (scoreChips) {
@@ -199,4 +199,17 @@ test("Codex live grade r2: a failed score read says 'Could not be read', never '
   const off = scoreChips(null, { show: false, score: null }, new Set(), new Set(), new Set(["arion"])).find((c) => c.key === "arion");
   assert.equal(off.notOnPlan, true);
   assert.match(off.why, /not on this business's plan/);
+});
+
+test("Codex live grade r3: Pulse and ARGUS show no number while a source is reading or failed", async () => {
+  const { scoreChips } = await import("../src/pages/command/CommandDashboard.tsx");
+  const pulse = { pulse: 61, components: { arion: null, spark: 58, oliver: 59, argus: 60 } };
+  const reading = scoreChips(pulse, { show: false, score: null }, new Set(["arion", "pulse", "argus"]));
+  for (const k of ["pulse", "argus"]) { const c = reading.find((x) => x.key === k); assert.equal(c.score, null); assert.equal(c.reading, true); }
+  assert.equal(reading.find((x) => x.key === "spark").score, 58);
+  const failed = scoreChips(pulse, { show: false, score: null }, new Set(), new Set(["arion", "pulse", "argus"]));
+  for (const k of ["pulse", "argus"]) { const c = failed.find((x) => x.key === k); assert.equal(c.score, null); assert.equal(c.failed, true); }
+  const off = scoreChips(pulse, { show: false, score: null }, new Set(), new Set(), new Set(["arion"]));
+  assert.equal(off.find((x) => x.key === "pulse").score, 61);
+  assert.equal(off.find((x) => x.key === "arion").notOnPlan, true);
 });

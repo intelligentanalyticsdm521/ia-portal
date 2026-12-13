@@ -268,11 +268,14 @@ export function scoreChips(
   // A chip whose numbers are still being read says nothing yet: "Needs a month of numbers" is a claim, only made once
   // the read is done (UAT click 13 Dec 2026: every chip said it while loading, then showed 56-73).
   const chip = (key: string, label: string, score: number | null | undefined, href: string): ScoreChip => {
-    const busy = score == null && (reading.has(key) || (key === "stella" && !!stella.reading));
-    const lost = score == null && !busy && failed.has(key);
-    const off = score == null && !busy && !lost && notOnPlan.has(key);
-    const why = score != null || busy ? null : lost ? `${label}'s numbers could not be read. Reload the page to read them again.` : off ? `${label} is not on this business's plan, so it has no score.` : noScoreWhy(key);
-    return { key, label, score: score ?? null, href, why, ...(busy ? { reading: true } : {}), ...(lost ? { failed: true } : {}), ...(off ? { notOnPlan: true } : {}) };
+    // A roll-up (Pulse, ARGUS) with a source still reading or failed shows no number either: a number from part of
+    // its sources would look whole (Codex live grade r3, 13 Dec 2026).
+    const busy = reading.has(key) || (key === "stella" && score == null && !!stella.reading);
+    const lost = !busy && failed.has(key);
+    const shown = busy || lost ? null : score ?? null;
+    const off = shown == null && !busy && !lost && notOnPlan.has(key);
+    const why = shown != null || busy ? null : lost ? `${label}'s numbers could not be read. Reload the page to read them again.` : off ? `${label} is not on this business's plan, so it has no score.` : noScoreWhy(key);
+    return { key, label, score: shown, href, why, ...(busy ? { reading: true } : {}), ...(lost ? { failed: true } : {}), ...(off ? { notOnPlan: true } : {}) };
   };
   return [
     chip("pulse", "Pulse", pulse?.pulse, "/app/services/argus_health"),
@@ -309,19 +312,29 @@ function useHomePulse() {
     if (r.size) { r.add("pulse"); r.add("argus"); }
     return r;
   }, [arion.done, spark.status, oliver.status]);
+  // 403 from a product's insights read: that product is not on the plan, an answer (not a failed read).
+  const sparkOff = spark.status === "error" && (spark.error as { status?: number } | null)?.status === 403;
+  const oliverOff = oliver.status === "error" && (oliver.error as { status?: number } | null)?.status === 403;
   const failed = useMemo(() => {
     const f = new Set<string>();
     if (arion.failed) f.add("arion");
-    if (spark.status === "error") f.add("spark");
-    if (oliver.status === "error") f.add("oliver");
+    if (spark.status === "error" && !sparkOff) f.add("spark");
+    if (oliver.status === "error" && !oliverOff) f.add("oliver");
     if (f.size) { f.add("pulse"); f.add("argus"); }
     return f;
-  }, [arion.failed, spark.status, oliver.status]);
+  }, [arion.failed, spark.status, oliver.status, sparkOff, oliverOff]);
+  const notOnPlan = useMemo(() => {
+    const n = new Set<string>();
+    if (arion.notOnPlan) n.add("arion");
+    if (sparkOff) n.add("spark");
+    if (oliverOff) n.add("oliver");
+    return n;
+  }, [arion.notOnPlan, sparkOff, oliverOff]);
   return useMemo(() => {
     if (!activeTenantId) return null;
     const bp = businessPulseFor(activeTenantId, { arionPayload, sparkPayload, oliverPayload });
-    return { pulse: bp.pulse, components: { arion: bp.components.arion, spark: bp.components.spark, oliver: bp.components.oliver, argus: bp.argus.score }, reading, failed, notOnPlan: arion.notOnPlan ? new Set(["arion"]) : new Set<string>() };
-  }, [activeTenantId, arionPayload, sparkPayload, oliverPayload, reading, failed, arion.notOnPlan]);
+    return { pulse: bp.pulse, components: { arion: bp.components.arion, spark: bp.components.spark, oliver: bp.components.oliver, argus: bp.argus.score }, reading, failed, notOnPlan };
+  }, [activeTenantId, arionPayload, sparkPayload, oliverPayload, reading, failed, notOnPlan]);
 }
 
 export function HomeAtAGlance() {
