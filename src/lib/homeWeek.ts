@@ -98,6 +98,9 @@ export function moneyWords(amount: number): string {
 /** When nothing qualifies for a recommendation (the API sends []): said plainly, never a sample. */
 export const RECOMMENDATIONS_NONE = "Nothing to recommend this week: no drafts waiting long, no overdue invoices and no leads waiting for an answer.";
 export const BRIEFING_LOADING = "Reading this week…";
+/** The server in use has no briefing or library route yet (an older platform-api answered 404). */
+export const BRIEFING_MISSING = "This week's briefing is not available on this server yet.";
+export const FILES_MISSING = "The file library is not available on this server yet.";
 
 /**
  * One manager's week on the Team briefing: what it did this week (drafts written, approved, sent), plus the result the
@@ -144,6 +147,14 @@ export function fileDetail(f: Pick<LibraryFile, "uploaded_at" | "size_bytes">): 
   const size = sizeWords(f.size_bytes);
   if (size) parts.push(size);
   return parts.join(" · ");
+}
+
+const KIND_BADGE: Record<string, string> = { MARKDOWN: "MD", TEXT: "TXT", IMAGE: "IMG" };
+
+/** The short badge on a file's tile: "PDF", "DOCX", "MD"; at most four letters. */
+export function fileKindBadge(kind: string): string {
+  const k = (kind || "FILE").toUpperCase();
+  return KIND_BADGE[k] ?? k.slice(0, 4);
 }
 
 /** The tag beside a file: the project it lives in (or how many), else "Given to managers". */

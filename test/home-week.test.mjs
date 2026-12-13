@@ -33,6 +33,9 @@ test("files: the mockup's line (Updated day month · size), its project tag, and
   assert.equal(W.sizeWords(1258291), "1.2 MB");
   assert.equal(W.sizeWords(655360), "640 KB");
   assert.equal(W.sizeWords(null), "");
+  assert.equal(W.fileKindBadge("MARKDOWN"), "MD");
+  assert.equal(W.fileKindBadge("PDF"), "PDF");
+  assert.equal(W.fileKindBadge("SPREADSHEET"), "SPRE");
   assert.equal(W.fileDetail({ uploaded_at: "2026-12-02T15:00:00Z", size_bytes: 1258291 }), "Updated 2 Dec · 1.2 MB");
   assert.equal(W.fileDetail({ uploaded_at: null, size_bytes: null }), "");
   assert.equal(W.fileTag({ projects: [{ id: "p", name: "Pricing", archived: false }], sources: ["project"] }), "Pricing");
@@ -61,4 +64,7 @@ test("GUARD the screens read the real routes and never show a placeholder or sam
   assert.match(FILES, /data-home-files-open-done/);
   assert.match(FILES, /data-home-files-storage/);
   assert.doesNotMatch(FILES, /shared library is built/);
+  // An older server (404) is said plainly, not "Request failed (404)".
+  const HOOK = readFileSync(new URL("../src/hooks/useHomeWeek.ts", import.meta.url), "utf8");
+  assert.match(HOOK, /status === 404 \? missing : apiErrorMessage\(err\)/);
 });

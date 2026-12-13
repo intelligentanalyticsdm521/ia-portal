@@ -9,7 +9,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useHomeFiles } from "../../hooks/useHomeWeek";
 import { chatViewRoute } from "../../lib/agentNav";
-import { fileDetail, fileManagers, fileTag, type LibraryFile } from "../../lib/homeWeek";
+import { fileDetail, fileKindBadge, fileManagers, fileTag, type LibraryFile } from "../../lib/homeWeek";
 import { homeTabHref } from "../../lib/homeTabs";
 
 const ACCENT = "#8B3DFF";
@@ -91,7 +91,7 @@ export function FilesTab() {
                     return (
                       <div key={f.id} className="flex min-w-0 items-start justify-between gap-3" data-home-files-used={f.id}>
                         <div className="min-w-0">
-                          <div className="truncate text-sm font-medium">{f.name}</div>
+                          <div className="break-words text-sm font-medium">{f.name}</div>
                           <div className="text-xs text-muted-foreground">{m.names}</div>
                         </div>
                         {m.count && <span className="shrink-0 rounded-full bg-violet-50 px-2 py-0.5 text-xs font-medium text-violet-700">{m.count}</span>}
@@ -121,13 +121,14 @@ export function FilesTab() {
 function FileRow({ f }: { f: LibraryFile }) {
   const detail = fileDetail(f);
   return (
-    <div className="flex min-w-0 items-center gap-3 rounded-md border p-3" data-home-files-row>
-      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded bg-violet-50 text-[10px] font-semibold text-violet-700">{f.kind.slice(0, 4)}</div>
+    <div className="flex min-w-0 items-start gap-3 rounded-md border p-3" data-home-files-row>
+      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded bg-violet-50 text-[10px] font-semibold text-violet-700">{fileKindBadge(f.kind)}</div>
       <div className="min-w-0 flex-1">
-        <div className="truncate text-sm font-medium">{f.name}</div>
+        {/* The whole name wraps; the project tag sits under it, so a narrow card never cuts the name (click check 13 Dec). */}
+        <div className="break-words text-sm font-medium">{f.name}</div>
         {detail && <div className="text-xs text-muted-foreground">{detail}</div>}
+        <span className="mt-1 inline-block max-w-full truncate rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-700" title={fileTag(f)}>{fileTag(f)}</span>
       </div>
-      <span className="max-w-[40%] shrink-0 truncate rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-700">{fileTag(f)}</span>
     </div>
   );
 }

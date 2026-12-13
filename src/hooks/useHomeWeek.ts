@@ -5,14 +5,15 @@ import { useEffect, useState } from "react";
 import { useAccessToken } from "../auth/useAccessToken";
 import { apiErrorMessage } from "../lib/apiErrorMessage";
 import { getHomeBriefing, getHomeFiles } from "../lib/platformApi";
-import type { Briefing, FileLibrary } from "../lib/homeWeek";
+import { BRIEFING_MISSING, FILES_MISSING, type Briefing, type FileLibrary } from "../lib/homeWeek";
 import { useEffectiveTenantId } from "../lib/tenantContext";
 
 const PLATFORM_API_BASE = (import.meta.env.VITE_PLATFORM_API_BASE_URL as string) || "";
 
 type Read<T> = { data: T | null; error: string | null };
 
-function useHomeRead<T>(call: typeof getHomeBriefing, check: (body: unknown) => body is T): Read<T> {
+/** A 404 means the server in use does not have this route yet (an older platform-api): said plainly, not "Request failed (404)". */
+function useHomeRead<T>(call: typeof getHomeBriefing, check: (body: unknown) => body is T, missing: string): Read<T> {
   const businessId = useEffectiveTenantId();
   const { getToken } = useAccessToken();
   const [state, setState] = useState<Read<T>>({ data: null, error: null });
@@ -25,10 +26,14 @@ function useHomeRead<T>(call: typeof getHomeBriefing, check: (body: unknown) => 
       return call({ baseUrl: PLATFORM_API_BASE, bearerToken: t.accessToken, tenantId: businessId });
     })().then(
       (body) => { if (live) setState(check(body) ? { data: body, error: null } : { data: null, error: "The answer could not be read." }); },
-      (err) => { if (live) setState({ data: null, error: apiErrorMessage(err) }); },
+      (err) => {
+        if (!live) return;
+        const status = (err as { status?: number } | null)?.status;
+        setState({ data: null, error: status === 404 ? missing : apiErrorMessage(err) });
+      },
     );
     return () => { live = false; };
-  }, [businessId, getToken, call, check]);
+  }, [businessId, getToken, call, check, missing]);
   return state;
 }
 
@@ -37,9 +42,9 @@ const isBriefing = (b: unknown): b is Briefing =>
 const isLibrary = (b: unknown): b is FileLibrary => !!b && typeof b === "object" && Array.isArray((b as FileLibrary).files);
 
 export function useHomeBriefing(): Read<Briefing> {
-  return useHomeRead(getHomeBriefing, isBriefing);
+  return useHomeRead(getHomeBriefing, isBriefing, BRIEFING_MISSING);
 }
 
 export function useHomeFiles(): Read<FileLibrary> {
-  return useHomeRead(getHomeFiles, isLibrary);
+  return useHomeRead(getHomeFiles, isLibrary, FILES_MISSING);
 }
