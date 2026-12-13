@@ -58,10 +58,14 @@ test("Codex built-screen grade 13 Dec: counts say 'so far' while chat cards are 
   assert.match(UI, /data-ida-needs-read-again/);
   // r14: one read at a time (Show more and Read again exclude each other); Read again waits on its own (new picks do
   // not cancel it) and moves focus to its result only if it still owns focus
-  assert.match(UI, /if \(\!\(await revOnScreen\(r\.rev, "again"\)\)\) return;/);
+  assert.match(UI, /if \(\!\(await revOnScreen\(r\.rev, "again"\)\) \|\| \!mounted\.current\) return;/);
   assert.match(UI, /if \(againBusy\.current \|\| pageBusy\.current\) return;/);
-  assert.match(UI, /if \(paging\.reading \|\| againBusy\.current\) return;/);
-  assert.match(UI, /\} finally \{ pageBusy\.current = false; write\(\{ reading: false \}\); \}/);
+  assert.match(UI, /if \(pageBusy\.current \|\| againBusy\.current\) return;/);
+  // r15: nothing waits after unmount; a recovered chat source clears the paging error; a failed retry keeps focus
+  assert.match(UI, /if \(\!mounted\.current\) \{ done\(false\); return; \}/);
+  assert.match(UI, /if \(\!r\.failures\.includes\(NEEDS_FAILED\.chats\)\) \{ batch\.current = null;/);
+  assert.match(UI, /if \(\!r\.failures\.length && token && focusOwner\.current\?\.token === token\)/);
+  assert.match(UI, /\} finally \{ pageBusy\.current = false; if \(mounted\.current\) setPageReading\(false\); write\(\{ reading: false \}\); \}/);
   assert.match(UI, /aria-describedby=\{caveat \? hintId : undefined\}/);
   assert.match(UI, /const id = `nf-\$\{\+\+focusSeq\.current\}-\$\{Date\.now\(\)\.toString\(36\)\}/);
   assert.match(UI, /export const needsCountText = \(n: number, floor = false\): string => \(floor \? `\$\{n\}\+` : `\$\{n\}`\);/);

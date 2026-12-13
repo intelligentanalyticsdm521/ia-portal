@@ -52,7 +52,7 @@ export interface IdaNeeds {
   /** Read again when the last read is older than maxAgeMs (default a minute: opening the bubble); 0 = read now (pressing Needs you). */
   refresh: (maxAgeMs?: number) => void;
   /** Read every source again now (Read again after a source failed): the revision it left and how many still failed. */
-  readAgain: () => Promise<{ rev: number; failed: number }>;
+  readAgain: () => Promise<{ rev: number; failures: string[] }>;
   /** A chat's card: Allow once, Always, No, or a change (sent as No with the words); pick = the owner's day and time on a switch-on card. */
   answer: (item: NeedsItem, choice: PermissionChoice, change?: string | null, pick?: SchedulePicked) => void;
   /** A week of social drafts: Approve the week (IDA runs your social media, question 8). */
@@ -168,7 +168,7 @@ export function useIdaNeedsYou(businessId: string | null, chats: () => readonly 
   const readAgain = useCallback(async () => {
     if (ready) await store.load(readers, 0);
     const st = store.get();
-    return { rev: st.rev, failed: st.failures.length };
+    return { rev: st.rev, failures: st.failures };
   }, [ready, store, readers]);
 
   // An owner's answer reached a consultant's chat on this page: the list reads again, so the answered item leaves it.

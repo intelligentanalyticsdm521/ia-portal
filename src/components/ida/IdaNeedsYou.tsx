@@ -22,7 +22,7 @@ import { HELD_EDIT_WORDS } from "../../lib/team";
 import { oneLineOf } from "../argus/team/NeedsYouList";
 import { NEEDS_YOU_ROUTE } from "../../lib/chatWorkflows";
 import { IDA_AGENTS_ROUTE } from "../../lib/idaSettings";
-import { NEEDS_FILTERS, NEEDS_TYPES, NO_SEL, passes, typeOfItem, answeredGone, type NeedsPageResult, type NeedsFrom, facetsOf, filterItems, selFromParams, selToParams, type NeedsItem, type NeedsSel } from "../../lib/idaNeedsYou";
+import { NEEDS_FAILED, NEEDS_FILTERS, NEEDS_TYPES, NO_SEL, passes, typeOfItem, answeredGone, type NeedsPageResult, type NeedsFrom, facetsOf, filterItems, selFromParams, selToParams, type NeedsItem, type NeedsSel } from "../../lib/idaNeedsYou";
 import type { IdaNeeds } from "../../hooks/useIdaNeedsYou";
 import { PermissionCard } from "../argus/do/ArgusDoParts";
 import { IDA_ACCENT, IDA_DARK } from "./IdaParts";
@@ -540,6 +540,8 @@ export function NeedsPageView({ needs, onOpenChat, onBack, baseParams = NEEDS_BA
   const focusOwner = useRef<{ token: object; from: Element; kind: FocusReq["kind"] } | null>(null);
   const [focusReq, setFocusReq] = useState<FocusReq | null>(null);
   const [rereading, setRereading] = useState(false);
+  // Either read running, whatever the picks are now (both buttons say busy while either runs).
+  const [pageReading, setPageReading] = useState(false);
   const [againSaid, setAgainSaid] = useState("");
   // A press may move focus only if the control pressed holds focus (a pointer press that did not focus it moves nothing).
   const takeFocusToken = (from: Element, kind: FocusReq["kind"]): object | null => {
@@ -616,13 +618,15 @@ export function NeedsPageView({ needs, onOpenChat, onBack, baseParams = NEEDS_BA
     el?.focus();
   }, [focusReq, selKey, at, navFocusId, visible, paging.said, paging.failed, againSaid]);
   const revOnScreen = (rev: number, who: "page" | "again" = "page") => new Promise<boolean>((done) => {
+    if (!mounted.current) { done(false); return; }
     if (shownRev.current >= rev) { done(true); return; }
     waiters.current.push({ rev, who, done });
   });
-  // Leaving the page ends every wait.
-  useLayoutEffect(() => () => cancelWaits(), []);
+  // Leaving the page ends every wait, and nothing waits or writes after it (Codex built-screen grade r15).
+  const mounted = useRef(true);
+  useLayoutEffect(() => { mounted.current = true; return () => { mounted.current = false; cancelWaits(); }; }, []);
   const more = async (from: Element) => {
-    if (paging.reading || againBusy.current) return; // one read at a time: Show more waits for Read again and the other way
+    if (pageBusy.current || againBusy.current) return; // one read at a time: Show more waits for Read again and the other way
     const key = selKey;
     const run = pickRun.current;
     const live = () => run === pickRun.current && key === latestKey.current;
@@ -636,6 +640,7 @@ export function NeedsPageView({ needs, onOpenChat, onBack, baseParams = NEEDS_BA
     write({ limit: target, said: "", failed: false });
     let outcome: NeedsPageResult = "end";
     pageBusy.current = true;
+    setPageReading(true);
     try {
     if (shownRef.current.length < target && canReadMore) {
       write({ reading: true });
@@ -652,7 +657,7 @@ export function NeedsPageView({ needs, onOpenChat, onBack, baseParams = NEEDS_BA
       }
       write({ reading: false });
     }
-    } finally { pageBusy.current = false; write({ reading: false }); }
+    } finally { pageBusy.current = false; if (mounted.current) setPageReading(false); write({ reading: false }); }
     if (!live()) return;
     if (outcome === "failed") {
       write({ failed: true, said: "Could not read more. Press Try again." });
@@ -678,12 +683,16 @@ export function NeedsPageView({ needs, onOpenChat, onBack, baseParams = NEEDS_BA
     setRereading(true); setAgainSaid("");
     try {
       const r = await needs.readAgain();
+      if (!mounted.current) return;
       // It reads every source, so new picks do not cancel it; only leaving the page does.
-      if (!(await revOnScreen(r.rev, "again"))) return;
-      setAgainSaid(r.failed ? "Read again: a source still could not be read." : "Read again: every source was read.");
-      // Still on the button (or the button went away with the failure): focus follows to the result.
-      if (token && focusOwner.current?.token === token) setFocusReq({ kind: "again", token, sel: latestKey.current, at: atRef.current });
-    } finally { againBusy.current = false; setRereading(false); }
+      if (!(await revOnScreen(r.rev, "again")) || !mounted.current) return;
+      // The chat cards read again: a Show more failure from before is over, and so is its batch.
+      if (!r.failures.includes(NEEDS_FAILED.chats)) { batch.current = null; setPaging(latestKey.current, { failed: false, said: "" }); }
+      setAgainSaid(r.failures.length ? "Read again: a source still could not be read." : "Read again: every source was read.");
+      // The button stays while a source still fails, and focus stays on it; when every source was read the button goes, and
+      // focus follows to the result if this press still owns it.
+      if (!r.failures.length && token && focusOwner.current?.token === token) setFocusReq({ kind: "again", token, sel: latestKey.current, at: atRef.current });
+    } finally { againBusy.current = false; if (mounted.current) setRereading(false); }
   };
   // A failure holds only while the failed batch can still continue; if the queue changed, the failure and its words clear.
   const moreFailed = paging.failed && canReadMore;
@@ -728,7 +737,7 @@ export function NeedsPageView({ needs, onOpenChat, onBack, baseParams = NEEDS_BA
         {answeredGone(state).map((a) => <Said key={a.key} words={a} />)}
         {state.failures.map((f) => <p key={f} className={`rounded px-3 py-1.5 text-xs ring-1 ${TONE.warn.box} ${TONE.warn.ring}`} role="status">{f}</p>)}
         {state.failures.length > 0 && (
-          <button type="button" aria-disabled={rereading || reading} onClick={(e) => { void readAgain(e.currentTarget); }} className={`${BTN} min-h-[44px] self-start sm:min-h-0`} data-ida-needs-read-again>
+          <button type="button" aria-disabled={rereading || pageReading} onClick={(e) => { void readAgain(e.currentTarget); }} className={`${BTN} min-h-[44px] self-start sm:min-h-0`} data-ida-needs-read-again>
             {rereading ? "Reading again..." : "Read again"}
           </button>
         )}
@@ -740,7 +749,7 @@ export function NeedsPageView({ needs, onOpenChat, onBack, baseParams = NEEDS_BA
         ))}
         {moreSaid && <p ref={moreLine} tabIndex={-1} className="rounded text-xs text-slate-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500" role="status" data-ida-needs-more-said>{moreSaid}</p>}
         {(reading || left > 0 || canReadMore) && (
-          <button ref={moreBtn} type="button" aria-disabled={reading || rereading} onClick={(e) => { void more(e.currentTarget); }} className={`${BTN} min-h-[44px] self-start sm:min-h-0`} style={{ color: IDA_ACCENT, borderColor: IDA_ACCENT }} data-ida-needs-more>
+          <button ref={moreBtn} type="button" aria-disabled={reading || pageReading || rereading} onClick={(e) => { void more(e.currentTarget); }} className={`${BTN} min-h-[44px] self-start sm:min-h-0`} style={{ color: IDA_ACCENT, borderColor: IDA_ACCENT }} data-ida-needs-more>
             {reading ? "Loading..." : moreFailed ? "Try again" : left > 0 && !canReadMore ? `Show more (${left} left)` : "Show more"}
           </button>
         )}
