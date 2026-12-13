@@ -80,10 +80,10 @@ test("GUARD the screens read the real routes and never show a placeholder or sam
   const B = "a0000001-0000-0000-0000-000000000001";
   assert.equal(W.isBriefing({ recommendations: [], managers: [] }, B), false);
   assert.equal(W.isFileLibrary({ files: [] }, B), false);
-  assert.equal(W.isFileLibrary({ business_id: B, files: [], unread: [], counts: {}, used_by_note: "" }, B), true);
+  assert.equal(W.isFileLibrary({ business_id: B, files: [], unread: [], counts: { total: 0 }, used_by_note: "" }, B), true);
   assert.equal(W.isFileLibrary({ business_id: "someone-else", files: [], unread: [], counts: {} }, B), false, "another business's answer is refused");
-  const file = { id: "f", name: "a.pdf", kind: "PDF", size_bytes: 1, uploaded_at: null, used_by_known: false, sources: ["project"], projects: [{ id: "p", name: null }], used_by: [] };
-  assert.equal(W.isFileLibrary({ business_id: B, files: [file], unread: [], counts: {} }, B), true);
+  const file = { id: "f", name: "a.pdf", kind: "PDF", size_bytes: 1, uploaded_at: null, used_by_known: false, sources: ["project"], projects: [{ id: "p", name: null, archived: false }], used_by: [] };
+  assert.equal(W.isFileLibrary({ business_id: B, files: [file], unread: [], counts: { total: 1 } }, B), true);
   assert.equal(W.isFileLibrary({ business_id: B, files: [{ ...file, kind: 3 }], unread: [], counts: {} }, B), false);
   assert.equal(W.isFileLibrary({ business_id: B, files: [{ ...file, projects: [null] }], unread: [], counts: {} }, B), false);
   assert.equal(W.isFileLibrary({ business_id: B, files: [], unread: [], counts: {}, storage: { warning: {} } }, B), false, "r3: a malformed storage line is refused");
@@ -91,7 +91,14 @@ test("GUARD the screens read the real routes and never show a placeholder or sam
   assert.match(FILES, /\{pages > 1 && pagesNav\(\)\}[\s\S]{0,40}data\.used_by_note/);
   assert.match(FILES, /aria-disabled=\{at >= pages - 1\} onClick=\{\(\) => \{ if \(at < pages - 1\) setPage\(at \+ 1\); \}\}/);
   assert.doesNotMatch(FILES, / disabled=\{at/);
+  // r4: one live region for the page range; a partial file read says "of N read"; contract types enforced.
+  assert.equal((FILES.match(/aria-live="polite"/g) || []).length, 1);
+  assert.match(FILES, /filesPartial \? " read" : ""/);
+  assert.equal(W.isFileLibrary({ business_id: B, files: [], unread: [], counts: { total: -1 } }, B), false);
+  assert.equal(W.isFileLibrary({ business_id: B, files: [], unread: [], counts: {} }, B), false, "a missing total is refused");
+  assert.equal(W.isFileLibrary({ business_id: B, files: [{ ...file, projects: [{ id: "p", name: null }] }], unread: [], counts: { total: 1 } }, B), false, "a project without archived is refused");
   const brief = { business_id: B, week: { label: "Mon 7 Dec to Sun 13 Dec" }, recommendations: [], managers: [manager()], unread: [], money, leads };
+  assert.equal(W.isBriefing({ ...brief, recommendations: [{ id: "x", title: "t", why: "w", route: "/r", product: "ida", partial: null }] }, B), false);
   assert.equal(W.isBriefing(brief, B), true);
   assert.equal(W.isBriefing({ ...brief, managers: [manager({ week: {} })] }, B), false, "a manager's week without its numbers is refused");
   assert.equal(W.isBriefing({ ...brief, recommendations: [{ id: "x", title: "t", route: "/r", product: "ida" }] }, B), false, "a recommendation without its why is refused");

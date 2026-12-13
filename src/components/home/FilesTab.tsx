@@ -28,6 +28,9 @@ export function FilesTab() {
   const at = Math.min(page, pages - 1);
   const shown = files.slice(at * FILES_PER_PAGE, (at + 1) * FILES_PER_PAGE);
   const unreadFiles = (data?.unread.length ?? 0) > 0;
+  // A file source (project files or manager files) unread: the total is only what was read (Codex grade r4).
+  const filesPartial = !!data?.unread.some((u) => u.source === "project" || u.source === "agent");
+  const range = `Files ${at * FILES_PER_PAGE + 1}-${at * FILES_PER_PAGE + shown.length} of ${files.length}${filesPartial ? " read" : ""}`;
   // One page control, under each card (Codex grade r3): either card moves both to the same page. aria-disabled, not
   // disabled, at the ends: a press that reaches the last page keeps focus on its button (click check 13 Dec).
   const pagesNav = () => (
@@ -35,7 +38,7 @@ export function FilesTab() {
       <button type="button" className="min-h-[40px] text-sm font-medium hover:underline aria-disabled:text-gray-400 aria-disabled:no-underline" style={{ color: at > 0 ? ACCENT : undefined }} aria-disabled={at === 0} onClick={() => { if (at > 0) setPage(at - 1); }}>
         Previous
       </button>
-      <span className="text-xs text-muted-foreground" aria-live="polite">{`Files ${at * FILES_PER_PAGE + 1}-${at * FILES_PER_PAGE + shown.length} of ${files.length}`}</span>
+      <span className="text-xs text-muted-foreground">{range}</span>
       <button type="button" className="min-h-[40px] text-sm font-medium hover:underline aria-disabled:text-gray-400 aria-disabled:no-underline" style={{ color: at < pages - 1 ? ACCENT : undefined }} aria-disabled={at >= pages - 1} onClick={() => { if (at < pages - 1) setPage(at + 1); }}>
         Next
       </button>
@@ -45,6 +48,8 @@ export function FilesTab() {
 
   return (
     <div className="min-w-0 space-y-6" data-home-files>
+      {/* The page range is announced once, here, not by each card's control. */}
+      <span className="sr-only" aria-live="polite" data-home-files-range>{pages > 1 ? range : ""}</span>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <div className="text-xs font-medium text-muted-foreground">Home · Files</div>

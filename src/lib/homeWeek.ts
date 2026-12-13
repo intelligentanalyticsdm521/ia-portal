@@ -208,10 +208,15 @@ const numOrNull = (v: unknown) => v === null || (typeof v === "number" && Number
 const strOrNull = (v: unknown) => v === null || v === undefined || typeof v === "string";
 const sameId = (a: unknown, b: string) => typeof a === "string" && a.toLowerCase() === b.toLowerCase();
 const isNotice = (u: unknown) => isObj(u) && typeof u.source === "string" && typeof u.words === "string";
-const boolOrNull = (v: unknown) => v === null || v === undefined || typeof v === "boolean";
+/** Present and boolean or null (a missing flag is refused: Codex grade r4). */
+const boolOrNull = (v: unknown) => v === null || typeof v === "boolean";
+/** Absent, or a boolean (never null). */
+const optBool = (v: unknown) => v === undefined || typeof v === "boolean";
+const countOrNull = (v: unknown) => v === null || (typeof v === "number" && Number.isFinite(v) && v >= 0);
 const isStorage = (v: unknown) => v === null || v === undefined || (isObj(v)
-  && typeof v.used_words === "string" && typeof v.limit_words === "string" && typeof v.percent === "number"
-  && (v.state === "ok" || v.state === "near" || v.state === "full") && strOrNull(v.warning));
+  && typeof v.used_words === "string" && typeof v.limit_words === "string"
+  && typeof v.percent === "number" && Number.isFinite(v.percent) && v.percent >= 0
+  && (v.state === "ok" || v.state === "near" || v.state === "full") && (v.warning === null || typeof v.warning === "string"));
 const isWeek = (w: unknown) => isObj(w) && ["drafts", "approved", "sent"].every((k) => numOrNull(w[k]));
 
 /** Every field the Overview reads is there and of its type, for the business asked about (Codex grade r1, r2). */
@@ -227,14 +232,14 @@ export function isBriefing(b: unknown, businessId: string): b is Briefing {
   return b.managers.every((m) => isObj(m) && typeof m.agent === "string" && isWeek(m.week)
       && typeof m.roles_on === "number" && typeof m.roles_total === "number" && strOrNull(m.problem))
     && b.recommendations.every((r) => isObj(r) && typeof r.id === "string" && typeof r.title === "string"
-      && typeof r.why === "string" && typeof r.route === "string" && typeof r.product === "string" && boolOrNull(r.partial));
+      && typeof r.why === "string" && typeof r.route === "string" && typeof r.product === "string" && optBool(r.partial));
 }
 
 /** Every field Files reads is there and of its type, for the business asked about. */
 export function isFileLibrary(b: unknown, businessId: string): b is FileLibrary {
   if (!isObj(b) || !sameId(b.business_id, businessId)) return false;
   if (!Array.isArray(b.files) || !Array.isArray(b.unread) || !b.unread.every(isNotice) || !isObj(b.counts)) return false;
-  if (!strOrNull(b.used_by_note) || !numOrNull(b.counts.total ?? null) || !isStorage(b.storage)) return false;
+  if (!strOrNull(b.used_by_note) || !countOrNull(b.counts.total) || !isStorage(b.storage)) return false;
   return b.files.every((f) => isObj(f) && typeof f.id === "string" && typeof f.name === "string" && typeof f.kind === "string"
     && numOrNull(f.size_bytes ?? null) && strOrNull(f.uploaded_at) && typeof f.used_by_known === "boolean"
     && Array.isArray(f.sources) && f.sources.every((x) => typeof x === "string")
