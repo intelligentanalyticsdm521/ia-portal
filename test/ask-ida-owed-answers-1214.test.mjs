@@ -16,7 +16,10 @@
 // Run: node --import ./scripts/test-ts-loader.mjs --test --test-force-exit test/ask-ida-owed-answers-1214.test.mjs
 //
 // MUTATION CHECKS (run by hand when this was written, each went red, then restored):
-//   - route.ts: the `if (owedAskOf(t)) return { kind: "data", intent: "owed" ... }` line removed  -> 2 red
+//   - engine.ts TODAY given its old owed words back ("who owes (me|us)", "what am i owed")           -> 1 red
+//     ...and route.ts's `if (owedAskOf(t)) return { kind: "data", intent: "owed" ... }` removed too  -> 1 and 2 red
+//     (that line alone removed stays green: the owed data reader still answers once TODAY lets go; it keeps owed first
+//     if TODAY ever takes owed words again)
 //   - argusDo.ts doRoute: the `if (owedAskOf(t)) return { kind: "do" }` line removed               -> 4 red
 //   - AskArgusPanel.tsx: `|| !chat.context` taken out of doChat                                       -> 6 red
 //   - askArgusData.ts owedAnswer: the per-customer past-due words dropped                             -> 3 red
