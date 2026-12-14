@@ -2,10 +2,11 @@
 // Rewritten by Claude 12 Dec 2026 (Brandon: only Claude writes IDA code).
 //
 // Three views, picked by ?chip= (lib/homeTabs.ts): Needs your OK = Ask IDA's own Needs you list (each answer goes through
-// its item's own route), Scheduled = the team's live roles (GET /me/team/jobs, lib/homeWork.ts), Done = Ask IDA's
-// Documents list with its Preview pane. Nothing here redraws those screens; it hosts them.
+// its item's own route), Scheduled = the team's live roles (GET /me/team/jobs, lib/homeWork.ts), Done = the team's work
+// history (what you approved or said no to, searchable, each opening where it lives; hooks/useDoneWork.ts, 14 Dec 2026)
+// above Ask IDA's Documents list with its Preview pane. Nothing here redraws those screens; it hosts them.
 import { useAgentPlanHeld } from "../../hooks/useAgentPlanHeld";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { PRODUCT_COLORS } from "../../config/productTheme";
 import { useHomeNeeds } from "../../hooks/useHomeNeeds";
@@ -13,8 +14,9 @@ import { useHomeTeamJobs } from "../../hooks/useHomeTeamJobs";
 import { useOpenChat } from "../../hooks/useOpenChat";
 import { DOCS_LIST_KEY } from "../../lib/chatDocuments";
 import { WORK_CHIPS, homeTabHref, workChipFrom, type WorkChip } from "../../lib/homeTabs";
-import { scheduledRows, type ScheduledRow } from "../../lib/homeWork";
-import { AGENTS_OVERVIEW_ROUTE, agentRoute } from "../../lib/team";
+import { doneWhen, doneWorkMatches, scheduledRows, type DoneWorkRow, type ScheduledRow } from "../../lib/homeWork";
+import { useDoneWork } from "../../hooks/useDoneWork";
+import { AGENTS_OVERVIEW_ROUTE, agentName, agentRoute } from "../../lib/team";
 import { ChatPaneColumn, ChatPaneProvider, PaneShowButton, usePaneColumns } from "../ida/ChatPane";
 import { IdaDocumentsView } from "../ida/IdaDocuments";
 import { NEEDS_AMBER, NeedsPageView, needsCountLabel, needsCountText } from "../ida/IdaNeedsYou";
@@ -28,7 +30,7 @@ const BACK_TO_OVERVIEW = "Back to Overview";
 const HEADINGS: Record<WorkChip, { title: string; line: string }> = {
   needs: { title: "Needs your OK", line: "Review the work waiting for your decision." },
   scheduled: { title: "Scheduled", line: "Standing work from your team's roles." },
-  done: { title: "Done", line: "Documents from all your chats." },
+  done: { title: "Done", line: "What your team did that you approved or said no to, and the documents from your chats." },
 };
 
 export function WorkTab() {
@@ -160,6 +162,8 @@ function RoleRow({ row: { job, agent, schedule, next, modeWords, enabled }, held
 function DoneView({ onBack }: { onBack: () => void }) {
   const paneOpen = usePaneColumns() !== "hidden";
   return (
+    <div className="flex flex-col gap-4">
+    <DoneWorkCard />
     <div className="iadm-card md:h-[70vh] md:min-h-0" data-home-work-done>
       <div className="iadm-card-body flex h-full min-h-0 flex-col gap-2">
         <div className="flex justify-end"><PaneShowButton /></div>
@@ -171,5 +175,89 @@ function DoneView({ onBack }: { onBack: () => void }) {
         </div>
       </div>
     </div>
+    </div>
+  );
+}
+
+/** How many decided pieces show before Show all. */
+const DONE_SHOWN = 8;
+
+/** The team's work history: every draft you approved or said no to, newest first, searchable, each opening where it lives
+ *  (the approved mockup's "Work history"; the UAT job walk 14 Dec 2026 approved a campaign and Done never showed it). */
+function DoneWorkCard() {
+  const work = useDoneWork();
+  const [query, setQuery] = useState("");
+  const [all, setAll] = useState(false);
+  const matched = work.rows.filter((row) => doneWorkMatches(row, query));
+  const shown = all ? matched : matched.slice(0, DONE_SHOWN);
+  let body: JSX.Element;
+  if (work.loading) body = <p className="text-sm text-gray-600" role="status">Loading what your team did…</p>;
+  else if (matched.length === 0) {
+    body = <p className="text-sm text-gray-600" data-home-work-done-empty>{query.trim() ? `Nothing your team did matches "${query.trim()}".` : "Nothing decided yet. When you approve or skip a draft in Needs your OK, it shows here."}</p>;
+  } else {
+    body = <ul className="divide-y divide-gray-200">{shown.map((row) => <DoneWorkItem key={row.key} row={row} />)}</ul>;
+  }
+  return (
+    <section className="iadm-card" data-home-work-done-work>
+      <div className="iadm-card-body flex flex-col gap-3">
+        <div>
+          <h3 className="font-semibold">Your team's work</h3>
+          <p className="mt-0.5 text-sm text-gray-600">What your agents wrote that you approved or said no to, newest first.</p>
+        </div>
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => { setQuery(e.target.value); setAll(false); }}
+          placeholder="Search past work, for example campaign or invoice"
+          aria-label="Search past work"
+          className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
+          data-home-work-done-search
+        />
+        {work.failures.map((words) => (
+          <p key={words} className="flex flex-wrap items-center gap-2 text-sm text-amber-800" role="alert">
+            <span>{words}</span>
+            <button type="button" onClick={work.reload} className="rounded border border-amber-300 px-2 py-0.5 text-xs font-semibold">Try again</button>
+          </p>
+        ))}
+        {body}
+        {!work.loading && matched.length > 0 && (
+          <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-gray-500">
+            <span data-home-work-done-count>Showing {shown.length} of {matched.length}.</span>
+            {matched.length > DONE_SHOWN && (
+              <button type="button" onClick={() => setAll((v) => !v)} className="font-medium" style={{ color: IDA_ACCENT }}>
+                {all ? `Show the newest ${DONE_SHOWN}` : `Show all ${matched.length}`}
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
+/** One decided piece: its manager, Approved or Skipped, when, what it was, what happened, and where it lives. */
+function DoneWorkItem({ row }: { row: DoneWorkRow }) {
+  const key = row.agent ?? row.source;
+  const colour = PRODUCT_COLORS[key] ?? IDA_ACCENT;
+  const when = doneWhen(row.at);
+  const external = !!row.link && /^https?:/i.test(row.link.href);
+  return (
+    <li className="py-3 first:pt-0 last:pb-0" data-home-work-done-row={row.key}>
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="rounded-full px-2 py-1 text-xs font-semibold" style={{ color: colour, backgroundColor: `${colour}18` }}>{(row.agent ? agentName(row.agent) : row.source).toUpperCase()}</span>
+            <span className={`rounded-full px-2 py-1 text-xs font-medium ${row.status === "approved" ? "bg-emerald-50 text-emerald-800" : "bg-gray-100 text-gray-700"}`}>{row.status === "approved" ? "Approved" : "Skipped"}</span>
+            {when && <span className="text-xs text-gray-500">{when}</span>}
+          </div>
+          <p className="mt-1 font-semibold">{row.title}</p>
+          {row.subject && <p className="truncate text-sm text-gray-700" title={row.subject}>"{row.subject}"</p>}
+          <p className="mt-1 text-sm text-gray-600">{row.statusWords}</p>
+        </div>
+        {row.link && (external
+          ? <a href={row.link.href} target="_blank" rel="noreferrer" className="shrink-0 text-sm font-medium" style={{ color: IDA_ACCENT }}>{row.link.label}</a>
+          : <Link to={row.link.href} className="shrink-0 text-sm font-medium" style={{ color: IDA_ACCENT }} data-home-work-done-open>{row.link.label}</Link>)}
+      </div>
+    </li>
   );
 }

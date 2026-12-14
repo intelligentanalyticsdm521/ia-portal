@@ -58,7 +58,7 @@ export const HOME_TEAM_STEPS: JourneyStep[] = [
     explain: {
       title: "Work: what your team made and will make",
       body: "Work is where IDA's work lives: Needs your OK, Scheduled and Done. The number on the tab is how many things wait for your OK.",
-      more: "Needs your OK is the full list Ask IDA's Needs you shows; you answer each item here (Allow once, Approve the week, Send them, No) and the chat it came from shows your answer too. Open the chat opens Ask IDA on that chat. Scheduled lists your agents' roles: what each one does, when it runs, whether it asks you first, and Open role to change it. Done lists the documents IDA wrote across every chat, with Preview in the panel beside it. In Ask IDA, How IDA did this > Where this went now opens these lists for the work a chat made.",
+      more: "Needs your OK is the full list Ask IDA's Needs you shows; you answer each item here (Allow once, Approve the week, Send them, No) and the chat it came from shows your answer too. Open the chat opens Ask IDA on that chat. Scheduled lists your agents' roles: what each one does, when it runs, whether it asks you first, and Open role to change it. Done lists your team's decided work first (approved or skipped, newest first, searchable, each opening where it lives), then the documents IDA wrote across every chat, with Preview in the panel beside it. In Ask IDA, How IDA did this > Where this went now opens these lists for the work a chat made.",
       targetSelector: '[data-home-tab="work"]',
       placement: "bottom",
     },
@@ -73,7 +73,7 @@ export const HOME_TEAM_STEPS: JourneyStep[] = [
       { targetSelector: '[data-ida-needs="page"]', advance: "next", waitForMs: 8000, title: "Needs your OK", body: "Everything waiting for your OK. Answering an item is your own step: this walk does not press Allow, Approve or No. Press Next.", placement: "top", whenMissing: "Press Next." },
       { targetSelector: '[data-ida-needs-filters="bar"]', advance: "next", waitForMs: 8000, title: "Filter the list", body: "Held only keeps the drafts a check held; Product and Type narrow the rest, and the line under them says how many are showing. Your picks show as tags you can remove. Press Next.", placement: "bottom", whenMissing: "Nothing is waiting, so there is nothing to filter. Press Next." },
       { targetSelector: '[data-home-work-chip="scheduled"]', advance: "click", waitForMs: 8000, title: "Open Scheduled", body: "Click Scheduled: your team's roles and when each one runs.", placement: "bottom" },
-      { targetSelector: '[data-home-work-chip="done"]', advance: "click", waitForMs: 8000, title: "Open Done", body: "Click Done: the documents IDA wrote, with Preview beside them. Then click Finish.", placement: "bottom" },
+      { targetSelector: '[data-home-work-chip="done"]', advance: "click", waitForMs: 8000, title: "Open Done", body: "Click Done: what your team did that you approved or said no to, searchable, then the documents IDA wrote, with Preview beside them. Then click Finish.", placement: "bottom" },
     ],
   },
   {

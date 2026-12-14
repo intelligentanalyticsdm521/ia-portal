@@ -65,7 +65,7 @@ export const TOPIC: HelpTopic = {
         "Needs your OK lists each item. Answer it here: Allow once, Approve the week, Send them or No. The chat it came from shows your answer too, and Open the chat opens it in Ask IDA.",
         "To narrow the list, use the one row above it: Held only, then the Product and Type dropdowns (From too, when items come from more than one place). Each choice says how many it would show. Your picks show as tags: click a tag's × to remove it, or Clear filters. On a phone, Filters opens the dropdowns. Manage agents, at the right of Needs your OK, Scheduled and Done, opens your agents.",
         "Click Scheduled: each role on your team, what it does, when it runs and whether it asks you first. Open role changes it.",
-        "Click Done: every document IDA wrote, searchable, with Preview in the panel beside the list.",
+        "Click Done. Your team's work comes first: every draft your agents wrote that you approved or said no to, newest first, with Approved or Skipped, the day, and a link to where it lives (Open the draft campaign, for example). Type in Search past work to find one. Below it are the documents IDA wrote in your chats, with Preview in the panel beside the list.",
       ],
       text: [
         "In an Ask IDA chat, the Where this went line under How IDA did this opens these lists for the work a chat made.",
@@ -93,7 +93,7 @@ export const TOPIC: HelpTopic = {
       steps: [
         "On Home, click the Files tab. Your files lists every file you gave IDA once, newest first, with its project and how much room they use. Managers using each file says which managers use each one. With more than 8 files, Previous and Next under either card move both cards to the next 8.",
         "Click Add a file in a project: Ask IDA's Projects opens, where you add the file to a project.",
-        "Open Done shows the documents IDA wrote for you.",
+        "Open Done shows what your team did that you decided, and the documents IDA wrote for you.",
       ],
       text: [
         "A file given to a manager names that manager. A project file says it is not recorded: IDA reads it in that project's chats, and nothing records which manager read it.",
