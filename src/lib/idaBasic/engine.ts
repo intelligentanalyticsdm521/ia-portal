@@ -49,6 +49,7 @@ import { semanticScores, semanticSpace } from "./semantic";
 import { AREAS, PRODUCT_AREA } from "./areas";
 import { PROFIT_DATA_SECTION } from "../profitPlan";
 import { TIME_OFF_BALANCES_SECTION, asksTimeOffBalance } from "../timeOffAnswer";
+import { owedAskOf } from "../owedAsk";
 import MODEL_JSON from "./intentModel.json";
 
 const MODEL = MODEL_JSON as unknown as NBModel;
@@ -295,6 +296,8 @@ export function intentOf(text: string, turns: readonly Turn[] = [], model: NBMod
   if (asksTimeOffBalance(t)) return { intent: "howto", p: 1, by: "rule" };
   if (isTrouble(t)) return { intent: "troubleshoot", p: 1, by: "rule" };
   if (TODAY.test(t)) return { intent: "data", p: 1, by: "rule" };
+  // Money owed to the business ("which customers owe me the most money"): the Who to chase list, a data question (lib/owedAsk.ts).
+  if (owedAskOf(t)) return { intent: "data", p: 1, by: "rule" };
   if (/^\s*(where|which page|which menu)\b|\b(can'?t|can not|cannot|could not|couldn'?t) (find|locate|see where)\b/i.test(t)) return { intent: "whereis", p: 1, by: "rule" };
   // An edition's "issue" ("issue 007") is not a trouble word for the classifier either.
   const ranked = model?.classes?.length ? predict(model, t.replace(EDITION_ISSUE, " ")) : [];
@@ -307,7 +310,11 @@ export function intentOf(text: string, turns: readonly Turn[] = [], model: NBMod
 }
 
 /**
- * "What should I work on today", "who owes me money": the business's own records (lib/askArgusData.ts today).
+ * "What should I work on today": the business's own records (lib/askArgusData.ts today).
+ *
+ * 14 Dec 2026 (D-ASK-IDA-OWED-ANSWERS-HOWTO): money owed is no longer here. "Who owes me money", "what am I owed", "what's
+ * overdue" and "unpaid invoices" were read as today's list ("11 invoices are past due ($2,385)", no names); they are the
+ * owed reader's now (lib/owedAsk.ts owedAskOf: named customers and amounts, with the next step).
  *
  * 17 Nov 2026: the question has to BE that ask, start to end. The words used to match anywhere, so "it says no GA4
  * property selected, what do I do", "where do I start with SEO", "what should I do next for my SEO" and "show only
@@ -322,10 +329,6 @@ export const TODAY = new RegExp(
   `|${TODAY_START}where (should|do) i start${TODAY_END}` +
   `|${TODAY_START}what needs (my attention|attention|doing)\\b` +
   `|\\bmy (to ?do|todo) list\\b` +
-  `|${TODAY_START}who owes (me|us)( money)?${TODAY_END}` +
-  `|${TODAY_START}what am i owed\\b` +
-  `|${TODAY_START}what('?s| is) (overdue|late)${TODAY_END}` +
-  `|${TODAY_START}(what are my |what are the |my |any |show me my |show me the )?(unpaid|overdue) invoices[?.! ]*$` +
   `|${TODAY_START}what('?s| is) (due|happening) today\\b` +
   `|${TODAY_START}plan my day\\b`,
   "i",
@@ -675,7 +678,7 @@ export function retrieve(q: Resolved, corpus: Corpus = buildCorpus(), opts: { in
  *     bank only: with 26 / 0.75 the tuned "another section" rose 288 -> 292 of 3,174 (the bar allows 291); with
  *     modelWeakScore 28 and doubtClose 0.7 it is 287 (9.04%, words alone 9.07%), right 2,556 (80.5%), first bank 435 of 485.
  */
-export const DECIDE_DEFAULT = Object.freeze({ minScore: 7, close: 0.94, sameTopic: 1, entityExclusions: 0, strictAlt: 0.6, troubleSection: 30, troubleMargin: 0.9, troubleAsk: 0.4, askAnswers: 1, otherJobExclusion: 0, weakScore: 18, weakClose: 0.9, modelWeakScore: 28, modelDoubt: 0.5, doubtClose: 0.7 });
+export const DECIDE_DEFAULT = Object.freeze({ minScore: 7, close: 0.94, sameTopic: 1, entityExclusions: 0, strictAlt: 0.6, troubleSection: 30, troubleMargin: 0.9, troubleAsk: 0.4, askAnswers: 1, otherJobExclusion: 0, weakScore: 18, weakClose: 0.9, modelWeakScore: 28, modelDoubt: 0.5, doubtClose: 0.7, clearJob: 1 });
 export type Decide = { -readonly [K in keyof typeof DECIDE_DEFAULT]: number };
 let D: Decide = { ...DECIDE_DEFAULT };
 /** For the measurements and the mutation tests: decide with other numbers (null = the measured ones). */
@@ -916,6 +919,18 @@ export function idaBasic(text: string, turns: readonly Turn[] = [], o: DecideOpt
   // locations): then it is a real "Do you mean", which names both.
   const pageRunnerUp = !!(second && second.why.includes("here") && !top.why.includes("here"));
   const askedOnlyOfTop = !!(D.askAnswers && top.why.includes("ask") && second && !second.why.includes("ask") && !pageRunnerUp);
+  // A CLEAR WORD MATCH is not a "Do you mean" (D-ASK-IDA-OWED-ANSWERS-HOWTO, 14 Dec 2026, UAT, Prairie Edge: "How do I add a
+  // new customer?" asked "Do you mean add or fix a customer, and their service addresses, or read your Growth scorecard?").
+  // The question names a job, the top section's heading names that job AND the thing asked about, and the runner-up's
+  // names no job at all (the Growth scorecard only shares "new customers"): the top one is the answer, whatever the
+  // meaning model's nearness. Two sections that each name a job ("add a customer" / "add a business customer") still ask.
+  // Only with the meaning model's nearness in the scores (that is what lifts a no-job section into a "Do you mean"; the
+  // words alone are as before). Measured on both banks with the meaning fixture (5,741 questions): right 4,551 -> 4,557,
+  // "Do you mean" 361 -> 351, another section 504 -> 511 (held-out ceiling still met, test/ida-basic-meaning.test.mjs).
+  // Also tried and NOT kept: on the words alone too (held-out another section 10.6%, over the 10.5% ceiling); any runner-up
+  // that does not name the asked job (right +14, another section +17); letting the clear match replace a no-job TOP section
+  // (right -4, another section +4).
+  const clearJob = !!(D.clearJob && T.meaning > 0 && o.meaning && o.meaning.size && asked && second && actsMatch(top) && objMatch(top) && !second.doc.actions.length && !pageRunnerUp);
   // Two sections that score within CLOSE of each other: ask which (DECIDE_DEFAULT says why 0.94, and why two
   // sections of one How To count). Never on a follow-up, and never when the question said a section's own label.
   const genuinelyTwo = second && (D.sameTopic || second.doc.topicId !== top.doc.topicId)
@@ -935,7 +950,7 @@ export function idaBasic(text: string, turns: readonly Turn[] = [], o: DecideOpt
   // The page the owner is on is a real choice from doubtClose of the top too (D-PBP-S5-LOCATIONS-IDA: with the meaning model,
   // OLIVER's word-for-word "add a second location" scored well above the Google locations of the page the chat was open on).
   const weak = !!second && ((top.score < weakLine && second.score >= top.score * D.weakClose) || ((doubt || pageRunnerUp) && second.score >= top.score * D.doubtClose));
-  if (second && genuinelyTwo && (second.score >= top.score * D.close || weak) && second.score >= D.minScore && !q.followUp && !top.why.includes("label") && !top.why.includes("label-in-question") && !askedOnlyOfTop) {
+  if (second && genuinelyTwo && (second.score >= top.score * D.close || weak) && second.score >= D.minScore && !q.followUp && !top.why.includes("label") && !top.why.includes("label-in-question") && !askedOnlyOfTop && !clearJob) {
     // A third section, when it is another job again and just as close as the runner-up has to be: "Do you mean X, Y or Z?".
     const band = weak ? (doubt ? Math.min(D.weakClose, D.doubtClose) : D.weakClose) : D.close;
     const third = hits.slice(1).find((h) => h !== second && h.doc.kind !== "trouble" && !sameJob(h.doc, top.doc) && !sameJob(h.doc, second.doc)

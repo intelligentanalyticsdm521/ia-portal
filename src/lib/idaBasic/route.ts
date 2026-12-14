@@ -28,6 +28,7 @@ import type { ChatMessage } from "../askArgus";
 import { profitAnswer, type ProfitPayload } from "../profitPlan";
 import { timeOffAnswer, asksTimeOffBalance } from "../timeOffAnswer";
 import type { TimeOffData } from "../stellaPayrollTimeOff";
+import { owedAskOf } from "../owedAsk";
 
 /** What IDA Basic keeps on an answer: what it was about, and what the ticket needs. */
 export interface BasicMessageMeta extends BasicMeta {
@@ -236,6 +237,10 @@ export function basicRoute(text: string, turns: readonly Turn[], deps: RouteDeps
   // (Brandon, 16 Nov 2026: "I'm having problems getting my linked in posts to work" got "LinkedIn is connected").
   // "How much vacation is left" is never the plan's limits ("left"): the Balances answer (8 Dec 2026).
   if (it.intent !== "troubleshoot" && it.intent !== "feedback_bad" && it.intent !== "feedback_good" && !asksTimeOffBalance(t)) {
+    // Money owed to the business, in any wording, before today's list (D-ASK-IDA-OWED-ANSWERS-HOWTO, 14 Dec 2026: "who owes
+    // me money" got "11 invoices are past due ($2,385)" with no names, and "which customers owe me the most money and what
+    // should I do about it this week" got the Who to chase How To): the owed reader names the customers and the amounts.
+    if (owedAskOf(t)) return { kind: "data", intent: "owed", asked: t };
     if (TODAY.test(t)) return { kind: "data", intent: "today", asked: t };
     const q = resolve(t, turns);
     // A job to do ("cancel my subscription", "reconnect LinkedIn") is the How To's, not a reader's;
@@ -267,7 +272,8 @@ export function basicRoute(text: string, turns: readonly Turn[], deps: RouteDeps
   }
   const r = idaBasic(t, turns, { meaning: deps.meaning ?? null, owns: deps.owns ?? null, here: deps.here ?? null });
   if (r.kind === "pass") return { kind: "pass" };
-  if (r.kind === "data") return { kind: "data", intent: "today", asked: t };
+  // The engine's own data answer is the one it names (it only names today's list), never every data answer turned into it.
+  if (r.kind === "data") return { kind: "data", intent: r.intent, asked: t };
   const asked = r.kind === "trouble" && r.step > 1 ? firstTroubleQuestion(turns, t) : t;
   const message = messageOf(r, asked, deps);
   const log: LogEntry | null = r.kind === "clarify" ? { event: "miss", question: t, intent: it.intent, sections: [], confidence: 0 }
