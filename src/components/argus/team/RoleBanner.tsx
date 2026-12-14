@@ -50,6 +50,8 @@ export interface RoleBannerProps {
   onNotice: (words: string) => void;
   /** The switch where the role lives (OLIVER's doors), in place of the three choices. */
   doors?: ReactNode;
+  /** The one unlabelled door already prints the job's lock words (DoorControls), so the banner does not repeat them. */
+  doorSaysMode?: boolean;
   /** Lines about the run under How it works (stopped itself, held, today's share, waiting for the Brief). */
   status?: ReactNode;
   /** How it learns: the two ways in, when the role reads its Playbook (lib/agentKnowledge.ts PLAYBOOK_READERS). */
@@ -121,7 +123,8 @@ export function RoleBanner(p: RoleBannerProps) {
           {st && st.control === "none" && st.lockLine && (
             <p className="flex items-start gap-1.5 text-xs text-slate-600"><Lock className="mt-0.5 h-3 w-3 flex-shrink-0 text-slate-400" /><span>{st.lockLine}</span></p>
           )}
-          {st?.modeLine && st.control !== "none" && <p className="text-[11px] text-slate-600">{st.modeLine}</p>}
+          {/* A door already says its job's lock words; the same line twice read as two rules (UAT click 13 Dec 2026, OLIVER - Scheduling). */}
+          {st?.modeLine && st.control !== "none" && !(st.control === "door" && p.doorSaysMode) && <p className="text-[11px] text-slate-600" data-banner-mode>{st.modeLine}</p>}
           {st?.automaticLine && st.control === "switch" && <p className="text-[11px] text-slate-600"><GateLink line={st.automaticLine} /></p>}
           {st?.gateLine && st.current === "off" && <p className="text-[11px] text-slate-600"><GateLink line={st.gateLine} /></p>}
           {st?.paused && st.gateLine && <p className="text-[11px] font-semibold text-amber-800"><GateLink line={st.gateLine} /></p>}

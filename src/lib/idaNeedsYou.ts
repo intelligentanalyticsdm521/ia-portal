@@ -405,6 +405,8 @@ export interface NeedsReaders {
 
 export interface NeedsState {
   items: NeedsItem[];
+  /** Goes up by one each time a new list of items or of failures is published (Show more and Read again wait for it). */
+  rev: number;
   counts: NeedsCounts;
   loading: boolean;
   loaded: boolean;
@@ -420,7 +422,7 @@ export interface NeedsState {
 }
 
 export const EMPTY_NEEDS: NeedsState = Object.freeze({
-  items: [], counts: { all: 0, chat: 0, agent: 0, workflow: 0 }, loading: false, loaded: false, failures: [], said: {}, busy: null, readAt: 0, more: false, loadingMore: false,
+  items: [], rev: 0, counts: { all: 0, chat: 0, agent: 0, workflow: 0 }, loading: false, loaded: false, failures: [], said: {}, busy: null, readAt: 0, more: false, loadingMore: false,
 }) as NeedsState;
 
 export const NEEDS_FAILED = {
@@ -436,15 +438,22 @@ export interface NeedsStore {
   /** Reads every source (once at a time); `ifOlderThanMs` skips a read newer than that. */
   load: (r: NeedsReaders, ifOlderThanMs?: number) => Promise<void>;
   /** Show more: reads the next page of chat cards and adds it to the list in place (the total, and so the badge, does not change). */
-  loadMore: (r: NeedsReaders) => Promise<void>;
+  loadMore: (r: NeedsReaders) => Promise<NeedsPageResult>;
+  /** What it holds is out of date: not loaded, so the next load reads and the screen says Loading until it has. */
+  stale: () => void;
   /** Runs one answer: busy while it goes, its words kept on the row, then the list read again. */
   act: (r: NeedsReaders, key: string, run: () => Promise<{ ok: boolean; words: string }>) => Promise<void>;
 }
 
+/** What one Show more read did: read a page (more follow), read the last page or had none, failed, or another read was running. */
+export type NeedsPageResult = "read" | "end" | "failed" | "busy";
+/** One Show more read: what it did and the store revision after it (the page it published, or the same one if none). */
+export interface NeedsPageRead { outcome: NeedsPageResult; rev: number }
+
 export function createNeedsStore(): NeedsStore {
   let state: NeedsState = { ...EMPTY_NEEDS };
   const subs = new Set<() => void>();
-  const set = (patch: Partial<NeedsState>) => { state = { ...state, ...patch }; subs.forEach((f) => f()); };
+  const set = (patch: Partial<NeedsState>) => { state = { ...state, ...patch, rev: state.rev + (patch.items || patch.failures ? 1 : 0) }; subs.forEach((f) => f()); };
   let reading: Promise<void> | null = null;
   // The chat cards read so far, the server's true total of them and the cursor for the next page (Show more).
   let cards: WaitingCard[] = [];
@@ -462,6 +471,7 @@ export function createNeedsStore(): NeedsStore {
   };
   const store: NeedsStore = {
     get: () => state,
+    stale: () => { if (state.loaded) set({ loaded: false, readAt: 0 }); },
     subscribe: (fn) => { subs.add(fn); return () => { subs.delete(fn); }; },
     load: (r, ifOlderThanMs) => {
       if (reading) return reading;
@@ -501,7 +511,8 @@ export function createNeedsStore(): NeedsStore {
       return reading;
     },
     loadMore: async (r) => {
-      if (!cursor || state.loadingMore || !r.waitingMore) return;
+      if (!cursor || !r.waitingMore) return "end";
+      if (state.loadingMore) return "busy";
       set({ loadingMore: true });
       try {
         const page = await r.waitingMore(cursor);
@@ -509,10 +520,15 @@ export function createNeedsStore(): NeedsStore {
         cards = [...cards, ...page.cards.filter((c) => !have.has(c.id))];
         if (page.total !== null) chatTotal = Math.max(page.total, cards.length);
         cursor = page.next;
+        // The last page: every chat card is read, so the total is what was read (never more than the list can show; r16).
+        if (!cursor) chatTotal = cards.length;
         const { items, counts } = compose();
-        set({ items, counts, more: !!cursor, loadingMore: false });
+        // A read that works clears the warning a failed one left (Codex built-screen grade r5).
+        set({ items, counts, more: !!cursor, loadingMore: false, failures: state.failures.filter((f) => f !== NEEDS_FAILED.chats) });
+        return cursor ? "read" : "end";
       } catch {
         set({ loadingMore: false, failures: [...state.failures.filter((f) => f !== NEEDS_FAILED.chats), NEEDS_FAILED.chats] });
+        return "failed";
       }
     },
     act: async (r, key, run) => {
@@ -545,6 +561,13 @@ export function needsStoreFor(businessId: string | null): NeedsStore {
   let s = STORES.get(k);
   if (!s) { s = createNeedsStore(); STORES.set(k, s); }
   return s;
+}
+
+/** A decision made outside this list (an agent's page, a workflow page): the business's shared list reads again the next
+ *  time it is shown, and says Loading until then rather than the old count (UAT click 13 Dec 2026: after approving on
+ *  OLIVER - Scheduling, Home said Needs your OK 12 while IDA recommends already said one fewer). */
+export function markNeedsStale(businessId: string | null): void {
+  STORES.get(businessId || "")?.stale();
 }
 
 /** Tests only. */

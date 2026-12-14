@@ -648,6 +648,7 @@ export function InteractiveWalkthroughRunner({ flow: given, open, onClose, accen
     // The spotlight is already pointer-events:none; the tooltip re-enables
     // them so its own Skip/Back/Next stay clickable.
     <div
+      data-keeps-ask-ida
       className="fixed inset-0 z-[9997]"
       style={{ pointerEvents: "none" }}
       role="dialog"

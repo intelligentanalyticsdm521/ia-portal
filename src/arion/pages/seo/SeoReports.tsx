@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useArionContext } from '../../useArionContext';
 import { useArionData } from '../../useArionData';
 import { Card, AddonUpsell, EmptyPanel, Loading, ConsultingUpsell, ErrorBanner } from '../../components/Ui';
-import type { SeoReportModel, SeoReportRow, SeoReportsResponse, SeoReportHistoryRow } from '../../../lib/arionApi';
+import type { SeoReportModel, SeoReportRow, SeoReportsResponse, SeoReportHistoryRow, SeoReportCadence } from '../../../lib/arionApi';
 
 // SEO > Reports (scope SCOPE_SEO_TOOLS_WITHOUT_SERANKING section 3 "Reports",
 // 5.7; arion-api routes/arion/seoReports.js). Replaces the five static cards
@@ -10,7 +10,9 @@ import type { SeoReportModel, SeoReportRow, SeoReportsResponse, SeoReportHistory
 //   - this website's report for the last 30 days, made from our own tables
 //     (search visibility, the keywords that moved, our audit score, link
 //     strength and AI visibility, each labelled ours), with "Keep this report";
-//   - the schedule: weekly or monthly, who it goes to;
+//   - the schedule: every week, every 2 weeks or every month, who it goes to
+//     (the default follows the SEO add-on: Essentials monthly, Growth every
+//     2 weeks, Authority weekly; D-SEO-REPORT-CADENCE-NOT-BY-TIER);
 //   - the past reports, each with a PDF the person downloads by pressing
 //     Download (nothing downloads on its own).
 
@@ -66,9 +68,17 @@ function ReportView({ model, rows }: { model: SeoReportModel; rows: SeoReportRow
   );
 }
 
-function ScheduleCard({ data, onSave }: { data: SeoReportsResponse; onSave: (cadence: 'weekly' | 'monthly' | 'off', recipients: string[]) => Promise<void> }) {
+/** The How often choices, in order (arion-api PUT /seo/reports/schedule takes these). */
+export const CADENCE_CHOICES: ReadonlyArray<readonly [SeoReportCadence | 'off', string]> = [
+  ['off', 'No scheduled report'],
+  ['weekly', 'Every week'],
+  ['biweekly', 'Every 2 weeks'],
+  ['monthly', 'Every month'],
+];
+
+function ScheduleCard({ data, onSave }: { data: SeoReportsResponse; onSave: (cadence: SeoReportCadence | 'off', recipients: string[]) => Promise<void> }) {
   const active = data.schedule && data.schedule.enabled ? data.schedule : null;
-  const [cadence, setCadence] = useState<'weekly' | 'monthly' | 'off'>(active ? active.cadence : 'off');
+  const [cadence, setCadence] = useState<SeoReportCadence | 'off'>(active ? active.cadence : 'off');
   const [who, setWho] = useState((data.schedule?.recipients || []).join(', '));
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -97,10 +107,8 @@ function ScheduleCard({ data, onSave }: { data: SeoReportsResponse; onSave: (cad
       {active && active.nextDueOn && <div className="muted" style={{ fontSize: 12, marginBottom: 10 }}>Next report: {day(`${active.nextDueOn}T12:00:00Z`)}{active.setBy ? ` · set by ${active.setBy}` : ''}</div>}
       {err && <ErrorBanner message={err} />}
       <label style={{ display: 'block', fontSize: 12, fontWeight: 600, marginBottom: 4 }} htmlFor="seo-report-cadence">How often</label>
-      <select id="seo-report-cadence" value={cadence} onChange={(e) => setCadence(e.target.value as 'weekly' | 'monthly' | 'off')} style={{ marginBottom: 12 }}>
-        <option value="off">No scheduled report</option>
-        <option value="weekly">Every week</option>
-        <option value="monthly">Every month</option>
+      <select id="seo-report-cadence" value={cadence} onChange={(e) => setCadence(e.target.value as SeoReportCadence | 'off')} style={{ marginBottom: 12 }}>
+        {CADENCE_CHOICES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
       </select>
       <label style={{ display: 'block', fontSize: 12, fontWeight: 600, marginBottom: 4 }} htmlFor="seo-report-who">Send it to</label>
       <input id="seo-report-who" type="text" value={who} onChange={(e) => setWho(e.target.value)} placeholder="owner@example.com, manager@example.com" style={{ width: '100%', marginBottom: 4 }} />

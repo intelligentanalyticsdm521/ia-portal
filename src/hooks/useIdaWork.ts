@@ -14,7 +14,8 @@ import { useProductAccess } from "./useProductAccess";
 import type { ArgusDoApi, PermissionRule } from "../lib/argusDo";
 import type { DoState } from "../lib/argusDoStore";
 import type { ChatMessage } from "../lib/askArgus";
-import { chatRouting, keptChatRouting, type ChatRouting, type RoutedEntry } from "../lib/idaRouting";
+import { chatRouting, homeRouting, keptChatRouting, type ChatRouting, type RoutedEntry } from "../lib/idaRouting";
+import { HOME_TEAM } from "../config/featureFlags";
 import {
   answersHow, chatLookedAt, chatUsage, keptChatUsage, kindsOfTurns, lookedAtOfSources, overOfTurns, rulesFollowed,
   type AnswerHow, type ChatUsage, type LookedItem, type RuleLine,
@@ -70,9 +71,11 @@ export function useIdaWork({ doChat, doState, kept, api, show }: {
   }, [show, credits]);
 
   return useMemo(() => {
-    const routing = doChat
+    const chatRoutes = doChat
       ? chatRouting(doState.entries as RoutedEntry[], doState.answered, doState.cards)
       : keptChatRouting(kept);
+    // New Home (HOME_TEAM, build step 3): what the chat made opens in Home > Work / Plan (lib/idaRouting homeRouting).
+    const routing = HOME_TEAM ? homeRouting(chatRoutes) : chatRoutes;
     const keptSources = kept.flatMap((m) => m.sources || []);
     const looked = doChat ? chatLookedAt(doState.entries) : lookedAtOfSources(keptSources);
     const usage = doChat ? chatUsage(doState.entries, doState.usage) : keptChatUsage(kept);

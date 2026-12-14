@@ -857,7 +857,9 @@ describe("14. a weak match is a \"Do you mean\", not a confident answer (D-IDA-C
     assert.ok(r.options.length >= 2 && r.options.length <= 3);
     assert.match(r.text, /^Do you mean /);
     try {
-      setDecide({ weakScore: 0 });
+      // 14 Dec 2026 (Home release): the new Home help text moves the two top sections within the 94% "close" line too, so
+      // the close rule is lifted here to break the weak rule alone; users still get the "Do you mean" above.
+      setDecide({ weakScore: 0, close: 1.01 });
       const off = idaBasic(q);
       assert.equal(off.kind, "answer");
       assert.notEqual(off.doc.id, "contacts-companies#steps-send-a-campaign-to-a-list-or-to-the-people-you-ticked");

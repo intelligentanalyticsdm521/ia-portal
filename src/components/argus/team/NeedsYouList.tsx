@@ -88,6 +88,16 @@ function NeedsYouRowLine({ row, jobName, onOpen }: { row: NeedsYouRow; jobName: 
 export function NeedsYouList({ rows, failures, loading, jobNames, onDecide, onRetry, chips, emptyWords, holds, onlyId, onShowAll, onPickItem, openEditor }: Props) {
   const [status, setStatus] = useState<"all" | "held" | "ready" | "publish">("all");
   const [openKey, setOpenKey] = useState<string | null>(null);
+  // What the last decision did, kept on the list: an approved card leaves the list, and its words went with it (UAT click
+  // 13 Dec 2026, Cedar Lane > Send Sage Novak to Roof Inspection > Approve & assign: the list emptied with no word that
+  // Sage was assigned).
+  const [lastSaid, setLastSaid] = useState<{ id: string; title: string; ok: boolean; words: string } | null>(null);
+  const decideAndSay: Props["onDecide"] = async (row, which, input) => {
+    const out = await onDecide(row, which, input);
+    setLastSaid({ id: String(row.id).toLowerCase(), title: row.summary || "", ok: out.ok, words: out.words });
+    return out;
+  };
+  const saidHere = lastSaid && lastSaid.ok && !rows.some((r) => String(r.id).toLowerCase() === lastSaid.id) ? lastSaid : null;
   const byAgent = chips?.picked ? rows.filter((r) => agentOfRow(r) === chips.picked) : rows;
   // Ids compare without case: SQL Server's GUIDs come back upper-case and a link carries them lower-case (agent output r3).
   const one = onlyId ? byAgent.find((r) => String(r.id).toLowerCase() === onlyId.toLowerCase()) || null : null;
@@ -138,9 +148,15 @@ export function NeedsYouList({ rows, failures, loading, jobNames, onDecide, onRe
         );
       })()}
 
+      {saidHere && (
+        <p className="rounded-md bg-emerald-50 px-3 py-2 text-xs text-emerald-900 ring-1 ring-emerald-200" role="status" data-needs-last-said>
+          {saidHere.title ? <><strong>{saidHere.title}</strong>: </> : null}{saidHere.words}
+        </p>
+      )}
+
       {onlyId && (
         <p className="text-xs text-slate-600" data-needs-only>
-          {one ? "Showing the one draft you asked to review." : "That draft isn't waiting any more, so everything waiting is shown."}{" "}
+          {one ? "Showing the one draft you asked to review." : saidHere && saidHere.id === onlyId.toLowerCase() ? "Everything else waiting is shown." : "That draft isn't waiting any more, so everything waiting is shown."}{" "}
           {onShowAll && <button type="button" onClick={onShowAll} className="font-semibold underline" data-needs-show-all>Show everything waiting ({byAgent.length})</button>}
         </p>
       )}
@@ -201,7 +217,7 @@ export function NeedsYouList({ rows, failures, loading, jobNames, onDecide, onRe
                 <button type="button" disabled={openAt >= shown.length - 1} onClick={() => setOpenKey(keyOf(shown[openAt + 1]))} className="rounded border border-slate-300 px-2 py-0.5 font-semibold text-slate-800 disabled:opacity-40" data-needs-next>Next draft</button>
               </div>
             )}
-            <NeedsYouCard key={key} row={r} jobName={jobName} onDecide={onDecide} onChanged={onRetry} openEditor={!!openEditor && !!onlyId && !!one} />
+            <NeedsYouCard key={key} row={r} jobName={jobName} onDecide={decideAndSay} onChanged={onRetry} openEditor={!!openEditor && !!onlyId && !!one} />
           </div>
         );
       })}

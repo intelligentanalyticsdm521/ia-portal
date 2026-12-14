@@ -25,7 +25,7 @@ import { WAITING_PATHS, mergeNeedsYou, sourceResult, statusOfError, type NeedsSo
 import type { AgentActivityPayload, AgentActivityRow } from "../components/agents/types";
 import { answeredWords, type Part, type PermissionChoice, type WaitingCard, type WaitingPage } from "../lib/argusDo";
 import { OWNER_ANSWER_EVENT, storeForConversation } from "../lib/argusDoStore";
-import { needsStoreFor, type ChatLike, type NeedsItem, type NeedsReaders, type NeedsState, type WeekNeeds } from "../lib/idaNeedsYou";
+import { needsStoreFor, type ChatLike, type NeedsItem, type NeedsPageRead, type NeedsPageResult, type NeedsReaders, type NeedsState, type WeekNeeds } from "../lib/idaNeedsYou";
 import { useAgentKnowledge } from "./useAgentKnowledge";
 import { useProductAccess } from "./useProductAccess";
 import { approvable } from "../lib/socialHub";
@@ -51,6 +51,8 @@ export interface IdaNeeds {
   state: NeedsState;
   /** Read again when the last read is older than maxAgeMs (default a minute: opening the bubble); 0 = read now (pressing Needs you). */
   refresh: (maxAgeMs?: number) => void;
+  /** Read every source again now (Read again after a source failed): the revision it left and how many still failed. */
+  readAgain: () => Promise<{ rev: number; failures: string[] }>;
   /** A chat's card: Allow once, Always, No, or a change (sent as No with the words); pick = the owner's day and time on a switch-on card. */
   answer: (item: NeedsItem, choice: PermissionChoice, change?: string | null, pick?: SchedulePicked) => void;
   /** A week of social drafts: Approve the week (IDA runs your social media, question 8). */
@@ -62,7 +64,7 @@ export interface IdaNeeds {
   /** A website chat step held for the owner: Send it now / Don't send. */
   decideHeld: (item: NeedsItem, d: "approve" | "skip") => void;
   /** Show more: the next page of chats' cards, added to the list in place. */
-  showMore: () => void;
+  showMore: () => Promise<NeedsPageRead>;
   /** A hand-off batch: Not now (it comes back tomorrow; the drafts stay in their places). */
   batchNotNow: (item: NeedsItem) => void;
 }
@@ -158,8 +160,16 @@ export function useIdaNeedsYou(businessId: string | null, chats: () => readonly 
     void store.load(readers, Number.POSITIVE_INFINITY);
   }, [ready, store, readers]);
 
-  const showMore = useCallback(() => { if (ready) void store.loadMore(readers); }, [ready, store, readers]);
+  const showMore = useCallback(async (): Promise<NeedsPageRead> => {
+    const outcome: NeedsPageResult = ready ? await store.loadMore(readers) : "end";
+    return { outcome, rev: store.get().rev };
+  }, [ready, store, readers]);
   const refresh = useCallback((maxAgeMs: number = NEEDS_FRESH_MS) => { if (ready) void store.load(readers, maxAgeMs); }, [ready, store, readers]);
+  const readAgain = useCallback(async () => {
+    if (ready) await store.load(readers, 0);
+    const st = store.get();
+    return { rev: st.rev, failures: st.failures };
+  }, [ready, store, readers]);
 
   // An owner's answer reached a consultant's chat on this page: the list reads again, so the answered item leaves it.
   useEffect(() => {
@@ -254,5 +264,5 @@ export function useIdaNeedsYou(businessId: string | null, chats: () => readonly 
     });
   }, [store, readers, spark]);
 
-  return useMemo(() => ({ state, refresh, showMore, answer, approveWeek, decideApproval, decideRun, decideHeld, batchNotNow }), [state, refresh, showMore, answer, approveWeek, decideApproval, decideRun, decideHeld, batchNotNow]);
+  return useMemo(() => ({ state, refresh, readAgain, showMore, answer, approveWeek, decideApproval, decideRun, decideHeld, batchNotNow }), [state, refresh, readAgain, showMore, answer, approveWeek, decideApproval, decideRun, decideHeld, batchNotNow]);
 }

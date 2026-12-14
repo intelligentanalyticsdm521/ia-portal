@@ -623,6 +623,7 @@ export function ArgusAgentPage({ agent }: { agent: AgentKey }) {
           onChanged={replaceJob}
           onNotice={setNotice}
           doors={doorControls}
+          doorSaysMode={doorList.length === 1 && !doorList[0].label && !!job?.lock_words}
           status={statusLines}
           onSetup={offersSetup(roleKey, standing) ? (way) => setSetup(way) : null}
           // IDA runs your social media (question 1): Social Media's plan can be talked through in Ask IDA.

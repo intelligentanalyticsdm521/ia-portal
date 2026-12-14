@@ -124,6 +124,8 @@ export function useArionTeam() {
     const r = await getArionAgentActivity({ ...(await params()), waiting: true });
     return [...(r.data?.rows || []), ...(r.data?.escalated || [])];
   }, [params]);
+  /** Recent rows, decided ones included (Home > Work > Done, the team's work history). */
+  const history = useCallback(async () => (await getArionAgentActivity({ ...(await params()), limit: 50 })).data?.rows || [], [params]);
   const runs = useCallback(async () => (await getArionAgentRuns({ ...(await params()), limit: 50 })).data, [params]);
   const settings = useCallback(async () => (await getArionAgentSettings(await params())).data, [params]);
   const putSettings = useCallback(
@@ -141,8 +143,8 @@ export function useArionTeam() {
     [params],
   );
   return useMemo(
-    () => ({ ready, waiting, runs, settings, putSettings, voice, post, patch }),
-    [ready, waiting, runs, settings, putSettings, voice, post, patch],
+    () => ({ ready, waiting, history, runs, settings, putSettings, voice, post, patch }),
+    [ready, waiting, history, runs, settings, putSettings, voice, post, patch],
   );
 }
 

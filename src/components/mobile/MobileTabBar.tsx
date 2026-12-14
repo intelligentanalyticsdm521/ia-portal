@@ -27,6 +27,7 @@
  */
 import { BarChart2, Menu, MessageSquare, Plus } from "lucide-react";
 import { PRODUCT_ICONS } from "../IconRail";
+import { needsCountLabel, needsCountText } from "../ida/IdaNeedsYou";
 
 /** The Ask tab's words (plan 1.9: every door to the chat says IDA). */
 export const ASK_TAB_LABEL = "Ask IDA";
@@ -35,10 +36,12 @@ export const TABBAR_HEIGHT = 56;
 
 export function MobileTabBar({
   homeActive, reportsActive, askOpen, onHome, onReports, onQuickAdd, onAsk, onMenu, menuOpen,
-  askLabel = ASK_TAB_LABEL, askCount = 0,
+  askLabel = ASK_TAB_LABEL, askCount = 0, askFloor = false,
 }: {
   /** How many things wait for your OK (Needs you); 0 shows no count. */
   askCount?: number;
+  /** A source could not be read: the count is a floor ("3+", "3 or more waiting"). */
+  askFloor?: boolean;
   homeActive: boolean;
   /** A Reports row's page is on screen, or the Reports sheet is open. */
   reportsActive: boolean;
@@ -76,11 +79,11 @@ export function MobileTabBar({
             <Plus className="h-5 w-5" aria-hidden />
           </span>
         </button>
-        <button type="button" onClick={onAsk} aria-expanded={askOpen} aria-label={askCount > 0 ? `${askLabel}, ${askCount} waiting for your OK` : undefined} className={`${slot} ${tone(askOpen)}`} data-tab="ask">
+        <button type="button" onClick={onAsk} aria-expanded={askOpen} aria-label={askCount > 0 || askFloor ? `${askLabel}, ${needsCountLabel(askCount, askFloor)}` : undefined} className={`${slot} ${tone(askOpen)}`} data-tab="ask">
           <span className="relative">
             <MessageSquare className="h-5 w-5" aria-hidden />
-            {askCount > 0 && (
-              <span className="absolute -right-2.5 -top-1.5 min-w-[16px] rounded-full px-1 text-center text-[10px] font-bold leading-4 text-white" style={{ background: "#B45309" }} aria-hidden data-tab-count>{askCount}</span>
+            {(askCount > 0 || askFloor) && (
+              <span className="absolute -right-2.5 -top-1.5 min-w-[16px] rounded-full px-1 text-center text-[10px] font-bold leading-4 text-white" style={{ background: "#B45309" }} aria-hidden data-tab-count>{needsCountText(askCount, askFloor)}</span>
             )}
           </span>
           <span className="max-w-full truncate px-1">{askLabel}</span>

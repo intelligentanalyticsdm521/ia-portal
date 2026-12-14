@@ -55,14 +55,15 @@ export function onAskArgusState(fn: (open: boolean) => void): () => void {
 // reads Needs you and tells the page, so the phone tab bar's Ask IDA tab carries the same count.
 export const ASK_IDA_NEEDS_EVENT = "iadm:ask-ida-needs";
 
-export function announceNeedsCount(n: number): void {
+// `floor`: a source could not be read, so the count is "n or more" (Codex built-screen grade r13, 13 Dec 2026).
+export function announceNeedsCount(n: number, floor = false): void {
   if (typeof window === "undefined") return;
-  window.dispatchEvent(new CustomEvent<{ n: number }>(ASK_IDA_NEEDS_EVENT, { detail: { n } }));
+  window.dispatchEvent(new CustomEvent<{ n: number; floor: boolean }>(ASK_IDA_NEEDS_EVENT, { detail: { n, floor } }));
 }
 
-export function onNeedsCount(fn: (n: number) => void): () => void {
+export function onNeedsCount(fn: (n: number, floor: boolean) => void): () => void {
   if (typeof window === "undefined") return () => {};
-  const on = (e: Event) => fn(Number((e as CustomEvent<{ n: number }>).detail?.n) || 0);
+  const on = (e: Event) => { const d = (e as CustomEvent<{ n: number; floor?: boolean }>).detail; fn(Number(d?.n) || 0, d?.floor === true); };
   window.addEventListener(ASK_IDA_NEEDS_EVENT, on);
   return () => window.removeEventListener(ASK_IDA_NEEDS_EVENT, on);
 }

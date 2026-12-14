@@ -19,6 +19,8 @@ import { useSparkApi } from './useSparkApi';
 import { useOliverApi } from './useOliverApi';
 import { useArionTeam } from './useTeam';
 import { apiErrorMessage } from '../lib/apiErrorMessage';
+import { markNeedsStale } from '../lib/idaNeedsYou';
+import { useEffectiveTenantId } from '../lib/tenantContext';
 import {
   WAITING_PATHS, approveBody, decidePathOk, decisionResult, holdsFromMeta, mergeHolds, mergeNeedsYou, sourceResult,
   type DecideEdits, type NeedsSource, type NeedsYouRow, type RoleHold,
@@ -34,6 +36,7 @@ export interface DecideInput {
 }
 
 export function useNeedsYou(sources: NeedsSource[]) {
+  const businessId = useEffectiveTenantId();
   const arion = useArionTeam();
   const spark = useSparkApi();
   const oliver = useOliverApi();
@@ -111,15 +114,18 @@ export function useNeedsYou(sources: NeedsSource[]) {
       // A 2xx can still say it failed (a social post approved but not handed to
       // the scheduler answers scheduled:false): that is said in rose, not green.
       const result = decisionResult(which, out);
+      // Home's and Ask IDA's Needs you hold their own copy of this list: it reads again next time it shows.
+      markNeedsStale(businessId);
       await load();
       return result;
     } catch (err) {
       // A refused decision can still have CHANGED the item (an answered review
       // stands down). Read the list again so the card says what is true now.
+      markNeedsStale(businessId);
       await load().catch(() => {});
       return { ok: false, words: apiErrorMessage(err) };
     }
-  }, [send, load]);
+  }, [send, load, businessId]);
 
   return useMemo(
     () => ({ rows, failures, holds, loading, loadedOnce, reload: load, decide }),

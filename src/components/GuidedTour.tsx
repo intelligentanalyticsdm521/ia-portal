@@ -512,7 +512,7 @@ export function GuidedTour({ tour, open, onClose, persistOnFinish = true }: Guid
   };
 
   return (
-    <div className="fixed inset-0 z-[9997]" role="dialog" aria-modal="true" aria-label={tour.title}>
+    <div className="fixed inset-0 z-[9997]" data-keeps-ask-ida role="dialog" aria-modal="true" aria-label={tour.title}>
       {/* key: a new stop gets a new ring, and the ring and the plain dim are two different elements. One element
           switched between `inset: 0` (the dim) and top/left/width/height (the ring) lost its top and left when
           the shorthand was cleared, so the ring was drawn at the corner of the screen until something moved it:

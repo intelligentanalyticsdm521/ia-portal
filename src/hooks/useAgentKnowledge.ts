@@ -71,9 +71,10 @@ export function useAgentKnowledge() {
     return { items: normalizePlanItems(body, roleKey), timeZone: planTimeZone(body), notes: readPlanNotes(body) };
   }, [arion]);
   // planning: what ARION is planning for the month now (a run from Ask IDA joins, never plans twice).
+  // notes: what ARION said when it planned the month, kept with it (D-ARION-PLAN-NOTES-HIDDEN, arion migration 191).
   const plan = useCallback(async (roleKey: string, month: string, opts?: { withDrafts?: boolean }) => {
     const body = await getArionContentPlan({ ...(await arion()), month, roleKey, withDrafts: opts?.withDrafts === true });
-    return { items: normalizePlanItems(body, roleKey), timeZone: planTimeZone(body), planning: readPlanStatus(body), earlyNote: readEarlyNote(body) };
+    return { items: normalizePlanItems(body, roleKey), timeZone: planTimeZone(body), planning: readPlanStatus(body), earlyNote: readEarlyNote(body), notes: readPlanNotes(body) };
   }, [arion]);
   // Ask IDA's chat (D-IDA-CONTENT-PLAN-NOT-IN-CHAT, 20 Nov 2026): the answers, the Take topics and the yes on a draft.
   // keep (ask-ida-pass2-1208): an answer given in the chat is saved, never sent; only the card's Send sends.

@@ -579,7 +579,7 @@ export function useArionContext() {
         return makeSeoReport({ ...b, siteId });
       },
 
-      async saveSeoReportSchedule(siteId: string, cadence: 'weekly' | 'monthly' | 'off', recipients: string[]) {
+      async saveSeoReportSchedule(siteId: string, cadence: 'weekly' | 'biweekly' | 'monthly' | 'off', recipients: string[]) {
         const b = await base();
         const { saveSeoReportSchedule } = await import('../lib/arionApi');
         return saveSeoReportSchedule({ ...b, siteId, cadence, recipients });

@@ -10,6 +10,10 @@
 //   RP3 the schedule: weekly, the addresses typed, one write
 //   RP4 Download PDF fetches that report's PDF only when pressed
 //   RP5 the email column says what happened in words
+//   RP6 D-SEO-REPORT-CADENCE-NOT-BY-TIER (10 Dec 2026): How often offers every
+//       week, every 2 weeks and every month (the Growth default is every 2
+//       weeks); a default every-2-weeks schedule shows as chosen; choosing
+//       Every 2 weeks saves 'biweekly'
 //
 // MUTATION (run by hand 2026-10-16; RED, restored, GREEN):
 //   SeoReports.tsx onClick={() => download(r.reportId)} -> onClick={() => {}}  -> RP4 RED
@@ -205,4 +209,34 @@ test("RP5 the email column, in words", () => {
   assert.equal(w("suppressed:unsubscribed"), "Not emailed: the person it goes to asked not to get these emails.");
   assert.equal(w("failed:http_500"), "The email could not be sent.");
   assert.equal(w("not_attempted:sender_not_configured"), "Not emailed: email sending is not set up yet.");
+});
+
+test("RP6 How often: every week, every 2 weeks, every month; a biweekly default shows chosen and saves as biweekly", async () => {
+  world.calls = [];
+  let sched = { scheduleId: "3", cadence: "biweekly", enabled: true, recipients: [], nextDueOn: "2026-12-21", setBy: "Default for the SEO add-on", updatedAt: "2026-12-10T12:00:00Z" };
+  const words = "A report for the two weeks before goes out every other Monday.";
+  world.answers = {
+    getSeoReports: () => ({ ...LIST([], sched), scheduleWords: words }),
+    getSeoReportPreview: { model: MODEL, rows: ROWS },
+    saveSeoReportSchedule: (siteId, cadence, recipients) => {
+      sched = { ...sched, cadence, recipients, setBy: "Pat Doe" };
+      return { ...LIST([], sched), scheduleWords: words };
+    },
+  };
+  const { host, unmount } = await ui.mount(ui.SeoReports);
+  await settle();
+  const select = host.querySelector("#seo-report-cadence");
+  assert.deepEqual([...select.options].map((o) => [o.value, o.textContent]),
+    [["off", "No scheduled report"], ["weekly", "Every week"], ["biweekly", "Every 2 weeks"], ["monthly", "Every month"]]);
+  assert.equal(select.value, "biweekly", "the Growth default shows as every 2 weeks, not blank");
+  const t = text(host);
+  assert.match(t, /goes out every other Monday/);
+  assert.match(t, /Next report: Dec 21, 2026 · set by Default for the SEO add-on/);
+
+  await setValue(select, "monthly");
+  await setValue(select, "biweekly");
+  await click(buttons(host, /^Save schedule$/)[0]);
+  await settle();
+  assert.deepEqual(world.calls.filter((c) => c.name === "saveSeoReportSchedule").map((c) => c.args[1]), ["biweekly"]);
+  unmount();
 });

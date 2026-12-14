@@ -75,7 +75,8 @@ describe("the help index in the page's brand", () => {
 
   test("the app reads the help index through brandHelpWords", () => {
     const src = fs.readFileSync(new URL("src/hooks/useFreeAnswers.ts", ROOT), "utf8");
-    assert.match(src, /export const HELP_INDEX = brandHelpWords\(HELP_INDEX_JSON as unknown as HelpIndex, BRAND\.platformShortName\);/);
+    // 13 Dec 2026 (Home release): the index is narrowed to the topics this build registers (liveTopicsOnly) before the brand words.
+    assert.match(src, /export const HELP_INDEX = brandHelpWords\(\s*liveTopicsOnly\(HELP_INDEX_JSON as unknown as HelpIndex, new Set\(HELP_TOPICS\.map\(\(t\) => t\.id\)\)\),\s*BRAND\.platformShortName,\s*\);/);
   });
 });
 

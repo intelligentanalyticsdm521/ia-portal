@@ -6,10 +6,11 @@ import { stellaProductScore } from "../analytics/insightsData";
 import { readStellaPeriod } from "../lib/stellaPeriod";
 import { currentMonth } from "../pages/stella/stellaReportExports";
 
-export function useStellaScore(enabled = true): { score: number | null; prior: number | null; ready: boolean; basis: "cash" | "accrual" } {
+export function useStellaScore(enabled = true): { score: number | null; prior: number | null; ready: boolean; basis: "cash" | "accrual"; reading: boolean } {
   const kept = readStellaPeriod(typeof sessionStorage === "undefined" ? null : sessionStorage, null);
   const basis = kept?.basis || "cash";
   const state = useProductInsightsPayload("stella", { month: kept?.month || currentMonth(), basis });
-  if (!enabled || state.status !== "ready") return { score: null, prior: null, ready: false, basis };
-  return { ...stellaProductScore(state.payload?.detail), ready: true, basis };
+  // reading: the read has not finished (Home's At a glance says nothing until it has; UAT click 13 Dec 2026).
+  if (!enabled || state.status !== "ready") return { score: null, prior: null, ready: false, basis, reading: enabled && state.status === "loading" };
+  return { ...stellaProductScore(state.payload?.detail), ready: true, basis, reading: false };
 }

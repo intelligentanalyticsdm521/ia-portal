@@ -15,7 +15,8 @@ import { useChatPane } from "./ChatPane";
 import { DraftDocs } from "../argus/knowledge/DraftDocs";
 import { BACK_TO_CHAT } from "../../lib/askIda";
 
-export function IdaDocumentsView({ onBack }: { onBack: () => void }) {
+// Home > Work > Done (build step 3, HOME_TEAM) shows this list too, with its own back words; Ask IDA passes none.
+export function IdaDocumentsView({ onBack, backLabel = BACK_TO_CHAT }: { onBack: () => void; backLabel?: string }) {
   const api = useAgentKnowledge();
   const all = useAllDocuments();
   const { rows, tz, read } = all;
@@ -54,7 +55,7 @@ export function IdaDocumentsView({ onBack }: { onBack: () => void }) {
         <h2 className="text-[14px] font-bold text-slate-900">{DOCS_HEAD}</h2>
         {rows && <span className="text-[12px] text-slate-600" data-ida-documents-count>{rows.length} {rows.length === 1 ? "document" : "documents"}</span>}
         <span className="flex-1" />
-        <button type="button" onClick={onBack} className="text-[12px] font-semibold text-slate-700 underline" data-ida-documents-back>{BACK_TO_CHAT}</button>
+        <button type="button" onClick={onBack} className="text-[12px] font-semibold text-slate-700 underline" data-ida-documents-back>{backLabel}</button>
       </div>
       <div className="min-h-0 flex-1 space-y-2 overflow-y-auto p-4">
         <p className="text-[12.5px] text-slate-700">{DOCS_INTRO}</p>
