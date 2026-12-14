@@ -1107,6 +1107,14 @@ body:has([data-ask-argus-bubble]) .iadm-main { margin-bottom: var(--iadm-ask-ban
    sat at the very end of the page and never stuck. clip cuts the corners the same way without being a scroll container. */
 .spark-page:has(.iadm-stick-foot) { overflow: clip; }
 
+/* D-ASK-IDA-FAB-OVER-CONTINUE (14 Dec 2026): the strip above keeps the bubble off the PAGE, but a hand-rolled modal or
+   drawer (fixed inset-0, z 40-80, outside <main>) sits UNDER the bubble (z 9000), so the bubble covered its bottom-right
+   Save / Continue / Next (SPARK rule and template dialogs, Settings drawers, Billing add-ons, Get started, the Build
+   interview panel in the bubble's own corner). IadmModal already hides the bubble (lib/modalOpen.ts); this does the same
+   for every other full-screen overlay while it is on the screen. Guided tours and walkthroughs point AT the bubble, so they
+   carry data-keeps-ask-ida, as does the bubble's own chat; an overlay rendered but hidden (hidden, display: none) does not count. */
+body:has(.fixed.inset-0:not([data-keeps-ask-ida]):not([hidden]):not([style*="display: none"])) [data-ask-argus-bubble] { display: none; }
+
 /* While the phone menu sheet or a sheet is open, Ask ARGUS steps aside. */
 .iadm-shell:has([data-menu-sheet]) [data-ask-argus-bubble],
 body:has([data-sheet]) [data-ask-argus-bubble] { display: none; }

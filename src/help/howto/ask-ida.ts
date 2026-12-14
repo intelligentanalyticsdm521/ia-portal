@@ -104,7 +104,7 @@ export const TOPIC: HelpTopic = {
       heading: "Steps: the bubble and the bigger panel",
       asks: ["what does show work do", "show work button", "what is the amber number on the bubble", "number on the ask ida button", "open the chat at the bottom right", "where is the chat bubble", "what does looked at mean under an answer", "ida asked oliver what does that mean", "ida sent this to cards", "hide the list in the panel", "show the list button", "recent chats projects and needs you in the panel", "close the ida panel", "does the chat panel cover my page", "open full chat from the panel", "all chats link", "new chat here in a project", "send my question to ida with the arrow"],
       steps: [
-        "Press Ask IDA at the bottom right of any page. The bigger panel opens on the right and the page narrows beside it; nothing is covered, so you can keep working. The bubble sits in a corner the page keeps clear and steps aside while a window is open.",
+        "Press Ask IDA at the bottom right of any page. The bigger panel opens on the right and the page narrows beside it; nothing is covered, so you can keep working. The bubble sits in a corner the page keeps clear and steps aside while a window or a side panel is open over the page.",
         "The amber number on the bubble counts everything waiting for your OK.",
         "Type your question and press the arrow (or Enter). Your first question starts a new chat, named from it. The panel's top shows the chat's name.",
         "Each answer says where IDA sent the work, in that product's color: IDA asked OLIVER when it only looked something up, or IDA sent this to with a card for each product and where it stands, like Waiting for your OK.",

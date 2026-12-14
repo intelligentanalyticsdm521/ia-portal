@@ -198,7 +198,8 @@ export function ContentPlanPanel({ role, roleName, onOpenNeedsYou, onSetup = nul
   const [run, setRun] = useState<PlanRunStatus | null>(null);
   const [heldWords, setHeldWords] = useState<string | null>(null);
   const [earlyNote, setEarlyNote] = useState<string | null>(null);
-  // What ARION said about how it planned (e.g. from the standard set): kept from the last Plan press.
+  // What ARION said about how it planned (e.g. from the standard set): kept with the month by arion-api and read with the
+  // plan, so a plan made from Ask IDA and every later visit show them too (D-ARION-PLAN-NOTES-HIDDEN, 14 Dec 2026).
   const [planNotes, setPlanNotes] = useState<string[]>([]);
   const alive = useRef(true);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
@@ -209,6 +210,7 @@ export function ContentPlanPanel({ role, roleName, onOpenNeedsYou, onSetup = nul
     setItems(r.items);
     setRun(r.planning);
     setEarlyNote(r.earlyNote || null);
+    setPlanNotes(r.notes || []);
     if (r.timeZone) setTz((t) => t || r.timeZone);
     return r.items;
   }, [api, role, month]);
