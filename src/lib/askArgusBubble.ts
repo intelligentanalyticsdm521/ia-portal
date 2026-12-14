@@ -19,6 +19,8 @@
 //
 // PURE: no React, no fetch, no import.meta.
 
+import { recommendationAsked, recommendationWhyWords } from "./homeRecommendWhy";
+import { RECOMMENDATION_PARTIAL } from "./homeWeek";
 import { routeLocally, ARGUS_AI_ROUTE, ARGUS_AI_TITLE, type ChatMessage, type LocalDeps } from "./askArgus";
 import { answerHelp, asksHowItWorks, helpCovers, helpWords, prepareIndex, toCard, tokenize, type FeatureAnswerLike, type HelpEntry, type HelpIndex } from "./helpAnswer";
 import type { DataIntent } from "./askArgusData";
@@ -233,6 +235,9 @@ export function finderSeesOnlyGeneric(question: string): boolean {
 export function routeBubble(text: string, pathname: string, deps: BubbleDeps): BubbleRoute {
   const t = text.trim();
   if (!t) return { kind: "answer", message: { text: BUBBLE_INTRO } };
+  // Home's "Ask IDA why" (UAT click 13 Dec 2026): the recommendation's own reason, never the Home How To.
+  const rec = recommendationAsked(t);
+  if (rec) return { kind: "answer", message: { text: recommendationWhyWords(rec, RECOMMENDATION_PARTIAL), cta: { label: "Review recommendation", to: rec.route } } };
   if (asksAboutThisPage(t)) return { kind: "answer", message: thisPageMessage(pageEntryFor(pathname, deps.help.index), deps.help.index, deps.help.features) };
   // A How To section picked from a "Do you mean" is that section's steps, even when its name starts with "Write".
   if (AI_WORK.test(t) && !pickedOffered(t, deps.turns || [])) return { kind: "answer", message: aiWorkMessage(t, deps.help.index, deps.help.features, deps.idaBasicOnly ?? null) };

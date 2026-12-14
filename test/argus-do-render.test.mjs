@@ -810,7 +810,7 @@ describe("J. Ask IDA v2: Needs you in the panel, Show work, the empty chat, the 
     await settle();
     const panel = m.host.querySelector("[data-ask-argus-panel]");
     assert.deepEqual(needs.seen[0], ["refresh"], "opening the panel reads the list again when it is a minute old");
-    assert.equal(text(panel.querySelector('[data-ida-list="needs"]')), "Needs you 3");
+    assert.equal(text(panel.querySelector('[data-ida-list="needs"]')), "Needs you 3+", "13 Dec: a source failed in this fixture, so the count is a floor");
     await click(panel.querySelector('[data-ida-list="needs"]'));
     const list = panel.querySelector('[data-ida-lists="needs"]');
     assert.match(text(list), /^Waiting for your OK Open the full list Your workflows could not be read just now\./);
@@ -873,7 +873,7 @@ describe("J. Ask IDA v2: Needs you in the panel, Show work, the empty chat, the 
       assert.equal(panel.getAttribute("data-ida-phone-screen"), "list");
       const list = panel.querySelector('[data-ida-phone="list"]');
       assert.ok(list.querySelector("[data-ida-search]"), "Search chats");
-      assert.equal(text(list.querySelector("[data-ida-needs-head]")), "Needs you 3");
+      assert.equal(text(list.querySelector("[data-ida-needs-head]")), "Needs you 3+", "13 Dec: a source failed in this fixture, so the count is a floor");
       await click(list.querySelector("[data-ida-needs-head]"));
       assert.equal(panel.getAttribute("data-ida-phone-screen"), "needs");
       assert.equal(panel.querySelectorAll("[data-ida-needs-row]").length, 3);

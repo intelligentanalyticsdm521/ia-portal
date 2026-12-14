@@ -28,13 +28,18 @@ import { searchJourneySteps } from "../journeys";
 import HELP_INDEX_JSON from "../help/helpIndex.json";
 import { brandHelpWords } from "../help/brandHelpWords";
 import { BRAND } from "../config/brand";
-import type { HelpIndex } from "../lib/helpAnswer";
+import { liveTopicsOnly, type HelpIndex } from "../lib/helpAnswer";
+import { HELP_TOPICS } from "../help/topics";
 import { TIME_OFF_API } from "../lib/stellaPayrollTimeOff";
 import type { DataSources } from "../lib/askArgusData";
 import type { LocalDeps } from "../lib/askArgus";
 
 // In the brand of the page's address: "IA Insights" reads "IDA Insights" on the IDA address (help/brandHelpWords.ts).
-export const HELP_INDEX = brandHelpWords(HELP_INDEX_JSON as unknown as HelpIndex, BRAND.platformShortName);
+// Only the Help topics this build registers: a topic behind a switch that is off here never answers (helpAnswer.ts).
+export const HELP_INDEX = brandHelpWords(
+  liveTopicsOnly(HELP_INDEX_JSON as unknown as HelpIndex, new Set(HELP_TOPICS.map((t) => t.id))),
+  BRAND.platformShortName,
+);
 const ARION_API_BASE = (import.meta.env.VITE_ARION_API_BASE_URL as string) || "";
 
 export function useFreeAnswers(payload: EntitlementPayload | null | undefined) {

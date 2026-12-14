@@ -132,7 +132,7 @@ test("the plan chat: Talk it through with IDA opens Ask IDA with the product's s
   // on, the starter goes to IDA's chat (where the plan tools are); else the free chat answers it.
   const panel = read("src/components/argus/AskArgusPanel.tsx");
   assert.ok(panel.includes("const starter = takeStarter();"));
-  assert.ok(panel.includes("if (doOn) setAutoAsk({ n: newChatAsk, text: starter });"));
+  assert.ok(panel.includes("if (doOn && !recommendationAsked(starter)) setAutoAsk({ n: newChatAsk, text: starter });")) // 13 Dec: a recommendation's why stays in the free chat;
   assert.ok(read("src/lib/askArgusOpen.ts").includes("export function takeStarter(): string | null {"));
 });
 

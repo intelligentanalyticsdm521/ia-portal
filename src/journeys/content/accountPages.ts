@@ -8,6 +8,8 @@
 // Each id is "settings.<help index id>" (src/help/helpTerms.ts EXTRA_PAGES
 // names the same id as its tourStep). Plain words, American spelling.
 import type { JourneyStep } from "../types";
+import { HOME_TEAM } from "../../config/featureFlags";
+import { HOME_TEAM_STEPS } from "./homeTeamSteps";
 
 const step = (id: string, label: string, route: string, title: string, body: string, sectionLabel = "Your account", doIt?: JourneyStep["doIt"]): JourneyStep => ({
   id: `settings.${id}`, label, sectionLabel, route, keywords: [label.toLowerCase()],
@@ -515,8 +517,15 @@ export const PICK_PLANS_STEPS: JourneyStep[] = [
     "After a Free plan it says We are setting up your account. Then the steps follow everything you bought. ARION alone: create your sign-in, then build your website. ARION with another product: 1 Create your sign-in, 2 Your company (Tell us about your business, once for every product), 3 Build your website (ARION), 4 Open my portal. Any other product: Tell us about your business, then create your sign-in."),
 ];
 
+/** Home's first stop while HOME_TEAM is on: the five tabs replace the old one-page Home (homeTeamSteps.ts has each tab). */
+const HOME_TEAM_OVERVIEW_BODY =
+  "Where every day starts. Five tabs across the top: Overview (what needs your OK, your team's briefing and today), Work (what IDA made and will make), Plan (your Strategic Business Plan), Calendar and Files. Until your business is set up, Finish setup sits near the top. The left rail opens each product; the account menu at the top right holds your settings.";
+
 export const ACCOUNT_STEPS: JourneyStep[] = [
-  step("portal_overview", "Home", "/app/overview", "Home: where every day starts", "Every product you have, and what needs you today. Until your business is set up, Finish setup sits near the top: it walks you through your profile and each product, saves as you go, and goes away when you finish. The left rail opens each product; the account menu at the top right holds your settings. The name and logo follow the web address you opened the Portal from; your account and data are the same on either.", "Home"),
+  step("portal_overview", "Home", "/app/overview", "Home: where every day starts", HOME_TEAM ? HOME_TEAM_OVERVIEW_BODY : "Every product you have, and what needs you today. Until your business is set up, Finish setup sits near the top: it walks you through your profile and each product, saves as you go, and goes away when you finish. The left rail opens each product; the account menu at the top right holds your settings. The name and logo follow the web address you opened the Portal from; your account and data are the same on either.", "Home"),
+  // The new Home's five tabs (Overview, Work, Plan, Calendar, Files), only while HOME_TEAM is on, so no Tour teaches a
+  // screen the owner does not have (homeTeamSteps.ts).
+  ...(HOME_TEAM ? HOME_TEAM_STEPS : []),
   step("settings_hub", "All settings", "/app/settings", "All settings: one page for your business's setup", "Every business setting in one place: your business, brand, plan, AI and agent usage, team, connected accounts, Social Channels, sender domain, phone and texting, Data & Privacy and Close account. Open any tile to change it."),
   step("settings_your_business", "Your business", "/app/settings/your-business", "Your business: what every agent reads", "What a new hire would ask: what you do, what you sell, where you work, your hours, how you talk and your time zone. Fill it in once; every agent and every draft reads it."),
   step("settings_responder", "The Responder", "/app/settings/responder", "The Responder: your receptionist", "Who it answers, what it drafts, and what it may send on its own when a message comes in."),

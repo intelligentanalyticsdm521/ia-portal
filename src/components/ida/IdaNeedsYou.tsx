@@ -12,16 +12,17 @@
 //           the drafts and Not now (no approve-all)
 // Nothing here sends anything itself: each button calls the hook's answer, which goes through the route
 // the item's own page uses.
-import { useMemo, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { productColor, TONE, textOnColor } from "../../config/productTheme";
-import { BACK_TO_CHAT, NEEDS_EMPTY, NEEDS_FULL_LIST, NEEDS_HEAD, NEEDS_INTRO, NEEDS_LABEL } from "../../lib/askIda";
+import { BACK_TO_CHAT, NEEDS_EMPTY, NEEDS_FULL_LIST, NEEDS_HEAD, NEEDS_INTRO, NEEDS_INTRO_HOME_TEAM, NEEDS_LABEL } from "../../lib/askIda";
+import { HOME_TEAM } from "../../config/featureFlags";
 import { PRODUCT_NAMES } from "../../lib/idaRouting";
 import { HELD_EDIT_WORDS } from "../../lib/team";
 import { oneLineOf } from "../argus/team/NeedsYouList";
 import { NEEDS_YOU_ROUTE } from "../../lib/chatWorkflows";
 import { IDA_AGENTS_ROUTE } from "../../lib/idaSettings";
-import { NEEDS_FILTERS, answeredGone, type NeedsFrom, facetsOf, filterItems, selFromParams, selToParams, type NeedsItem, type NeedsSel } from "../../lib/idaNeedsYou";
+import { NEEDS_FAILED, NEEDS_FILTERS, NEEDS_TYPES, NO_SEL, passes, typeOfItem, answeredGone, type NeedsPageResult, type NeedsFrom, facetsOf, filterItems, selFromParams, selToParams, type NeedsItem, type NeedsSel } from "../../lib/idaNeedsYou";
 import type { IdaNeeds } from "../../hooks/useIdaNeedsYou";
 import { PermissionCard } from "../argus/do/ArgusDoParts";
 import { IDA_ACCENT, IDA_DARK } from "./IdaParts";
@@ -127,6 +128,9 @@ function QuickActions({ item, needs, busy, onReview }: { item: NeedsItem; needs:
       return null;
   }
 }
+
+/** The full list's address on Ask IDA (?view=needs plus its filters). */
+const NEEDS_BASE_PARAMS: Readonly<Record<string, string>> = Object.freeze({ view: "needs" });
 
 /** How many rows the panel's list shows before "Show the other N". */
 export const PANEL_ROWS = 8;
@@ -303,99 +307,472 @@ function NeedsCard({ item, needs, onOpenChat }: { item: NeedsItem; needs: IdaNee
   );
 }
 
-/** One chip (the pattern the full list has always used): pressed = filled. */
-function Chip({ label, pressed, onClick, attr, value, title }: { label: string; pressed: boolean; onClick: () => void; attr: string; value: string; title?: string }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={pressed}
-      title={title}
-      className={`rounded-full border px-3 py-1 text-xs font-semibold ${pressed ? "text-white" : "border-slate-300 bg-white text-slate-900 hover:bg-slate-50"}`}
-      style={pressed ? { background: IDA_DARK, borderColor: IDA_DARK } : undefined}
-      {...{ [attr]: value }}
-    >
-      {label}
-    </button>
-  );
-}
+// The filters, one row (Brandon 12 Dec 2026, on four rows of 16 pills: "This is too many pill filter options. Figure out a
+// better way to filter this please."). The design he approved (reviews/needs-filter-1212, passed Codex, DeepSeek and Qwen in
+// round 9): a Held only button, then From (only when items come from more than one place), Product and Type dropdowns, each
+// choice with the count it would show; on a phone the dropdowns sit behind one Filters button. Picks show as removable tags,
+// one status line says what is showing, Clear filters resets. The picks stay in the address as before.
+const FROM_WORDS: Record<"all" | NeedsFrom, string> = { all: "Everywhere", chat: "Your chats", agent: "Your agents", workflow: "Workflows" };
+const FIELD = "flex min-h-[44px] items-center justify-between gap-1.5 rounded-lg border border-slate-300 bg-white pl-2.5 pr-1 text-xs font-semibold text-slate-600 sm:min-h-[40px] sm:justify-start";
+const SELECT = "min-h-[44px] min-w-0 flex-1 cursor-pointer border-0 bg-transparent px-1 text-sm font-bold text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 sm:min-h-[38px] sm:max-w-[200px] sm:flex-none";
+const TOGGLE = "min-h-[44px] rounded-lg border px-3 text-sm font-bold focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 sm:min-h-[40px]";
 
-/** A labelled row of chips; the label says what the row narrows by. */
-function ChipRow({ label, children, group }: { label: string; children: React.ReactNode; group: string }) {
+type Picked = Array<{ key: "from" | "product" | "type" | "held"; label: string }>;
+
+function NeedsFilterBar({ sel, facets, items, unreadChats, pick, fieldRefs, incomplete = false, loaded = true }: {
+  sel: NeedsSel; facets: ReturnType<typeof facetsOf>; items: readonly NeedsItem[]; unreadChats: number; pick: (patch: Partial<NeedsSel>) => void;
+  incomplete?: boolean; loaded?: boolean; fieldRefs: React.MutableRefObject<Record<string, HTMLElement | null>>;
+}) {
+  const [open, setOpen] = useState(false);
+  const fxId = useId();
+  // From shows only the places the queue really has (chat cards not read yet count as chats), Codex built-screen grade 13 Dec.
+  const sources = new Set(items.map((i) => i.from));
+  if (unreadChats > 0) sources.add("chat");
+  const fromKeys = (["chat", "agent", "workflow"] as NeedsFrom[]).filter((k) => sources.has(k));
+  // Product: shown whenever any item names one; a product picked by a link is listed even with nothing waiting for it; All
+  // products counts every item the other filters keep (items with no product too).
+  const products = sel.product !== "all" && !facets.product.some((p) => p.key === sel.product) ? [...facets.product, { key: sel.product, count: 0 }] : facets.product;
+  const allProducts = items.filter((i) => passes(i, sel, "product")).length;
+  // Every count is the items read; while chat cards are still unread the hint says so (Codex built-screen grade r2, 13 Dec).
+  // Before the first read finishes no count is known: no "(0)" beside a link's picks (Codex built-screen grade r20).
+  const n = (c: number) => (loaded ? ` (${c})` : "");
+  const hint = !loaded ? "Counts are loading..." : `Counts reflect your other filters${unreadChats > 0 ? " and the items read so far" : ""}${incomplete ? "; a source could not be read" : ""}.`;
+  // A caveat (unread items, a failed source) stays in sight on a phone with Filters closed, and Held only points at it.
+  const caveat = unreadChats > 0 || incomplete || !loaded;
+  const hintId = useId();
+  const heldId = useId();
+  // A From picked by a link for a place the queue does not have stays removable through its tag; it never makes the dropdown appear.
+  const showFrom = fromKeys.length > 1;
+  const fromAbsent = sel.from !== "all" && !fromKeys.includes(sel.from);
+  const present = new Set(items.map(typeOfItem));
+  if (unreadChats > 0) present.add("ask"); // unread chat cards are asks: the choice is there before they are read
+  const types = facets.type.filter((t) => present.has(t.key) || t.count > 0 || sel.type === t.key);
+  const nPicked = [sel.from !== "all", sel.product !== "all", sel.type !== "all"].filter(Boolean).length;
+  const ref = (k: string) => (el: HTMLElement | null) => { fieldRefs.current[k] = el; };
   return (
-    <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={label} data-ida-needs-filters={group}>
-      <span className="w-20 flex-none text-[11px] font-semibold uppercase tracking-wider text-slate-500">{label}</span>
-      {children}
+    <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center" role="group" aria-label="Filter the list" data-ida-needs-filters="bar">
+      <button type="button" className={`${TOGGLE} border-slate-300 bg-white text-slate-900 sm:hidden`} aria-expanded={open} aria-controls={fxId} onClick={() => setOpen((o) => !o)} ref={ref("fx")} data-ida-needs-fx>
+        {nPicked ? `Filters (${nPicked})` : "Filters"}
+      </button>
+      <button
+        type="button"
+        ref={ref("held")}
+        aria-pressed={sel.held}
+        aria-describedby={caveat ? `${heldId} ${hintId}` : heldId}
+        onClick={() => pick({ held: !sel.held })}
+        className={`${TOGGLE} ${sel.held ? "border-amber-400 bg-amber-50 text-amber-800" : "border-slate-300 bg-white text-slate-900"}`}
+        title="Drafts a check held: change the words, then approve"
+        data-ida-needs-held={sel.held ? "held" : "all"}
+      >
+        {`Held only${n(facets.held)}`}
+      </button>
+      {/* What Held only does, first in its description (a caveat hint follows it; Codex built-screen grade r22). */}
+      <span id={heldId} className="sr-only">{sel.held ? `Showing only the${loaded ? ` ${facets.held}` : ""} held drafts. Turn off to include the items that are not held.` : `Show only the${loaded ? ` ${facets.held}` : ""} drafts a check held.`}</span>
+      <div id={fxId} className={`${open ? "col-span-2 grid gap-2" : "hidden"} sm:contents`}>
+        {showFrom && (
+          <label className={FIELD}>
+            From
+            <select ref={ref("from")} className={SELECT} value={sel.from} onChange={(e) => pick({ from: e.target.value as NeedsSel["from"] })} data-ida-needs-filter={sel.from}>
+              <option value="all">{`${FROM_WORDS.all}${n(facets.from.all)}`}</option>
+              {fromKeys.map((k) => <option key={k} value={k}>{`${FROM_WORDS[k]}${n(facets.from[k])}`}</option>)}
+              {fromAbsent && <option value={sel.from}>{`${FROM_WORDS[sel.from]}${n(0)}`}</option>}
+            </select>
+          </label>
+        )}
+        {/* Product is always there (the approved design: only From comes and goes); with no named products it holds All products. */}
+        {(
+          <label className={FIELD}>
+            Product
+            <select ref={ref("product")} className={SELECT} value={sel.product} onChange={(e) => pick({ product: e.target.value as NeedsSel["product"] })} data-ida-needs-product={sel.product}>
+              <option value="all">{`All products${n(allProducts)}`}</option>
+              {products.map((p) => <option key={p.key} value={p.key}>{`${PRODUCT_NAMES[p.key]}${n(p.count)}`}</option>)}
+            </select>
+          </label>
+        )}
+        <label className={FIELD}>
+          Type
+          <select ref={ref("type")} className={SELECT} value={sel.type} onChange={(e) => pick({ type: e.target.value as NeedsSel["type"] })} data-ida-needs-type={sel.type}>
+            <option value="all">{`All types${n(types.reduce((sum, t) => sum + t.count, 0))}`}</option>
+            {types.map((t) => <option key={t.key} value={t.key}>{`${t.label}${n(t.count)}`}</option>)}
+          </select>
+        </label>
+        {!caveat && <p className="text-xs text-slate-500 sm:hidden">{hint}</p>}
+      </div>
+      <p id={hintId} className={`col-span-2 text-xs text-slate-500 ${caveat ? "" : "hidden sm:block"}`}>{hint}</p>
     </div>
   );
 }
+
+/** The picks as words: the tags under the bar and the status line. */
+function pickedOf(sel: NeedsSel): Picked {
+  const out: Picked = [];
+  if (sel.from !== "all") out.push({ key: "from", label: FROM_WORDS[sel.from] });
+  if (sel.product !== "all") out.push({ key: "product", label: PRODUCT_NAMES[sel.product] });
+  if (sel.type !== "all") out.push({ key: "type", label: NEEDS_TYPES.find((t) => t.key === sel.type)?.label ?? sel.type });
+  if (sel.held) out.push({ key: "held", label: "Held only" });
+  return out;
+}
+
+/** What the list is showing, in one line (said aloud when it changes). PURE. */
+// `partial`: some chat cards are not read yet (Show more reads them), so a filtered count is "so far", never a final zero.
+export function needsShowingWords(sel: NeedsSel, matches: number, visible: number, total: number, partial = false, action: "Show more" | "Try again" | "reading" | "none" = "Show more", incomplete = false): string {
+  const picked = pickedOf(sel).map((p) => p.label);
+  const held = sel.held ? "Held: a check flagged these drafts for edits before approval. " : "";
+  // Paging (unread pages: "so far") and coverage (a source that could not be read: "in what could be read") combine; one
+  // next step is named: checking, Try again, or Show more (Codex built-screen grades r8-r11).
+  const all = incomplete ? `${total} waiting in what could be read` : `${total} waiting in all`;
+  const next = action === "none" ? "" : action === "reading" ? " Checking for more matches..." : action === "Try again" ? " Try again to check for more matches." : " Show more checks for more matches.";
+  if (!picked.length) return incomplete ? `Showing ${visible} of ${total} waiting in what could be read.` : `Showing ${visible} of all ${total} waiting.`;
+  if (matches === 0 && partial) return `${held}0 matches for ${picked.join(" + ")} in the items read so far · ${all}.${next}`;
+  if (matches === 0) return `${held}0 matches for ${picked.join(" + ")}${incomplete ? " in what could be read" : ""} · ${all}.${action === "none" ? "" : " Change or remove a filter."}`;
+  return `${held}Showing ${visible} of ${matches} matches${partial ? " so far" : ""}${incomplete ? " in what could be read" : ""} (${picked.join(", ")}) · ${all}.`;
+}
+
+/** Unread chat cards are asks from chats with no product and no hold: can they match these picks? PURE. */
+export function unreadCouldMatchSel(sel: NeedsSel): boolean {
+  return (sel.from === "all" || sel.from === "chat") && (sel.type === "all" || sel.type === "ask") && !sel.held && sel.product === "all";
+}
+
+/** One set of picks' paging: how many show, whether a read is running, the line it said, whether it failed. */
+interface Paging { key: string; limit: number; reading: boolean; said: string; failed: boolean; rev: number }
+/** Where focus goes once a press's result is on screen; only carried out while its token is still owned. */
+type FocusReq = { token: object; sel: string; at: string; id?: string; kind: "card" | "button" | "line" | "field" | "again"; key?: string; before?: Set<string> };
+const freshPaging = (key: string): Paging => ({ key, limit: FIRST_SHOWN, reading: false, said: "", failed: false, rev: -1 });
+
+/** The picks as one string (an address change that moves a pick ends a Show more read). PURE. */
+export const selToParamsKey = (sel: NeedsSel): string => new URLSearchParams(selToParams(sel)).toString();
+
+/** The list shows this many first; Show more adds MORE_STEP (the approved design: 8, then 20 at a time). */
+export const FIRST_SHOWN = 8;
+const MORE_STEP = 20;
 
 /**
  * The full chat's approvals view (?view=needs): the words, the filters and a card per item. The filters (Where from, Held,
  * Product, Type) combine and are kept in the address (?from=agent&held=1&product=arion&type=blog), so a link can open a
  * filtered list (9 Dec 2026, Codex r8: one mixed list of 92 items).
  */
-export function NeedsPageView({ needs, onOpenChat, onBack }: { needs: IdaNeeds; onOpenChat: (item: NeedsItem) => void; onBack: () => void }) {
+// Home > Work (build step 3, HOME_TEAM) shows this same list: its filters keep Home's own address (baseParams
+// { tab: "work", chip: "needs" }). `head={false}` (Home): no second header or intro inside the list, the page's own title
+// and the Needs your OK chip already say it (approved 13 Dec 2026). Ask IDA passes neither: its header stays.
+export function NeedsPageView({ needs, onOpenChat, onBack, baseParams = NEEDS_BASE_PARAMS, backLabel = BACK_TO_CHAT, head = true }: {
+  needs: IdaNeeds; onOpenChat: (item: NeedsItem) => void; onBack: () => void;
+  baseParams?: Readonly<Record<string, string>>; backLabel?: string; head?: boolean;
+}) {
   const { state } = needs;
   const [params, setParams] = useSearchParams();
+  const loc = useLocation();
+  const at = loc.key;
+  const navFocusId = (loc.state as { needsFocus?: string } | null)?.needsFocus ?? null;
+  const atRef = useRef(at);
+  const focusSeq = useRef(0);
+  const fieldRefs = useRef<Record<string, HTMLElement | null>>({});
   const sel = useMemo(() => selFromParams(params), [params]);
-  const pick = (patch: Partial<NeedsSel>) => {
-    const next = { ...sel, ...patch };
-    setParams({ view: "needs", ...selToParams(next) }, { replace: true });
+  // Paging belongs to one set of picks (Codex built-screen grade r7): new picks, by a click or the address, render the first
+  // 8 and a clean paging line in that same render, and a late write from an older press lands on its own key, not this one.
+  const selKey = selToParamsKey(sel);
+  const latestKey = useRef(selKey);
+  const [pg, setPg] = useState<Paging>(() => freshPaging(selKey));
+  const paging = pg.key === selKey ? pg : freshPaging(selKey);
+  const setPaging = (key: string, patch: Partial<Paging>) => setPg((p) => ({ ...(p.key === key ? p : freshPaging(key)), ...patch }));
+  const limit = paging.limit;
+  // A pick changes only the four filter words in the address; every other word stays (Codex built-screen grade 13 Dec).
+  const writeSel = (next: NeedsSel, focusId?: string): string => {
+    const q = new URLSearchParams(params);
+    for (const k of ["from", "held", "product", "type"]) q.delete(k);
+    if (!q.toString()) for (const [k, v] of Object.entries(baseParams)) q.set(k, v);
+    for (const [k, v] of Object.entries(selToParams(next))) q.set(k, v);
+    endRun();
+    setParams(q, { replace: true, state: focusId ? { needsFocus: focusId } : undefined });
+    return selToParamsKey(next);
   };
+  const pick = (patch: Partial<NeedsSel>, focusId?: string): string => writeSel({ ...sel, ...patch }, focusId);
   const shown = useMemo(() => filterItems(state.items, sel), [state.items, sel]);
-  const facets = useMemo(() => facetsOf(state.items, sel, state.counts.all - state.items.length), [state.items, state.counts.all, sel]);
-  const narrowed = sel.from !== "all" || sel.held || sel.product !== "all" || sel.type !== "all";
+  // Facets count the items read (unread chat cards are not mixed in), so a choice never advertises more than it shows.
+  const facets = useMemo(() => facetsOf(state.items, sel, 0), [state.items, sel]);
+  const picked = pickedOf(sel);
+  const narrowed = picked.length > 0;
+  const total = state.counts.all;
+  const matches = narrowed ? shown.length : Math.max(total, shown.length);
+  const visible = shown.slice(0, limit);
+  const left = shown.length - visible.length;
+  const unreadChats = Math.max(0, state.counts.all - state.items.length);
+  // Unread chat cards are asks from chats with no product and no hold, so they can only match these picks.
+  const partial = state.more && narrowed && unreadCouldMatchSel(sel);
+  // After a tag or Clear filters, focus lands on a control that is on screen (the phone keeps the dropdowns closed) once the
+  // new picks are committed, and only if the person has not gone somewhere else first (focus requests below).
+  // The press makes the request first, then the navigation carrying its id.
+  const focusAfter = (key: string, from: Element, go: (focusId: string) => string) => {
+    const token = takeFocusToken(from, "field");
+    const id = `nf-${++focusSeq.current}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+    const forSel = go(id);
+    if (token) setFocusReq({ kind: "field", key, token, sel: forSel, at: atRef.current, id });
+  };
+  // Show more adds 20 matches: it reads page after page until 20 more match, the queue ends, or a read fails (Codex r2).
+  // Reading more chat cards only helps when they could match the picks (Codex built-screen grade r3).
+  const canReadMore = state.more && unreadCouldMatchSel(sel);
+  // Show more (Codex built-screen grades r4-r7): one press reads page after page, each read saying read / end / failed with
+  // the store revision it left, until 20 more match, the queue ends or a read fails. Each step waits until that revision is
+  // on screen (never a timer; at once when nothing new was published). The batch (start, target) survives a failure, so
+  // Try again finishes the same 20. Focus is owned by the press: it stays on the button while reading and moves at the end
+  // (to the first new card, found by its key; to Try again; or to the line saying nothing more matched) only if the person
+  // has not focused anything else meanwhile and the picks are the same. New picks or leaving the page end the press.
+  const shownRef = useRef(shown);
+  const visibleRef = useRef(visible);
+  const pickRun = useRef(0);
+  const pageBusy = useRef(false);
+  const againBusy = useRef(false);
+  const againLine = useRef<HTMLParagraphElement | null>(null);
+  const batch = useRef<{ start: number; target: number; failedRev?: number } | null>(null);
+  const moreBtn = useRef<HTMLButtonElement | null>(null);
+  const moreLine = useRef<HTMLParagraphElement | null>(null);
+  const listRef = useRef<HTMLDivElement | null>(null);
+  const showingLine = useRef<HTMLParagraphElement | null>(null);
+  const shownRev = useRef(state.rev);
+  // The picks and the list a press reads are the committed ones (published in a layout effect, never during a render that
+  // React may throw away).
+  const failuresRef = useRef(state.failures);
+  useLayoutEffect(() => { latestKey.current = selKey; shownRef.current = shown; visibleRef.current = visible; failuresRef.current = state.failures; atRef.current = at; });
+  const waiters = useRef<{ rev: number; who: "page" | "again"; done: (onScreen: boolean) => void }[]>([]);
+  const cancelWaits = (who?: "page" | "again") => {
+    const [gone, kept] = [waiters.current.filter((w) => !who || w.who === who), waiters.current.filter((w) => who && w.who !== who)];
+    waiters.current = kept;
+    gone.forEach((w) => w.done(false));
+  };
+  // Focus requests (Codex built-screen grade r8): each press (Show more, a tag, Clear filters) gets its own token, owned by
+  // the control that made it. The person leaving that control (focus to anything else, or to nothing while it is still on
+  // the page) revokes the token; new picks or leaving the page revoke a paging request too. The request is carried out in a
+  // layout effect once its destination has committed, never on a timer.
+  const focusOwner = useRef<{ token: object; from: Element; kind: FocusReq["kind"] } | null>(null);
+  const [focusReq, setFocusReq] = useState<FocusReq | null>(null);
+  const [rereading, setRereading] = useState(false);
+  // Either read running, whatever the picks are now (both buttons say busy while either runs).
+  const [pageReading, setPageReading] = useState(false);
+  // What the paging button was when Read again started: it keeps that name and stays, disabled, until the read settles.
+  const [pagingAtAgain, setPagingAtAgain] = useState<string | null>(null);
+  const [again, setAgain] = useState<{ words: string; rev: number } | null>(null);
+  const againSaid = again && again.rev >= state.rev && !pageReading && !rereading ? again.words : "";
+  // A press may move focus only if the control pressed holds focus (a pointer press that did not focus it moves nothing).
+  const takeFocusToken = (from: Element, kind: FocusReq["kind"]): object | null => {
+    if (typeof document === "undefined" || document.activeElement !== from) { focusOwner.current = null; return null; }
+    const token = {};
+    focusOwner.current = { token, from, kind };
+    return token;
+  };
+  const askFocus = (req: Omit<FocusReq, "token" | "sel" | "at">, token: object | null, pressAt: string, pressSel: string) => {
+    if (token && focusOwner.current?.token === token) setFocusReq({ ...req, token, sel: pressSel, at: pressAt });
+  };
+  // Any navigation ends a paging press's claim on focus at once (a tag or Clear filters waits for its own navigation).
+  useLayoutEffect(() => { if (focusOwner.current && focusOwner.current.kind !== "field") focusOwner.current = null; }, [at]);
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    const elsewhere = (t: EventTarget | null) => { const o = focusOwner.current; if (o && t !== o.from && !(t instanceof Node && o.from.contains(t))) focusOwner.current = null; };
+    const into = (e: FocusEvent) => elsewhere(e.target);
+    const press = (e: PointerEvent) => elsewhere(e.target);
+    // Focus going to nothing while the control is still on the page means the person left it.
+    // Focus going to nothing while the control is still on the page means the person left it. Chrome also fires this while
+    // it removes a focused control (still connected at that moment), so it is decided once the removal is done; a press or
+    // focus anywhere else is caught above at once.
+    const out = (e: FocusEvent) => {
+      const o = focusOwner.current;
+      if (!o || e.target !== o.from || e.relatedTarget) return;
+      queueMicrotask(() => { if (focusOwner.current === o && o.from.isConnected && document.activeElement !== o.from) focusOwner.current = null; });
+    };
+    document.addEventListener("focusin", into);
+    document.addEventListener("pointerdown", press, true);
+    document.addEventListener("focusout", out);
+    return () => { document.removeEventListener("focusin", into); document.removeEventListener("pointerdown", press, true); document.removeEventListener("focusout", out); };
+  }, []);
+  const endRun = () => {
+    pickRun.current += 1; batch.current = null; cancelWaits("page");
+    if (focusOwner.current && focusOwner.current.kind !== "field") focusOwner.current = null;
+  };
+  useLayoutEffect(() => {
+    shownRev.current = state.rev;
+    const ready = waiters.current.filter((w) => state.rev >= w.rev);
+    waiters.current = waiters.current.filter((w) => state.rev < w.rev);
+    ready.forEach((w) => w.done(true));
+  }, [state.rev]);
+  // New picks (a click or the address) end a press at commit and start a fresh paging record, so going back to earlier picks
+  // never brings back a cancelled read; leaving the page ends it too. A field focus request made with the picks survives.
+  useLayoutEffect(() => {
+    endRun();
+    setPg(freshPaging(selKey));
+    return endRun;
+  }, [selKey]);
+  useLayoutEffect(() => {
+    if (!focusReq) return;
+    const o = focusOwner.current;
+    if (!o || o.token !== focusReq.token) { setFocusReq(null); return; }
+    // A tag or Clear filters waits for the one navigation it made: still at its own location, it waits; the first
+    // navigation after it runs it only if it brought the picks it asked for. A paging request is dropped by any navigation.
+    const navigated = at !== focusReq.at;
+    if (focusReq.kind === "field" && !navigated) return; // its own navigation has not committed yet
+    const ours = focusReq.kind === "field" ? navFocusId === focusReq.id && focusReq.sel === selKey : !navigated && focusReq.sel === selKey;
+    if (!ours) { focusOwner.current = null; setFocusReq(null); return; }
+    let el: HTMLElement | null = null;
+    if (focusReq.kind === "button") el = moreBtn.current;
+    else if (focusReq.kind === "again") el = againLine.current;
+    else if (focusReq.kind === "line") el = moreLine.current;
+    else if (focusReq.kind === "card") {
+      const first = visibleRef.current.find((it) => !focusReq.before?.has(it.key));
+      el = first ? listRef.current?.querySelector<HTMLElement>(`[data-ida-needs-row="${CSS.escape(first.key)}"]`) ?? null : null;
+    } else {
+      const r = fieldRefs.current;
+      const order = focusReq.key === "held" ? ["held"] : [focusReq.key ?? "product", "product", "type", "from", "fx", "held"];
+      el = order.map((k) => r[k]).find((e) => e && e.offsetParent !== null) ?? showingLine.current;
+    }
+    // The destination may have gone (a superseded result, a button that left): the status line is always there.
+    if (!el || !el.isConnected) el = showingLine.current;
+    focusOwner.current = null;
+    setFocusReq(null);
+    el?.focus();
+  }, [focusReq, selKey, at, navFocusId, visible, paging.said, paging.failed, againSaid]);
+  const revOnScreen = (rev: number, who: "page" | "again" = "page") => new Promise<boolean>((done) => {
+    if (!mounted.current) { done(false); return; }
+    if (shownRev.current >= rev) { done(true); return; }
+    waiters.current.push({ rev, who, done });
+  });
+  // Leaving the page ends every wait, and nothing waits or writes after it (Codex built-screen grade r15).
+  const mounted = useRef(true);
+  useLayoutEffect(() => { mounted.current = true; return () => { mounted.current = false; cancelWaits(); }; }, []);
+  const more = async (from: Element) => {
+    if (pageBusy.current || againBusy.current) return; // one read at a time: Show more waits for Read again and the other way
+    const key = selKey;
+    const run = pickRun.current;
+    const live = () => run === pickRun.current && key === latestKey.current;
+    // A write from a cancelled press is dropped (its run is over), so it can never land on a later record.
+    const write = (patch: Partial<Paging>) => { if (live()) setPaging(key, patch); };
+    const token = takeFocusToken(from, "button");
+    const pressAt = atRef.current;
+    const before = new Set(visibleRef.current.map((it) => it.key));
+    // A batch that failed earlier continues only if the list has not changed since (Try again finishes the same 20).
+    if (batch.current?.failedRev !== undefined && batch.current.failedRev < shownRev.current) batch.current = null;
+    if (!batch.current) batch.current = { start: visible.length, target: visible.length + MORE_STEP };
+    const { target } = batch.current;
+    write({ limit: target, said: "", failed: false });
+    let outcome: NeedsPageResult = "end";
+    let lastRev = shownRev.current; // the list revision this press's words will describe
+    pageBusy.current = true;
+    setPageReading(true);
+    try {
+    if (shownRef.current.length < target && canReadMore) {
+      write({ reading: true });
+      outcome = "read";
+      while (shownRef.current.length < target) {
+        if (!live()) return;
+        const read = await needs.showMore();
+        if (!live()) return;
+        outcome = read.outcome;
+        lastRev = read.rev;
+        if (outcome === "failed") break; // a failed read publishes nothing: nothing to wait for
+        if (outcome === "busy") { await new Promise((r) => setTimeout(r, 150)); continue; }
+        if (!(await revOnScreen(read.rev)) || !live()) return; // the page this read left is on screen before counting
+        if (outcome === "end") break;
+      }
+      write({ reading: false });
+    }
+    } finally { pageBusy.current = false; if (mounted.current) setPageReading(false); write({ reading: false }); }
+    if (!live()) return;
+    if (outcome === "failed") {
+      if (batch.current) batch.current.failedRev = lastRev;
+      write({ failed: true, said: "Could not read more. Press Try again.", rev: lastRev });
+      askFocus({ kind: "button" }, token, pressAt, key);
+      return;
+    }
+    batch.current = null;
+    // New cards are the ones on screen now that were not on screen at this press (a retry compares with its own press).
+    const added = shownRef.current.slice(0, target).some((it) => !before.has(it.key));
+    if (!added) {
+      const unread = failuresRef.current.length > 0; // the failures committed after this press's last read
+      write({ said: unread ? "No more matches found in what could be read." : narrowed ? "No more matches: every item has been read." : "Every item has been read.", rev: lastRev });
+      askFocus({ kind: "line" }, token, pressAt, key);
+    } else askFocus({ kind: "card", before }, token, pressAt, key);
+  };
+  const reading = paging.reading;
+  // Read again (Codex built-screen grade r13): any source that failed, on first load or later, can be read again from here;
+  // the picks stay, and the result is said once the list it brought is on screen.
+  const readAgain = async (from: Element) => {
+    if (againBusy.current || pageBusy.current) return;
+    againBusy.current = true;
+    const token = takeFocusToken(from, "again");
+    setRereading(true); setAgain(null);
+    setPagingAtAgain(moreBtn.current?.isConnected ? pagingIdle : null);
+    try {
+      const r = await needs.readAgain();
+      if (!mounted.current) return;
+      // It reads every source, so new picks do not cancel it; only leaving the page does.
+      if (!(await revOnScreen(r.rev, "again")) || !mounted.current) return;
+      // The chat cards read again: a Show more failure from before is over, and so is its batch.
+      if (!r.failures.includes(NEEDS_FAILED.chats)) { batch.current = null; setPaging(latestKey.current, { failed: false, said: "" }); }
+      setAgain({ words: r.failures.length ? "Read again: a source still could not be read." : "Read again: every source was read.", rev: r.rev });
+      // The button stays while a source still fails, and focus stays on it; when every source was read the button goes, and
+      // focus follows to the result if this press still owns it.
+      if (!r.failures.length && token && focusOwner.current?.token === token) setFocusReq({ kind: "again", token, sel: latestKey.current, at: atRef.current });
+    } finally { againBusy.current = false; if (mounted.current) { setRereading(false); setPagingAtAgain(null); } }
+  };
+  // Paging words and a failed batch describe the list revision they came from; any later change to the list (a refresh, an
+  // answer, a Read again) supersedes them for good, since the revision only goes up (Codex built-screen grade r17).
+  const pagingCurrent = paging.rev >= state.rev; // (a press can name its read's revision a moment before the list commits it)
+  const moreFailed = paging.failed && canReadMore && pagingCurrent;
+  const moreSaid = pagingCurrent && !(paging.failed && !canReadMore) && !pageReading && !rereading ? paging.said : "";
+  // One read state for every control: what is running, and the words for a control that has to wait for it.
+  // The paging button's own name when nothing runs; while Read again runs it keeps the name it had then.
+  const pagingIdle = moreFailed ? "Try again" : left > 0 && !canReadMore ? `Show more (${left} left)` : "Show more";
+  const busyWords = pageReading || reading ? "Checking for more..." : rereading ? "Reading every source again..." : "";
   return (
     <div className="flex min-h-0 flex-1 flex-col" data-ida-needs="page">
-      <div className="flex flex-wrap items-center gap-2.5 border-b border-slate-200 bg-white px-4 py-3" data-chat-head>
-        <h2 className="text-base font-bold text-slate-900">{NEEDS_LABEL}</h2>
-        <span className="rounded-full px-2 py-px text-[11px] font-bold text-white" style={{ background: NEEDS_AMBER }} data-ida-needs-count>{state.counts.all}</span>
-        <span className="flex-1" />
-        <Link to={IDA_AGENTS_ROUTE} className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-900 hover:bg-slate-50" data-needs-agents-link>Agents</Link>
-        <button type="button" onClick={onBack} className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-900 hover:bg-slate-50" data-ida-back-to-chat>{BACK_TO_CHAT}</button>
-      </div>
-      <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto px-4 py-3">
-        <p className="text-xs text-slate-600">{NEEDS_INTRO}</p>
-        <div className="space-y-1.5">
-          <ChipRow label="From" group="from">
-            {NEEDS_FILTERS.map((f) => (
-              <Chip key={f.key} attr="data-ida-needs-filter" value={f.key} label={`${f.label} ${facets.from[f.key]}`} pressed={sel.from === f.key} onClick={() => pick({ from: f.key })} />
-            ))}
-          </ChipRow>
-          <ChipRow label="Show" group="held">
-            <Chip attr="data-ida-needs-held" value="all" label="Everything" pressed={!sel.held} onClick={() => pick({ held: false })} />
-            <Chip attr="data-ida-needs-held" value="held" label={`Held ${facets.held}`} pressed={sel.held} onClick={() => pick({ held: true })} title="Drafts the checks held: change the words, then approve" />
-          </ChipRow>
-          {facets.product.length > 1 && (
-            <ChipRow label="Product" group="product">
-              <Chip attr="data-ida-needs-product" value="all" label="All products" pressed={sel.product === "all"} onClick={() => pick({ product: "all" })} />
-              {facets.product.map((p) => (
-                <Chip key={p.key} attr="data-ida-needs-product" value={p.key} label={`${PRODUCT_NAMES[p.key]} ${p.count}`} pressed={sel.product === p.key} onClick={() => pick({ product: p.key })} />
-              ))}
-            </ChipRow>
-          )}
-          <ChipRow label="Type" group="type">
-            <Chip attr="data-ida-needs-type" value="all" label="All types" pressed={sel.type === "all"} onClick={() => pick({ type: "all" })} />
-            {facets.type.filter((t) => t.count > 0 || sel.type === t.key).map((t) => (
-              <Chip key={t.key} attr="data-ida-needs-type" value={t.key} label={`${t.label} ${t.count}`} pressed={sel.type === t.key} onClick={() => pick({ type: t.key })} />
-            ))}
-          </ChipRow>
+      {head && (
+        <div className="flex flex-wrap items-center gap-2.5 border-b border-slate-200 bg-white px-4 py-3" data-chat-head>
+          <h2 className="text-base font-bold text-slate-900">{NEEDS_LABEL}</h2>
+          <span className="rounded-full px-2 py-px text-[11px] font-bold text-white" style={{ background: NEEDS_AMBER }} aria-label={needsCountLabel(state.counts.all, needsCountIsFloor(state))} data-ida-needs-count>{needsCountText(state.counts.all, needsCountIsFloor(state))}</span>
+          <span className="flex-1" />
+          <Link to={IDA_AGENTS_ROUTE} className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-900 hover:bg-slate-50" data-needs-agents-link>Agents</Link>
+          <button type="button" onClick={onBack} className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-900 hover:bg-slate-50" data-ida-back-to-chat>{backLabel}</button>
         </div>
+      )}
+      <div ref={listRef} className={`min-h-0 flex-1 space-y-2.5 overflow-y-auto ${head ? "px-4 py-3" : "rounded-xl border border-slate-200 bg-white px-4 py-3"}`}>
+        {head && <p className="text-xs text-slate-600">{HOME_TEAM ? NEEDS_INTRO_HOME_TEAM : NEEDS_INTRO}</p>}
+        {/* Nothing waiting and nothing picked: no filters to show, the empty line says it (clicked 13 Dec 2026). */}
+        {(state.items.length > 0 || narrowed || total > 0) && <NeedsFilterBar sel={sel} facets={facets} items={state.items} unreadChats={unreadChats} pick={pick} fieldRefs={fieldRefs} incomplete={state.failures.length > 0} loaded={state.loaded} />}
         {narrowed && (
-          <p className="text-xs text-slate-600" data-ida-needs-showing>
-            Showing {shown.length} of {state.items.length}.{" "}
-            <button type="button" onClick={() => setParams({ view: "needs" }, { replace: true })} className="font-semibold underline" data-ida-needs-clear>Show everything</button>
-          </p>
+          <div className="flex flex-wrap gap-1.5" data-ida-needs-tags>
+            {picked.map((p) => (
+              <button
+                key={p.key}
+                type="button"
+                aria-label={`Remove ${p.label}`}
+                onClick={(e) => focusAfter(p.key, e.currentTarget, (id) => pick(p.key === "held" ? { held: false } : { [p.key]: "all" } as Partial<NeedsSel>, id))}
+                className="min-h-[44px] rounded-full border border-slate-300 bg-violet-50 px-3 text-xs font-semibold text-violet-800 sm:min-h-[36px]"
+                data-ida-needs-tag={p.key}
+              >
+                {p.label} ×
+              </button>
+            ))}
+          </div>
         )}
+        <p ref={showingLine} tabIndex={-1} className="rounded text-xs text-slate-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500" data-ida-needs-showing>
+          <span role="status" aria-live="polite">{!state.loaded ? "Loading..." : total === 0 && !narrowed ? <span className="text-slate-500" data-ida-needs-empty>{state.failures.length ? "Nothing is waiting in what could be read." : NEEDS_EMPTY}</span> : state.loaded && (total > 0 || narrowed) ? needsShowingWords(sel, matches, visible.length, total, partial, busyWords ? "none" : moreFailed ? "Try again" : "Show more", state.failures.length > 0) + (!busyWords && !narrowed && left === 0 && canReadMore ? (moreFailed ? " Try again reads the rest." : " Show more reads the rest.") : "") : ""}{state.loaded && busyWords ? ` ${busyWords}` : ""}</span>{" "}
+          {narrowed && (
+            <button type="button" onClick={(e) => focusAfter("product", e.currentTarget, (id) => writeSel(NO_SEL, id))} className="min-h-[44px] font-semibold underline sm:min-h-0" data-ida-needs-clear>Clear filters</button>
+          )}
+        </p>
         {answeredGone(state).map((a) => <Said key={a.key} words={a} />)}
-        {state.loading && !state.loaded && <p className="text-xs text-slate-500" role="status">Loading...</p>}
         {state.failures.map((f) => <p key={f} className={`rounded px-3 py-1.5 text-xs ring-1 ${TONE.warn.box} ${TONE.warn.ring}`} role="status">{f}</p>)}
-        {state.loaded && shown.length === 0 && <p className="text-xs text-slate-500" data-ida-needs-empty>{narrowed ? "Nothing waiting matches these filters." : NEEDS_EMPTY}</p>}
-        {shown.map((it) => <NeedsCard key={it.key} item={it} needs={needs} onOpenChat={onOpenChat} />)}
-        {state.more && (
-          <button type="button" disabled={state.loadingMore} onClick={() => needs.showMore()} className={`${BTN} self-start`} style={{ color: IDA_ACCENT, borderColor: IDA_ACCENT }} data-ida-needs-more>
-            {state.loadingMore ? "Loading..." : "Show more"}
+        {(state.failures.length > 0 || rereading) && (
+          <button type="button" aria-disabled={rereading || pageReading} onClick={(e) => { void readAgain(e.currentTarget); }} className={`${BTN} min-h-[44px] self-start sm:min-h-0`} data-ida-needs-read-again>
+            {rereading ? "Reading again..." : pageReading ? "Read again (Show more is running)" : "Read again"}
+          </button>
+        )}
+        {againSaid && <p ref={againLine} tabIndex={-1} className="rounded text-xs text-slate-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500" role="status" data-ida-needs-again-said>{againSaid}</p>}
+        {visible.map((it) => (
+          <div key={it.key} tabIndex={-1} data-ida-needs-row={it.key} className="focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 rounded-xl">
+            <NeedsCard item={it} needs={needs} onOpenChat={onOpenChat} />
+          </div>
+        ))}
+        {moreSaid && <p ref={moreLine} tabIndex={-1} className="rounded text-xs text-slate-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500" role="status" data-ida-needs-more-said>{moreSaid}</p>}
+        {(reading || pageReading || (rereading && pagingAtAgain) || left > 0 || canReadMore) && (
+          <button ref={moreBtn} type="button" aria-disabled={reading || pageReading || rereading} onClick={(e) => { void more(e.currentTarget); }} className={`${BTN} min-h-[44px] self-start sm:min-h-0`} style={{ color: IDA_ACCENT, borderColor: IDA_ACCENT }} data-ida-needs-more>
+            {reading || pageReading ? "Loading..." : rereading ? `${pagingAtAgain ?? pagingIdle} · Read again is running` : pagingIdle}
           </button>
         )}
       </div>
@@ -404,11 +781,19 @@ export function NeedsPageView({ needs, onOpenChat, onBack }: { needs: IdaNeeds; 
 }
 
 /** The amber count (the bubble, the panel's switch, the full chat's left column and the phone's tab). */
-export function NeedsBadge({ n, className = "" }: { n: number; className?: string }) {
-  if (!n) return null;
+export function NeedsBadge({ n, floor = false, className = "" }: { n: number; floor?: boolean; className?: string }) {
+  if (!n && !floor) return null;
   return (
-    <span className={`inline-grid min-w-[18px] place-items-center rounded-full px-1 text-[11px] font-bold leading-[18px] text-white ${className}`} style={{ background: NEEDS_AMBER }} aria-label={`${n} waiting for your OK`} data-ida-needs-badge>
-      {n}
+    <span className={`inline-grid min-w-[18px] place-items-center rounded-full px-1 text-[11px] font-bold leading-[18px] text-white ${className}`} style={{ background: NEEDS_AMBER }} aria-label={needsCountLabel(n, floor)} title={floor ? needsCountLabel(n, floor) : undefined} data-ida-needs-badge>
+      {needsCountText(n, floor)}
     </span>
   );
 }
+
+/** A waiting count as shown: "10", or "10+" when a source could not be read (the count is a floor; Codex r11-r12). PURE. */
+export const needsCountText = (n: number, floor = false): string => (floor ? `${n}+` : `${n}`);
+/** The same count in words for screen readers and hover. PURE. */
+export const needsCountLabel = (n: number, floor = false): string =>
+  floor ? `${n} or more waiting for your OK: a source could not be read` : `${n} waiting for your OK`;
+/** Whether the waiting count is only a floor (a source could not be read). PURE. */
+export const needsCountIsFloor = (state: { failures: readonly string[] }): boolean => state.failures.length > 0;

@@ -44,7 +44,7 @@ const has = (src, s) => src.includes(s);
 
 const ROWS = [
   // The bubble
-  [1, "Dark pill, bottom right, node + Ask IDA (words hidden on small screens)", "same pill, plus an amber count of things waiting", "changed", () => has(BOT, "data-ask-argus-bubble") && has(BOT, '<span className="hidden md:inline">{ASK_IDA_TITLE}</span>') && has(BOT, "<NeedsBadge n={waiting} />")],
+  [1, "Dark pill, bottom right, node + Ask IDA (words hidden on small screens)", "same pill, plus an amber count of things waiting", "changed", () => has(BOT, "data-ask-argus-bubble") && has(BOT, '<span className="hidden md:inline">{ASK_IDA_TITLE}</span>') && has(BOT, "<NeedsBadge n={waiting} floor={floor} />")],
   [2, "Steps aside for a builder or a pop-up; never on a printed page", "same", "same", () => has(BOT, "if (builderOpen) return null;") && has(BOT, "!modalOpen") && has(BOT, "data-app-chrome")],
   [3, "Hidden on the full chat page", "same", "same", () => has(BOT, "!onChatPage") && has(BOT, 'if (onChatPage) chatSize.set("closed")')],
   [4, "Phone: no floating bubble; the tab bar's Ask IDA tab opens the chat", "same, the tab carries the count", "changed", () => has(BOT, "showBubble && !phoneBar") && has(TAB, "askCount") && has(TAB, "data-tab-count") && has(SHELL, "askCount={askWaiting}")],

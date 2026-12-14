@@ -178,3 +178,10 @@ export function sbpTabsFlag(env: Record<string, unknown> | undefined | null): bo
   return readSwitch(env?.VITE_SBP_TABS, env?.PROD !== true);
 }
 export const SBP_TABS: boolean = sbpTabsFlag(viteEnv);
+
+// IDA Portal Home tabs (owner approved the mockup 12 Dec 2026: "otherwise the mockup is approved and ready to code").
+// Gate D: the old Home stays until he walks both.
+export function homeTeamFlag(env: Record<string, unknown> | undefined | null): boolean {
+  return readSwitch(env?.VITE_HOME_TEAM, env?.PROD !== true);
+}
+export const HOME_TEAM: boolean = homeTeamFlag(viteEnv);

@@ -49,6 +49,7 @@
 //
 // Loaded only when the bubble is first opened (ArgusChatbot lazy-loads it), so
 // the help index is not in every page's first download.
+import { recommendationAsked } from "../../lib/homeRecommendWhy";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { AlertTriangle, ArrowUp } from "lucide-react";
@@ -85,7 +86,7 @@ import { useArgusDoApi, useArgusDoConversation, useArgusDoEnabled, useIdaBasicOn
 import { ArgusDoChat } from "./do/ArgusDoChat";
 import { IDA_ACCENT, IDA_DARK, IdaHdLogo, IdaHead, IdaOrb, ListHead, ListItem, type HeadButton } from "../ida/IdaParts";
 import { HowIdaColumn } from "../ida/IdaWork";
-import { NeedsBadge, NeedsPanelList } from "../ida/IdaNeedsYou";
+import { NeedsBadge, NeedsPanelList, needsCountIsFloor } from "../ida/IdaNeedsYou";
 import type { IdaNeeds } from "../../hooks/useIdaNeedsYou";
 import { useIdaWork } from "../../hooks/useIdaWork";
 import { loadedWords } from "../../lib/argusDoStore";
@@ -195,10 +196,11 @@ function PanelLists({ list, state, current, onChat, onProject, onNewProject, onF
 }
 
 /** The phone's one list ("‹ Chats"): + New chat, Search chats, Needs you, projects and chats (mockup P3). */
-function PhoneChatList({ state, current, needsCount, onChat, onProject, onNewChat, onNeeds, onFull, businessId }: {
+function PhoneChatList({ state, current, needsCount, needsFloor = false, onChat, onProject, onNewChat, onNeeds, onFull, businessId }: {
   state: AskArgusState;
   current: Chat | null;
   needsCount: number;
+  needsFloor?: boolean;
   onChat: (id: string) => void;
   onProject: (projectId: string) => void;
   onNewChat: () => void;
@@ -221,7 +223,7 @@ function PhoneChatList({ state, current, needsCount, onChat, onProject, onNewCha
         <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={SEARCH_LABEL} className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm" data-ida-search />
       </label>
       <button type="button" onClick={onNeeds} className="flex min-h-[40px] items-center justify-between rounded-lg px-2 text-left text-[13px] font-semibold text-slate-900 hover:bg-slate-100" data-ida-needs-head>
-        <span>{NEEDS_LABEL}</span><NeedsBadge n={needsCount} />
+        <span>{NEEDS_LABEL}</span><NeedsBadge n={needsCount} floor={needsFloor} />
       </button>
       {!q && projects.length > 0 && <ListHead>{PROJECTS_HEAD}</ListHead>}
       {!q && projects.map((p) => {
@@ -315,10 +317,22 @@ export function AskArgusPanel({ size, onSize, onFullPage, newChatAsk = 0, needs 
     // tools are); otherwise the free chat answers it.
     const starter = takeStarter();
     if (starter) {
-      if (doOn) setAutoAsk({ n: newChatAsk, text: starter });
-      else void sendRef.current?.(starter);
+      // Home's "Ask IDA why" is answered from the recommendation's own reason in the free chat, on every plan (UAT click
+      // 13 Dec 2026: on Cedar Lane IDA's chat said "AI features come with a Pro plan" and never said why).
+      if (doOn && !recommendationAsked(starter)) setAutoAsk({ n: newChatAsk, text: starter });
+      else setFreeAsk(starter);
     }
   }, [newChatAsk, session]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The free chat's starter is asked once the new chat has drawn (UAT click 13 Dec 2026, Fox & Finch: asked in the same
+  // tick as newDraft(), send() still held the previous chat, so the question and its answer went into an old chat while
+  // the panel showed an empty new one).
+  const [freeAsk, setFreeAsk] = useState<string | null>(null);
+  useEffect(() => {
+    if (!freeAsk) return;
+    const text = freeAsk;
+    setFreeAsk(null);
+    void sendRef.current?.(text);
+  }, [freeAsk]);
 
   // Opening the panel reads Needs you again when the last read is a minute old.
   useEffect(() => { if (open) needs.refresh(); }, [open, needs.refresh]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -585,7 +599,7 @@ export function AskArgusPanel({ size, onSize, onFullPage, newChatAsk = 0, needs 
                 data-ida-list={s.key}
                 {...(s.key === "needs" ? { "data-tour": "ida-panel-needs" } : {})}
               >
-                {s.label}{s.key === "needs" && <NeedsBadge n={needs.state.counts.all} />}
+                {s.label}{s.key === "needs" && <NeedsBadge n={needs.state.counts.all} floor={needsCountIsFloor(needs.state)} />}
               </button>
             ))}
             <button type="button" onClick={() => newChatHere()} className="ml-auto rounded-full border border-slate-300 px-3 py-1 text-xs font-semibold text-slate-900 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500" data-ask-argus-new data-tour="argus-do-new">
@@ -608,6 +622,7 @@ export function AskArgusPanel({ size, onSize, onFullPage, newChatAsk = 0, needs 
           state={state}
           current={chat}
           needsCount={needs.state.counts.all}
+          needsFloor={needsCountIsFloor(needs.state)}
           onChat={openChat}
           onProject={(id) => { const newest = [...chatsIn(state, id)].sort(byNewest)[0]; if (newest) openChat(newest.id); else newChatHere(id); }}
           onNewChat={() => newChatHere()}

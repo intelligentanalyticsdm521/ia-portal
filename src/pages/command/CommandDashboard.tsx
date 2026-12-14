@@ -6,7 +6,7 @@ import { useEnabledServices } from "../../hooks/useEnabledServices";
 import { useOliverApi } from "../../hooks/useOliverApi";
 import { useSparkApi } from "../../hooks/useSparkApi";
 import { Sparkline } from "../../components/iainsights/Sparkline";
-import { useArionInsightsPayload } from "../../hooks/useArionInsightsPayload";
+import { useArionInsightsRead } from "../../hooks/useArionInsightsPayload";
 import { useProductInsightsPayload } from "../../hooks/useProductInsightsPayload";
 import { GetStartedCard } from "../../components/command/GetStartedCard";
 import { UnifiedSetupCard } from "../../components/command/UnifiedSetupCard";
@@ -200,14 +200,28 @@ export function CommandDashboard() {
 export function invoicingStripItems(
   today: { overdue_invoices?: number; overdue_amount?: number; open_requests?: number } | null | undefined,
   billing: { outstanding?: number; draft_count?: number } | null | undefined,
+  reads: { today: MoneyRead; billing: MoneyRead } = { today: "done", billing: "done" },
 ): Array<{ key: string; label: string; value: string; hint?: string; href: string; hot: boolean }> {
-  const n = (v: number | undefined) => (v == null ? "-" : String(v));
+  // A number still being read shows "…", never "-" (Codex live grade r4, 13 Dec 2026).
+  const blank = (r: MoneyRead) => (r === "reading" ? "…" : "-");
+  const n = (v: number | undefined, r: MoneyRead) => (v == null ? blank(r) : String(v));
   return [
-    { key: "owed", label: "Owed", value: billing ? money2(billing.outstanding) : "-", href: "/app/services/oliver_invoices?view=chase", hot: !!billing?.outstanding },
-    { key: "late", label: "Late", value: n(today?.overdue_invoices), hint: today?.overdue_invoices ? `${money2(today.overdue_amount)} past due` : undefined, href: "/app/services/oliver_invoices?filter=unpaid", hot: !!today?.overdue_invoices },
-    { key: "to-send", label: "To send", value: n(billing?.draft_count), hint: "draft invoices", href: "/app/services/oliver_invoices?filter=draft", hot: !!billing?.draft_count },
-    { key: "requests", label: "Requests", value: n(today?.open_requests), hint: "waiting for an answer", href: "/app/services/oliver_service_requests", hot: !!today?.open_requests },
+    { key: "owed", label: "Owed", value: billing ? money2(billing.outstanding) : blank(reads.billing), href: "/app/services/oliver_invoices?view=chase", hot: !!billing?.outstanding },
+    { key: "late", label: "Late", value: n(today?.overdue_invoices, reads.today), hint: today?.overdue_invoices ? `${money2(today.overdue_amount)} past due` : undefined, href: "/app/services/oliver_invoices?filter=unpaid", hot: !!today?.overdue_invoices },
+    { key: "to-send", label: "To send", value: n(billing?.draft_count, reads.billing), hint: "draft invoices", href: "/app/services/oliver_invoices?filter=draft", hot: !!billing?.draft_count },
+    { key: "requests", label: "Requests", value: n(today?.open_requests, reads.today), hint: "waiting for an answer", href: "/app/services/oliver_service_requests", hot: !!today?.open_requests },
   ];
+}
+
+export type MoneyRead = "reading" | "done" | "failed";
+/** How long At a glance waits on a read before saying it could not be read (UAT click 13 Dec 2026: with OLIVER's UAT
+ *  server hung, the money and OLIVER/Pulse/ARGUS chips showed "…" for minutes; these clients have no timeout). */
+export const GLANCE_READ_DEADLINE_MS = 25_000;
+/** Said under the money numbers when a read failed (Codex live grade r4, 13 Dec 2026): never a silent "-". PURE. */
+export function moneyUnreadWords(reads: { today: MoneyRead; billing: MoneyRead }): string | null {
+  const lost = [reads.billing === "failed" && "Owed and To send", reads.today === "failed" && "Late and Requests"].filter(Boolean) as string[];
+  if (!lost.length) return null;
+  return `${lost.join(" and ")} could not be read. Reload the page to read ${lost.length > 1 ? "them" : "it"} again.`;
 }
 
 /** Codex phone r10 (layout 3): the two money jumps at the very top of Home on a phone. PURE. */
@@ -250,15 +264,33 @@ function Card({ label, value, accent = "gray", href, hint, phoneFirst }: { label
 // ─ Codex rest r5 (product-scores-agree): ONE "At a glance" row under the greeting ──────────────────────────────
 // The product score chips (each linking to its Insights) and the invoicing numbers that need the owner, in one
 // card. It is a row on a wide screen and wraps to a column on a narrow one; nothing is pinned over anything.
-export interface ScoreChip { key: string; label: string; score: number | null; href: string; why: string | null; basis?: string }
+export interface ScoreChip { key: string; label: string; score: number | null; href: string; why: string | null; basis?: string; reading?: boolean; failed?: boolean; notOnPlan?: boolean }
+/** A chip whose read failed: how much data exists is not known, so it never says "Needs a month of …". */
+export const SCORE_UNREAD_WORDS = "Could not be read";
+/** A product the business's plan does not include (its API answers 403): never "Needs a month of …". */
+export const SCORE_NOT_ON_PLAN_WORDS = "Not on your plan";
 
 /** The score chips, in the order Home has always shown them. PURE: the roll-up's numbers in, the chips out. */
 export function scoreChips(
   pulse: { pulse: number | null; components: Record<"arion" | "spark" | "oliver" | "argus", number | null> } | null,
-  stella: { show: boolean; score: number | null; basis?: string } = { show: false, score: null },
+  stella: { show: boolean; score: number | null; basis?: string; reading?: boolean } = { show: false, score: null },
+  reading: ReadonlySet<string> = new Set(),
+  failed: ReadonlySet<string> = new Set(),
+  notOnPlan: ReadonlySet<string> = new Set(),
 ): ScoreChip[] {
   const c = pulse?.components;
-  const chip = (key: string, label: string, score: number | null | undefined, href: string): ScoreChip => ({ key, label, score: score ?? null, href, why: score == null ? noScoreWhy(key) : null });
+  // A chip whose numbers are still being read says nothing yet: "Needs a month of numbers" is a claim, only made once
+  // the read is done (UAT click 13 Dec 2026: every chip said it while loading, then showed 56-73).
+  const chip = (key: string, label: string, score: number | null | undefined, href: string): ScoreChip => {
+    // A roll-up (Pulse, ARGUS) with a source still reading or failed shows no number either: a number from part of
+    // its sources would look whole (Codex live grade r3, 13 Dec 2026).
+    const busy = reading.has(key) || (key === "stella" && score == null && !!stella.reading);
+    const lost = !busy && failed.has(key);
+    const shown = busy || lost ? null : score ?? null;
+    const off = shown == null && !busy && !lost && notOnPlan.has(key);
+    const why = shown != null || busy ? null : lost ? `${label}'s numbers could not be read. Reload the page to read them again.` : off ? `${label} is not on this business's plan, so it has no score.` : noScoreWhy(key);
+    return { key, label, score: shown, href, why, ...(busy ? { reading: true } : {}), ...(lost ? { failed: true } : {}), ...(off ? { notOnPlan: true } : {}) };
+  };
   return [
     chip("pulse", "Pulse", pulse?.pulse, "/app/services/argus_health"),
     chip("arion", "ARION", c?.arion, "/app/services/arion_ia_insights_health"),
@@ -279,14 +311,55 @@ function scoreColor(s: number | null): string {
 /** The same client-side roll-up the Health pages compute, so a chip can never disagree with the page it links to. */
 function useHomePulse() {
   const { activeTenantId } = useAppState();
-  const arionPayload = useArionInsightsPayload();
-  const sparkPayload = useProductInsightsPayload("spark").payload;
-  const oliverPayload = useProductInsightsPayload("oliver").payload;
+  const arion = useArionInsightsRead();
+  const arionPayload = arion.payload;
+  const spark = useProductInsightsPayload("spark");
+  const oliver = useProductInsightsPayload("oliver");
+  const sparkPayload = spark.payload;
+  const oliverPayload = oliver.payload;
+  // Past the deadline, a read still pending counts as failed (these clients have no timeout of their own).
+  const [late, setLate] = useState(false);
+  useEffect(() => {
+    setLate(false);
+    const t = setTimeout(() => setLate(true), GLANCE_READ_DEADLINE_MS);
+    return () => clearTimeout(t);
+  }, [activeTenantId]);
+  const pending = useMemo(() => {
+    const r = new Set<string>();
+    if (!arion.done) r.add("arion");
+    if (spark.status === "loading") r.add("spark");
+    if (oliver.status === "loading") r.add("oliver");
+    return r;
+  }, [arion.done, spark.status, oliver.status]);
+  const reading = useMemo(() => {
+    const r = new Set<string>(late ? [] : pending);
+    // Pulse and ARGUS roll up the three: still reading while any of them is.
+    if (r.size) { r.add("pulse"); r.add("argus"); }
+    return r;
+  }, [late, pending]);
+  // 403 from a product's insights read: that product is not on the plan, an answer (not a failed read).
+  const sparkOff = spark.status === "error" && (spark.error as { status?: number } | null)?.status === 403;
+  const oliverOff = oliver.status === "error" && (oliver.error as { status?: number } | null)?.status === 403;
+  const failed = useMemo(() => {
+    const f = new Set<string>(late ? pending : []);
+    if (arion.failed) f.add("arion");
+    if (spark.status === "error" && !sparkOff) f.add("spark");
+    if (oliver.status === "error" && !oliverOff) f.add("oliver");
+    if (f.size) { f.add("pulse"); f.add("argus"); }
+    return f;
+  }, [arion.failed, spark.status, oliver.status, sparkOff, oliverOff, late, pending]);
+  const notOnPlan = useMemo(() => {
+    const n = new Set<string>();
+    if (arion.notOnPlan) n.add("arion");
+    if (sparkOff) n.add("spark");
+    if (oliverOff) n.add("oliver");
+    return n;
+  }, [arion.notOnPlan, sparkOff, oliverOff]);
   return useMemo(() => {
     if (!activeTenantId) return null;
     const bp = businessPulseFor(activeTenantId, { arionPayload, sparkPayload, oliverPayload });
-    return { pulse: bp.pulse, components: { arion: bp.components.arion, spark: bp.components.spark, oliver: bp.components.oliver, argus: bp.argus.score } };
-  }, [activeTenantId, arionPayload, sparkPayload, oliverPayload]);
+    return { pulse: bp.pulse, components: { arion: bp.components.arion, spark: bp.components.spark, oliver: bp.components.oliver, argus: bp.argus.score }, reading, failed, notOnPlan, late };
+  }, [activeTenantId, arionPayload, sparkPayload, oliverPayload, reading, failed, notOnPlan, late]);
 }
 
 export function HomeAtAGlance() {
@@ -296,22 +369,49 @@ export function HomeAtAGlance() {
   const hasOliver = enabledServices.has("oliver_dashboard") || enabledServices.has("oliver_jobs");
   const [today, setToday] = useState<OliverDashboardToday | null>(null);
   const [billing, setBilling] = useState<OliverBillingFacts | null>(null);
+  const [reads, setReads] = useState<{ today: MoneyRead; billing: MoneyRead }>({ today: "reading", billing: "reading" });
+  // The business the money is read for: a switch reads again and drops the last business's answers (Codex r7).
+  const { activeTenantId: moneyBusiness } = useAppState();
+  // Whose money is held: on the first render after a switch the held totals belong to the last business, so they are
+  // not shown until this business's read has started (Codex r8).
+  const [moneyFor, setMoneyFor] = useState<string | null>(null);
   useEffect(() => {
     if (!hasOliver || !oliver.ready) return;
-    void oliver.get<OliverDashboardToday>("/dashboard/today").then(setToday).catch(() => undefined);
-    void oliver.get<OliverBillingFacts>("/overview/billing").then(setBilling).catch(() => undefined);
+    // A repeat read starts empty: the last read's totals never sit next to "reading" or "could not be read" (Codex r5).
+    setToday(null);
+    setBilling(null);
+    setReads({ today: "reading", billing: "reading" });
+    setMoneyFor(moneyBusiness ?? null);
+    // Only this read's answers count (a superseded read never writes), and past the deadline a read still pending says
+    // it could not be read, while a late answer still fills in (Codex live grade r6).
+    let live = true;
+    const timer = setTimeout(() => {
+      if (live) setReads((r) => ({ today: r.today === "reading" ? "failed" : r.today, billing: r.billing === "reading" ? "failed" : r.billing }));
+    }, GLANCE_READ_DEADLINE_MS);
+    void oliver.get<OliverDashboardToday>("/dashboard/today").then(
+      (t) => { if (live) { setToday(t); setReads((r) => ({ ...r, today: "done" })); } },
+      () => { if (live) setReads((r) => ({ ...r, today: "failed" })); });
+    void oliver.get<OliverBillingFacts>("/overview/billing").then(
+      (b) => { if (live) { setBilling(b); setReads((r) => ({ ...r, billing: "done" })); } },
+      () => { if (live) setReads((r) => ({ ...r, billing: "failed" })); });
+    return () => { live = false; clearTimeout(timer); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hasOliver, oliver.ready]);
+  }, [hasOliver, oliver.ready, moneyBusiness]);
+  const ownMoney = moneyFor === (moneyBusiness ?? null);
+  const shownToday = ownMoney ? today : null;
+  const shownBilling = ownMoney ? billing : null;
+  const shownReads: { today: MoneyRead; billing: MoneyRead } = ownMoney ? reads : { today: "reading", billing: "reading" };
   const hasStella = enabledServices.has("stella_dashboard") || enabledServices.has("stella_ledger");
   // STELLA's own score, the one its Insights hero and Automations & Integrations > Insights > Score by product show (one source: useStellaScore).
   const stellaScore = useStellaScore(hasStella);
-  const chips = scoreChips(pulse, { show: hasStella, score: stellaScore.score, basis: stellaScore.basis });
+  const chips = scoreChips(pulse, { show: hasStella, score: stellaScore.score, basis: stellaScore.basis, reading: stellaScore.reading && !pulse?.late }, pulse?.reading,
+    pulse?.late && stellaScore.reading ? new Set([...(pulse?.failed ?? []), "stella"]) : pulse?.failed, pulse?.notOnPlan);
   return (
     <div data-home-at-a-glance className="order-[-2] iadm-card md:order-none" role="group" aria-label="At a glance">
       <div className="iadm-card-body flex flex-col gap-2 py-2.5 lg:flex-row lg:items-center lg:gap-6">
         {hasOliver && (
           <div className="order-first grid gap-2 md:hidden" data-home-phone-money>
-            {phoneMoneyLinks(today, billing).map((l) => (
+            {phoneMoneyLinks(shownToday, shownBilling).map((l) => (
               <Link key={l.key} to={l.href} data-home-phone-money-link={l.key}
                 className={`flex min-h-[44px] items-center rounded-lg border px-3 text-sm font-semibold no-underline ${l.hot ? "border-rose-200 bg-rose-50 text-rose-700" : "border-slate-200 bg-white text-slate-800"}`}>
                 {l.label}
@@ -325,21 +425,22 @@ export function HomeAtAGlance() {
             <Link key={c.key} to={c.href} data-home-score-chip={c.key} title={c.why || (c.basis ? `STELLA score on the ${c.basis}, the one STELLA Insights shows` : undefined)}
               className="inline-flex items-baseline gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs no-underline hover:bg-slate-50">
               <span className="font-semibold text-slate-600">{c.label}</span>
-              <span className="text-sm font-bold tabular-nums" style={{ color: scoreColor(c.score) }}>{c.score ?? "-"}</span>
-              {c.score == null && <span className="text-[10px] text-slate-500">{noScoreNeeds(c.key)}</span>}
+              <span className="text-sm font-bold tabular-nums" style={{ color: scoreColor(c.score) }}>{c.score ?? (c.reading ? "…" : "-")}</span>
+              {c.score == null && !c.reading && <span className={`text-[10px] ${c.failed ? "text-amber-800" : "text-slate-500"}`}>{c.failed ? SCORE_UNREAD_WORDS : c.notOnPlan ? SCORE_NOT_ON_PLAN_WORDS : noScoreNeeds(c.key)}</span>}
               {c.basis && c.score != null && <span className="text-[10px] text-slate-500" data-home-chip-basis>{c.basis}</span>}
             </Link>
           ))}
         </div>
         {hasOliver && (
           <div className="flex flex-wrap items-baseline gap-x-5 gap-y-1 max-md:order-2" data-home-invoicing-strip role="group" aria-label="What needs you today">
-            {invoicingStripItems(today, billing).map((i) => (
+            {invoicingStripItems(shownToday, shownBilling, shownReads).map((i) => (
               <Link key={i.key} to={i.href} data-home-strip-item={i.key} className="flex items-baseline gap-1.5 no-underline hover:underline">
                 <span className={`text-base font-semibold ${i.hot ? "text-rose-600" : "text-gray-900"}`}>{i.value}</span>
                 <span className="text-sm text-gray-700">{i.label}</span>
                 {i.hint && <span className="text-xs text-gray-500">{i.hint}</span>}
               </Link>
             ))}
+            {moneyUnreadWords(shownReads) && <p className="w-full text-xs text-amber-800" data-home-money-unread>{moneyUnreadWords(shownReads)}</p>}
           </div>
         )}
       </div>

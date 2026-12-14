@@ -30,6 +30,7 @@
  * the write permission added; nothing is written until that comes back.
  */
 import { useCallback, useEffect, useState } from "react";
+import { HOME_TEAM } from "../../config/featureFlags";
 import { RefreshCw, AlertTriangle, Check } from "lucide-react";
 import {
   type CalendarProvider, type CalendarStatus, type GoogleCalendarOption,
@@ -354,7 +355,11 @@ export function CalendarSyncCard({ api }: { api: Api }) {
                     <div className="mt-1 max-w-lg text-xs text-slate-600">
                       {row.provider === "google"
                         ? "OLIVER will read only when you are free or busy: never what your meetings are."
-                        : "OLIVER reads your busy times only, and never creates or changes events unless you switch that on."}
+                        : HOME_TEAM
+                          // 12 Dec 2026: Home > Calendar shows the meetings themselves, read live (oliver-api
+                          // lib/calendarEvents.js), so "busy times only" would no longer be true.
+                          ? "OLIVER reads your busy times to keep them off your booking page, and Home > Calendar shows your meetings without storing them. It never creates or changes events unless you switch that on."
+                          : "OLIVER reads your busy times only, and never creates or changes events unless you switch that on."}
                     </div>
                   )}
                 </div>
