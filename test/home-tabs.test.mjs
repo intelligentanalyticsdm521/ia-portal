@@ -37,3 +37,8 @@ test("going to Home again (rail Home, Overview tab) closes Your numbers and Aler
   assert.match(src, /const \{ key: visit \} = useLocation\(\);/);
   assert.match(src, /useEffect\(\(\) => \{ setShowNumbers\(false\); setShowAllAlerts\(false\); \}, \[visit\]\);/);
 });
+
+test("production builds turn the new Home on (Brandon 14 Dec: release it once it passed the design test)", () => {
+  const env = readFileSync(new URL("../.env.production", import.meta.url), "utf8");
+  assert.match(env, /^VITE_HOME_TEAM=on\r?$/m);
+});

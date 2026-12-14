@@ -108,9 +108,12 @@ test("the old Home is not retired without Brandon's Pass: LegacyHome stays and i
   assert.match(read("src/pages/OverviewPage.tsx"), /return HOME_TEAM \? <HomeTeam \/> : <LegacyHome \/>;/);
 });
 
-test("the switch stays off in production until he walks both homes", () => {
-  assert.equal(homeTeamFlag({ PROD: true }), false, "a production build has the old Home");
+// 14 Dec 2026: Brandon released the new Home ("if it has passed the design test you can release it"; Codex r23 all 5,
+// live UAT r9 SHIP-TO-OWNER), so production switches it on in .env.production. The parity rows above still block a
+// dropped feature, and the switch itself still defaults off for a production build that names no value.
+test("production switches the new Home on by Brandon's release decision (14 Dec); the default stays off", () => {
+  assert.equal(homeTeamFlag({ PROD: true }), false, "a production build with no value has the old Home");
   assert.equal(homeTeamFlag({ PROD: false }), true, "dev and the test runner have the new Home");
   const prod = read(".env.production");
-  assert.doesNotMatch(prod, /^\s*VITE_HOME_TEAM\s*=\s*(on|true|1|yes)\s*$/im, ".env.production does not switch the new Home on");
+  assert.match(prod, /^\s*VITE_HOME_TEAM\s*=\s*on\s*$/im, ".env.production switches the new Home on");
 });
