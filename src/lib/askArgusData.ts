@@ -41,6 +41,7 @@ import {
   HANDOFF_ROUTE, appOfAsk, handoffAskOf, learnedAnswer, offBrandAnswer, readBatch, readRow, rewriteOffer, waitingAnswer, weekAnswer,
   type AnswerLink, type Batch, type DraftRow, type HandoffAnswer, type Learned,
 } from "./handoffBatches";
+import { owedAskOf, type OwedView } from "./owedAsk";
 
 // 16 Nov 2026 (D-ASKIDA-CANNED-HELP-MISSES-QUESTION): "channel", connecting a social
 // network, answered with its live state and the steps (lib/socialConnect.ts).
@@ -84,6 +85,9 @@ export function dataIntentOf(text: string, flowNames: string[] = []): { intent: 
   if (handoffAskOf(t)) return { intent: "handoff" };
   const named = flowNameIn(t, flowNames);
   if (named && /\b(what|how|explain|describe|tell me|walk me)\b/i.test(t)) return { intent: "flow", flowName: named };
+  // Money owed TO the business, in the owner's own words (lib/owedAsk.ts; D-ASK-IDA-OWED-ANSWERS-HOWTO, 14 Dec 2026):
+  // "Which customers owe me the most money and what should I do about it this week?" is the Who to chase list.
+  if (owedAskOf(t)) return { intent: "owed" };
   for (const [intent, re] of INTENTS) if (re.test(t)) return { intent };
   return null;
 }
@@ -398,21 +402,78 @@ async function leadsAnswer(src: DataSources, index: HelpIndex): Promise<LocalAns
 
 // -- who owes the business (ask-ida-pass2-1208, B17) -----------------------------------------
 
-/** GET /invoices/owed (the Who to chase list): the count and the total first, then the three biggest customers. */
-async function owedAnswer(src: DataSources, index: HelpIndex): Promise<LocalAnswer> {
+type OwedCustomer = { label?: string; company?: string | null; people?: string[]; owed?: number; overdue?: number; late_count?: number; oldest_days_late?: number; invoice_count?: number };
+type OwedInvoice = { invoice_number?: string | null; balance_due?: number; is_late?: boolean; days_late?: number; due_date?: string | null; customer_label?: string | null };
+
+/** Where IDA Basic's owner sends the reminders (help/howto/oliver-basics.ts, Steps: see who owes you money and chase them). */
+export const OWED_CHASE_STEPS = "Open Invoicing & Administration → Billing → Invoices and click Who to chase, click the customer and press Send a reminder at the bottom of their window: it says which late invoices it will email and to whom, and nothing is sent until you press Yes.";
+
+const owedMoney = (v: number) => `$${(Math.round((Number(v) || 0) * 100) / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const owedName = (c: OwedCustomer) => c.label || (c.company ? `${c.company}${c.people?.length ? ` (${c.people[0]})` : ""}` : c.people?.[0] || "A customer");
+
+/**
+ * What to do this week, read from the same rows (LUMEN understand.js owedActionWords, IDA Basic's words): the customers
+ * past due, starting with the most money past due, and where to send the reminder. null when nobody is past due and the
+ * owner did not ask what to do. PURE.
+ */
+export function owedNextStep(customers: OwedCustomer[], overdueTotal: number, asked: boolean): string | null {
+  const late = customers.filter((c) => Number(c.overdue) > 0);
+  if (!late.length && !(Number(overdueTotal) > 0)) return asked ? "What to do this week: nothing is past due yet, so there is nobody to chase. Each invoice gets the automatic reminders once it is late." : null;
+  const lead = asked ? "What to do this week" : "Next step";
+  if (!late.length) return `${lead}: send a payment reminder to the customers past due (the Late filter on Who to chase shows them). ${OWED_CHASE_STEPS}`;
+  const first = [...late].sort((a, b) => (Number(b.overdue) || 0) - (Number(a.overdue) || 0))[0];
+  const days = Number(first.oldest_days_late) > 0 ? `, ${first.oldest_days_late} days late` : "";
+  const who = late.length === 1 ? "the customer past due" : `the ${late.length} customers past due`;
+  return `${lead}: send a payment reminder to ${who}, starting with ${owedName(first)} (${owedMoney(Number(first.overdue) || 0)} past due${days}). ${OWED_CHASE_STEPS}`;
+}
+
+/**
+ * GET /invoices/owed (the Who to chase list), IDA Basic's owed reader (D-ASK-IDA-OWED-ANSWERS-HOWTO, 14 Dec 2026): the
+ * count and the total first, then the customers by name with what each owes and the part past due (as the question
+ * asked: biggest, oldest late, only the late ones, top N, one named customer, or the invoices), then the next step.
+ */
+async function owedAnswer(src: DataSources, index: HelpIndex, question = ""): Promise<LocalAnswer> {
   const page = card(index, DATA_PAGE.owed, src.features);
-  if (!src.oliverGet) return { text: `What customers owe is on ${page?.name || "Invoices"}, under Who to chase.`, pages: page ? [page] : [] };
-  const body = await src.oliverGet<{ data?: { owed?: number; overdue?: number; invoice_count?: number; customers?: Array<{ label?: string; company?: string | null; people?: string[]; owed?: number; invoice_count?: number }> } }>("/invoices/owed");
+  const pages = page ? [page] : [];
+  if (!src.oliverGet) return { text: `What customers owe is on ${page?.name || "Invoices"}, under Who to chase.`, pages };
+  const view: OwedView = owedAskOf(question) || { sort: null, limit: null, action: false, pastDueOnly: false, kind: "customer", name: null };
+  const body = await src.oliverGet<{ data?: { owed?: number; overdue?: number; invoice_count?: number; customers?: OwedCustomer[]; invoices?: OwedInvoice[] } }>("/invoices/owed");
   const d = body?.data || {};
   const count = Number(d.invoice_count) || 0;
-  if (!count) return { text: "Nobody owes you anything right now: no invoice is open.", pages: page ? [page] : [] };
-  const two = (v: number) => `$${(Math.round((Number(v) || 0) * 100) / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-  const people = [...(d.customers || [])].sort((a, b) => (Number(b.owed) || 0) - (Number(a.owed) || 0));
-  const nameOf = (c: { label?: string; company?: string | null; people?: string[] }) => c.label || (c.company ? `${c.company}${c.people?.length ? ` (${c.people[0]})` : ""}` : c.people?.[0] || "A customer");
-  const lines = [`${plural(people.length, "customer owes", "customers owe")} you ${two(Number(d.owed) || 0)} on ${plural(count, "open invoice")}${Number(d.overdue) ? ` (${two(Number(d.overdue))} of it past due)` : ""}.`];
-  for (const c of people.slice(0, 3)) lines.push(`- ${nameOf(c)}: ${two(Number(c.owed) || 0)}`);
-  if (people.length > 3) lines.push(`The rest are on ${page?.name || "Invoices"}, under Who to chase.`);
-  return { text: lines.join("\n"), pages: page ? [page] : [] };
+  if (!count) return { text: "Nobody owes you anything right now: no invoice is open.", pages };
+  const all = d.customers || [];
+  const lateBit = (overdue: number, days: number) => (overdue > 0 ? `, ${owedMoney(overdue)} past due${days > 0 ? ` (${days} days late)` : ""}` : "");
+  const lines = [`${plural(all.length, "customer owes", "customers owe")} you ${owedMoney(Number(d.owed) || 0)} on ${plural(count, "open invoice")}${Number(d.overdue) ? ` (${owedMoney(Number(d.overdue))} of it past due)` : ""}.`];
+  const next = owedNextStep(all, Number(d.overdue) || 0, view.action);
+  // One customer by name ("How much does Avery Rasmussen owe me?").
+  if (view.name) {
+    const key = view.name.toLowerCase();
+    const hit = all.find((c) => owedName(c).toLowerCase().includes(key) || (c.people || []).some((p) => p.toLowerCase().includes(key)));
+    if (!hit) return { text: `${view.name} doesn't owe you anything right now: no open invoice of theirs is on Who to chase.`, pages };
+    const late = Number(hit.overdue) > 0;
+    return { text: `${owedName(hit)} owes you ${owedMoney(Number(hit.owed) || 0)} on ${plural(Number(hit.invoice_count) || 1, "open invoice")}${lateBit(Number(hit.overdue) || 0, Number(hit.oldest_days_late) || 0)}.${late ? `\nNext step: ${OWED_CHASE_STEPS}` : ""}`, pages };
+  }
+  const shown = view.limit || 3;
+  // "Show me my unpaid invoices": one line per invoice, each naming its customer.
+  if (view.kind === "invoice" && Array.isArray(d.invoices) && d.invoices.length) {
+    const many = view.limit || 5;
+    const inv = d.invoices.filter((i) => !view.pastDueOnly || i.is_late)
+      .sort((a, b) => (view.sort === "amount" ? (Number(b.balance_due) || 0) - (Number(a.balance_due) || 0) : (Number(b.days_late) || 0) - (Number(a.days_late) || 0)));
+    if (view.pastDueOnly && !inv.length) lines.push("None of them is past due yet.");
+    for (const i of inv.slice(0, many)) lines.push(`- ${i.invoice_number ? `Invoice ${i.invoice_number}` : "An invoice"}, ${i.customer_label || "no customer on file"}: ${owedMoney(Number(i.balance_due) || 0)}${i.is_late && Number(i.days_late) > 0 ? `, ${i.days_late} days late` : ""}`);
+    if (inv.length > many) lines.push(`The rest are on ${page?.name || "Invoices"}, under Who to chase.`);
+    if (next) lines.push(next);
+    return { text: lines.join("\n"), pages };
+  }
+  const people = all.filter((c) => !view.pastDueOnly || Number(c.overdue) > 0)
+    .sort((a, b) => (view.sort === "days"
+      ? (Number(b.oldest_days_late) || 0) - (Number(a.oldest_days_late) || 0)
+      : view.pastDueOnly ? (Number(b.overdue) || 0) - (Number(a.overdue) || 0) : (Number(b.owed) || 0) - (Number(a.owed) || 0)));
+  if (view.pastDueOnly && !people.length) lines.push(Number(d.overdue) > 0 ? "Some of it is past due; the Late filter on Who to chase shows who." : "None of it is past due yet.");
+  for (const c of people.slice(0, shown)) lines.push(`- ${owedName(c)}: ${owedMoney(Number(c.owed) || 0)}${lateBit(Number(c.overdue) || 0, Number(c.oldest_days_late) || 0)}`);
+  if (people.length > shown) lines.push(`The rest are on ${page?.name || "Invoices"}, under Who to chase.`);
+  if (next) lines.push(next);
+  return { text: lines.join("\n"), pages };
 }
 
 // -- campaigns ------------------------------------------------------------------------------
@@ -709,7 +770,7 @@ export async function answerData(intent: DataIntent, question: string, src: Data
       case "today": return await todayAnswer(src, index);
       case "handoff": return await handoffAnswer(question, src, index);
       case "consulting": return await consultingAnswer(src, index);
-      case "owed": return await owedAnswer(src, index);
+      case "owed": return await owedAnswer(src, index, question);
     }
   } catch {
     const c = card(index, DATA_PAGE[intent], src.features);

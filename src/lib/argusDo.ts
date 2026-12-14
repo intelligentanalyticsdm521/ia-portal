@@ -28,6 +28,7 @@ import { connectIntentOf } from "./socialConnect";
 import { accountQuestion } from "./planStatus";
 import { handoffAskOf } from "./handoffBatches";
 import { dataIntentOf } from "./askArgusData";
+import { owedAskOf } from "./owedAsk";
 import { asksSocialEngagement, intentOf, resolve, subjectOf, TODAY } from "./idaBasic/engine";
 // Consultant mode ("Your IDA, working in a client's business", 17 Nov 2026).
 import {
@@ -1333,6 +1334,10 @@ export function doRoute(text: string, pathname: string, deps: BubbleDeps): { kin
   // "Fix everything that's wrong", "sort it all out" (test bank v03): no problem is named, so it is not troubleshooting
   // (IDA Basic answered "Let's get Ask IDA working"); IDA looks at the business and asks what to fix first.
   if (VAGUE_FIX.test(t)) return { kind: "do" };
+  // Money owed to the business, in any wording, is IDA's (D-ASK-IDA-OWED-ANSWERS-HOWTO, 14 Dec 2026, Brandon's design):
+  // LUMEN's owed reader names the customers and the amounts and, asked what to do, the action. Never IDA Basic's How To
+  // or today's list where IDA does work, also right after an IDA Basic answer.
+  if (owedAskOf(t)) return { kind: "do" };
   const turns = deps.turns || [];
   // A strategy for more engagement on social posts is advice, IDA's to answer from the business's own posts and numbers,
   // even right after an IDA Basic answer (N-ASK-IDA-ENGAGEMENT, Brandon's walk 19 Nov 2026: the follow-up "no I mean I

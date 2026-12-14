@@ -430,7 +430,12 @@ export function AskArgusPanel({ size, onSize, onFullPage, newChatAsk = 0, needs 
     window.setTimeout(() => launchHelpTopic(topicId, mode), 250);
   };
 
-  const doChat = doOn && (!chat || isDoChat(chat));
+  // Where IDA does work (IDA Advanced, Ultra), a chat that started on the free path (before IDA's work chats, or asked
+  // while the level was still being read) is a work chat too from its next message on, as on Ask IDA's full page
+  // (AskArgusPage, D-IDA-ROUTERS-BEFORE-MODEL 20 Nov 2026). D-ASK-IDA-OWED-ANSWERS-HOWTO (14 Dec 2026, UAT, Prairie Edge,
+  // Ultra): such a chat kept every question on IDA Basic's in-browser answers, so "who owes me money" never reached IDA.
+  // Its earlier messages stay on screen and go with its first turn. A chat opened about one thing (context) keeps its flow.
+  const doChat = doOn && (!chat || isDoChat(chat) || !chat.context);
   // The phone's Show work screen: the same How IDA did this as the full chat's right column.
   const { state: doState } = useArgusDoConversation(businessId, doChatRef, doApi);
   const work = useIdaWork({ doChat, doState, kept: chat?.messages || [], api: doApi, show: isPhone && phone === "work" });
