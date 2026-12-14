@@ -13867,13 +13867,12 @@
     "Open the SEO report"
    ],
    "route": "/app/services/arion_seo_reports",
-   "answer": "Your search report for the last 30 days, with a schedule and past reports. It opens from IA Insights > Reports.",
+   "answer": "Your SEO report on the schedule your SEO add-on sets (Essentials monthly, Growth every 2 weeks, Authority weekly, always on a Monday), with past reports. It opens from IA Insights > Reports.",
    "asks": [
     "seo report",
     "monthly seo report",
-    "where is seo reports",
-    "how do I use seo reports",
-    "open seo reports"
+    "seo report every 2 weeks",
+    "weekly seo report"
    ],
    "synonyms": [],
    "feature": {

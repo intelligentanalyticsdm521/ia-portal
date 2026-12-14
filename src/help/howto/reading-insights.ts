@@ -176,6 +176,17 @@ export const TOPIC: HelpTopic = {
         "When you opened the list from one area, Show reports from every area widens it.",
       ],
     },
+    {
+      heading: "Steps: see how often your SEO report is made",
+      open: { label: "Open SEO Reports", route: "/app/services/arion_seo_reports" },
+      asks: ["how often is my seo report made", "when is my next seo report", "change my seo report schedule", "every 2 weeks seo report", "weekly seo report", "why is my seo report not monthly", "seo report how often"],
+      steps: [
+        "Open Digital Presence → Insights → Overview, click All reports, and under More reports open the SEO report.",
+        "Your SEO add-on sets how often a report is made: Essentials once a month (the first Monday), Growth every 2 weeks, Authority every week. Reports are always made on a Monday.",
+        "To change it, pick Every week, Every 2 weeks or Every month in the Schedule box (How often) and click Save schedule. A schedule you set stays as you set it, even if your SEO add-on changes.",
+        "Every report made so far is under Past reports, with its period and when it was made.",
+      ],
+    },
     // DRAFT 25 Nov 2026 (page-by-page review of 7 Dec, projects/PAGE_BY_PAGE_2026-12-07.md): words read from the page's code; not merged until Brandon's yes.
     {
       heading: "Steps: read Trends and Intelligence in CRM & Marketing",
