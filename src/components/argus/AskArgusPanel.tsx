@@ -562,6 +562,7 @@ export function AskArgusPanel({ size, onSize, onFullPage, newChatAsk = 0, needs 
       {...(isPhone ? { "data-ida-phone-screen": phone } : {})}
       {...(doChat ? { "data-ask-argus-does-it": "" } : {})}
       data-tour="ask-argus-panel"
+      data-keeps-ask-ida
       role={docked && !isPhone ? "complementary" : "dialog"}
       aria-label={BUBBLE_TITLE}
       hidden={!open}

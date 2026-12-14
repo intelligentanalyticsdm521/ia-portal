@@ -203,6 +203,8 @@ export const TOPIC: HelpTopic = {
         "change it with ida",
         "edit my social plan myself",
         "history of my social plan",
+        "planned from the standard set",
+        "why does my plan say standard set",
         "see older versions of my social plan",
         "post less often",
         "make a series every other week",
@@ -211,6 +213,7 @@ export const TOPIC: HelpTopic = {
         "Open Digital Presence → Creative Studio → Social Hub and press the Plan tab.",
         "Press Change it with IDA and say what to change (for example Make the CRM series every other week). IDA asks Save this as your Social plan? again; it is a new version.",
         "Or press Edit to change the words yourself, or History to see every version.",
+        "Under the month's topics, a blue line says how ARION planned that month, for example Planned from the standard set (version 1) while you have not set up your own way of working for Social yet. It stays there every time you open the tab, also for a month IDA planned from the chat.",
       ],
     },
     {
